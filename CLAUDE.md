@@ -75,7 +75,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
     - Etiqueta de 150 × 20 mm, 5 por folha de 150 × 100 mm (impressora térmica), código de barras **Code 128** com o código do endereço. A seta aponta para cima: a etiqueta fica na viga da frente, abaixo dos produtos.
     - Dois produtos no mesmo endereço: coluna `produto_enderecos.metade` ('' inteira, 'E' esquerda, 'D' direita). Marcar a metade de um põe o outro na oposta.
 12. **Separação:**
-    - O WMS puxa do Bling os pedidos de venda nas situações marcadas em Administração › Separação (tabela `separacoes`). Kit virtual vira os componentes.
+    - O WMS puxa do Bling os pedidos de venda nas situações marcadas em Administração › Separação (tabela `separacoes`). Kit virtual (ex.: caixa de película) é separado **inteiro** se o próprio kit tiver endereço; sem endereço próprio, vira os componentes. Pedido ainda não iniciado é recalculado ao abrir e ao atualizar.
     - Cada linha é separada bipando a **etiqueta de um endereço do produto** e confirmando a quantidade (não se bipa o produto; se bipar, ele é conferido). Prateleira dividida: a tela diz qual metade pegar. Produto sem endereço exige confirmar à mão.
     - No Checkout, o aviso de pedido não separado tem "Fechar e sair do pedido": fecha o aviso e recarrega o Checkout vazio (não libera a conferência).
     - O pedido só vira SEPARADO com todas as linhas completas. A extensão consulta `GET ?action=separacao&token=&pedido=&pedidoId=` e **trava a conferência no Checkout** até estar separado. WMS fora do ar não trava (só avisa).

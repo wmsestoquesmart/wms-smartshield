@@ -328,6 +328,18 @@ await t('separação: produto sem endereço exige confirmar; pedido que saiu da 
   assert.match((await api('reabrirSeparacao', { pedidoId: '501' }, op.sessao)).erro, /administradores/);
   assert.equal(ok(await api('reabrirSeparacao', { pedidoId: '501' }, adm.sessao)).status, 'SEPARANDO');
 });
+await t('separação: caixa de película com endereço próprio é separada inteira (não vira filmes)', async () => {
+  const kit = await pid('CXCELHD50');
+  B.pedidos[504].situacao.id = 6;
+  let p = ok(await api('separacao', { atualizar: true }, op.sessao)).pedidos.find(x => x.numero === '1004');
+  ok(await api('vincularEndereco', { produtoId: kit, endereco: 'R1-LA-P2-1' }, op.sessao)); // a caixa ganha endereço depois do pedido chegar
+  p = ok(await api('abrirSeparacao', { pedidoId: '504' }, op.sessao));
+  assert.deepEqual(p.linhas.map(l => [l.codigo, l.qtd, l.enderecos.map(e => e.codigo).join()]), [['CXCELHD50', 2, 'R1-LA-P2-1']]);
+  ok(await api('separarLinha', { pedidoId: '504', chave: p.linhas[0].chave, endereco: 'R1-LA-P2-1', qtd: 2 }, op.sessao));
+  assert.equal(ok(await api('concluirSeparacao', { pedidoId: '504' }, op.sessao)).status, 'SEPARADO');
+  ok(await api('desvincularEndereco', { produtoId: kit, endereco: 'R1-LA-P2-1' }, op.sessao));
+  B.pedidos[504].situacao.id = 0;
+});
 await t('sincronizar não apaga os endereços', async () => {
   let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
   assert.equal((await sql`select count(*)::int n from produto_enderecos`)[0].n, 2);

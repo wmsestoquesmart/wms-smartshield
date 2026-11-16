@@ -511,7 +511,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const pid = it.produto && it.produto.id ? String(it.produto.id) : '';
       let p = pid ? (await produtos('where id=$1', [pid]))[0] : null;
       if (!p && it.codigo) p = (await produtos("where upper(replace(codigo,' ','')) = $1 limit 1", [sku(it.codigo)]))[0];
-      if (p && virtual(p)) { // caixa de película etc.: separa os componentes
+      // Kit virtual: se o próprio kit tem endereço (a caixa de película fica na prateleira), separa o kit.
+      // Sem endereço próprio, separa os componentes.
+      const kitGuardado = p && virtual(p) && (await q('select 1 from produto_enderecos where produto_id=$1 limit 1', [p.id])).length;
+      if (p && virtual(p) && !kitGuardado) {
         const comps = await produtos('where id = any($1::text[])', [p.componentes.map(c => String(c.id))]);
         for (const c of p.componentes) { const cp = comps.find(x => x.id === String(c.id)); add(cp || null, cp ? cp.codigo : 'ID ' + c.id, cp ? cp.nome : '(componente não sincronizado)', c.q * qtd); }
       } else add(p || null, String(it.codigo || ''), String(it.descricao || ''), qtd);
@@ -552,6 +555,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
           [id, String(det.numero || ''), String(det.numeroLoja || ''), String((det.contato && det.contato.nome) || ''), det.data || null,
            JSON.stringify(await linhasDoPedido(det)), JSON.stringify(vendidosDoPedido(det))]);
       }
+      for (const r of await q("select * from separacoes where status='ABERTO'")) await refazerLinhas(r);
       // saiu das situações "a separar" sem ter sido separado (cancelado, mudou de situação...): sai da lista
       if (!faltam) await q("delete from separacoes where status <> 'SEPARADO' and not (pedido_id = any($1::text[]))", [vistos]);
       await q("delete from separacoes where status = 'SEPARADO' and separado_em < now() - interval '30 days'");
@@ -583,7 +587,16 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status,
       usuario: r.usuario, separadoEm: r.separado_em, linhas, vendidos: lista(r.vendidos) };
   }
+  // Pedido que ainda não começou a ser separado: refaz as linhas com os endereços de agora
+  // (ex.: a caixa de película ganhou endereço depois que o pedido veio do Bling).
+  async function refazerLinhas(r) {
+    const vend = lista(r.vendidos); if (!vend.length || r.status !== 'ABERTO') return;
+    const itens = await linhasDoPedido({ itens: vend.map(v => ({ codigo: v.codigo, descricao: v.nome, quantidade: v.qtd })) });
+    await q("update separacoes set itens=$2::text::jsonb where pedido_id=$1 and status='ABERTO'", [r.pedido_id, JSON.stringify(itens)]);
+  }
   async function abrirSeparacao(u, d) {
+    const r = (await q('select * from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0];
+    if (r) await refazerLinhas(r);
     await q("update separacoes set status='SEPARANDO', usuario=$2, iniciado_em=now() where pedido_id=$1 and status='ABERTO'", [String(d.pedidoId), u.nome]);
     return montarPedido(d.pedidoId);
   }
