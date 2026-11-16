@@ -521,13 +521,20 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const sits = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]');
     if (!sits.length) erro('Um administrador precisa escolher em Administração › Separação quais situações do Bling são "a separar".');
     return comPermissao(async () => {
-      // só pedidos recentes: "Atendido" tem o histórico inteiro, que não é para separar
+      // Situação de pedido finalizado (Atendido, Verificado...) guarda o histórico inteiro: dela só vêm os pedidos
+      // dos últimos N dias. As outras (ex.: "Em separação") são pedidos em andamento: vêm todos, de qualquer data.
       const dias = (await cfg()).sepDias, desde = new Date(agora().getTime() - dias * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-      const inicio = Date.now(), vistos = [], qs = sits.map(x => 'idsSituacoes[]=' + x).join('&') + '&dataInicial=' + desde;
-      for (let pg = 1; pg <= 10; pg++) {
-        const lst = (await bling('get', `/pedidos/vendas?pagina=${pg}&limite=100&${qs}`)).data || [];
-        lst.forEach(p => vistos.push(String(p.id)));
-        if (lst.length < 100) break;
+      const nomes = { ...SITUACOES_PADRAO, ...JSON.parse((await cfgGet('SEP_NOMES')) || '{}') };
+      const finalizada = id => String(id) === '9' || String(id) === '12' || /verificad|atendid|cancelad|devolvid/i.test(nomes[id] || '');
+      const grupos = [sits.filter(x => !finalizada(x)), sits.filter(finalizada)].filter(g => g.length);
+      const inicio = Date.now(), vistos = [];
+      for (const g of grupos) {
+        const qs = g.map(x => 'idsSituacoes[]=' + x).join('&') + (finalizada(g[0]) ? '&dataInicial=' + desde : '');
+        for (let pg = 1; pg <= 10; pg++) {
+          const lst = (await bling('get', `/pedidos/vendas?pagina=${pg}&limite=100&${qs}`)).data || [];
+          lst.forEach(p => { if (!vistos.includes(String(p.id))) vistos.push(String(p.id)); });
+          if (lst.length < 100) break;
+        }
       }
       const ja = new Set((await q('select pedido_id from separacoes where pedido_id = any($1::text[])', [vistos])).map(r => r.pedido_id));
       let faltam = 0;

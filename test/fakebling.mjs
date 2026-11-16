@@ -41,7 +41,7 @@ export async function fakeFetch(url, opt = {}) {
   if (m === 'get' && path === '/situacoes/modulos') return R(200, { data: [{ id: 98310, nome: 'Vendas' }, { id: 98311, nome: 'Compras' }] });
   if (m === 'get' && path === '/situacoes/modulos/98310') return R(200, { data: [{ id: 6, nome: 'Em aberto', cor: '#E9DC40' }, { id: 15, nome: 'Em andamento', cor: '#3FB57A' }, { id: 9, nome: 'Atendido', cor: '#3FB57A' }] });
   if (m === 'get' && path.startsWith('/pedidos/vendas?')) {
-    B.ultimaListaPedidos = path;
+    B.ultimaListaPedidos = path; (B.listasPedidos = B.listasPedidos || []).push(path);
     const sits = [...path.matchAll(/idsSituacoes\[\]=(\d+)/g)].map(x => +x[1]);
     return R(200, { data: Object.values(B.pedidos).filter(p => !sits.length || sits.includes(p.situacao.id)).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
   }

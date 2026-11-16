@@ -275,7 +275,12 @@ await t('separação: admin escolhe as situações; puxa só os pedidos delas e 
   assert.deepEqual(ss.filter(x => x.escolhida).map(x => x.nome), ['Em aberto']);
   const l = ok(await api('separacao', { atualizar: true }, op.sessao));
   assert.deepEqual(l.pedidos.map(p => p.numero).sort(), ['1001', '1002'], 'o pedido atendido não entra');
-  assert.match(B.ultimaListaPedidos, /dataInicial=\d{4}-\d{2}-\d{2}/, 'só pedidos dos últimos dias');
+  assert.match(B.ultimaListaPedidos, /idsSituacoes\[\]=6(?!.*dataInicial)/, '"Em aberto" (em andamento) vem de qualquer data');
+  B.listasPedidos = [];
+  ok(await api('salvarSituacoes', { ids: ['6', '9'] }, adm.sessao)); ok(await api('separacao', { atualizar: true }, op.sessao));
+  assert.ok(B.listasPedidos.some(p => /idsSituacoes\[\]=9&dataInicial=\d{4}-\d{2}-\d{2}/.test(p)), '"Atendido" só dos últimos dias');
+  assert.ok(B.listasPedidos.some(p => /idsSituacoes\[\]=6$/.test(p)), 'e em consultas separadas');
+  ok(await api('salvarSituacoes', { ids: ['6'] }, adm.sessao));
   const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao));
   assert.equal(p.status, 'SEPARANDO');
   assert.deepEqual(p.linhas.map(x => [x.codigo, x.qtd]), [['CB-1-CC', 2], ['FPRCEL-HD', 50]], 'caixa de 50 vira 50 filmes; ordem do caminho');
