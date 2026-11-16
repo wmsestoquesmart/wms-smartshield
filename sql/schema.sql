@@ -91,6 +91,30 @@ create table if not exists config (
   valor text not null
 );
 
+-- Fase 2 · endereçamento. Endereço = Rua, Lado (LA esquerda / LB direita), Profundidade e Nível (altura).
+-- Ex.: R1-LA-P2-3. O WMS guarda só ONDE o produto fica; a quantidade continua sendo a do Bling.
+create table if not exists enderecos (
+  codigo    text primary key,              -- R1-LA-P2-3
+  rua       int  not null,
+  lado      text not null check (lado in ('LA','LB')),
+  prof      int  not null,
+  nivel     int  not null,
+  criado_em timestamptz not null default now()
+);
+-- ordem do caminho: anda pela rua, olha os dois lados em cada profundidade, de baixo para cima
+create index if not exists enderecos_ordem on enderecos (rua, prof, lado, nivel);
+
+create table if not exists produto_enderecos (
+  produto_id text not null references produtos(id) on delete cascade,
+  endereco   text not null references enderecos(codigo) on delete restrict,
+  principal  boolean not null default false,  -- onde se pega no dia a dia; os outros são reserva
+  criado_em  timestamptz not null default now(),
+  usuario    text not null default '',
+  primary key (produto_id, endereco)
+);
+create unique index if not exists produto_enderecos_um_principal on produto_enderecos (produto_id) where principal;
+create index if not exists produto_enderecos_endereco on produto_enderecos (endereco);
+
 create table if not exists oauth_states (
   state  text primary key,
   volta  text not null default '',       -- endereço da tela para voltar depois de autorizar
@@ -108,3 +132,5 @@ alter table contagens    enable row level security;
 alter table brindes      enable row level security;
 alter table config       enable row level security;
 alter table oauth_states enable row level security;
+alter table enderecos    enable row level security;
+alter table produto_enderecos enable row level security;

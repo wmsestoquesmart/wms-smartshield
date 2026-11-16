@@ -57,6 +57,11 @@ td input{padding:8px;font-size:14px}
 .loading{opacity:.6;pointer-events:none}
 .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .pinpad button{height:60px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:24px;font-weight:600;cursor:pointer}
+.end{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:12px;font-weight:700;background:#fef3c7;color:#92400e;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.end.res{background:#f3f4f6;color:#374151}.end.sem{background:#fee2e2;color:#991b1b;font-family:inherit}
+.endbox{border:1px solid #fcd34d;background:#fffbeb;border-radius:12px;padding:12px}
+.endmap{display:flex;flex-wrap:wrap;gap:6px}.endmap button{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:6px 8px;font:12px ui-monospace,Consolas,monospace;cursor:pointer}
+.endmap button.tem{background:#fef3c7;border-color:#fcd34d}
 .dots{display:flex;justify-content:center;gap:12px;margin:16px 0}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--dark)}.dots i.f{background:var(--dark)}
 </style>
 </head>
@@ -96,14 +101,14 @@ function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela
 $('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
 function sair() { S.sessao = null; S.usuario = null; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; $('#who').innerHTML = ''; iniciar(); }
 
-const TITULOS = { home: 'WMS Smart Shield', saida: 'Saída rápida', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', rel: 'Relatório de perdas', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso' };
+const TITULOS = { home: 'WMS Smart Shield', saida: 'Saída rápida', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', rel: 'Relatório de perdas', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços' };
 function render() {
   $('#app').classList.remove('loading');
   $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
   $('#who').innerHTML = S.usuario ? `${esc(S.usuario.nome)}${S.usuario.admin ? ' · admin' : ''}<br><a href="#" id="sair" style="color:#9ca3af">sair</a>` : '';
   const sairEl = $('#sair'); if (sairEl) sairEl.onclick = e => { e.preventDefault(); sair(); };
-  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, contagem: telaContagem, contar: telaContar, aprov: telaAprov, rel: telaRel, admin: telaAdmin };
+  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, contagem: telaContagem, contar: telaContar, aprov: telaAprov, rel: telaRel, admin: telaAdmin, end: () => telaEnd() };
   (telas[S.tela] || telaHome)();
 }
 
@@ -154,6 +159,7 @@ async function telaHome() {
   $('#app').innerHTML = `<div class="grid">
     <button class="tile" data-go="saida"><div class="ic">📤</div><b>Saída rápida</b><small>Uso interno, perda, brinde</small></button>
     <button class="tile" data-go="contagem"><div class="ic">🔢</div><b>Contagem do dia</b><small id="cdia">carregando…</small></button>
+    <button class="tile" data-go="end" style="grid-column:1/-1;min-height:70px"><b style="margin:0">📍 Endereços</b><small>Onde fica cada produto · guardar na prateleira</small></button>
     ${u.admin ? `<button class="tile" data-go="aprov"><div class="ic">✅</div><b>Aprovações</b><small>Ajustes de contagem</small><span class="badge" id="npend" style="display:none"></span></button>
     <button class="tile" data-go="rel"><div class="ic">📊</div><b>Relatório</b><small>Perdas em R$</small></button>
     <button class="tile" data-go="admin" style="grid-column:1/-1;min-height:70px"><b style="margin:0">⚙️ Administração</b><small>Bling, usuários, brindes, regras</small></button>` : ''}
@@ -223,7 +229,8 @@ function telaSaida() {
   function draw() {
     $('#app').innerHTML = `<div class="card">${leitura.html}<div id="res" style="margin-top:10px">${
       prod ? `<div class="sel"><b>${esc(prod.nome)}</b><span class="sku">${esc(prod.codigo)}${prod.gtin ? ' · ' + esc(prod.gtin) : ''}</span>
-        ${prod.kit ? `<div class="tag">Kit: a baixa cai nos ${prod.componentes} componente(s)</div>` : ''}${prod.pack ? `<div class="tag">Vem ${prod.pack.qtd} por caixa (${esc(prod.pack.kit)})</div>` : ''}</div>`
+        ${prod.kit ? `<div class="tag">Kit: a baixa cai nos ${prod.componentes} componente(s)</div>` : ''}${prod.pack ? `<div class="tag">Vem ${prod.pack.qtd} por caixa (${esc(prod.pack.kit)})</div>` : ''}
+        ${prod.enderecos && prod.enderecos.length ? `<div class="note" style="margin-top:6px">${endTxt(prod.enderecos)}</div>` : ''}</div>`
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div></div>
     ${prod ? `<div class="card"><h3>Quantidade</h3><div class="step"><button data-q="-1">−</button><input id="qtd" type="number" inputmode="numeric" value="${qtd}"><button data-q="1">+</button></div>
       <h3 style="margin-top:14px">Motivo</h3><div class="chips">${MOTIVOS.map(m => `<button class="chip${m === motivo ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
@@ -269,13 +276,15 @@ async function telaContagem() {
   const st = x => !x.feito ? '' : x.status === 'OK' ? '<b class="ok">✓ bateu</b>' : x.status === 'PENDENTE' ? '<b class="pend">⏳ aprovação</b>' : x.status === 'REJEITADO' ? '<b class="err">recontar</b>' : `<b class="ok">✓ ajustado (${x.diferenca > 0 ? '+' : ''}${x.diferenca})</b>`;
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${f} de ${LISTA.length}</h2><div class="note">produtos contados hoje</div></div></div>
     <div class="note" style="margin-top:8px">Conte sem olhar o sistema: o saldo do Bling só aparece depois que você confirma.</div></div>
-    <div class="card list">${LISTA.map((x, i) => `<div class="it" data-c="${i}" style="cursor:pointer"><span><b>${esc(x.nome)}</b><br><small class="note">${esc(x.codigo)}</small></span>${st(x) || '<b>Contar ›</b>'}</div>`).join('') || '<div class="note">Nenhum produto. Sincronize os produtos em Administração.</div>'}</div>`;
+    <div class="card list">${LISTA.map((x, i) => `<div class="it" data-c="${i}" style="cursor:pointer"><span>${x.enderecos && x.enderecos.length ? `<span class="end">${esc(x.enderecos[0].codigo)}</span> ` : '<span class="end sem">sem endereço</span> '}<b>${esc(x.nome)}</b><br><small class="note">${esc(x.codigo)}</small></span>${st(x) || '<b>Contar ›</b>'}</div>`).join('') || '<div class="note">Nenhum produto. Sincronize os produtos em Administração.</div>'}</div>
+    ${LISTA.length ? '<div class="note" style="padding:0 4px">A lista segue a ordem do caminho pelas ruas. Produto sem endereço fica no fim.</div>' : ''}`;
   document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => { ITEM = LISTA[+el.dataset.c]; ir('contar'); });
 }
 function telaContar() {
   const x = ITEM; if (!x) return ir('contagem', false);
   const p = x.pack;
-  $('#app').innerHTML = `<div class="card"><b style="font-size:17px">${esc(x.nome)}</b><div class="sku note">${esc(x.codigo)}</div></div>
+  $('#app').innerHTML = `<div class="card"><b style="font-size:17px">${esc(x.nome)}</b><div class="sku note">${esc(x.codigo)}</div>
+    ${x.enderecos && x.enderecos.length ? `<div style="margin-top:8px">${endTxt(x.enderecos)}${x.enderecos.length > 1 ? '<div class="note">Conte o que está em <b>todos</b> esses endereços e some.</div>' : ''}</div>` : ''}</div>
     <div class="card">${p ? `<label>Caixas fechadas (${p.qtd} un. cada)</label><div class="step"><button data-a="cx" data-d="-1">−</button><input id="cx" type="number" inputmode="numeric" value="0"><button data-a="cx" data-d="1">+</button></div>
       <label>Unidades avulsas</label>` : '<label>Quantidade contada (unidades)</label>'}
       <div class="step"><button data-a="un" data-d="-1">−</button><input id="un" type="number" inputmode="numeric" value="0"><button data-a="un" data-d="1">+</button></div>
@@ -301,6 +310,126 @@ function telaContar() {
     } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = 'Confirmar contagem'; }
   };
   setTimeout(() => (p ? $('#cx') : $('#un')).select(), 50);
+}
+
+// ============================================================ endereços (Fase 2)
+// Endereço = Rua, Lado (LA esquerda / LB direita), Profundidade, Nível. Ex.: R1-LA-P2-3
+const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)$/i;
+const ehEndereco = t => END_RE.test(String(t || '').trim());
+function descEnd(c) { const m = String(c).match(END_RE); return m ? `Rua ${+m[1]} · ${m[2].toUpperCase() === 'A' ? 'lado esquerdo' : 'lado direito'} · prateleira ${+m[3]} · nível ${m[4]}` : ''; }
+const endTxt = l => '📍 ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span>`).join(' ') + (l.length > 1 ? ' <small class="note">(amarelo = principal)</small>' : '');
+const E = { aba: 'onde', endereco: null, conteudo: null, produto: null, resultados: [], principal: false };
+function abrirEnd(aba, patch) { Object.assign(E, { aba }, patch || {}); if (S.tela !== 'end') ir('end'); else telaEnd(); }
+async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { toast(e.message, 'bad'); } finally { busy(el, false); } }
+
+function telaEnd() {
+  const abas = { onde: 'Onde fica / Guardar', mapa: 'Mapa', sem: 'Sem endereço' };
+  $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === E.aba ? 'on' : ''}" data-ea="${k}">${v}</button>`).join('')}</div><div id="eb"></div>`;
+  document.querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { E.aba = b.dataset.ea; telaEnd(); });
+  const box = $('#eb');
+  if (E.aba === 'mapa') return endMapa(box);
+  if (E.aba === 'sem') return endSem(box);
+  return endOnde(box);
+}
+
+async function endOnde(box) {
+  async function lido(t) {
+    await acao(box, async () => {
+      if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.produto = null; E.resultados = []; vibrate(60); return; }
+      const rs = await call('buscarProduto', { termo: t });
+      if (!rs.length) { E.resultados = []; return toast('Nada encontrado para "' + t + '"', 'bad'); }
+      if (rs.length > 1) { E.resultados = rs; return; }
+      await escolher(rs[0]);
+    });
+    draw();
+  }
+  async function escolher(p) {
+    E.resultados = [];
+    if (!E.endereco) { E.produto = p; return; }
+    await call('vincularEndereco', { produtoId: p.id, endereco: E.endereco, principal: E.principal });
+    toast(`✓ ${p.codigo} guardado em ${E.endereco}`, 'ok'); vibrate([60, 40, 60]);
+    E.conteudo = await call('conteudoEndereco', { endereco: E.endereco });
+  }
+  function draw() {
+    const leitura = campoLeitura(lido, E.endereco ? 'Bipe o produto para guardar aqui' : 'Bipe um endereço ou um produto');
+    let h = `<div class="card">${leitura.html}
+      ${E.endereco ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:400;font-size:14px;color:var(--ink)"><input type="checkbox" id="pp" style="width:22px;height:22px;flex:none" ${E.principal ? 'checked' : ''}> Guardar aqui como endereço <b>principal</b> (onde se pega no dia a dia)</label>` : ''}
+      <div class="note" style="margin-top:8px">${E.endereco ? 'Cada produto bipado fica guardado neste endereço. Bipe outro endereço para trocar de prateleira.'
+        : 'Bipe ou digite um endereço (ex.: R1-LA-P2-3) para ver e guardar produtos nele. Bipe um produto para ver onde ele fica.'}</div>
+      ${E.resultados.length ? `<div style="margin-top:8px">${E.resultados.map((r, i) => `<div class="prod" data-r="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div>` : ''}</div>`;
+    if (E.endereco && E.conteudo) {
+      const c = E.conteudo;
+      h += `<div class="card endbox"><div class="row"><div><h2 style="margin:0;font-family:ui-monospace,Consolas,monospace">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}</div></div>
+          <button class="btn sec" id="fecha" style="flex:none;width:auto;margin:0;padding:10px 14px">Fechar</button></div>
+        <div class="list" style="margin-top:8px">${c.produtos.map(p => `<div class="it"><span><b>${esc(p.nome)}</b><br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small></span>
+          <button class="chip" data-tira="${esc(p.id)}" style="flex:none">tirar</button></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>
+        ${S.usuario.admin && !c.produtos.length ? '<button class="btn sec" id="exc">Excluir este endereço</button>' : ''}</div>`;
+    } else if (E.produto) {
+      const p = E.produto, l = p.enderecos || [];
+      h += `<div class="card"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div>
+        <div class="list" style="margin-top:8px">${l.map(e => `<div class="it"><span><span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span> <small class="note">${e.principal ? 'principal' : 'reserva'}</small></span>
+          <span class="chips" style="flex:none">${e.principal ? '' : `<button class="chip" data-pri="${esc(e.codigo)}">tornar principal</button>`}<button class="chip" data-tirap="${esc(e.codigo)}">tirar</button></span></div>`).join('') || '<div class="note">Ainda sem endereço.</div>'}</div>
+        <label>Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn dark" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div></div>`;
+    }
+    box.innerHTML = h; leitura.bind();
+    document.querySelectorAll('[data-r]').forEach(el => el.onclick = async () => { await acao(box, () => escolher(E.resultados[+el.dataset.r])); draw(); });
+    const pp = $('#pp'); if (pp) pp.onchange = () => { E.principal = pp.checked; };
+    const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; draw(); };
+    document.querySelectorAll('[data-tira]').forEach(b => b.onclick = async () => {
+      await acao(box, async () => { await call('desvincularEndereco', { produtoId: b.dataset.tira, endereco: E.endereco }); E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); toast('Tirado de ' + E.endereco, 'ok'); }); draw();
+    });
+    const exc = $('#exc'); if (exc) exc.onclick = async () => { await acao(box, async () => { await call('excluirEndereco', { endereco: E.endereco }); toast(E.endereco + ' excluído', 'ok'); E.endereco = null; E.conteudo = null; }); draw(); };
+    const muda = async (fn, msg) => { await acao(box, async () => { const r = await fn(); E.produto.enderecos = r.enderecos; toast(msg, 'ok'); }); draw(); };
+    document.querySelectorAll('[data-pri]').forEach(b => b.onclick = () => muda(() => call('vincularEndereco', { produtoId: E.produto.id, endereco: b.dataset.pri, principal: true }), b.dataset.pri + ' agora é o principal'));
+    document.querySelectorAll('[data-tirap]').forEach(b => b.onclick = () => muda(() => call('desvincularEndereco', { produtoId: E.produto.id, endereco: b.dataset.tirap }), 'Tirado de ' + b.dataset.tirap));
+    const add = $('#add');
+    if (add) {
+      const ok = () => { const v = $('#novo').value.trim(); if (!v) return; muda(() => call('vincularEndereco', { produtoId: E.produto.id, endereco: v }), 'Endereço adicionado'); };
+      add.onclick = ok; $('#novo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+    }
+  }
+  if (E.endereco) { try { E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); } catch (e) { E.endereco = null; E.conteudo = null; toast(e.message, 'bad'); } }
+  draw();
+}
+
+async function endMapa(box) {
+  box.innerHTML = '<div class="card note">Carregando…</div>';
+  let l; try { l = await call('enderecos'); } catch (e) { box.innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  const ruas = [...new Set(l.map(e => e.rua))];
+  const gen = S.usuario.admin ? `<div class="card"><h3>Criar endereços</h3><div class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</div>
+    <div class="grid" style="gap:0 10px"><div><label>Rua nº</label><input id="gr" type="number" inputmode="numeric" value="${Math.max(0, ...ruas) + 1}"></div>
+      <div><label>Prateleiras por lado</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
+      <div><label>Níveis de altura</label><input id="gn" type="number" inputmode="numeric" value="3"></div>
+      <div><label>Lados</label><div class="chips"><button class="chip on" data-lado="LA">LA</button><button class="chip on" data-lado="LB">LB</button></div></div></div>
+    <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn dark" id="gok">Criar endereços</button></div>` : '';
+  const mapa = ruas.map(r => {
+    const er = l.filter(e => e.rua === r);
+    return `<div class="card"><h3>Rua ${r} · ${er.length} endereços · ${er.filter(e => e.produtos).length} ocupados</h3>${['LA', 'LB'].filter(ld => er.some(e => e.lado === ld)).map(ld =>
+      `<div class="note" style="margin:8px 0 4px">${ld === 'LA' ? 'LA · lado esquerdo' : 'LB · lado direito'} <small>(P = prateleira, depois o nível)</small></div>
+       <div class="endmap">${er.filter(e => e.lado === ld).map(e => `<button class="${e.produtos ? 'tem' : ''}" data-e="${esc(e.codigo)}">P${e.prof}-${e.nivel}${e.produtos ? ' · ' + e.produtos : ''}</button>`).join('')}</div>`).join('')}</div>`;
+  }).join('');
+  box.innerHTML = gen + (mapa || `<div class="card note">Nenhum endereço criado ainda.${S.usuario.admin ? '' : ' Peça para um administrador criar.'}</div>`);
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => abrirEnd('onde', { endereco: b.dataset.e, conteudo: null, produto: null, resultados: [] }));
+  if (!S.usuario.admin) return;
+  const lados = () => [...document.querySelectorAll('[data-lado].on')].map(b => b.dataset.lado);
+  const prev = () => {
+    const r = +$('#gr').value, p = +$('#gp').value, n = +$('#gn').value, ls = lados();
+    $('#gprev').innerHTML = r > 0 && p > 0 && n > 0 && ls.length ? `Vai criar ${ls.length * p * n} endereços: <span class="end">R${r}-${ls[0]}-P1-1</span> até <span class="end">R${r}-${ls[ls.length - 1]}-P${p}-${n}</span>.` : 'Preencha rua, prateleiras, níveis e pelo menos um lado.';
+  };
+  document.querySelectorAll('[data-lado]').forEach(b => b.onclick = () => { b.classList.toggle('on'); prev(); });
+  ['#gr', '#gp', '#gn'].forEach(s => $(s).oninput = prev); prev();
+  $('#gok').onclick = () => acao(box, async () => {
+    const r = await call('gerarEnderecos', { rua: $('#gr').value, profundidades: $('#gp').value, niveis: $('#gn').value, lados: lados() });
+    toast(r.criados ? `${r.criados} endereços criados` : 'Esses endereços já existiam', 'ok'); endMapa(box);
+  });
+}
+
+async function endSem(box) {
+  box.innerHTML = '<div class="card note">Carregando…</div>';
+  let l; try { l = await call('semEndereco'); } catch (e) { box.innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  box.innerHTML = `<div class="card"><h3>${l.length} produto(s) ligados sem endereço</h3><div class="note">Toque num produto para dar um endereço a ele. Ou abra uma prateleira em "Onde fica / Guardar" e bipe os produtos que estão nela.</div>
+    <div class="list" style="margin-top:8px">${l.map((p, i) => `<div class="it" data-s="${i}" style="cursor:pointer"><span><b>${esc(p.codigo || '(sem SKU)')}</b><br><small class="note">${esc(p.nome)}</small></span><b>›</b></div>`).join('') || '<div class="note ok">Todos os produtos ligados têm endereço. ✓</div>'}</div></div>`;
+  document.querySelectorAll('[data-s]').forEach(el => el.onclick = () => { const p = l[+el.dataset.s]; abrirEnd('onde', { endereco: null, conteudo: null, resultados: [], produto: { id: p.id, codigo: p.codigo, nome: p.nome, enderecos: [] } }); });
 }
 
 // ============================================================ aprovações (admin)

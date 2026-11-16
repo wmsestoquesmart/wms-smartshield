@@ -64,14 +64,20 @@ Depois de mudar `core.js`, `wrapper.ts` ou `web/index.template.html`, **rode `sc
 7. **Token do Bling:** o refresh é renovado com trava, porque o Bling troca o refresh token a cada uso. Limite de 3 requisições por segundo (pausa de 340 ms). Erro 429 tenta de novo.
 8. **Sincronização em lotes:** a etapa `inicio` lista os produtos e a etapa `lote` busca os detalhes por cerca de 25 s. A tela repete até `fim`. A função tem limite de tempo.
 9. **Sessão:** PIN de 4 a 6 dígitos, hash SHA-256 com salt (`config.SALT`). 5 erros bloqueiam por 5 minutos. A sessão dura 6 h sem uso e se renova a cada chamada. Precisa sempre existir pelo menos um admin ativo.
-10. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
+10. **Endereçamento (Fase 2):**
+    - O endereço tem rua, lado (`LA` esquerda / `LB` direita), profundidade (prateleira, contando da frente para o fundo) e nível (altura, de 1 a 3). Forma oficial: `R1-LA-P2-3`. O app também entende `r1 la p2 3`, `R1LAP23` e `R1.LA.P2.3`.
+    - O WMS guarda só **onde** o produto fica, nunca a quantidade. O saldo continua sendo o do Bling.
+    - Cada produto tem um endereço **principal** e pode ter outros de **reserva**. O primeiro endereço vira o principal, e quando o principal é tirado o próximo no caminho assume.
+    - Só o admin cria e exclui endereços, e só dá para excluir endereço vazio. Qualquer usuário guarda e tira produtos.
+    - A contagem do dia segue a ordem do caminho: rua, profundidade, lado, nível. Produto sem endereço fica no fim.
+11. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 
 ## Como testar (sempre antes de publicar)
 
 ```bash
 # Postgres local na porta 5433 (usuário postgres, sem senha)
 cd test && npm i
-node server.test.mjs            # 30 testes: servidor + banco + Bling simulado
+node server.test.mjs            # 36 testes: servidor + banco + Bling simulado
 node devserver.mjs &            # tela + API local em http://localhost:8787
 python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas em test/shots/
 ```
@@ -104,7 +110,9 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
 - [ ] Arquivar o WMS antigo (Apps Script na conta contato@smartshield.com.br e outro na conta taredondo.ai) depois de confirmar que o novo está em uso.
 - [ ] Estufa UV: duas contagens deram falta (−7 e −6), as duas marcadas como "recontar".
 - [ ] Peso da UVMAQUINA na extensão (sem peso).
-- [ ] **Fase 2:** endereçamento (prateleira/posição) e separação em lote.
+- [x] **Fase 2, endereçamento:** feito na branch `fase2-enderecamento` (tabelas `enderecos` e `produto_enderecos`, tela 📍 Endereços).
+- [ ] Endereçamento: criar as ruas no Mapa e guardar os produtos. Etiquetas com código de barras ficaram para depois.
+- [ ] **Fase 2:** separação em lote.
 - [ ] **APK** (Capacitor por GitHub Actions) sobre a tela da Vercel.
 
 ## Segurança (regras do projeto)

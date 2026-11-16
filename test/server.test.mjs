@@ -190,6 +190,61 @@ await t('sincronizar de novo mantém o que está ligado; desligar tira da lista 
   assert.equal(ok(await api('buscarProduto', { termo: 'PLAQUINHA' }, op.sessao)).length, 0);
   const brinde = await wms.interpretarBrinde('Plaquinha'); assert.equal(brinde.itens[0].codigo, 'PLAQUINHA', 'brinde continua funcionando mesmo desligado');
 });
+// ----------------------------------------------------------------- Fase 2: endereçamento
+const pid = async c => (await sql`select id from produtos where codigo=${c}`)[0].id;
+await t('endereço: entende vários jeitos de escrever', async () => {
+  for (const s of ['R1-LA-P2-3', 'r1 la p2 3', 'R1LAP23', 'R1.LA.P2.3', ' R01-LA-P02-3 ']) assert.equal(wms.lerEndereco(s).codigo, 'R1-LA-P2-3', s);
+  assert.equal(wms.lerEndereco('R2-LB-P12-1').codigo, 'R2-LB-P12-1');
+  for (const s of ['R1-LC-P2-3', 'R0-LA-P1-1', 'R1-LA-P1', 'FPRCEL-HD', '7898996378868']) assert.equal(wms.lerEndereco(s), null, s);
+});
+await t('endereço: só admin cria; criar de novo não duplica', async () => {
+  assert.match((await api('gerarEnderecos', { rua: 1, profundidades: 2, niveis: 3 }, op.sessao)).erro, /administradores/);
+  assert.equal(ok(await api('gerarEnderecos', { rua: 1, profundidades: 2, niveis: 3 }, adm.sessao)).criados, 12);
+  const r = ok(await api('gerarEnderecos', { rua: 1, profundidades: 3, niveis: 3, lados: ['LA'] }, adm.sessao));
+  assert.equal(r.criados, 3, 'só a prateleira 3 do lado A é nova'); assert.equal(r.lista.length, 15);
+  assert.deepEqual(r.lista.slice(0, 4).map(e => e.codigo), ['R1-LA-P1-1', 'R1-LA-P1-2', 'R1-LA-P1-3', 'R1-LB-P1-1'], 'ordem do caminho');
+  assert.match((await api('gerarEnderecos', { rua: 1, profundidades: 2, niveis: 3, lados: ['LC'] }, adm.sessao)).erro, /LA .*LB/);
+});
+await t('endereço: operador guarda produto; o primeiro vira principal, os outros são reserva', async () => {
+  const hd = await pid('FPRCEL-HD');
+  let r = ok(await api('vincularEndereco', { produtoId: hd, endereco: 'r1 lb p2 3' }, op.sessao));
+  assert.deepEqual(r.enderecos.map(e => [e.codigo, e.principal]), [['R1-LB-P2-3', true]]);
+  r = ok(await api('vincularEndereco', { produtoId: hd, endereco: 'R1-LA-P1-1' }, op.sessao));
+  assert.deepEqual(r.enderecos.map(e => [e.codigo, e.principal]), [['R1-LB-P2-3', true], ['R1-LA-P1-1', false]]);
+  r = ok(await api('vincularEndereco', { produtoId: hd, endereco: 'R1-LA-P1-1', principal: true }, op.sessao));
+  assert.deepEqual(r.enderecos.map(e => [e.codigo, e.principal]), [['R1-LA-P1-1', true], ['R1-LB-P2-3', false]], 'troca o principal, nunca fica com dois');
+  const b = ok(await api('buscarProduto', { termo: '7898996378868' }, op.sessao));
+  assert.equal(b[0].enderecos[0].codigo, 'R1-LA-P1-1', 'a busca mostra onde fica');
+  assert.match((await api('vincularEndereco', { produtoId: hd, endereco: 'R9-LA-P1-1' }, op.sessao)).erro, /não está cadastrado/);
+  assert.match((await api('vincularEndereco', { produtoId: hd, endereco: 'prateleira 3' }, op.sessao)).erro, /inválido/);
+});
+await t('endereço: conteúdo, excluir só vazio e tirar o principal promove o próximo', async () => {
+  const hd = await pid('FPRCEL-HD'), cb = await pid('CB-1-CC');
+  ok(await api('vincularEndereco', { produtoId: cb, endereco: 'R1-LA-P1-1' }, op.sessao));
+  const c = ok(await api('conteudoEndereco', { endereco: 'R1-LA-P1-1' }, op.sessao));
+  assert.deepEqual(c.produtos.map(p => [p.codigo, p.principal]), [['CB-1-CC', true], ['FPRCEL-HD', true]]);
+  assert.deepEqual(c.produtos.find(p => p.codigo === 'FPRCEL-HD').outros.map(o => o.codigo), ['R1-LB-P2-3']);
+  assert.match((await api('excluirEndereco', { endereco: 'R1-LA-P1-1' }, adm.sessao)).erro, /Tire os 2/);
+  const r = ok(await api('desvincularEndereco', { produtoId: hd, endereco: 'R1-LA-P1-1' }, op.sessao));
+  assert.deepEqual(r.enderecos.map(e => [e.codigo, e.principal]), [['R1-LB-P2-3', true]]);
+  assert.equal(ok(await api('excluirEndereco', { endereco: 'R1-LA-P3-3' }, adm.sessao)).length, 14);
+  assert.deepEqual(ok(await api('semEndereco', {}, op.sessao)).map(p => p.codigo).includes('CB-1-CC'), false);
+});
+await t('contagem do dia segue o caminho pelos endereços; sem endereço fica no fim', async () => {
+  await sql`delete from config where chave like 'CONTAGEM_%'`;
+  const l = ok(await api('contagemDoDia', {}, op.sessao));
+  const comEnd = l.filter(x => x.enderecos.length).map(x => [x.codigo, x.enderecos[0].codigo]);
+  assert.deepEqual(comEnd, [['CB-1-CC', 'R1-LA-P1-1'], ['FPRCEL-HD', 'R1-LB-P2-3']]);
+  // tira o endereço do CB-1-CC: ele passa para o fim da lista
+  const cb = await pid('CB-1-CC');
+  ok(await api('desvincularEndereco', { produtoId: cb, endereco: 'R1-LA-P1-1' }, op.sessao));
+  assert.deepEqual(ok(await api('contagemDoDia', {}, op.sessao)).map(x => x.codigo), ['FPRCEL-HD', 'CB-1-CC'], 'sem endereço vai para o fim');
+  ok(await api('vincularEndereco', { produtoId: cb, endereco: 'R1-LA-P1-1' }, op.sessao));
+});
+await t('sincronizar não apaga os endereços', async () => {
+  let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
+  assert.equal((await sql`select count(*)::int n from produto_enderecos`)[0].n, 2);
+});
 await t('API pública do banco fica fechada (RLS ligado em todas as tabelas)', async () => {
   const semRls = await sql`select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity`;
   assert.deepEqual(semRls, []);

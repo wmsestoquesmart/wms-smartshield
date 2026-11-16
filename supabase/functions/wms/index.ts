@@ -274,7 +274,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   async function resumo(p) {
     return { id: p.id, codigo: p.codigo, nome: p.nome, gtin: p.gtin, valor: await valorDe(p), kit: virtual(p),
-      componentes: virtual(p) ? p.componentes.length : 0, pack: await packDe(p) };
+      componentes: virtual(p) ? p.componentes.length : 0, pack: await packDe(p), enderecos: (await enderecosDe([p.id]))[p.id] || [] };
   }
   async function buscarProduto(termo) {
     const t = String(termo || '').trim(); if (!t) return [];
@@ -298,6 +298,97 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const r = await q('update produtos set visivel=$2 where id = any($1::text[]) returning id', [ids, !!d.visivel]);
     return { alterados: r.length, visiveis: (await q('select count(*)::int n from produtos where visivel'))[0].n };
   }
+
+  // ------------------------------------------------------------- endereçamento (Fase 2)
+  // Endereço = Rua, Lado (LA esquerda / LB direita), Profundidade, Nível. Forma oficial: R1-LA-P2-3.
+  // O WMS guarda só ONDE o produto fica. A quantidade continua sendo a do Bling.
+  const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)$/i;
+  function lerEndereco(t) {
+    const m = String(t || '').trim().match(END_RE); if (!m) return null;
+    const rua = Number(m[1]), lado = 'L' + m[2].toUpperCase(), prof = Number(m[3]), nivel = Number(m[4]);
+    if (!rua || !prof || !nivel) return null;
+    return { codigo: `R${rua}-${lado}-P${prof}-${nivel}`, rua, lado, prof, nivel };
+  }
+  const ORDEM_END = 'e.rua, e.prof, e.lado, e.nivel'; // caminho: rua por rua, os dois lados em cada profundidade, de baixo para cima
+  async function enderecosDe(ids) {
+    const out = {}; if (!ids.length) return out;
+    const rs = await q(`select pe.produto_id, pe.endereco as codigo, pe.principal, e.rua, e.prof, e.lado, e.nivel
+                        from produto_enderecos pe join enderecos e on e.codigo = pe.endereco
+                        where pe.produto_id = any($1::text[]) order by pe.principal desc, ${ORDEM_END}`, [ids.map(String)]);
+    rs.forEach(r => (out[r.produto_id] = out[r.produto_id] || []).push({ codigo: r.codigo, principal: r.principal, rua: r.rua, prof: r.prof, lado: r.lado, nivel: r.nivel }));
+    return out;
+  }
+  const listarEnderecos = () => q(`select e.codigo, e.rua, e.lado, e.prof, e.nivel, count(pe.produto_id)::int as produtos
+                                   from enderecos e left join produto_enderecos pe on pe.endereco = e.codigo
+                                   group by e.codigo order by ${ORDEM_END}`);
+  async function gerarEnderecos(d) {
+    const rua = Math.round(Number(d.rua)), profs = Math.round(Number(d.profundidades)), niveis = Math.round(Number(d.niveis || 3));
+    const lados = (Array.isArray(d.lados) && d.lados.length ? d.lados : ['LA', 'LB']).map(x => String(x).toUpperCase());
+    if (!(rua >= 1 && rua <= 99)) erro('Rua precisa ser um número de 1 a 99.');
+    if (!(profs >= 1 && profs <= 50)) erro('Profundidade precisa ser de 1 a 50 prateleiras.');
+    if (!(niveis >= 1 && niveis <= 9)) erro('Níveis precisa ser de 1 a 9.');
+    if (lados.some(l => l !== 'LA' && l !== 'LB')) erro('Lado precisa ser LA (esquerda) ou LB (direita).');
+    let criados = 0;
+    await tx(async qq => {
+      for (const lado of lados) for (let p = 1; p <= profs; p++) for (let n = 1; n <= niveis; n++) {
+        const r = await qq('insert into enderecos(codigo,rua,lado,prof,nivel) values($1,$2,$3,$4,$5) on conflict (codigo) do nothing returning codigo',
+          [`R${rua}-${lado}-P${p}-${n}`, rua, lado, p, n]);
+        criados += r.length;
+      }
+    });
+    return { criados, lista: await listarEnderecos() };
+  }
+  async function excluirEndereco(d) {
+    const e = lerEndereco(d.endereco); if (!e) erro('Endereço inválido.');
+    const n = (await q('select count(*)::int n from produto_enderecos where endereco=$1', [e.codigo]))[0].n;
+    if (n) erro(`Tire os ${n} produto(s) de ${e.codigo} antes de excluir o endereço.`);
+    await q('delete from enderecos where codigo=$1', [e.codigo]);
+    return listarEnderecos();
+  }
+  async function enderecoExiste(t) {
+    const e = lerEndereco(t); if (!e) erro('Endereço inválido. Use o formato R1-LA-P2-3 (rua, lado LA/LB, profundidade, nível).');
+    if (!(await q('select 1 from enderecos where codigo=$1', [e.codigo])).length) erro(`O endereço ${e.codigo} não está cadastrado. Um administrador cria em Endereços › Mapa.`);
+    return e;
+  }
+  async function conteudoEndereco(d) {
+    const e = await enderecoExiste(d.endereco);
+    const ps = await produtos(`where id in (select produto_id from produto_enderecos where endereco=$1) order by codigo`, [e.codigo]);
+    const ends = await enderecosDe(ps.map(p => p.id));
+    return { endereco: e.codigo, produtos: ps.map(p => ({ id: p.id, codigo: p.codigo, nome: p.nome,
+      principal: (ends[p.id] || []).some(x => x.codigo === e.codigo && x.principal),
+      outros: (ends[p.id] || []).filter(x => x.codigo !== e.codigo).map(x => ({ codigo: x.codigo, principal: x.principal })) })) };
+  }
+  async function vincularEndereco(u, d) {
+    const e = await enderecoExiste(d.endereco);
+    const p = (await produtos('where id=$1', [String(d.produtoId)]))[0]; if (!p) erro('Produto não encontrado.');
+    await tx(async qq => {
+      await travar(qq, 501);
+      await qq('insert into produto_enderecos(produto_id,endereco,usuario) values($1,$2,$3) on conflict do nothing', [p.id, e.codigo, u.nome]);
+      const temPrincipal = (await qq('select 1 from produto_enderecos where produto_id=$1 and principal', [p.id])).length;
+      if (d.principal || !temPrincipal) { // o primeiro endereço do produto vira o principal
+        await qq('update produto_enderecos set principal=false where produto_id=$1 and principal and endereco<>$2', [p.id, e.codigo]);
+        await qq('update produto_enderecos set principal=true where produto_id=$1 and endereco=$2', [p.id, e.codigo]);
+      }
+    });
+    return { codigo: p.codigo, enderecos: (await enderecosDe([p.id]))[p.id] || [] };
+  }
+  async function desvincularEndereco(d) {
+    const e = lerEndereco(d.endereco); if (!e) erro('Endereço inválido.');
+    const pid = String(d.produtoId);
+    await tx(async qq => {
+      await travar(qq, 501);
+      const r = await qq('delete from produto_enderecos where produto_id=$1 and endereco=$2 returning principal', [pid, e.codigo]);
+      if (r.length && r[0].principal) { // tirou o principal: o próximo no caminho assume
+        await qq(`update produto_enderecos set principal=true where produto_id=$1 and endereco = (
+                    select pe.endereco from produto_enderecos pe join enderecos e on e.codigo=pe.endereco where pe.produto_id=$1 order by ${ORDEM_END} limit 1)`, [pid]);
+      }
+    });
+    return { enderecos: (await enderecosDe([pid]))[pid] || [] };
+  }
+  const semEndereco = () => q(`select p.id, p.codigo, p.nome from produtos p
+                               where p.visivel and p.situacao not in ('I','E')
+                                 and not exists (select 1 from produto_enderecos pe where pe.produto_id = p.id)
+                               order by p.codigo`);
 
   // ------------------------------------------------------------- lançamentos de estoque
   async function lancar(produto, qtd, operacao, obs) {
@@ -423,6 +514,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       out.push({ codigo: cod, nome: prod.nome, id: prod.id, pack: prod.id ? await packDe(prod) : null,
         feito: !!c, status: c ? c.status : '', diferenca: c ? Number(c.diferenca) : null });
     }
+    // Fase 2: mostra onde está cada item e põe a lista na ordem do caminho (pelo endereço principal).
+    // Quem ainda não tem endereço fica no fim, na ordem de prioridade.
+    const ends = await enderecosDe(out.filter(x => x.id).map(x => x.id));
+    out.forEach((x, i) => { const l = ends[x.id] || []; x.enderecos = l.map(e => ({ codigo: e.codigo, principal: e.principal })); x._k = l[0] ? [0, l[0].rua, l[0].prof, l[0].lado, l[0].nivel, i] : [1, 0, 0, '', 0, i]; });
+    out.sort((a, b) => { for (let j = 0; j < 6; j++) { if (a._k[j] < b._k[j]) return -1; if (a._k[j] > b._k[j]) return 1; } return 0; });
+    out.forEach(x => delete x._k);
     return out;
   }
   async function saldoAgora(codigo) {
@@ -520,6 +617,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         contagemDoDia: () => contagemDoDia(),
         saldoAgora: d => saldoAgora(d.codigo),
         registrarContagem: d => registrarContagem(u, d),
+        enderecos: () => listarEnderecos(),
+        conteudoEndereco: d => conteudoEndereco(d),
+        vincularEndereco: d => vincularEndereco(u, d),
+        desvincularEndereco: d => desvincularEndereco(d),
+        semEndereco: () => semEndereco(),
       };
       const admin = {
         pendentes: () => pendentes(),
@@ -535,6 +637,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         salvarConfig: d => salvarConfig(d),
         urlBling: d => urlAutorizacaoBling(d),
         sincronizar: d => sincronizar(d),
+        gerarEnderecos: d => gerarEnderecos(d),
+        excluirEndereco: d => excluirEndereco(d),
       };
       if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };
       if (admin[acao]) { if (!u.admin) return { ok: false, erro: 'Só administradores.' }; return { ok: true, r: await admin[acao](dados) }; }
@@ -545,7 +649,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
   }
 
-  return { api, apiExterna, blingCallback, interpretarBrinde };
+  return { api, apiExterna, blingCallback, interpretarBrinde, lerEndereco };
 }
 
 // ------------------------------------------------------------- HTTP (mesmo para Deno e Node)
