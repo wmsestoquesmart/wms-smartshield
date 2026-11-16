@@ -1,0 +1,115 @@
+# WMS Smart Shield — contexto para o Claude Code
+
+Responda sempre em **português do Brasil**, direto e específico. Quem usa é o Danilo (CEO) e o Eduardo (admin do WMS). Eles não são programadores: explique o que muda na operação, não no código.
+
+## O negócio
+
+Smart Shield vende, para lojistas de celular, máquinas de corte de película e acessórios. Do estoque saem **filmes para recorte** (folhas avulsas), **caixas de película** com 25 ou 50 folhas, que no Bling são **kits virtuais**, e acessórios: espátulas, limpa-telas, tapetes, estufa UV, cabos, máquina.
+
+- O **ERP é o Bling (API v3)**, e ele é o **estoque oficial**. O WMS nunca guarda saldo próprio: ele lê o Bling e lança entradas e saídas nele (`POST /estoques`).
+- Volume: cerca de 100 pedidos por dia, uma estação de expedição e conferência no **Checkout do Bling** com leitor de código de barras.
+- Uma **planilha Google "PEDIDOS"** controla a fase de cada pedido. A coluna `FASE` passa de `EXPEDIÇÃO` para `PEDIDO PRONTO`, e as colunas `BRINDES` e `FORMA DE ENVIO` também são usadas.
+
+## O que existe neste repositório
+
+| Pasta | O que é | Onde roda |
+|---|---|---|
+| `index.html`, `manifest.webmanifest`, `icon-*.png` | Tela do WMS (gerada, não edite à mão) | **Vercel**, em https://wms-smartshield.vercel.app (publica sozinha a cada push na `main`) |
+| `web/index.template.html` | **Fonte** da tela | — |
+| `supabase/functions/wms/core.js` | **Fonte** do servidor: toda a lógica, sem depender de Deno ou Node | — |
+| `supabase/functions/wms/wrapper.ts` | Liga o core ao Postgres (`npm:postgres`, `SUPABASE_DB_URL`) e ao `Deno.serve` | — |
+| `supabase/functions/wms/index.ts` | Arquivo único publicado (gerado = core + wrapper) | **Supabase Edge Function `wms`** |
+| `sql/schema.sql` | Banco (idempotente, pode rodar de novo) | Supabase Postgres |
+| `test/` | Testes: servidor com Postgres de verdade e Bling simulado; tela com Playwright | local |
+| `extensao/` | Extensão do Chrome "Calculadora de caixa" v2.5.1 (detalhes abaixo) | Chrome do PC da expedição |
+| `legado/apps-script-fase1/` | WMS antigo (Google Apps Script + planilha). **Substituído**, só para referência | — |
+| `legado/planilha-pedidos/` | Apps Script da planilha PEDIDOS, que a extensão usa (lookup e marcar PEDIDO PRONTO) | Google |
+
+Depois de mudar `core.js`, `wrapper.ts` ou `web/index.template.html`, **rode `scripts/build.sh`** para gerar `index.ts` e `index.html`.
+
+## Infraestrutura
+
+- **Supabase:** projeto `xxfingldqplbralrrvtt` (org "WMS", plano Free, região **us-east-1**).
+  - Função `wms` com **Verify JWT desligado**. O WMS tem login próprio por PIN, e o retorno do Bling e a extensão não mandam chave do Supabase.
+  - A tela chama `.../functions/v1/wms?forceFunctionRegion=us-east-1`. Isso faz a função rodar ao lado do banco: cerca de 0,5 s por chamada em vez de 3 s.
+  - Todas as tabelas têm **RLS ligado e nenhuma política**: a API pública fica bloqueada e só a função (conexão direta) lê e grava.
+  - O plano Free **pausa o projeto depois de 7 dias sem uso**.
+- **Vercel:** projeto `wms-smartshield`, time "WMS" (Hobby). O `.vercelignore` publica só a tela.
+- **GitHub:** `wmsestoquesmart/wms-smartshield` (privado).
+- **Bling:** app privado "WMS Smart Shield" (Área do Integrador).
+  - Escopos: Produtos (leitura), Controle de Estoque + Inserção, Depósitos.
+  - Link de redirecionamento: `https://xxfingldqplbralrrvtt.supabase.co/functions/v1/wms`.
+  - Client ID e Client Secret ficam **só** na tabela `config` (colados pelo admin na tela). Nunca no código.
+
+## Regras de negócio (não quebrar)
+
+1. **Kit virtual** (`formato='E'` e `tipo_estoque='V'`): a baixa vai para os **componentes** × quantidade. O valor do kit é a soma do custo dos componentes.
+2. **Valor do produto** = `fornecedor.precoCusto` do Bling. Se estiver vazio, usa o `preco` de venda.
+3. **Saída rápida:** só para o que sai **sem documento no Bling** (uso interno, perda, demonstração, brinde avulso, outro). Nunca para itens que já estão em NF ou pedido, senão baixa em dobro. O motivo "Outro" exige observação.
+4. **Brinde do Checkout:**
+   - A extensão manda `GET ?action=brinde&token=...&pedido=&cliente=&texto=`.
+   - O texto é separado por `, ; + / e`, com quantidades como "2x", "x2" ou "2un".
+   - A aba **Brindes** liga o texto ao SKU.
+   - É **idempotente**: a chave é pedido + cliente + texto, protegida por uma trava (`pg_advisory_xact_lock`).
+5. **Contagem cíclica:**
+   - São N produtos por dia (padrão 8). Vai primeiro quem está há mais tempo sem contar e, no empate, o de maior valor.
+   - Só entram produtos com estoque próprio, **nunca kit virtual**, e **nunca produto sem SKU**.
+   - A contagem é **cega**: o saldo do Bling só aparece depois de confirmar.
+   - Diferença de até 2 un. **e** até R$ 50 é ajustada automaticamente. Acima disso vai para **Aprovações**.
+   - O ajuste lança **a diferença**, nunca o saldo absoluto, para não apagar vendas feitas no meio do caminho.
+6. **Produtos ligados ou desligados** (coluna `produtos.visivel`):
+   - Só os ligados aparecem na busca e na contagem.
+   - Produto novo chega **desligado**, e sincronizar não muda a escolha.
+   - O brinde ignora essa regra e funciona pelo SKU.
+7. **Token do Bling:** o refresh é renovado com trava, porque o Bling troca o refresh token a cada uso. Limite de 3 requisições por segundo (pausa de 340 ms). Erro 429 tenta de novo.
+8. **Sincronização em lotes:** a etapa `inicio` lista os produtos e a etapa `lote` busca os detalhes por cerca de 25 s. A tela repete até `fim`. A função tem limite de tempo.
+9. **Sessão:** PIN de 4 a 6 dígitos, hash SHA-256 com salt (`config.SALT`). 5 erros bloqueiam por 5 minutos. A sessão dura 6 h sem uso e se renova a cada chamada. Precisa sempre existir pelo menos um admin ativo.
+10. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
+
+## Como testar (sempre antes de publicar)
+
+```bash
+# Postgres local na porta 5433 (usuário postgres, sem senha)
+cd test && npm i
+node server.test.mjs            # 30 testes: servidor + banco + Bling simulado
+node devserver.mjs &            # tela + API local em http://localhost:8787
+python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas em test/shots/
+```
+
+## Como publicar
+
+1. **Banco:** cole o SQL novo no SQL Editor do Supabase. Use `alter table ... add column if not exists`. Nunca apague dados sem perguntar.
+2. **Servidor:** rode `scripts/build.sh` e publique `supabase/functions/wms/index.ts` como a função `wms`. Pode ser com `supabase functions deploy wms --no-verify-jwt`, se o CLI estiver logado, ou colando no editor do painel e clicando em "Deploy updates". Confira depois com `POST {"acao":"estado"}`.
+3. **Tela:** rode `scripts/build.sh` e faça commit do `index.html` na `main`. A Vercel publica sozinha.
+
+## Extensão do Chrome (`extensao/`)
+
+- MV3. Roda no Checkout e na Nota Fiscal do Bling. `build.sh` gera `dist/` com esbuild.
+- O que ela faz:
+  - escolhe a menor caixa de envio e mostra a montagem em 3D, passo a passo (`packer.js`, `viewer.js`);
+  - mostra a transportadora e o peso;
+  - trava o leitor até alguém confirmar "Brinde colocado", e então chama o WMS;
+  - marca `PEDIDO PRONTO` na planilha quando a conferência chega a 100%.
+- Configuração em ⚙ (`chrome.storage`): `sheetUrl`/`sheetToken` da planilha e `wmsUrl`/`wmsToken` do WMS. A URL e o token do WMS ficam em Administração › Extensão.
+- Caixas (C×L×A em mm): 11 = 205×150×70 · 22 = 260×190×90 · 33 = 355×150×190 · 44 = 335×210×60 · 55 = 372×262×255.
+
+## Pendências (em 16/11/2026)
+
+- [ ] Ligar os 13 componentes dos kits que estão desligados e por isso nunca entram na contagem: ESP-COR-15, ESP-COR-30, ESP-G, ESP-P, ESTILETE-01, FLAN-MICRO, LAMINAREC, LENÇO-MICRO, LIMPATELA250, LIMPATELA500, TAPAPOIO, TAPAPOIO-G, UVMAQUINA. **Decisão do Danilo/Eduardo.**
+- [ ] Revisar os produtos ligados que talvez não sejam estoque físico: CFOP5101, EMBATRP, CARREIMPRE, CARREGRA, CARREVIR (estes três estão sem valor no Bling).
+- [ ] Cadastrar SKU no Bling para os filmes MacBook (coreana, privacidade, transparente) e para o display touchscreen da máquina.
+- [ ] Preencher o **preço de custo** no Bling. Hoje vários itens usam o preço de venda (UVMAQUINA R$ 289,90, MAQUINAREC R$ 4.500), e isso infla o relatório de perdas.
+- [ ] Extensão: instalar a v2.5.1 no PC da expedição e colar a URL e o token do WMS novo.
+- [ ] Recadastrar os funcionários (só "Eduardo" existe) e mapear os brindes (aba Brindes vazia).
+- [ ] Arquivar o WMS antigo (Apps Script na conta contato@smartshield.com.br e outro na conta taredondo.ai) depois de confirmar que o novo está em uso.
+- [ ] Estufa UV: duas contagens deram falta (−7 e −6), as duas marcadas como "recontar".
+- [ ] Peso da UVMAQUINA na extensão (sem peso).
+- [ ] **Fase 2:** endereçamento (prateleira/posição) e separação em lote.
+- [ ] **APK** (Capacitor por GitHub Actions) sobre a tela da Vercel.
+
+## Segurança (regras do projeto)
+
+- Nunca digite senhas, PINs, Client Secret ou tokens por conta própria. O usuário cola. Autorizações OAuth (Google, Bling, GitHub, Vercel) são sempre do usuário.
+- Nunca grave segredos no repositório.
+- Não aprove ajustes de contagem nem dê baixa no Bling sem pedido explícito: isso mexe no estoque oficial.
+- Antes de mudar algo no Bling (cadastro, app), descreva a mudança e confirme.
