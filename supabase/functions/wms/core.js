@@ -107,6 +107,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       limiteUn: Number((await cfgGet('LIMITE_UN')) ?? 2),
       limiteRs: Number((await cfgGet('LIMITE_RS')) ?? 50),
       porDia: Number((await cfgGet('CONTAGEM_DIA')) ?? 8),
+      sepDias: Number((await cfgGet('SEP_DIAS')) ?? 3),
       deposito: (await cfgGet('BLING_DEPOSITO')) || '',
     };
   }
@@ -466,14 +467,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const chaveLinha = l => l.produtoId || 'X:' + l.codigo;
   // Situações padrão dos pedidos de venda no Bling. Usadas quando o app não pode ler a lista de situações
   // (o escopo que lê situações também permite alterá-las, e o WMS não precisa disso).
-  const SITUACOES_PADRAO = { 6: 'Em aberto', 9: 'Atendido', 12: 'Cancelado', 15: 'Em andamento' };
+  const SITUACOES_PADRAO = { 6: 'Em aberto', 9: 'Atendido', 12: 'Cancelado', 15: 'Em andamento', 18: 'Venda Agenciada', 21: 'Em digitação', 24: 'Verificado' };
   async function situacoesVenda() {
     const escolhidas = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]').map(String);
     try { return await situacoesDoBling(escolhidas); }
     catch (e) {
       if (!/^Bling 40[134]/.test(String(e.message))) throw e;
       // sem acesso à lista: padrão do Bling + as situações que aparecem nos pedidos recentes
-      const ids = new Map(Object.entries(SITUACOES_PADRAO));
+      // nomes das situações criadas na conta (config SEP_NOMES, {id: nome}), lidos uma vez da tela do Bling
+      const ids = new Map(Object.entries({ ...SITUACOES_PADRAO, ...JSON.parse((await cfgGet('SEP_NOMES')) || '{}') }));
       const recentes = await comPermissao(async () => (await bling('get', '/pedidos/vendas?pagina=1&limite=100')).data || []);
       recentes.forEach(p => { const id = String((p.situacao && p.situacao.id) || ''); if (id && !ids.has(id)) ids.set(id, 'Situação ' + id); });
       escolhidas.forEach(id => { if (!ids.has(id)) ids.set(id, 'Situação ' + id); });
@@ -492,6 +494,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function salvarSituacoes(d) {
     const ids = (Array.isArray(d.ids) ? d.ids : []).map(String).filter(x => /^\d+$/.test(x)).slice(0, 20);
     await cfgSet('SEP_SITUACOES', JSON.stringify(ids));
+    if (d.dias !== undefined) await cfgSet('SEP_DIAS', Math.min(60, Math.max(1, Math.round(Number(d.dias)) || 3)));
     return situacoesVenda();
   }
   async function linhasDoPedido(det) {
@@ -516,7 +519,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const sits = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]');
     if (!sits.length) erro('Um administrador precisa escolher em Administração › Separação quais situações do Bling são "a separar".');
     return comPermissao(async () => {
-      const inicio = Date.now(), vistos = [], qs = sits.map(x => 'idsSituacoes[]=' + x).join('&');
+      // só pedidos recentes: "Atendido" tem o histórico inteiro, que não é para separar
+      const dias = (await cfg()).sepDias, desde = new Date(agora().getTime() - dias * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+      const inicio = Date.now(), vistos = [], qs = sits.map(x => 'idsSituacoes[]=' + x).join('&') + '&dataInicial=' + desde;
       for (let pg = 1; pg <= 10; pg++) {
         const lst = (await bling('get', `/pedidos/vendas?pagina=${pg}&limite=100&${qs}`)).data || [];
         lst.forEach(p => vistos.push(String(p.id)));

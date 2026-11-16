@@ -264,7 +264,9 @@ await t('separação: sem permissão de pedidos no Bling, explica o que fazer', 
   assert.match((await api('separacao', { atualizar: true }, op.sessao)).erro, /situações do Bling/, 'sem situação escolhida ainda');
   B.semPermissaoSituacoes = true; // só o escopo de ler pedidos: usa as situações padrão + as dos pedidos recentes
   const ss = ok(await api('situacoesVenda', {}, adm.sessao));
-  assert.deepEqual(ss.map(x => x.nome), ['Em aberto', 'Atendido', 'Cancelado', 'Em andamento']);
+  assert.deepEqual(ss.map(x => x.nome), ['Em aberto', 'Atendido', 'Cancelado', 'Em andamento', 'Venda Agenciada', 'Em digitação', 'Verificado']);
+  await sql`insert into config(chave, valor) values ('SEP_NOMES', '{"382716": "Em separação"}')`;
+  assert.ok(ok(await api('situacoesVenda', {}, adm.sessao)).some(x => x.id === '382716' && x.nome === 'Em separação'), 'nomes da conta');
   B.semPermissaoSituacoes = false;
 });
 await t('separação: admin escolhe as situações; puxa só os pedidos delas e abre o kit em componentes', async () => {
@@ -273,6 +275,7 @@ await t('separação: admin escolhe as situações; puxa só os pedidos delas e 
   assert.deepEqual(ss.filter(x => x.escolhida).map(x => x.nome), ['Em aberto']);
   const l = ok(await api('separacao', { atualizar: true }, op.sessao));
   assert.deepEqual(l.pedidos.map(p => p.numero).sort(), ['1001', '1002'], 'o pedido atendido não entra');
+  assert.match(B.ultimaListaPedidos, /dataInicial=\d{4}-\d{2}-\d{2}/, 'só pedidos dos últimos dias');
   const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao));
   assert.equal(p.status, 'SEPARANDO');
   assert.deepEqual(p.linhas.map(x => [x.codigo, x.qtd]), [['CB-1-CC', 2], ['FPRCEL-HD', 50]], 'caixa de 50 vira 50 filmes; ordem do caminho');
