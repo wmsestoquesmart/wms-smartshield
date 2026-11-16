@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Smart Shield · Caixas e produtos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f5f7;color:#16181d}
+header{background:#16181d;color:#fff;padding:18px 28px}
+header h1{margin:0;font-size:18px}
+header p{margin:4px 0 0;color:#a1a1aa;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:24px 28px 80px;display:grid;gap:20px}
+section{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px}
+h2{margin:0 0 4px;font-size:16px}
+.sub{margin:0 0 14px;color:#6b7280;font-size:13px}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;color:#6b7280;text-align:left;font-size:12px;padding:6px 6px;border-bottom:1px solid #e5e7eb}
+td{padding:4px 6px;border-bottom:1px solid #f1f2f4}
+input{font:inherit;border:1px solid #e5e7eb;border-radius:6px;padding:6px 8px;width:100%}
+input[type=number]{width:80px}
+input[type=checkbox]{width:18px;height:18px;accent-color:#0f62fe}
+input.id{width:90px;font-weight:600}
+input.sku{width:190px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.vol{color:#6b7280;font-size:12px;white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+button{font:inherit;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:#e8efff;color:#0f62fe;font-weight:600}
+button.pri{background:#0f62fe;color:#fff}
+button.ghost{background:none;color:#6b7280;font-weight:500}
+button.del{background:none;color:#9ca3af;font-size:18px;padding:2px 8px}
+button.del:hover{color:#dc2626}
+.file{display:inline-flex;align-items:center;gap:8px;background:#16181d;color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
+.file input{display:none}
+.scroll{max-height:520px;overflow:auto;border:1px solid #f1f2f4;border-radius:8px}
+.scroll th{position:sticky;top:0;background:#fff}
+#importInfo{font-size:13px;color:#374151;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#16181d;color:#fff;padding:10px 16px;border-radius:8px;transition:.25s;opacity:0}
+#toast.on{transform:translateX(-50%);opacity:1}
+</style>
+</head>
+<body>
+<header><h1>Smart Shield · Caixas e produtos</h1><p>Configuração da calculadora de caixa usada no pedido de venda do Bling. Fica salva neste navegador.</p></header>
+<main>
+  <section>
+    <h2>WMS (baixa de brinde no estoque)</h2>
+    <p class="sub">Com o WMS configurado, o clique em "🎁 Brinde colocado" no Checkout dá baixa do brinde no estoque do Bling. Copie a URL e o token em WMS › Administração › Extensão.</p>
+    <table><tbody>
+      <tr><td style="width:150px">URL do WMS</td><td><input id="wmsUrl" placeholder="https://script.google.com/macros/s/.../exec"></td></tr>
+      <tr><td>Token</td><td><input id="wmsToken"></td></tr>
+    </tbody></table>
+    <div class="row"><button class="pri" id="saveWms">Salvar</button><button id="testWms">Testar conexão</button></div>
+    <div id="wmsInfo" style="font-size:13px;margin-top:10px"></div>
+  </section>
+
+  <section>
+    <h2>Planilha de pedidos (Google Sheets)</h2>
+    <p class="sub">No Checkout, a extensão procura o cliente nas linhas com FASE = EXPEDIÇÃO: se tiver brinde, mostra o aviso 🎁; ao salvar o checkout, muda a fase para PEDIDO PRONTO. Cole aqui a URL e o token gerados pelo script da planilha.</p>
+    <table><tbody>
+      <tr><td style="width:150px">URL do script</td><td><input id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec"></td></tr>
+      <tr><td>Token</td><td><input id="sheetToken" placeholder="token mostrado ao rodar configurar()"></td></tr>
+    </tbody></table>
+    <div class="row"><button class="pri" id="saveSheet">Salvar</button><button id="testSheet">Testar conexão</button><input id="testName" placeholder="Nome de um cliente em EXPEDIÇÃO (opcional)" style="flex:1;min-width:220px"></div>
+    <div id="sheetInfo" style="font-size:13px;margin-top:10px"></div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;color:#6b7280;font-size:13px">Últimos salvamentos de checkout detectados</summary><div id="saveLog" style="font-size:12px;color:#374151;margin-top:8px"></div></details>
+  </section>
+
+  <section>
+    <h2>Caixas de envio</h2>
+    <p class="sub">Medidas internas em cm. A altura é a medida de baixo para cima, com a caixa na posição em que ela é montada e fechada na expedição. Desmarque "Ativa" quando uma caixa acabar: ela sai do cálculo até você marcar de novo. O pedido vai sempre na menor caixa (em volume) onde tudo cabe, sem folga.</p>
+    <table><thead><tr><th>Ativa</th><th>Nome</th><th>Comprimento</th><th>Largura</th><th>Altura</th><th>Volume</th><th></th></tr></thead><tbody id="boxes"></tbody></table>
+    <div class="row"><button class="pri" id="saveBoxes">Salvar caixas</button><button id="addBox">+ Caixa</button><button class="ghost" id="resetBoxes">Restaurar padrão</button></div>
+  </section>
+
+  <section>
+    <h2>Medidas dos produtos</h2>
+    <p class="sub">Produto do pedido que não estiver aqui fica fora do cálculo, e o popup avisa. A forma mais rápida de atualizar é importar a exportação de produtos do Bling (Cadastros › Produtos › Exportar, CSV). Produtos com medida no Bling entram ou são atualizados; os outros são ignorados. Produto cilíndrico (frasco): deixe uma medida em 0; a menor vira o diâmetro e a maior a altura.</p>
+    <div class="row" style="margin-top:0;margin-bottom:12px">
+      <label class="file">⬆ Importar CSV do Bling<input type="file" id="csv" accept=".csv,text/csv"></label>
+      <button id="addProd">+ Produto manual</button>
+      <input id="q" type="search" placeholder="Buscar SKU ou nome" style="flex:1;min-width:180px">
+    </div>
+    <div id="importInfo"></div>
+    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>SKU</th><th>Nome</th><th>Largura</th><th>Altura</th><th>Profund.</th><th>Peso (g)</th><th></th><th></th></tr></thead><tbody id="cat"></tbody></table></div>
+    <div class="row"><button class="pri" id="saveCat">Salvar produtos</button><span class="vol"><span id="nCat">0</span> produtos</span><button class="ghost" id="resetCat">Restaurar padrão</button></div>
+  </section>
+  <section>
+    <h2>Filmes → caixas de película (para a nota fiscal)</h2>
+    <p class="sub">Na nota fiscal o Bling lista os filmes (ex.: FPRCEL-HD × 100), não a caixa de película. Esta tabela converte: 100 filmes FPRCEL-HD ÷ 50 por caixa = 2 × CXCELHD50. Ela se completa sozinha toda vez que um pedido com esse kit passa pelo Checkout; você também pode cadastrar à mão.</p>
+    <table><thead><tr><th>Filme (SKU na nota)</th><th>Caixa de película (SKU do kit)</th><th>Filmes por caixa</th><th></th></tr></thead><tbody id="st"></tbody></table>
+    <div class="row"><button class="pri" id="saveSt">Salvar</button><button id="addSt">+ Linha</button></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="options.js"></script>
+</body>
+</html>

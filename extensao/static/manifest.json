@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "Smart Shield · Calculadora de Caixa",
+  "version": "2.5.1",
+  "description": "Mostra no Checkout de pedidos e na Nota Fiscal do Bling a caixa certa e como arrumar os itens dentro dela, em 3D.",
+  "permissions": [
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.bling.com.br/vendas.checkout.php*"
+      ],
+      "js": [
+        "hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.bling.com.br/vendas.checkout.php*",
+        "https://www.bling.com.br/notas.fiscais.php*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "Smart Shield · Caixas e produtos"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "options.html"
+      ],
+      "matches": [
+        "https://www.bling.com.br/*"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "host_permissions": [
+    "https://script.google.com/*",
+    "https://script.googleusercontent.com/*",
+    "https://*.supabase.co/*"
+  ]
+}
