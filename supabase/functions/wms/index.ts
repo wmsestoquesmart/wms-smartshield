@@ -400,10 +400,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (!ids.length) return { liberados: [] };
     const ps = await produtos('where id = any($1::text[])', [ids]);
     const precisa = new Set(); ps.forEach(p => virtual(p) ? p.componentes.forEach(c => precisa.add(String(c.id))) : precisa.add(p.id));
-    const saldo = new Map(), lst = [...precisa], dep = await deposito();
+    // saldo físico TOTAL (todos os depósitos): só libera quando o produto acabou de verdade
+    const saldo = new Map(), lst = [...precisa];
     for (let i = 0; i < lst.length; i += 50) {
       const rs = (await bling('get', '/estoques/saldos?' + lst.slice(i, i + 50).map(id => 'idsProdutos[]=' + id).join('&'))).data || [];
-      rs.forEach(d => { const noDep = (d.depositos || []).find(x => Number(x.id) === dep); saldo.set(String(d.produto && d.produto.id), noDep ? Number(noDep.saldoFisico) : Number(d.saldoFisicoTotal || 0)); });
+      rs.forEach(d => { if (d.produto && d.saldoFisicoTotal !== undefined && d.saldoFisicoTotal !== null) saldo.set(String(d.produto.id), Number(d.saldoFisicoTotal)); });
     }
     const liberados = [];
     for (const p of ps) {
