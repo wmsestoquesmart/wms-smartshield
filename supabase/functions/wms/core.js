@@ -108,6 +108,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       limiteRs: Number((await cfgGet('LIMITE_RS')) ?? 50),
       porDia: Number((await cfgGet('CONTAGEM_DIA')) ?? 8),
       sepDias: Number((await cfgGet('SEP_DIAS')) ?? 3),
+      sepDiasAndamento: Number((await cfgGet('SEP_DIAS_ANDAMENTO')) ?? 15),
       deposito: (await cfgGet('BLING_DEPOSITO')) || '',
     };
   }
@@ -495,6 +496,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const ids = (Array.isArray(d.ids) ? d.ids : []).map(String).filter(x => /^\d+$/.test(x)).slice(0, 20);
     await cfgSet('SEP_SITUACOES', JSON.stringify(ids));
     if (d.dias !== undefined) await cfgSet('SEP_DIAS', Math.min(60, Math.max(1, Math.round(Number(d.dias)) || 3)));
+    if (d.diasAndamento !== undefined) await cfgSet('SEP_DIAS_ANDAMENTO', Math.min(120, Math.max(1, Math.round(Number(d.diasAndamento)) || 15)));
     return situacoesVenda();
   }
   async function linhasDoPedido(det) {
@@ -520,14 +522,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (!sits.length) erro('Um administrador precisa escolher em Administração › Separação quais situações do Bling são "a separar".');
     return comPermissao(async () => {
       // Situação de pedido finalizado (Atendido, Verificado...) guarda o histórico inteiro: dela só vêm os pedidos
-      // dos últimos N dias. As outras (ex.: "Em separação") são pedidos em andamento: vêm todos, de qualquer data.
-      const dias = (await cfg()).sepDias, desde = new Date(agora().getTime() - dias * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+      // dos últimos N dias (padrão 3). As em andamento (ex.: "Em separação") vêm de um prazo maior (padrão 15),
+      // porque no Bling há pedidos antigos esquecidos nelas.
+      const c = await cfg(), dia = n => new Date(agora().getTime() - n * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
       const nomes = { ...SITUACOES_PADRAO, ...JSON.parse((await cfgGet('SEP_NOMES')) || '{}') };
       const finalizada = id => String(id) === '9' || String(id) === '12' || /verificad|atendid|cancelad|devolvid/i.test(nomes[id] || '');
       const grupos = [sits.filter(x => !finalizada(x)), sits.filter(finalizada)].filter(g => g.length);
       const inicio = Date.now(), vistos = [];
       for (const g of grupos) {
-        const qs = g.map(x => 'idsSituacoes[]=' + x).join('&') + (finalizada(g[0]) ? '&dataInicial=' + desde : '');
+        const qs = g.map(x => 'idsSituacoes[]=' + x).join('&') + '&dataInicial=' + dia(finalizada(g[0]) ? c.sepDias : c.sepDiasAndamento);
         for (let pg = 1; pg <= 10; pg++) {
           const lst = (await bling('get', `/pedidos/vendas?pagina=${pg}&limite=100&${qs}`)).data || [];
           lst.forEach(p => { if (!vistos.includes(String(p.id))) vistos.push(String(p.id)); });

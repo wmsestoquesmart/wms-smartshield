@@ -1227,17 +1227,18 @@ async function telaAdmin(aba) {
   const box = () => $('#ad');
   try {
     if (aba === 'sep') {
-      let ss = await call('situacoesVenda'), dias = (await call('config')).sepDias;
+      const cf = await call('config'); let ss = await call('situacoesVenda'), dias = cf.sepDias, diasAnd = cf.sepDiasAndamento;
       const draw = () => {
         box().innerHTML = `<h3>Quais pedidos entram na separação</h3>
           <div class="note">Marque as situações dos pedidos de venda do Bling que significam "pronto para separar". O WMS puxa só esses pedidos. Quando o pedido sai dessas situações sem ter sido separado (cancelado, por exemplo), ele sai da lista.</div>
           <div class="chips" style="margin-top:12px">${ss.map(x => `<button class="chip ${x.escolhida ? 'on' : ''}" data-sit="${esc(x.id)}" aria-pressed="${x.escolhida}">${x.cor ? `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${esc(x.cor)};margin-right:6px"></span>` : ''}${esc(x.nome)}</button>`).join('')}</div>
           ${ss.some(x => x.semNome) ? '<div class="note" style="margin-top:8px">Situações criadas por vocês no Bling aparecem pelo número, porque o app só tem permissão de ler pedidos.</div>' : ''}
-          <label>Puxar pedidos dos últimos quantos dias</label><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${dias}" style="max-width:140px">
-          <div class="note">Evita trazer o histórico inteiro de situações como "Atendido".</div>
+          <label>Situações em andamento (ex.: Em separação): pedidos dos últimos quantos dias</label><input id="sdiasand" type="number" inputmode="numeric" min="1" max="120" value="${diasAnd}" style="max-width:140px">
+          <label>Situações finalizadas (Atendido, Verificado…): pedidos dos últimos quantos dias</label><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${dias}" style="max-width:140px">
+          <div class="note">Evita trazer pedidos antigos esquecidos nessas situações no Bling.</div>
           <button class="btn" id="ssalva">Salvar</button>`;
         document.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => { const x = ss.find(y => y.id === b.dataset.sit); x.escolhida = !x.escolhida; draw(); });
-        $('#ssalva').onclick = async () => { try { dias = +$('#sdias').value || 3; ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias }); toast('Situações salvas', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+        $('#ssalva').onclick = async () => { try { dias = +$('#sdias').value || 3; diasAnd = +$('#sdiasand').value || 15; ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias, diasAndamento: diasAnd }); toast('Situações salvas', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
       };
       box().classList.remove('note'); draw();
     } else if (aba === 'bling' || aba === 'regras' || aba === 'ext') {

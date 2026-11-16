@@ -275,11 +275,12 @@ await t('separação: admin escolhe as situações; puxa só os pedidos delas e 
   assert.deepEqual(ss.filter(x => x.escolhida).map(x => x.nome), ['Em aberto']);
   const l = ok(await api('separacao', { atualizar: true }, op.sessao));
   assert.deepEqual(l.pedidos.map(p => p.numero).sort(), ['1001', '1002'], 'o pedido atendido não entra');
-  assert.match(B.ultimaListaPedidos, /idsSituacoes\[\]=6(?!.*dataInicial)/, '"Em aberto" (em andamento) vem de qualquer data');
+  assert.match(B.ultimaListaPedidos, /idsSituacoes\[\]=6&dataInicial=/, '"Em aberto" (em andamento) também tem prazo, maior');
   B.listasPedidos = [];
   ok(await api('salvarSituacoes', { ids: ['6', '9'] }, adm.sessao)); ok(await api('separacao', { atualizar: true }, op.sessao));
   assert.ok(B.listasPedidos.some(p => /idsSituacoes\[\]=9&dataInicial=\d{4}-\d{2}-\d{2}/.test(p)), '"Atendido" só dos últimos dias');
-  assert.ok(B.listasPedidos.some(p => /idsSituacoes\[\]=6$/.test(p)), 'e em consultas separadas');
+  const d15 = new Date(Date.now() - 15 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  assert.ok(B.listasPedidos.some(p => p.endsWith('idsSituacoes[]=6&dataInicial=' + d15)), 'em andamento: 15 dias, em consulta separada');
   ok(await api('salvarSituacoes', { ids: ['6'] }, adm.sessao));
   const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao));
   assert.equal(p.status, 'SEPARANDO');
