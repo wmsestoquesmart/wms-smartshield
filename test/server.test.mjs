@@ -262,6 +262,10 @@ await t('separação: sem permissão de pedidos no Bling, explica o que fazer', 
   assert.match((await api('situacoesVenda', {}, adm.sessao)).erro, /Pedidos de Venda/);
   B.semPermissaoPedidos = false;
   assert.match((await api('separacao', { atualizar: true }, op.sessao)).erro, /situações do Bling/, 'sem situação escolhida ainda');
+  B.semPermissaoSituacoes = true; // só o escopo de ler pedidos: usa as situações padrão + as dos pedidos recentes
+  const ss = ok(await api('situacoesVenda', {}, adm.sessao));
+  assert.deepEqual(ss.map(x => x.nome), ['Em aberto', 'Atendido', 'Cancelado', 'Em andamento']);
+  B.semPermissaoSituacoes = false;
 });
 await t('separação: admin escolhe as situações; puxa só os pedidos delas e abre o kit em componentes', async () => {
   assert.match((await api('salvarSituacoes', { ids: ['6'] }, op.sessao)).erro, /administradores/);

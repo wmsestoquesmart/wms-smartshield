@@ -464,15 +464,30 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const lista = v => Array.isArray(v) ? v : JSON.parse(v || '[]');
   const objeto = v => v && typeof v === 'object' ? v : JSON.parse(v || '{}');
   const chaveLinha = l => l.produtoId || 'X:' + l.codigo;
+  // Situações padrão dos pedidos de venda no Bling. Usadas quando o app não pode ler a lista de situações
+  // (o escopo que lê situações também permite alterá-las, e o WMS não precisa disso).
+  const SITUACOES_PADRAO = { 6: 'Em aberto', 9: 'Atendido', 12: 'Cancelado', 15: 'Em andamento' };
   async function situacoesVenda() {
-    return comPermissao(async () => {
+    const escolhidas = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]').map(String);
+    try { return await situacoesDoBling(escolhidas); }
+    catch (e) {
+      if (!/^Bling 40[134]/.test(String(e.message))) throw e;
+      // sem acesso à lista: padrão do Bling + as situações que aparecem nos pedidos recentes
+      const ids = new Map(Object.entries(SITUACOES_PADRAO));
+      const recentes = await comPermissao(async () => (await bling('get', '/pedidos/vendas?pagina=1&limite=100')).data || []);
+      recentes.forEach(p => { const id = String((p.situacao && p.situacao.id) || ''); if (id && !ids.has(id)) ids.set(id, 'Situação ' + id); });
+      escolhidas.forEach(id => { if (!ids.has(id)) ids.set(id, 'Situação ' + id); });
+      return [...ids].map(([id, nome]) => ({ id, nome, cor: '', escolhida: escolhidas.includes(id), semNome: /^Situação \d/.test(nome) }));
+    }
+  }
+  async function situacoesDoBling(escolhidas) {
+    {
       const mods = (await bling('get', '/situacoes/modulos')).data || [];
       const m = mods.find(x => /^vendas$/i.test(String(x.nome || '').trim())) || mods.find(x => /venda/i.test(x.nome || '') && !/devolu|compra/i.test(x.nome || ''));
       if (!m) erro('Não achei o módulo de Vendas nas situações do Bling.');
       const ss = (await bling('get', '/situacoes/modulos/' + m.id)).data || [];
-      const escolhidas = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]').map(String);
       return ss.map(x => ({ id: String(x.id), nome: String(x.nome || ''), cor: String(x.cor || ''), escolhida: escolhidas.includes(String(x.id)) }));
-    });
+    }
   }
   async function salvarSituacoes(d) {
     const ids = (Array.isArray(d.ids) ? d.ids : []).map(String).filter(x => /^\d+$/.test(x)).slice(0, 20);

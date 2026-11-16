@@ -9,7 +9,7 @@ export const B = {
     5: { id: 5, codigo: 'LIMPATELA250', nome: 'LIMPA TELAS 250ML', formato: 'S', situacao: 'A', preco: 13.2, gtin: '2504283241498' },
   },
   saldo: { 2: 23630, 3: 21, 4: 300, 5: 125 }, lancamentos: [], calls: 0, falharEstoque: false,
-  semPermissaoPedidos: false,
+  semPermissaoPedidos: false, semPermissaoSituacoes: false,
   // pedidos de venda: situação 6 = Em aberto, 15 = Em andamento, 9 = Atendido
   pedidos: {
     501: { id: 501, numero: 1001, numeroLoja: 'ML-77', data: '2026-11-16', contato: { nome: 'Loja do João' }, situacao: { id: 6 },
@@ -37,6 +37,7 @@ export async function fakeFetch(url, opt = {}) {
   }
   let mm;
   if (m === 'get' && (path.startsWith('/pedidos/vendas') || path.startsWith('/situacoes')) && B.semPermissaoPedidos) return R(403, { error: { description: 'insufficient_scope' } });
+  if (m === 'get' && path.startsWith('/situacoes') && B.semPermissaoSituacoes) return R(403, { error: { description: 'insufficient_scope' } });
   if (m === 'get' && path === '/situacoes/modulos') return R(200, { data: [{ id: 98310, nome: 'Vendas' }, { id: 98311, nome: 'Compras' }] });
   if (m === 'get' && path === '/situacoes/modulos/98310') return R(200, { data: [{ id: 6, nome: 'Em aberto', cor: '#E9DC40' }, { id: 15, nome: 'Em andamento', cor: '#3FB57A' }, { id: 9, nome: 'Atendido', cor: '#3FB57A' }] });
   if (m === 'get' && path.startsWith('/pedidos/vendas?')) {
