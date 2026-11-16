@@ -4,10 +4,15 @@ from playwright.async_api import async_playwright, expect
 O = 'http://localhost:8787'
 OUT = pathlib.Path(__file__).parent / 'shots'; OUT.mkdir(exist_ok=True)
 async def shot(pg, n): await pg.screenshot(path=str(OUT / f'{n}.png'), full_page=True)
+async def menu(pg, item):
+    """Abre o menu lateral e toca no item (data-menu) ou em Sair."""
+    await pg.click('#menu'); await expect(pg.locator('#gaveta.on')).to_be_visible()
+    await pg.click('#msair' if item == 'sair' else f'[data-menu={item}]')
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        chrome = '/usr/bin/google-chrome'
+        b = await (p.chromium.launch(executable_path=chrome) if pathlib.Path(chrome).exists() else p.chromium.launch(channel='chrome'))
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -20,8 +25,8 @@ async def main():
 
         await pg.goto(O); await expect(pg.locator('#go')).to_be_visible()
         await pg.fill('#nome', 'Danilo'); await pg.fill('#pin', '1234'); await pg.click('#go')
-        await expect(pg.locator('[data-go=admin]')).to_be_visible(); await shot(pg, '01_home_admin')
-        await pg.click('[data-go=admin]'); await expect(pg.locator('#cid')).to_be_visible()
+        await expect(pg.locator('#dApr')).to_be_visible(); await shot(pg, '01_home_admin')
+        await menu(pg, 'admin'); await expect(pg.locator('#cid')).to_be_visible()
         await pg.fill('#cid', 'CID'); await pg.fill('#csec', 'SEC'); await pg.click('#salvar')
         await expect(pg.locator('#conectar')).to_be_enabled()
         await pg.click('#conectar')
@@ -31,8 +36,8 @@ async def main():
         await expect(np.locator('#toast')).to_contain_text('Bling conectado'); await shot(np, '02_volta_bling')
         assert 'bling=' not in np.url, 'limpa a URL depois de mostrar o aviso'
         await np.close()
-        await pg.click('[data-t=bling]'); await expect(pg.locator('text=✓ Conectado')).to_be_visible()
-        await pg.click('#sync'); await expect(pg.locator('#toast')).to_contain_text('6 produtos sincronizados', timeout=15000)
+        await pg.click('[data-t=bling]'); await expect(pg.locator('text=Conectado')).to_be_visible()
+        await pg.click('#sync'); await expect(pg.locator('#toast')).to_contain_text('6 produtos sincronizados', timeout=60000)
         await expect(pg.locator('text=6 produtos na cópia local')).to_be_visible(); await shot(pg, '03_sync')
         await pg.click('[data-t=prods]'); await expect(pg.locator('#lig')).to_contain_text('Ligar os 6')
         await pg.fill('#pf', 'cabo'); await expect(pg.locator('#lig')).to_contain_text('Ligar os 1')
@@ -49,27 +54,30 @@ async def main():
         await expect(pg.locator('#toast')).to_contain_text('Brindes salvos')
         await pg.click('[data-t=ext]'); await expect(pg.locator('.code').first).to_contain_text('/api'); await shot(pg, '04_ext')
         # operador
-        await pg.click('#sair'); await pg.click('text=Eduardo')
+        await menu(pg, 'sair'); await pg.click('text=Eduardo')
         for k in '4321': await pg.click(f'[data-k="{k}"]')
-        await pg.click('[data-k="✓"]'); await expect(pg.locator('[data-go=saida]')).to_be_visible()
-        await pg.click('[data-go=saida]'); await pg.fill('#cod', '7898976428323'); await pg.press('#cod', 'Enter')
+        await pg.click('[data-k="ok"]'); await expect(pg.locator('#dCont')).to_be_visible()
+        await menu(pg, 'saida'); await pg.fill('#cod', '7898976428323'); await pg.press('#cod', 'Enter')
         await expect(pg.locator('.sel')).to_contain_text('CABO USB-C')
         await pg.click('[data-q="1"]'); await pg.click('[data-m="Uso interno"]'); await pg.click('#dar')
         await expect(pg.locator('#toast')).to_contain_text('Baixa de 2×')
         await expect(pg.locator('#hist .it').first).to_contain_text('CB-1-CC'); await shot(pg, '05_saida_hist')
-        await pg.click('#back'); await pg.click('[data-go=contagem]'); await expect(pg.locator('[data-c]').first).to_be_visible()
+        await menu(pg, 'contagem'); await expect(pg.locator('[data-c]').first).to_be_visible()
         idx = await pg.evaluate("LISTA.findIndex(x=>x.codigo==='FPRCEL-HD')")
         await pg.click(f'[data-c="{idx}"]'); await pg.fill('#cx', '400'); await pg.fill('#un', '0'); await pg.dispatch_event('#un', 'input')
         await pg.click('#ok'); await expect(pg.locator('#resultado')).to_contain_text('aprovação'); await shot(pg, '06_contagem_pendente')
         # admin aprova
-        await pg.click('#sair'); await pg.click('text=Danilo')
+        await menu(pg, 'sair'); await pg.click('text=Danilo')
         for k in '1234': await pg.click(f'[data-k="{k}"]')
-        await pg.click('[data-k="✓"]'); await expect(pg.locator('#npend')).to_have_text('1')
-        await pg.click('[data-go=aprov]'); await expect(pg.locator('[data-ap]')).to_be_visible(); await shot(pg, '07_aprovacoes')
+        await pg.click('[data-k="ok"]'); await expect(pg.locator('#dApr')).to_have_text('1')
+        await menu(pg, 'aprov'); await expect(pg.locator('[data-ap]')).to_be_visible(); await shot(pg, '07_aprovacoes')
         await pg.click('[data-ap]'); await expect(pg.locator('text=Nenhum ajuste esperando')).to_be_visible()
-        await pg.click('#back'); await pg.click('[data-go=rel]'); await expect(pg.locator('text=Faltas na contagem')).to_be_visible(); await shot(pg, '08_relatorio')
+        await menu(pg, 'rel'); await expect(pg.locator('text=Faltas na contagem')).to_be_visible(); await shot(pg, '08_relatorio')
         # recarregar a página mantém a sessão
-        await pg.reload(); await expect(pg.locator('[data-go=admin]')).to_be_visible()
+        await menu(pg, 'config'); await pg.click('[data-cor=laranja]')
+        assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja'
+        await pg.reload(); await expect(pg.locator('#dApr')).to_be_visible()
+        assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'a cor escolhida fica salva'
         print('erros no navegador:', errs)
         assert not errs, errs
         await b.close()

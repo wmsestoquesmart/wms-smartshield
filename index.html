@@ -17,7 +17,8 @@
 <script>
 (function(){var t=null;try{t=localStorage.getItem('wms_tema')}catch(e){}
 if(t!=='claro'&&t!=='escuro'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'claro':'escuro'}
-document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark')})();
+document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark');
+var c=null;try{c=localStorage.getItem('wms_cor')}catch(e){}if(c&&c!=='verde')document.documentElement.setAttribute('data-cor',c)})();
 </script>
 <style>
 /* Visual: paleta "Soot and lime" + Urbanist / DM Mono (sorteados pela skill design-taste-frontend, perfil software).
@@ -30,16 +31,61 @@ document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark')})
   --r-sm:8px;--r-md:12px;--r-lg:20px;
   --font:"Urbanist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"DM Mono",ui-monospace,Consolas,monospace;
   --m-in:150ms;--m-out:120ms;--m-press:90ms;
-  --acc-text:#dafa9c;--bad-ink:#0f0f0f;--hover-bg:#2c2c2c;--hover-line:#4a4a4a;--row-hover:rgba(255,255,255,.03);--placeholder:#707070;
+  --acc-text:#dafa9c;--ok:#dafa9c;--acc-border:transparent;--bad-ink:#0f0f0f;--hover-bg:#2c2c2c;--hover-line:#4a4a4a;--row-hover:rgba(255,255,255,.03);--placeholder:#707070;
   color-scheme:dark
 }
 html[data-theme="light"]{
   --bg:#f4f4f0;--card:#ffffff;--card2:#efefea;--ink:#141414;--mute:#5b5b57;--line:#e2e2dc;--line2:#cfcfc7;
-  --acc:#dafa9c;--acc-ink:#141414;--acc2:rgba(101,163,13,.10);--acc-line:rgba(77,124,15,.45);--acc-text:#3f6212;
+  --acc:#dafa9c;--acc-ink:#141414;--acc2:rgba(101,163,13,.10);--acc-line:rgba(77,124,15,.45);--acc-text:#3f6212;--ok:#3f6212;
   --bad:#c62828;--bad-ink:#ffffff;--bad-bg:rgba(198,40,40,.10);--warn:#a35a00;--info:#1d6fb8;
   --dark:#141414;--field:#fbfbf8;--hover-bg:#e6e6df;--hover-line:#bdbdb4;--row-hover:rgba(0,0,0,.03);--placeholder:#8a8a84;
   color-scheme:light
 }
+/* Cor dos botões (Configurações). Verde é o padrão; as outras trocam só o destaque. */
+html[data-cor="branco"]{--acc:#ffffff;--acc-ink:#0f0f0f;--acc-text:#ffffff;--acc2:rgba(255,255,255,.07);--acc-line:rgba(255,255,255,.4)}
+html[data-theme="light"][data-cor="branco"]{--acc:#ffffff;--acc-ink:#141414;--acc-text:#141414;--acc2:rgba(0,0,0,.05);--acc-line:rgba(0,0,0,.3);--acc-border:#cfcfc7}
+html[data-cor="preto"]{--acc:#000000;--acc-ink:#ffffff;--acc-text:#ffffff;--acc2:rgba(255,255,255,.06);--acc-line:rgba(255,255,255,.35);--acc-border:#4a4a4a}
+html[data-theme="light"][data-cor="preto"]{--acc:#141414;--acc-text:#141414;--acc2:rgba(0,0,0,.05);--acc-line:rgba(0,0,0,.35);--acc-border:transparent}
+html[data-cor="laranja"]{--acc:#ff4e00;--acc-ink:#ffffff;--acc-text:#ff7a3d;--acc2:rgba(255,78,0,.12);--acc-line:rgba(255,78,0,.5)}
+html[data-theme="light"][data-cor="laranja"]{--acc-text:#c23b00;--acc2:rgba(255,78,0,.08);--acc-line:rgba(194,59,0,.45)}
+html[data-cor="azul"]{--acc:#2563eb;--acc-ink:#ffffff;--acc-text:#7cb4ff;--acc2:rgba(59,130,246,.12);--acc-line:rgba(96,165,250,.5)}
+html[data-theme="light"][data-cor="azul"]{--acc-text:#1d4ed8;--acc2:rgba(37,99,235,.08);--acc-line:rgba(29,78,216,.4)}
+html[data-cor="rosa"]{--acc:#c026d3;--acc-ink:#ffffff;--acc-text:#f0abfc;--acc2:rgba(192,38,211,.14);--acc-line:rgba(232,121,249,.5)}
+html[data-theme="light"][data-cor="rosa"]{--acc-text:#a21caf;--acc2:rgba(192,38,211,.08);--acc-line:rgba(162,28,175,.4)}
+/* menu lateral */
+#menu{width:44px;height:44px;border:0;background:none;color:var(--ink);margin-left:-10px;border-radius:var(--r-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+#menu .i{width:26px;height:26px}
+#tema{margin-left:auto}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:30}
+#scrim.on{opacity:1;pointer-events:auto}
+#gaveta{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--card);border-right:1px solid var(--line);z-index:31;transform:translateX(-102%);visibility:hidden;transition:transform .25s cubic-bezier(.22,1,.36,1),visibility 0s linear .25s;display:flex;flex-direction:column;gap:2px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));overflow:auto}
+#gaveta.on{transform:none;visibility:visible;transition:transform .25s cubic-bezier(.22,1,.36,1)}
+#gaveta .quem{display:flex;align-items:center;gap:12px;padding:6px 8px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+#gaveta .quem .av{width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-border);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+#gaveta .quem b{display:block;font-size:16px}#gaveta .quem small{color:var(--mute);font-size:13px}
+#gaveta a{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 12px;border-radius:var(--r-md);color:var(--ink);text-decoration:none;font-weight:500;font-size:16px;transition:background var(--m-out) ease}
+#gaveta a:hover{background:var(--hover-bg)}
+#gaveta a.on{background:var(--acc2);color:var(--acc-text);font-weight:600}
+#gaveta a .i{width:22px;height:22px}
+#gaveta a .badge{position:static;margin-left:auto}
+#gaveta .sep{height:1px;background:var(--line);margin:8px 4px}
+#gaveta .fim{margin-top:auto;padding-top:8px}
+/* painel da tela inicial */
+.ola{margin:4px 2px 14px}.ola h2{margin:0;font-size:24px;font-weight:600;letter-spacing:-.02em}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dash>.card{margin:0}.dash .larga{grid-column:1/-1}
+.dc{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color var(--m-out) ease,transform var(--m-out) ease}
+.dc .ir{float:right;color:var(--mute)}
+.num{display:block;font:500 30px/1.15 var(--mono);letter-spacing:-.03em;margin:2px 0 4px}
+.barra{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin-top:12px}.barra i{display:block;height:100%;width:0;background:var(--acc-text);transition:width .5s cubic-bezier(.22,1,.36,1)}
+/* configurações */
+.cores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cores button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:var(--r-md);font:inherit;font-size:13px;font-weight:500;cursor:pointer;min-height:44px;transition:border-color var(--m-out) ease}
+.cores button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.cores .bola{width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center}
+.cores .bola .i{width:18px;height:18px;stroke-width:3}
+@media (hover:hover){.dc:hover{border-color:var(--hover-line)}.cores button:hover{border-color:var(--hover-line)}}
+.dc:active{transform:scale(.99);transition-duration:var(--m-press)}
 .i{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .i.fill{fill:currentColor;stroke:none}
 .tile .ic{width:44px;height:44px;border-radius:var(--r-md);background:var(--acc2);color:var(--acc-text);display:flex;align-items:center;justify-content:center}
@@ -47,7 +93,7 @@ html[data-theme="light"]{
 .tile:not(.larga){display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
 .tile.larga{grid-column:1/-1;min-height:76px;display:flex;align-items:center;gap:14px}
 .tile.larga b{margin:0}
-#tema{margin-left:0;width:44px;height:44px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--card2);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:20px}
+#tema{margin-left:auto;width:44px;height:44px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--card2);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:20px}
 header .who{margin-left:auto}
 #back .i{width:26px;height:26px}
 .step button .i,.pinpad button .i{width:24px;height:24px;vertical-align:middle}
@@ -76,7 +122,7 @@ input::placeholder{color:var(--placeholder)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc-text);outline-offset:1px;border-color:var(--acc-text)}
 input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
-.btn{display:block;width:100%;border:0;border-radius:var(--r-md);padding:14px;min-height:52px;font:inherit;font-weight:600;font-size:16px;background:var(--acc);color:var(--acc-ink);cursor:pointer;margin-top:12px;text-align:center;text-decoration:none;transition:transform var(--m-out) ease,filter var(--m-out) ease,background var(--m-out) ease}
+.btn{display:block;width:100%;border:0;border-radius:var(--r-md);padding:14px;min-height:52px;font:inherit;font-weight:600;font-size:16px;background:var(--acc);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-border);cursor:pointer;margin-top:12px;text-align:center;text-decoration:none;transition:transform var(--m-out) ease,filter var(--m-out) ease,background var(--m-out) ease}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.sec{background:var(--card2);color:var(--ink);border:1px solid var(--line2)}
 .btn.bad{background:var(--bad);color:var(--bad-ink)}
@@ -87,7 +133,7 @@ input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 .scan button{flex:none;width:56px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--card2);color:var(--ink);font-size:22px;cursor:pointer;transition:transform var(--m-out) ease,background var(--m-out) ease}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:999px;padding:10px 16px;min-height:44px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:background var(--m-out) ease,border-color var(--m-out) ease,transform var(--m-out) ease}
-.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc-border)}
 .prod{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .prod:last-child{border-bottom:0}
 .sku,.prod .sku{font-family:var(--mono);font-size:13px;color:var(--mute)}
@@ -102,7 +148,7 @@ input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 .list .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;min-height:56px}
 .list .it:last-child{border-bottom:0}
 .list .it>b{flex:none;white-space:nowrap}
-.ok{color:var(--acc-text)}.err{color:var(--bad)}.pend{color:var(--warn)}
+.ok{color:var(--ok)}.err{color:var(--bad)}.pend{color:var(--warn)}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kpis div{background:var(--card2);border-radius:var(--r-md);padding:12px}
 .kpis small{display:block;color:var(--mute);font-size:12px}
@@ -162,7 +208,8 @@ td input{padding:8px;font-size:15px;min-height:44px}
 </style>
 </head>
 <body>
-<header><button id="back" style="display:none" aria-label="Voltar"></button><b id="ttl">WMS Smart Shield</b><div class="who" id="who"></div><button id="tema" type="button"></button></header>
+<header><button id="menu" type="button" aria-label="Abrir menu" aria-controls="gaveta" aria-expanded="false" style="display:none"></button><button id="back" style="display:none" aria-label="Voltar"></button><b id="ttl">WMS Smart Shield</b><button id="tema" type="button"></button></header>
+<div id="scrim"></div><nav id="gaveta" aria-label="Menu"></nav>
 <main id="app"><div class="card note">Carregando…</div></main>
 <div id="toast"></div>
 <div id="cam"><div id="camview" style="flex:1;position:relative;overflow:hidden"></div>
@@ -191,6 +238,10 @@ const ICONES = {
   sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',
   lua: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
   alerta: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  casa: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  engrenagem: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
 };
 const ic = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${n === 'ponto' ? '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>' : ICONES[n]}</svg>`;
 const $ = s => document.querySelector(s);
@@ -219,25 +270,52 @@ function pintarTema() {
   b.setAttribute('aria-label', b.title);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = claro ? '#f4f4f0' : '#0f0f0f';
 }
-$('#tema').onclick = () => { const novo = temaAtual() === 'claro' ? 'escuro' : 'claro'; document.documentElement.setAttribute('data-theme', novo === 'claro' ? 'light' : 'dark'); store.set('wms_tema', novo); pintarTema(); };
+function mudarTema(novo) { document.documentElement.setAttribute('data-theme', novo === 'claro' ? 'light' : 'dark'); store.set('wms_tema', novo); pintarTema(); }
+$('#tema').onclick = () => mudarTema(temaAtual() === 'claro' ? 'escuro' : 'claro');
+const CORES = [['verde', 'Verde', '#dafa9c', '#0f0f0f'], ['branco', 'Branco', '#ffffff', '#0f0f0f'], ['preto', 'Preto', '#0f0f0f', '#ffffff'],
+  ['laranja', 'Laranja Smart', '#ff4e00', '#ffffff'], ['azul', 'Azul', '#2563eb', '#ffffff'], ['rosa', 'Roxo / rosa', '#c026d3', '#ffffff']];
+const corAtual = () => document.documentElement.getAttribute('data-cor') || 'verde';
+function mudarCor(c) { if (c === 'verde') document.documentElement.removeAttribute('data-cor'); else document.documentElement.setAttribute('data-cor', c); store.set('wms_cor', c); }
 $('#back').innerHTML = ic('chevron-left');
 pintarTema();
 function toast(msg, kind) { const t = $('#toast'); t.innerHTML = (kind === 'ok' ? ic('check') : kind === 'bad' ? ic('alerta') : '') + esc(msg); t.className = 'on ' + (kind || ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', kind === 'bad' ? 5000 : 2600); }
 function busy(el, on) { if (el) el.classList.toggle('loading', on); }
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
 
+// ============================================================ menu lateral
+function itensMenu() {
+  const a = S.usuario && S.usuario.admin;
+  return [['home', 'Início', 'casa'], ['saida', 'Saída rápida', 'saida'], ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'],
+    ...(a ? [['aprov', 'Aprovações', 'aprovado'], ['rel', 'Relatório de perdas', 'grafico'], ['admin', 'Administração', 'ajustes']] : []), '-', ['config', 'Configurações', 'engrenagem']];
+}
+function pintarMenu() {
+  const u = S.usuario, g = $('#gaveta'), m = $('#menu');
+  m.style.display = u ? '' : 'none'; if (!u) { fecharMenu(); g.innerHTML = ''; return; }
+  const atual = S.tela === 'contar' ? 'contagem' : S.tela;
+  g.innerHTML = `<div class="quem"><span class="av">${esc((u.nome || '?').trim().charAt(0).toUpperCase())}</span><span><b>${esc(u.nome)}</b><small>${u.admin ? 'Administrador' : 'Usuário'}</small></span></div>
+    ${itensMenu().map(i => i === '-' ? '<div class="sep"></div>' : `<a href="#" data-menu="${i[0]}" class="${i[0] === atual ? 'on' : ''}"${i[0] === atual ? ' aria-current="page"' : ''}>${ic(i[2])}<span>${i[1]}</span>${i[0] === 'aprov' && S.npend ? `<span class="badge">${S.npend}</span>` : ''}</a>`).join('')}
+    <div class="fim"><a href="#" id="msair">${ic('sair')}<span>Sair</span></a></div>`;
+  g.querySelectorAll('[data-menu]').forEach(a => a.onclick = e => { e.preventDefault(); fecharMenu(); S.hist = []; if (S.tela === a.dataset.menu) return render(); ir(a.dataset.menu, false); });
+  $('#msair').onclick = e => { e.preventDefault(); fecharMenu(); sair(); };
+}
+function abrirMenu() { $('#gaveta').classList.add('on'); $('#scrim').classList.add('on'); $('#menu').setAttribute('aria-expanded', 'true'); const a = $('#gaveta a.on') || $('#gaveta a'); if (a) setTimeout(() => a.focus(), 60); }
+function fecharMenu() { const g = $('#gaveta'); if (!g.classList.contains('on')) return; g.classList.remove('on'); $('#scrim').classList.remove('on'); $('#menu').setAttribute('aria-expanded', 'false'); }
+$('#menu').innerHTML = ic('menu');
+$('#menu').onclick = () => $('#gaveta').classList.contains('on') ? fecharMenu() : abrirMenu();
+$('#scrim').onclick = fecharMenu;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharMenu(); });
+
 function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela); S.tela = tela; render(); window.scrollTo(0, 0); }
 $('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
-function sair() { S.sessao = null; S.usuario = null; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; $('#who').innerHTML = ''; iniciar(); }
+function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar(); }
 
-const TITULOS = { home: 'WMS Smart Shield', saida: 'Saída rápida', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', rel: 'Relatório de perdas', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços' };
+const TITULOS = { home: 'WMS Smart Shield', saida: 'Saída rápida', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', rel: 'Relatório de perdas', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações' };
 function render() {
   $('#app').classList.remove('loading');
   $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
-  $('#who').innerHTML = S.usuario ? `${esc(S.usuario.nome)}${S.usuario.admin ? ' · admin' : ''}<br><a href="#" id="sair">sair</a>` : '';
-  const sairEl = $('#sair'); if (sairEl) sairEl.onclick = e => { e.preventDefault(); sair(); };
-  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, contagem: telaContagem, contar: telaContar, aprov: telaAprov, rel: telaRel, admin: telaAdmin, end: () => telaEnd() };
+  pintarMenu();
+  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, contagem: telaContagem, contar: telaContar, aprov: telaAprov, rel: telaRel, admin: telaAdmin, end: () => telaEnd(), config: telaConfig };
   (telas[S.tela] || telaHome)();
 }
 
@@ -284,19 +362,50 @@ function entrou(r) { S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_
 
 // ============================================================ início
 async function telaHome() {
-  const u = S.usuario;
-  $('#app').innerHTML = `<div class="grid">
-    <button class="tile" data-go="saida"><div class="ic">${ic('saida')}</div><b>Saída rápida</b><small>Uso interno, perda, brinde</small></button>
-    <button class="tile" data-go="contagem"><div class="ic">${ic('contagem')}</div><b>Contagem do dia</b><small id="cdia">carregando…</small></button>
-    <button class="tile larga" data-go="end"><div class="ic">${ic('map-pin')}</div><span><b>Endereços</b><small>Onde fica cada produto · guardar na prateleira</small></span></button>
-    ${u.admin ? `<button class="tile" data-go="aprov"><div class="ic">${ic('aprovado')}</div><b>Aprovações</b><small>Ajustes de contagem</small><span class="badge" id="npend" style="display:none"></span></button>
-    <button class="tile" data-go="rel"><div class="ic">${ic('grafico')}</div><b>Relatório</b><small>Perdas em R$</small></button>
-    <button class="tile larga" data-go="admin"><div class="ic">${ic('ajustes')}</div><span><b>Administração</b><small>Bling, usuários, brindes, regras</small></span></button>` : ''}
-  </div>
-  ${EST && !EST.bling ? `<div class="card alerta" style="margin-top:12px"><b class="pend">Bling ainda não conectado.</b><div class="note">${u.admin ? 'Vá em Administração › Bling.' : 'Peça para um administrador conectar.'}</div></div>` : ''}`;
+  const u = S.usuario, d = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }), hoje = d.charAt(0).toUpperCase() + d.slice(1);
+  const ir_ = '<span class="ir">' + ic('chevron-right') + '</span>';
+  $('#app').innerHTML = `<div class="ola"><h2>Olá, ${esc((u.nome || '').split(' ')[0])}</h2><div class="note">${hoje}</div></div>
+  ${EST && !EST.bling ? `<div class="card alerta"><b class="pend">Bling ainda não conectado.</b><div class="note">${u.admin ? 'Abra o menu › Administração › Bling.' : 'Peça para um administrador conectar.'}</div></div>` : ''}
+  <div class="dash">
+    <button class="card dc larga" data-go="contagem">${ir_}<h3>Contagem de hoje</h3><span class="num" id="dCont">…</span><small class="note" id="dCont2">&nbsp;</small><div class="barra"><i id="dBar"></i></div></button>
+    ${u.admin ? `<button class="card dc" data-go="aprov">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><small class="note">ajustes esperando você</small></button>
+    <button class="card dc" data-go="rel">${ir_}<h3>Faltas · 7 dias</h3><span class="num" id="dFal">…</span><small class="note" id="dFal2">&nbsp;</small></button>` : ''}
+    <button class="card dc larga" data-go="end">${ir_}<h3>Endereços ocupados</h3><span class="num" id="dEnd">…</span><small class="note" id="dEnd2">&nbsp;</small></button>
+    <div class="card larga"><h3>Suas últimas saídas</h3><div class="list" id="dSai"><div class="note">Carregando…</div></div><button class="btn" data-go="saida">Nova saída rápida</button></div>
+  </div>`;
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ir(b.dataset.go));
-  try { const l = await call('contagemDoDia'); const f = l.filter(x => x.feito).length; const el = $('#cdia'); if (el) el.textContent = `${f} de ${l.length} contados`; } catch (e) { const el = $('#cdia'); if (el) el.textContent = e.message.slice(0, 40); }
-  if (u.admin) try { const p = await call('pendentes'); const el = $('#npend'); if (el && p.length) { el.textContent = p.length; el.style.display = ''; } } catch (e) {}
+  const put = (id, h) => { const el = $('#' + id); if (el) el.innerHTML = h; };
+  const falha = (id, e) => put(id, `<span class="note" style="font:inherit;font-size:14px">${esc(String(e.message || e).slice(0, 60))}</span>`);
+  call('contagemDoDia').then(l => {
+    const f = l.filter(x => x.feito).length;
+    put('dCont', `${f}<span class="note"> / ${l.length}</span>`);
+    put('dCont2', !l.length ? 'Nenhum produto para contar hoje.' : f === l.length ? `${ic('check')} Tudo contado hoje.` : `Faltam ${l.length - f} produto(s) para contar.`);
+    const bar = $('#dBar'); if (bar) bar.style.width = (l.length ? Math.round(f / l.length * 100) : 0) + '%';
+  }).catch(e => falha('dCont', e));
+  if (u.admin) {
+    call('pendentes').then(p => { S.npend = p.length; put('dApr', String(p.length)); pintarMenu(); }).catch(e => falha('dApr', e));
+    call('relatorio', { dias: 7 }).then(r => { put('dFal', `<span class="${r.totalFaltas ? 'err' : ''}">${brl(r.totalFaltas)}</span>`); put('dFal2', 'Saídas: ' + brl(r.totalSaidas)); }).catch(e => falha('dFal', e));
+  }
+  Promise.all([call('enderecos'), call('semEndereco')]).then(([l, sem]) => {
+    const oc = l.filter(e => e.produtos).length;
+    put('dEnd', l.length ? `${oc}<span class="note"> / ${l.length}</span>` : '0');
+    put('dEnd2', !l.length ? 'Nenhum endereço criado ainda.' : sem.length ? `${sem.length} produto(s) ligados ainda sem endereço.` : `${ic('check')} Todos os produtos ligados têm endereço.`);
+  }).catch(e => falha('dEnd', e));
+  call('minhasSaidas').then(h => put('dSai', h.slice(0, 5).map(m => `<div class="it"><span>${esc(m.quantidade)}× ${esc(m.codigo)}<br><small class="note">${esc(m.motivo)} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`).join('') || '<div class="note">Nenhuma saída registrada por você ainda.</div>')).catch(e => falha('dSai', e));
+}
+
+// ============================================================ configurações (deste aparelho)
+function telaConfig() {
+  const draw = () => {
+    const t = temaAtual(), c = corAtual();
+    $('#app').innerHTML = `<div class="card"><h3>Tema</h3><div class="chips"><button class="chip ${t === 'claro' ? 'on' : ''}" data-tm="claro">${ic('sol')} Claro</button><button class="chip ${t === 'escuro' ? 'on' : ''}" data-tm="escuro">${ic('lua')} Escuro</button></div></div>
+      <div class="card"><h3>Cor dos botões</h3><div class="cores">${CORES.map(([k, nome, bg, fg]) => `<button class="${k === c ? 'on' : ''}" data-cor="${k}" aria-pressed="${k === c}"><span class="bola" style="background:${bg};color:${fg}">${k === c ? ic('check') : ''}</span>${nome}</button>`).join('')}</div>
+        <button class="btn" type="button" tabindex="-1">Exemplo de botão</button>
+        <div class="note" style="margin-top:10px">O tema e a cor valem só para este aparelho. Cada celular ou computador guarda a sua escolha.</div></div>`;
+    document.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { mudarTema(b.dataset.tm); draw(); });
+    document.querySelectorAll('[data-cor]').forEach(b => b.onclick = () => { mudarCor(b.dataset.cor); draw(); pintarMenu(); });
+  };
+  draw();
 }
 
 // ============================================================ leitura de código (leitor USB, teclado ou câmera)
@@ -446,7 +555,7 @@ function telaContar() {
 const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)$/i;
 const ehEndereco = t => END_RE.test(String(t || '').trim());
 function descEnd(c) { const m = String(c).match(END_RE); return m ? `Rua ${+m[1]} · ${m[2].toUpperCase() === 'A' ? 'lado esquerdo' : 'lado direito'} · prateleira ${+m[3]} · nível ${m[4]}` : ''; }
-const endTxt = l => ic('map-pin') + ' ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span>`).join(' ') + (l.length > 1 ? ' <small class="note">(amarelo = principal)</small>' : '');
+const endTxt = l => ic('map-pin') + ' ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span>`).join(' ') + (l.length > 1 ? ' <small class="note">(destacado = principal)</small>' : '');
 const E = { aba: 'onde', vista: '3d', endereco: null, conteudo: null, produto: null, resultados: [], principal: false };
 function abrirEnd(aba, patch) { Object.assign(E, { aba }, patch || {}); if (S.tela !== 'end') ir('end'); else telaEnd(); }
 async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { toast(e.message, 'bad'); } finally { busy(el, false); } }
