@@ -331,7 +331,7 @@ async function telaRel(dias) {
 // ============================================================ administração
 async function telaAdmin(aba) {
   aba = aba || store.get('wms_admin_aba') || 'bling'; store.set('wms_admin_aba', aba);
-  const abas = { bling: 'Bling', users: 'Usuários', brindes: 'Brindes', regras: 'Regras', ext: 'Extensão' };
+  const abas = { bling: 'Bling', prods: 'Produtos', users: 'Usuários', brindes: 'Brindes', regras: 'Regras', ext: 'Extensão' };
   $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === aba ? 'on' : ''}" data-t="${k}">${v}</button>`).join('')}</div><div id="ad" class="card note">Carregando…</div>`;
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => telaAdmin(b.dataset.t));
   const box = () => $('#ad');
@@ -347,7 +347,7 @@ async function telaAdmin(aba) {
           <button class="btn dark" id="salvar">Salvar credenciais</button>
           <button class="btn" id="conectar" ${c.clientId && c.temSecret ? '' : 'disabled'}>${c.blingConectado ? 'Reconectar ao Bling' : 'Conectar ao Bling'}</button>
           <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-          <h3>Produtos</h3><div class="note">${c.produtos} produtos na cópia local${c.ultimaSync ? ' · última sincronização ' + fdata(c.ultimaSync) : ''}. Sincronize sempre que cadastrar produto novo ou mudar GTIN.</div>
+          <h3>Produtos</h3><div class="note">${c.produtos} produtos na cópia local, <b>${c.produtosVisiveis} ligados no WMS</b> (escolha em Administração › Produtos)${c.ultimaSync ? ' · última sincronização ' + fdata(c.ultimaSync) : ''}. Sincronize sempre que cadastrar produto novo ou mudar GTIN.</div>
           <button class="btn sec" id="sync" ${c.blingConectado ? '' : 'disabled'}>Sincronizar produtos agora</button>`;
         $('#salvar').onclick = async () => { try { await call('salvarConfig', { clientId: $('#cid').value, clientSecret: $('#csec').value }); toast('Salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
         $('#conectar').onclick = async () => {
@@ -374,6 +374,38 @@ async function telaAdmin(aba) {
         box().innerHTML = `<h3>Extensão do Checkout</h3><div class="note">Cole estes dados na extensão (⚙ › WMS) para o "Brinde colocado" dar baixa automática no Bling.</div>
           <label>URL do WMS</label><div class="code">${esc(c.urlApp)}</div><label>Token</label><div class="code">${esc(c.tokenExtensao)}</div>`;
       }
+    } else if (aba === 'prods') {
+      let lista = await call('produtosAdmin'), filtro = '', ver = 'todos';
+      const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const filtrados = () => lista.filter(p => (ver === 'todos' || (ver === 'on' ? p.visivel : !p.visivel))
+        && (!filtro || norm(p.codigo + ' ' + p.nome + ' ' + p.gtin).includes(norm(filtro))));
+      const draw = () => {
+        const f = filtrados(), on = lista.filter(p => p.visivel).length;
+        box().innerHTML = `<h3>Produtos no WMS</h3>
+          <div class="note">Só os produtos <b>ligados</b> aparecem na busca da saída rápida e na contagem do dia. Produto novo no Bling chega <b>desligado</b>. Kits ligados podem ter baixa de caixa inteira (cai nos filmes).</div>
+          <div class="kpis" style="margin:10px 0"><div><small>Ligados</small><b class="ok">${on}</b></div><div><small>Desligados</small><b>${lista.length - on}</b></div><div><small>Total</small><b>${lista.length}</b></div></div>
+          <input id="pf" placeholder="Filtrar por SKU, nome ou GTIN" value="${esc(filtro)}" autocomplete="off">
+          <div class="chips" style="margin:10px 0">${[['todos', 'Todos'], ['on', 'Ligados'], ['off', 'Desligados']].map(([k, v]) => `<button class="chip${ver === k ? ' on' : ''}" data-ver="${k}">${v}</button>`).join('')}</div>
+          <div class="row"><button class="btn sec" id="lig" style="margin:0">Ligar os ${f.length} filtrados</button><button class="btn sec" id="des" style="margin:0">Desligar os ${f.length} filtrados</button></div>
+          <div class="list" style="margin-top:8px">${f.slice(0, 300).map(p => `<label class="it" style="cursor:pointer;align-items:center;margin:0;font-weight:400;color:var(--ink)">
+            <span><b>${esc(p.codigo || '(sem SKU)')}</b>${p.kit ? ' <span class="tag">kit</span>' : ''}<br><small class="note">${esc(p.nome)}</small></span>
+            <input type="checkbox" data-pid="${esc(p.id)}" ${p.visivel ? 'checked' : ''} style="width:26px;height:26px;flex:none"></label>`).join('') || '<div class="note">Nenhum produto. Sincronize em Administração › Bling.</div>'}
+          ${f.length > 300 ? `<div class="note">Mostrando 300 de ${f.length}. Filtre para ver o resto.</div>` : ''}</div>`;
+        const pf = $('#pf'); pf.oninput = () => { filtro = pf.value; const pos = pf.selectionStart; draw(); const n = $('#pf'); n.focus(); n.setSelectionRange(pos, pos); };
+        document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { ver = b.dataset.ver; draw(); });
+        document.querySelectorAll('[data-pid]').forEach(cb => cb.onchange = async () => {
+          const p = lista.find(x => x.id === cb.dataset.pid); cb.disabled = true;
+          try { await call('marcarProdutos', { ids: [p.id], visivel: cb.checked }); p.visivel = cb.checked; } catch (e) { cb.checked = !cb.checked; toast(e.message, 'bad'); }
+          cb.disabled = false; const k = $('.kpis b.ok'); if (k) k.textContent = lista.filter(x => x.visivel).length;
+        });
+        const massa = async v => {
+          const ids = f.map(p => p.id); if (!ids.length) return;
+          try { busy(box(), true); await call('marcarProdutos', { ids, visivel: v }); f.forEach(p => p.visivel = v); toast(`${ids.length} produto(s) ${v ? 'ligados' : 'desligados'}`, 'ok'); }
+          catch (e) { toast(e.message, 'bad'); } finally { busy(box(), false); } draw();
+        };
+        $('#lig').onclick = () => massa(true); $('#des').onclick = () => massa(false);
+      };
+      draw();
     } else if (aba === 'users') {
       const draw = l => {
         box().innerHTML = `<h3>Usuários</h3><table>${l.map(u => `<tr><td><b>${esc(u.nome)}</b><br><small class="note">${u.admin ? 'admin' : 'operador'} · ${u.ativo ? 'ativo' : 'desativado'}</small></td>
