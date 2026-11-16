@@ -21,7 +21,7 @@ Smart Shield vende, para lojistas de celular, máquinas de corte de película e 
 | `supabase/functions/wms/index.ts` | Arquivo único publicado (gerado = core + wrapper) | **Supabase Edge Function `wms`** |
 | `sql/schema.sql` | Banco (idempotente, pode rodar de novo) | Supabase Postgres |
 | `test/` | Testes: servidor com Postgres de verdade e Bling simulado; tela com Playwright | local |
-| `extensao/` | Extensão do Chrome "Calculadora de caixa" v2.6.0 (detalhes abaixo) | Chrome do PC da expedição |
+| `extensao/` | Extensão do Chrome "Calculadora de caixa" v2.6.1 (detalhes abaixo) | Chrome do PC da expedição |
 | `legado/apps-script-fase1/` | WMS antigo (Google Apps Script + planilha). **Substituído**, só para referência | — |
 | `legado/planilha-pedidos/` | Apps Script da planilha PEDIDOS, que a extensão usa (lookup e marcar PEDIDO PRONTO) | Google |
 
@@ -76,7 +76,8 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
     - Dois produtos no mesmo endereço: coluna `produto_enderecos.metade` ('' inteira, 'E' esquerda, 'D' direita). Marcar a metade de um põe o outro na oposta.
 12. **Separação:**
     - O WMS puxa do Bling os pedidos de venda nas situações marcadas em Administração › Separação (tabela `separacoes`). Kit virtual vira os componentes.
-    - Cada linha só é separada bipando a **etiqueta de um endereço do produto** e depois o **produto** (SKU ou GTIN). Produto sem endereço exige confirmar à mão.
+    - Cada linha é separada bipando a **etiqueta de um endereço do produto** e confirmando a quantidade (não se bipa o produto; se bipar, ele é conferido). Prateleira dividida: a tela diz qual metade pegar. Produto sem endereço exige confirmar à mão.
+    - No Checkout, o aviso de pedido não separado tem "Fechar e sair do pedido": fecha o aviso e recarrega o Checkout vazio (não libera a conferência).
     - O pedido só vira SEPARADO com todas as linhas completas. A extensão consulta `GET ?action=separacao&token=&pedido=&pedidoId=` e **trava a conferência no Checkout** até estar separado. WMS fora do ar não trava (só avisa).
 13. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 
@@ -116,7 +117,7 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
 - [ ] Revisar os produtos ligados que talvez não sejam estoque físico: CFOP5101, EMBATRP, CARREIMPRE, CARREGRA, CARREVIR (estes três estão sem valor no Bling).
 - [ ] Cadastrar SKU no Bling para os filmes MacBook (coreana, privacidade, transparente) e para o display touchscreen da máquina.
 - [ ] Preencher o **preço de custo** no Bling. Hoje vários itens usam o preço de venda (UVMAQUINA R$ 289,90, MAQUINAREC R$ 4.500), e isso infla o relatório de perdas.
-- [ ] Extensão: instalar a **v2.6.0** no PC da expedição e colar a URL e o token do WMS novo (a v2.5.1 recusava a URL da Supabase).
+- [ ] Extensão: instalar a **v2.6.1** no PC da expedição e colar a URL e o token do WMS novo (a v2.5.1 recusava a URL da Supabase).
 - [ ] **Separação:** ligar o escopo "Pedidos de Venda" no app do Bling, reconectar, e marcar as situações em Administração › Separação.
 - [ ] Recadastrar os funcionários (só "Eduardo" existe) e mapear os brindes (aba Brindes vazia).
 - [ ] Arquivar o WMS antigo (Apps Script na conta contato@smartshield.com.br e outro na conta taredondo.ai) depois de confirmar que o novo está em uso.

@@ -810,13 +810,13 @@ function telaPedido() {
   const L = P.linhas.find(l => l.chave === SEP.atual), feito = P.status === 'SEPARADO';
   const semEnd = L && L.produtoId && !L.enderecos.length, foraWms = L && !L.produtoId;
   if (L && (semEnd || foraWms) && SEP.passo === 'endereco') SEP.passo = foraWms ? 'mao' : 'semend';
-  const passos = ['endereco', 'produto', 'qtd'], ip = Math.max(0, passos.indexOf(SEP.passo === 'semend' || SEP.passo === 'mao' ? 'endereco' : SEP.passo));
-  const leitura = campoLeitura(lido, SEP.passo === 'endereco' ? 'Bipe a etiqueta da prateleira' : 'Bipe o produto');
+  const passos = ['endereco', 'qtd'], ip = SEP.passo === 'qtd' ? 1 : 0;
+  const leitura = campoLeitura(lido, 'Bipe a etiqueta da prateleira');
+  const meiaAqui = L && (L.enderecos.find(e => e.codigo === SEP.endereco) || {}).metade;
   const msg = !L ? '' : SEP.passo === 'endereco' ? `<b>1.</b> Vá até ${L.enderecos.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}${meia(e.metade)}</span>`).join(' ou ')} e bipe a etiqueta.`
     : SEP.passo === 'semend' ? `${ic('alerta')} ${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e depois guarde numa prateleira.`
     : SEP.passo === 'mao' ? `${ic('alerta')} Este item não está no WMS (sem cadastro sincronizado). Confira à mão.`
-    : SEP.passo === 'produto' ? `<b>2.</b> Etiqueta ${esc(SEP.endereco || 'pulada')} ok. Agora bipe o produto${(L.enderecos.find(e => e.codigo === SEP.endereco) || {}).metade ? ` da metade <b>${L.enderecos.find(e => e.codigo === SEP.endereco).metade === 'E' ? 'ESQUERDA' : 'DIREITA'}</b>` : ''}.`
-    : `<b>3.</b> Produto conferido. Separe a quantidade e confirme.`;
+    : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${L.qtd.toLocaleString('pt-BR')}</b>${meiaAqui ? ` da metade <b>${meiaAqui === 'E' ? 'ESQUERDA' : 'DIREITA'}</b> da prateleira` : ''} e confirme.`;
   const cx = caixaDoPedido(P.vendidos);
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
       ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}${cx.faltam.length ? `<small> · sem medida: ${cx.faltam.map(esc).join(', ')}</small>` : ''}</div>` : ''}</div>
@@ -827,40 +827,33 @@ function telaPedido() {
         <div class="row" style="margin-top:10px;align-items:flex-end"><div class="q">${L.qtd.toLocaleString('pt-BR')}</div></div>
         <div class="passo">${passos.map((x, i) => `<i class="${i < ip ? 'f' : ''}"></i>`).join('')}</div>
         <div style="font-size:16px;line-height:1.5">${msg}</div>
-        ${SEP.passo === 'endereco' || SEP.passo === 'produto' ? `<div style="margin-top:12px">${leitura.html}</div>` : ''}
-        ${SEP.passo === 'semend' ? '<button class="btn" id="spula">Peguei, seguir para o produto</button>' : ''}
+        ${SEP.passo === 'endereco' ? `<div style="margin-top:12px">${leitura.html}</div>` : ''}
+        ${SEP.passo === 'semend' ? '<button class="btn" id="spula">Peguei, confirmar a quantidade</button>' : ''}
         ${SEP.passo === 'mao' ? `<button class="btn" id="smao">Conferi ${L.qtd} à mão</button>` : ''}
         ${SEP.passo === 'qtd' ? `<label>Quantidade separada</label><div class="step"><button data-sq="-1" aria-label="Menos">${ic('minus')}</button><input id="sqtd" type="number" inputmode="numeric" value="${L.qtd}"><button data-sq="1" aria-label="Mais">${ic('plus')}</button></div>
           <button class="btn" id="sok">Separei ${L.qtd.toLocaleString('pt-BR')}</button>` : ''}
-        ${SEP.passo !== 'endereco' && SEP.passo !== 'semend' && SEP.passo !== 'mao' ? '<button class="btn sec" id="svolta">Bipar a etiqueta de novo</button>' : ''}</div>`
+        ${SEP.passo === 'qtd' && SEP.endereco ? '<button class="btn sec" id="svolta">Bipar a etiqueta de novo</button>' : ''}</div>`
     : `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Tudo separado</h2><div class="note">Confira a caixa e conclua para liberar a conferência no Checkout.</div><button class="btn" id="sconc">Concluir separação</button></div>`}
     <h3 style="margin:18px 4px 8px">Itens do pedido</h3>
     <div class="card list">${P.linhas.map(l => { const ok = l.separado >= l.qtd;
       return `<div class="linha${l.chave === SEP.atual && !feito ? ' atual' : ''}" data-lin="${esc(l.chave)}"><span class="ck${ok ? ' f' : ''}">${ok ? ic('check') : ''}</span><div><b>${esc(l.codigo || l.nome)}</b> <small class="note">× ${l.qtd.toLocaleString('pt-BR')}</small><br><small class="note">${l.enderecos.length ? l.enderecos.map(e => esc(e.codigo) + (e.metade ? (e.metade === 'E' ? ' esq.' : ' dir.') : '')).join(' · ') : 'sem endereço'}</small></div></div>`; }).join('')}</div>`;
-  if (L && !feito && (SEP.passo === 'endereco' || SEP.passo === 'produto')) leitura.bind();
+  if (L && !feito && SEP.passo === 'endereco') leitura.bind();
   async function lido(t) {
     if (SEP.passo === 'endereco') {
       if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira.', 'bad'); }
       const m = t.trim().match(END_RE), cod = `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}`;
       if (!L.enderecos.some(e => e.codigo === cod)) { vibrate([200, 80, 200]); return toast(`${cod} não é o endereço de ${L.codigo}. Vá até ${L.enderecos.map(e => e.codigo).join(' ou ')}.`, 'bad'); }
-      SEP.endereco = cod; SEP.passo = 'produto'; vibrate(60); return telaPedido();
+      SEP.endereco = cod; vibrate(60);
+      if (L.qtd === 1) return enviar(1);
+      SEP.passo = 'qtd'; return telaPedido();
     }
-    SEP.produto = t.trim();
-    const limpo = x => String(x).replace(/\s+/g, '').toUpperCase();
-    if (L.codigos.length && !L.codigos.some(c => limpo(c) === limpo(t))) {
-      const meu = L.enderecos.find(e => e.codigo === SEP.endereco);
-      vibrate([200, 80, 200]);
-      return toast(`Esse não é o ${L.codigo}.${meu && meu.metade ? ` Pegue o da metade ${meu.metade === 'E' ? 'ESQUERDA' : 'DIREITA'} da prateleira.` : ' Confira o produto.'}`, 'bad');
-    }
-    if (L.qtd === 1) return enviar(1);
-    SEP.passo = 'qtd'; vibrate(60); telaPedido();
   }
   async function enviar(qtd, extra) {
     try {
       busy($('#app'), true);
-      SEP.pedido = await call('separarLinha', { pedidoId: P.id, chave: L.chave, endereco: SEP.endereco, produto: SEP.produto, qtd, semEndereco: !SEP.endereco, ...extra });
+      SEP.pedido = await call('separarLinha', { pedidoId: P.id, chave: L.chave, endereco: SEP.endereco, qtd, semEndereco: !SEP.endereco, ...extra });
       vibrate([60, 40, 60]); toast(`${L.codigo} separado`, 'ok'); SEP.atual = null;
-    } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); if (/endereço|etiqueta/i.test(e.message)) SEP.passo = 'endereco'; else if (SEP.passo !== 'mao') SEP.passo = L.enderecos.length ? 'produto' : 'semend'; }
+    } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); if (/endereço|etiqueta/i.test(e.message)) SEP.passo = 'endereco'; }
     finally { busy($('#app'), false); }
     telaPedido();
   }
@@ -869,7 +862,7 @@ function telaPedido() {
   document.querySelectorAll('[data-sq]').forEach(b => b.onclick = () => { const i = $('#sqtd'); i.value = Math.min(L.qtd, Math.max(0, (parseFloat(i.value) || 0) + +b.dataset.sq)); });
   on('sok', () => { const v = parseFloat($('#sqtd').value); if (!(v >= 0)) return toast('Quantidade inválida', 'bad'); if (v < L.qtd) return toast(`O pedido pede ${L.qtd}. Separe tudo antes de confirmar.`, 'bad'); enviar(v); });
   on('svolta', () => { SEP.passo = 'endereco'; SEP.endereco = ''; SEP.produto = ''; telaPedido(); });
-  on('spula', () => { SEP.endereco = ''; SEP.passo = 'produto'; telaPedido(); });
+  on('spula', () => { SEP.endereco = ''; if (L.qtd === 1) return enviar(1); SEP.passo = 'qtd'; telaPedido(); });
   on('smao', () => enviar(L.qtd, { conferido: true, semEndereco: true }));
   on('sconc', async () => {
     try { busy($('#app'), true); SEP.pedido = await call('concluirSeparacao', { pedidoId: P.id }); vibrate([60, 40, 60, 40, 60]); toast(`Pedido #${P.numero} separado`, 'ok'); }

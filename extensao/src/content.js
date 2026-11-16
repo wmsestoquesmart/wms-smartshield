@@ -260,14 +260,22 @@ function mostrarSep(o, r) {
   .card{background:#fff;color:#111;border-top:8px solid #dc2626;border-radius:18px;padding:28px 32px;width:min(560px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
   .t{font-size:13px;font-weight:800;letter-spacing:.08em;color:#b91c1c}.c{font-size:14px;margin-top:4px;opacity:.75}
   .b{font-size:24px;font-weight:800;margin:14px 0 8px;line-height:1.3}.h{font-size:14px;line-height:1.5;opacity:.8;margin-bottom:18px}
-  button{font:inherit;font-size:17px;font-weight:800;border:0;border-radius:10px;padding:14px 26px;background:#111;color:#fff;cursor:pointer}</style>
+  button{font:inherit;font-size:17px;font-weight:800;border:0;border-radius:10px;padding:14px 26px;background:#111;color:#fff;cursor:pointer}
+  .card{position:relative}.x{position:absolute;top:10px;right:12px;width:40px;height:40px;padding:0;border-radius:50%;background:#f1f1f1;color:#111;font-size:22px;line-height:1}
+  .sair{display:block;margin:12px auto 0;background:none;color:#555;font-size:14px;font-weight:600;padding:8px;text-decoration:underline}</style>
   <div class="ov"><div class="card" role="alertdialog">
+    <button type="button" class="x" title="Fechar e sair do pedido" aria-label="Fechar e sair do pedido">×</button>
     <div class="t">CONFERÊNCIA TRAVADA</div><div class="c">${esc(o.customer || '')} · Pedido ${esc(num)}</div>
     <div class="b">${r.encontrado ? (r.status === 'SEPARANDO' ? `Separação em andamento${r.usuario ? ' (' + esc(r.usuario) + ')' : ''}` : 'Pedido ainda não separado') : 'Pedido fora da lista de separação'}</div>
     <div class="h">${r.encontrado ? 'Separe o pedido no WMS (bipando a etiqueta da prateleira e o produto) e conclua. O leitor não funciona com este aviso aberto.'
       : 'O WMS não achou este pedido. Abra Separação no WMS e toque em "Atualizar do Bling". Se continuar fora, confira em Administração › Separação as situações escolhidas.'}</div>
-    <button type="button">Já separei, verificar de novo</button></div></div>`;
-  sh.querySelector('button').addEventListener('click', async e => { e.target.textContent = 'Verificando…'; await checarSeparacao(o); if (sepHost) e.target.textContent = 'Já separei, verificar de novo'; });
+    <button type="button" class="ver">Já separei, verificar de novo</button>
+    <button type="button" class="sair">Fechar e sair do pedido</button></div></div>`;
+  // Fechar não libera a conferência: tira o aviso e recarrega o Checkout vazio, sem o pedido aberto.
+  const sair = () => { fecharSep(); current = null; location.assign(location.origin + location.pathname); };
+  sh.querySelector('.x').addEventListener('click', sair);
+  sh.querySelector('.sair').addEventListener('click', sair);
+  sh.querySelector('.ver').addEventListener('click', async e => { e.target.textContent = 'Verificando…'; await checarSeparacao(o); if (sepHost) e.target.textContent = 'Já separei, verificar de novo'; });
 }
 
 // WMS: "Brinde colocado" dá baixa do brinde no estoque do Bling (se o WMS estiver configurado em ⚙)

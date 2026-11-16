@@ -602,16 +602,17 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         if (!e) erro('Bipe a etiqueta do endereço da prateleira.');
         if (!ends.some(x => x.codigo === e.codigo)) erro(`${e.codigo} não é o endereço de ${l.codigo}. Ele fica em ${ends.map(x => x.codigo).join(', ')}.`);
       } else if (l.produtoId && !d.semEndereco) erro(`${l.codigo} ainda não tem endereço. Guarde ele numa prateleira em Endereços.`);
-      if (l.produtoId) {
-        const p = (await produtos('where id=$1', [l.produtoId]))[0], t = String(d.produto || '').trim();
+      // A separação confere a ETIQUETA do endereço. Se alguém bipar também o produto, ele é conferido.
+      const t = String(d.produto || '').trim();
+      if (l.produtoId && t) {
+        const p = (await produtos('where id=$1', [l.produtoId]))[0];
         const bate = x => x && t && (sku(t) === sku(x.codigo) || (x.gtin && t === x.gtin) || (x.gtin_embalagem && t === x.gtin_embalagem));
-        if (!t) erro('Bipe o produto.');
         if (!bate(p)) {
           const outro = (await produtos(`where upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2) limit 1`, [sku(t), t]))[0];
           const meu = ends.find(x => x.codigo === (lerEndereco(d.endereco) || {}).codigo);
           erro(outro ? `Esse é o ${outro.codigo}. O pedido pede ${l.codigo}${meu && meu.metade ? `, que fica na metade ${meu.metade === 'E' ? 'ESQUERDA' : 'DIREITA'} da prateleira` : ''}.` : `Esse código não é do ${l.codigo}. Confira o produto.`);
         }
-      } else if (!d.conferido) erro('Confira esse item à mão e confirme.');
+      } else if (!l.produtoId && !d.conferido) erro('Confira esse item à mão e confirme.');
       const qtd = Number(d.qtd);
       if (!(qtd >= 0 && qtd <= l.qtd)) erro(`Quantidade precisa ser de 0 a ${l.qtd}.`);
       li[chaveLinha(l)] = qtd;

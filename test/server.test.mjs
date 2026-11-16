@@ -297,8 +297,9 @@ await t('separação: só aceita a etiqueta do endereço certo e o produto certo
   assert.match((await sep({ endereco: 'R1-LB-P2-3', produto: 'CB-1-CC' })).erro, /não é o endereço de CB-1-CC.*R1-LA-P1-1/);
   assert.match((await sep({ endereco: 'R1-LA-P1-1', produto: 'PLAQUINHA' })).erro, /Esse é o PLAQUINHA.*metade ESQUERDA/);
   assert.match((await sep({ endereco: 'R1-LA-P1-1', produto: 'CB-1-CC', qtd: 3 })).erro, /de 0 a 2/);
-  const r = ok(await sep({ endereco: 'r1 la p1 1', produto: '7898976428323' }));
-  assert.equal(r.linhas.find(x => x.codigo === 'CB-1-CC').separado, 2, 'GTIN e endereço digitado de outro jeito valem');
+  const r = ok(await sep({ endereco: 'r1 la p1 1' }));
+  assert.equal(r.linhas.find(x => x.codigo === 'CB-1-CC').separado, 2, 'basta a etiqueta do endereço (escrito de outro jeito também vale)');
+  ok(await sep({ endereco: 'R1-LA-P1-1', produto: '7898976428323' })); // se bipar o produto também, confere (GTIN vale)
   ok(await api('desvincularEndereco', { produtoId: plq, endereco: 'R1-LA-P1-1' }, op.sessao));
   ok(await api('metadeEndereco', { produtoId: cabo.produtoId, endereco: 'R1-LA-P1-1', metade: '' }, op.sessao));
 });
@@ -308,7 +309,7 @@ await t('separação: concluir só com tudo separado; a extensão consulta pelo 
   assert.deepEqual([(await st('1001')).encontrado, (await st('1001')).separado], [true, false]);
   assert.match((await api('concluirSeparacao', { pedidoId: '501' }, op.sessao)).erro, /falta separar 1 item.*FPRCEL-HD/);
   const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao)), f = p.linhas.find(x => x.codigo === 'FPRCEL-HD');
-  ok(await api('separarLinha', { pedidoId: '501', chave: f.chave, endereco: f.enderecos[0].codigo, produto: 'FPRCEL-HD', qtd: 50 }, op.sessao));
+  ok(await api('separarLinha', { pedidoId: '501', chave: f.chave, endereco: f.enderecos[0].codigo, qtd: 50 }, op.sessao));
   assert.equal(ok(await api('concluirSeparacao', { pedidoId: '501' }, op.sessao)).status, 'SEPARADO');
   const s = await st('1001'); assert.equal(s.separado, true); assert.equal(s.usuario, 'Eduardo');
   assert.equal((await st('501')).separado, true, 'também acha pelo id do Bling');
