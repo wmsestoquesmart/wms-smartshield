@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16181d">
+<title>WMS Smart Shield</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--mute:#6b7280;--line:#e5e7eb;--acc:#16a34a;--acc2:#dcfce7;--bad:#b91c1c;--warn:#b45309;--dark:#16181d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--dark);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header b{font-size:16px}header .who{margin-left:auto;font-size:12px;opacity:.75;text-align:right}
+header button{background:none;border:0;color:#fff;font-size:22px;padding:0 6px;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 14px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:4px 0 12px}h3{font-size:14px;margin:0 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 14px;text-align:left;cursor:pointer;font:inherit;color:inherit;position:relative;min-height:110px}
+.tile .ic{font-size:28px}.tile b{display:block;margin-top:6px;font-size:15px}.tile small{color:var(--mute)}
+.badge{position:absolute;top:10px;right:10px;background:var(--bad);color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:2px 8px}
+label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px;font-weight:600}
+input,select,textarea{width:100%;font:inherit;font-size:16px;border:1px solid #d1d5db;border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #86efac;border-color:var(--acc)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:16px;background:var(--acc);color:#fff;cursor:pointer;margin-top:12px}
+.btn:disabled{opacity:.5}.btn.sec{background:#e5e7eb;color:var(--ink)}.btn.bad{background:var(--bad)}.btn.dark{background:var(--dark)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.scan{display:flex;gap:8px}.scan input{flex:1}.scan button{flex:none;width:56px;border:0;border-radius:10px;background:var(--dark);color:#fff;font-size:22px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+.chip.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.prod{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.prod:last-child{border-bottom:0}.prod .sku{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--mute)}
+.sel{background:var(--acc2);border:1px solid #86efac;border-radius:12px;padding:12px}
+.sel b{display:block;font-size:16px}.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:#e0e7ff;color:#3730a3;margin-top:4px}
+.step{display:flex;align-items:center;gap:0;border:1px solid #d1d5db;border-radius:12px;overflow:hidden}
+.step button{width:56px;height:52px;border:0;background:#f3f4f6;font-size:24px;cursor:pointer}.step input{border:0;text-align:center;font-size:22px;font-weight:700;border-radius:0}
+.list .it{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.list .it:last-child{border-bottom:0}.ok{color:var(--acc)}.err{color:var(--bad)}.pend{color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpis div{background:var(--bg);border-radius:10px;padding:10px}.kpis small{display:block;color:var(--mute);font-size:11px}.kpis b{font-size:16px}
+.tabs{display:flex;gap:6px;overflow:auto;margin-bottom:12px}.tabs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}.tabs button.on{background:var(--dark);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{color:var(--mute);font-weight:600;font-size:12px}
+td input{padding:8px;font-size:14px}
+.big{font-size:42px;font-weight:800;text-align:center;margin:6px 0}
+.note{font-size:13px;color:var(--mute)}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#f3f4f6;border-radius:8px;padding:8px;word-break:break-all;user-select:all}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);background:var(--dark);color:#fff;padding:13px 18px;border-radius:12px;font-weight:600;transition:.25s;z-index:20;max-width:92vw;text-align:center}
+#toast.on{transform:translateX(-50%)}#toast.ok{background:var(--acc)}#toast.bad{background:var(--bad)}
+#cam{position:fixed;inset:0;background:#000;z-index:30;display:none;flex-direction:column}
+#cam.on{display:flex}#cam video,#cam #reader{flex:1;width:100%;object-fit:cover}
+#cam .bar{padding:14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;color:#fff}
+#cam .frame{position:absolute;left:10%;right:10%;top:38%;height:22%;border:3px solid #22c55e;border-radius:14px;pointer-events:none}
+.loading{opacity:.6;pointer-events:none}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.pinpad button{height:60px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:24px;font-weight:600;cursor:pointer}
+.dots{display:flex;justify-content:center;gap:12px;margin:16px 0}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--dark)}.dots i.f{background:var(--dark)}
+</style>
+</head>
+<body>
+<header><button id="back" style="display:none" aria-label="Voltar">‹</button><b id="ttl">WMS Smart Shield</b><div class="who" id="who"></div></header>
+<main id="app"><div class="card note">Carregando…</div></main>
+<div id="toast"></div>
+<div id="cam"><div id="camview" style="flex:1;position:relative;overflow:hidden"></div>
+  <div class="bar"><span style="flex:1">Aponte para o código de barras</span><button class="btn sec" style="width:auto;margin:0;padding:12px 18px" id="camclose">Fechar</button></div></div>
+
+<script>
+// ============================================================ infraestrutura
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const brl = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fdata = d => { try { return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+let S = { sessao: store.get('wms_sessao'), usuario: null, tela: 'home', hist: [] };
+
+function call(acao, dados) {
+  return new Promise((ok, fail) => {
+    google.script.run.withSuccessHandler(r => {
+      if (r && r.ok) return ok(r.r);
+      if (r && r.erro === 'SESSAO') { sair(); return fail(new Error('Sua sessão expirou. Entre de novo.')); }
+      fail(new Error((r && r.erro) || 'Erro desconhecido'));
+    }).withFailureHandler(e => fail(new Error(e && e.message || 'Sem conexão'))).api(acao, dados || {}, S.sessao);
+  });
+}
+function toast(msg, kind) { const t = $('#toast'); t.textContent = msg; t.className = 'on ' + (kind || ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', kind === 'bad' ? 5000 : 2600); }
+function busy(el, on) { if (el) el.classList.toggle('loading', on); }
+function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela); S.tela = tela; render(); window.scrollTo(0, 0); }
+$('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
+function sair() { S.sessao = null; S.usuario = null; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; $('#who').innerHTML = ''; iniciar(); }
+
+const TITULOS = { home: 'WMS Smart Shield', saida: 'Saída rápida', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', rel: 'Relatório de perdas', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso' };
+function render() {
+  $('#app').classList.remove('loading');
+  $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
+  $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
+  $('#who').innerHTML = S.usuario ? `${esc(S.usuario.nome)}${S.usuario.admin ? ' · admin' : ''}<br><a href="#" id="sair" style="color:#9ca3af">sair</a>` : '';
+  const sairEl = $('#sair'); if (sairEl) sairEl.onclick = e => { e.preventDefault(); sair(); };
+  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, contagem: telaContagem, contar: telaContar, aprov: telaAprov, rel: telaRel, admin: telaAdmin };
+  (telas[S.tela] || telaHome)();
+}
+
+// ============================================================ login
+let EST = null;
+async function iniciar() {
+  try {
+    EST = await call('estado');
+    if (!EST.temUsuarios) { S.tela = 'setup'; return render(); }
+    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = 'home'; return render(); } catch (e) {} }
+    S.tela = 'login'; render();
+  } catch (e) { $('#app').innerHTML = `<div class="card err">Não consegui carregar: ${esc(e.message)}</div>`; }
+}
+function telaSetup() {
+  $('#app').innerHTML = `<div class="card"><h2>Bem-vindo 👋</h2><p class="note">Crie o primeiro administrador. Ele cadastra os outros usuários depois.</p>
+    <label>Seu nome</label><input id="nome" autocomplete="name"><label>PIN (4 a 6 números)</label><input id="pin" type="password" inputmode="numeric" maxlength="6">
+    <button class="btn" id="go">Criar e entrar</button></div>`;
+  $('#go').onclick = async () => {
+    try { busy($('#app'), true); const r = await call('primeiroAdmin', { nome: $('#nome').value, pin: $('#pin').value }); entrou(r); }
+    catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+  };
+}
+function telaLogin() {
+  let sel = store.get('wms_ultimo') || '', pin = '';
+  const draw = () => {
+    $('#app').innerHTML = `<div class="card"><h3>Quem é você?</h3><div class="chips">${EST.usuarios.map(u => `<button class="chip${u.id === sel ? ' on' : ''}" data-u="${u.id}">${esc(u.nome)}</button>`).join('')}</div></div>
+      <div class="card" style="${sel ? '' : 'opacity:.4;pointer-events:none'}"><h3>PIN</h3><div class="dots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < pin.length ? 'f' : ''}"></i>`).join('')}</div>
+      <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div></div>`;
+    document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { sel = b.dataset.u; pin = ''; draw(); });
+    document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      if (k === '⌫') pin = pin.slice(0, -1); else if (k === '✓') return entrar(); else if (pin.length < 6) pin += k;
+      draw();
+    });
+  };
+  const entrar = async () => {
+    if (pin.length < 4) return toast('PIN tem de 4 a 6 números', 'bad');
+    try { busy($('#app'), true); const r = await call('login', { id: sel, pin }); store.set('wms_ultimo', sel); entrou(r); }
+    catch (e) { pin = ''; draw(); toast(e.message, 'bad'); vibrate(200); } finally { busy($('#app'), false); }
+  };
+  draw();
+}
+function entrou(r) { S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir('home', false); }
+
+// ============================================================ início
+async function telaHome() {
+  const u = S.usuario;
+  $('#app').innerHTML = `<div class="grid">
+    <button class="tile" data-go="saida"><div class="ic">📤</div><b>Saída rápida</b><small>Uso interno, perda, brinde</small></button>
+    <button class="tile" data-go="contagem"><div class="ic">🔢</div><b>Contagem do dia</b><small id="cdia">carregando…</small></button>
+    ${u.admin ? `<button class="tile" data-go="aprov"><div class="ic">✅</div><b>Aprovações</b><small>Ajustes de contagem</small><span class="badge" id="npend" style="display:none"></span></button>
+    <button class="tile" data-go="rel"><div class="ic">📊</div><b>Relatório</b><small>Perdas em R$</small></button>
+    <button class="tile" data-go="admin" style="grid-column:1/-1;min-height:70px"><b style="margin:0">⚙️ Administração</b><small>Bling, usuários, brindes, regras</small></button>` : ''}
+  </div>
+  ${EST && !EST.bling ? `<div class="card" style="margin-top:12px;border-color:#fdba74"><b class="pend">Bling ainda não conectado.</b><div class="note">${u.admin ? 'Vá em Administração › Bling.' : 'Peça para um administrador conectar.'}</div></div>` : ''}`;
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ir(b.dataset.go));
+  try { const l = await call('contagemDoDia'); const f = l.filter(x => x.feito).length; const el = $('#cdia'); if (el) el.textContent = `${f} de ${l.length} contados`; } catch (e) { const el = $('#cdia'); if (el) el.textContent = e.message.slice(0, 40); }
+  if (u.admin) try { const p = await call('pendentes'); const el = $('#npend'); if (el && p.length) { el.textContent = p.length; el.style.display = ''; } } catch (e) {}
+}
+
+// ============================================================ leitura de código (leitor USB, teclado ou câmera)
+function campoLeitura(onCode, placeholder) {
+  return {
+    html: `<div class="scan"><input id="cod" placeholder="${placeholder || 'Bipe, digite o SKU ou o nome'}" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button id="camb" title="Ler com a câmera">📷</button></div>`,
+    bind() {
+      const i = $('#cod');
+      i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (i.value.trim()) onCode(i.value.trim()); } });
+      $('#camb').onclick = () => abrirCamera(code => { i.value = code; onCode(code); });
+      setTimeout(() => i.focus(), 50);
+    },
+  };
+}
+let camStop = null;
+async function abrirCamera(onCode) {
+  const box = $('#cam'), view = $('#camview');
+  box.classList.add('on'); view.innerHTML = '';
+  let done = false;
+  const fim = code => { if (done) return; done = true; fechar(); vibrate(80); onCode(code); };
+  const fechar = () => { box.classList.remove('on'); if (camStop) { try { camStop(); } catch (e) {} camStop = null; } view.innerHTML = ''; };
+  $('#camclose').onclick = fechar;
+  try {
+    if ('BarcodeDetector' in window) {
+      const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code', 'itf'] });
+      const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.muted = true; view.appendChild(v);
+      view.insertAdjacentHTML('beforeend', '<div class="frame"></div>');
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+      v.srcObject = st; await v.play();
+      let on = true; camStop = () => { on = false; st.getTracks().forEach(t => t.stop()); };
+      const loop = async () => { if (!on) return; try { const r = await det.detect(v); if (r.length) return fim(r[0].rawValue); } catch (e) {} requestAnimationFrame(loop); };
+      loop();
+    } else {
+      // iPhone/Safari: biblioteca de leitura
+      await carregarScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js');
+      view.innerHTML = '<div id="reader" style="width:100%"></div>';
+      const h = new Html5Qrcode('reader');
+      await h.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 280, height: 140 } }, txt => fim(txt));
+      camStop = () => h.stop().catch(() => {});
+    }
+  } catch (e) {
+    fechar(); toast('Câmera indisponível aqui. Use o leitor ou digite o código.', 'bad');
+  }
+}
+function carregarScript(src) { return new Promise((ok, fail) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }); }
+
+// ============================================================ saída rápida
+const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
+function telaSaida() {
+  let prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [];
+  const leitura = campoLeitura(buscar);
+  async function buscar(t) {
+    try { busy($('#res'), true); resultados = await call('buscarProduto', { termo: t }); }
+    catch (e) { return toast(e.message, 'bad'); } finally { busy($('#res'), false); }
+    if (resultados.length === 1) { prod = resultados[0]; qtd = 1; vibrate(60); }
+    else { prod = null; if (!resultados.length) toast('Nada encontrado para "' + t + '"', 'bad'); }
+    draw();
+  }
+  function draw() {
+    $('#app').innerHTML = `<div class="card">${leitura.html}<div id="res" style="margin-top:10px">${
+      prod ? `<div class="sel"><b>${esc(prod.nome)}</b><span class="sku">${esc(prod.codigo)}${prod.gtin ? ' · ' + esc(prod.gtin) : ''}</span>
+        ${prod.kit ? `<div class="tag">Kit: a baixa cai nos ${prod.componentes} componente(s)</div>` : ''}${prod.pack ? `<div class="tag">Vem ${prod.pack.qtd} por caixa (${esc(prod.pack.kit)})</div>` : ''}</div>`
+      : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div></div>
+    ${prod ? `<div class="card"><h3>Quantidade</h3><div class="step"><button data-q="-1">−</button><input id="qtd" type="number" inputmode="numeric" value="${qtd}"><button data-q="1">+</button></div>
+      <h3 style="margin-top:14px">Motivo</h3><div class="chips">${MOTIVOS.map(m => `<button class="chip${m === motivo ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+      <label>Observação ${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</label><input id="obs" placeholder="Ex.: demonstração para cliente X">
+      <button class="btn bad" id="dar">Dar baixa de ${qtd} no Bling</button>
+      <div class="note" style="margin-top:8px">Valor: ${brl(prod.valor * qtd)}</div></div>` : ''}
+    <div class="card"><h3>Minhas últimas saídas</h3><div class="list" id="hist"><div class="note">carregando…</div></div></div>`;
+    leitura.bind();
+    document.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { prod = resultados[+el.dataset.i]; qtd = 1; draw(); });
+    if (prod) {
+      const q = $('#qtd');
+      document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qtd = Math.max(1, (parseInt(q.value) || 1) + +b.dataset.q); draw(); });
+      q.onchange = () => { qtd = Math.max(1, parseInt(q.value) || 1); draw(); };
+      document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { motivo = b.dataset.m; store.set('wms_motivo', motivo); const o = $('#obs').value; draw(); $('#obs').value = o; });
+      $('#dar').onclick = async () => {
+        qtd = Math.max(1, parseInt($('#qtd').value) || 1);
+        if (!motivo) return toast('Escolha o motivo', 'bad');
+        const btn = $('#dar'); btn.disabled = true; btn.textContent = 'Lançando no Bling…';
+        try {
+          await call('saida', { produtoId: prod.id, quantidade: qtd, motivo, obs: $('#obs').value });
+          toast(`✓ Baixa de ${qtd}× ${prod.codigo}`, 'ok'); vibrate([60, 40, 60]);
+          prod = null; resultados = []; draw();
+        } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = `Dar baixa de ${qtd} no Bling`; }
+      };
+    }
+    historico();
+  }
+  async function historico() {
+    try {
+      const h = await call('minhasSaidas'); const el = $('#hist'); if (!el) return;
+      el.innerHTML = h.length ? h.map(m => `<div class="it"><span>${esc(m.quantidade)}× ${esc(m.codigo)}<br><small class="note">${esc(m.motivo)} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? '✓' : '✗ erro'}</b></div>`).join('') : '<div class="note">Nenhuma ainda.</div>';
+    } catch (e) {}
+  }
+  draw();
+}
+
+// ============================================================ contagem cíclica
+let LISTA = [], ITEM = null;
+async function telaContagem() {
+  $('#app').innerHTML = '<div class="card note">Carregando a lista de hoje…</div>';
+  try { LISTA = await call('contagemDoDia'); } catch (e) { $('#app').innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  const f = LISTA.filter(x => x.feito).length;
+  const st = x => !x.feito ? '' : x.status === 'OK' ? '<b class="ok">✓ bateu</b>' : x.status === 'PENDENTE' ? '<b class="pend">⏳ aprovação</b>' : x.status === 'REJEITADO' ? '<b class="err">recontar</b>' : `<b class="ok">✓ ajustado (${x.diferenca > 0 ? '+' : ''}${x.diferenca})</b>`;
+  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${f} de ${LISTA.length}</h2><div class="note">produtos contados hoje</div></div></div>
+    <div class="note" style="margin-top:8px">Conte sem olhar o sistema: o saldo do Bling só aparece depois que você confirma.</div></div>
+    <div class="card list">${LISTA.map((x, i) => `<div class="it" data-c="${i}" style="cursor:pointer"><span><b>${esc(x.nome)}</b><br><small class="note">${esc(x.codigo)}</small></span>${st(x) || '<b>Contar ›</b>'}</div>`).join('') || '<div class="note">Nenhum produto. Sincronize os produtos em Administração.</div>'}</div>`;
+  document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => { ITEM = LISTA[+el.dataset.c]; ir('contar'); });
+}
+function telaContar() {
+  const x = ITEM; if (!x) return ir('contagem', false);
+  const p = x.pack;
+  $('#app').innerHTML = `<div class="card"><b style="font-size:17px">${esc(x.nome)}</b><div class="sku note">${esc(x.codigo)}</div></div>
+    <div class="card">${p ? `<label>Caixas fechadas (${p.qtd} un. cada)</label><div class="step"><button data-a="cx" data-d="-1">−</button><input id="cx" type="number" inputmode="numeric" value="0"><button data-a="cx" data-d="1">+</button></div>
+      <label>Unidades avulsas</label>` : '<label>Quantidade contada (unidades)</label>'}
+      <div class="step"><button data-a="un" data-d="-1">−</button><input id="un" type="number" inputmode="numeric" value="0"><button data-a="un" data-d="1">+</button></div>
+      <div class="big" id="tot">0</div><div class="note" style="text-align:center">total em unidades</div>
+      <label>Observação (opcional)</label><input id="obs">
+      <button class="btn" id="ok">Confirmar contagem</button></div><div id="resultado"></div>`;
+  const tot = () => (p ? (parseInt($('#cx').value) || 0) * p.qtd : 0) + (parseInt($('#un').value) || 0);
+  const upd = () => { $('#tot').textContent = tot().toLocaleString('pt-BR'); };
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.a); i.value = Math.max(0, (parseInt(i.value) || 0) + +b.dataset.d); upd(); });
+  document.querySelectorAll('#cx,#un').forEach(i => i.oninput = upd);
+  $('#ok').onclick = async () => {
+    const btn = $('#ok'); btn.disabled = true; btn.textContent = 'Conferindo com o Bling…';
+    try {
+      const r = await call('registrarContagem', { codigo: x.codigo, contado: tot(), obs: $('#obs').value });
+      const d = r.diferenca;
+      $('#resultado').innerHTML = `<div class="card" style="border-color:${d === 0 ? '#86efac' : r.status === 'PENDENTE' ? '#fdba74' : '#93c5fd'}">
+        <h2 style="margin:0 0 6px">${d === 0 ? '✓ Bateu com o Bling' : r.status === 'PENDENTE' ? '⏳ Diferença enviada para aprovação' : '✓ Ajustado automaticamente'}</h2>
+        <div class="kpis"><div><small>Bling</small><b>${r.saldoBling}</b></div><div><small>Contado</small><b>${r.contado}</b></div><div><small>Diferença</small><b class="${d < 0 ? 'err' : d > 0 ? 'ok' : ''}">${d > 0 ? '+' : ''}${d}</b></div></div>
+        ${d ? `<div class="note" style="margin-top:8px">${brl(Math.abs(r.valorDif))} ${d < 0 ? 'a menos' : 'a mais'}.</div>` : ''}
+        <button class="btn sec" id="volta">Voltar para a lista</button></div>`;
+      btn.style.display = 'none'; vibrate(80);
+      $('#volta').onclick = () => { S.hist.pop(); S.tela = 'contagem'; render(); };
+    } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = 'Confirmar contagem'; }
+  };
+  setTimeout(() => (p ? $('#cx') : $('#un')).select(), 50);
+}
+
+// ============================================================ aprovações (admin)
+async function telaAprov() {
+  $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+  let l; try { l = await call('pendentes'); } catch (e) { $('#app').innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  $('#app').innerHTML = l.length ? l.map(c => `<div class="card"><b>${esc(c.nome)}</b><div class="note">${esc(c.codigo)} · contado por ${esc(c.usuario)} · ${fdata(c.data)}</div>
+    <div class="kpis" style="margin-top:8px"><div><small>Bling</small><b>${c.saldoBling}</b></div><div><small>Contado</small><b>${c.contado}</b></div><div><small>Diferença</small><b class="${c.diferenca < 0 ? 'err' : 'ok'}">${c.diferenca > 0 ? '+' : ''}${c.diferenca}<br><small>${brl(c.valorDif)}</small></b></div></div>
+    <div class="row"><button class="btn" data-ap="${esc(c.id)}">Aprovar ajuste</button><button class="btn sec" data-rj="${esc(c.id)}">Recontar</button></div></div>`).join('')
+    : '<div class="card note">Nenhum ajuste esperando aprovação. ✓</div>';
+  const decide = async (id, aprovar) => { try { busy($('#app'), true); await call('decidir', { id, aprovar }); toast(aprovar ? 'Ajuste lançado no Bling' : 'Marcado para recontar', 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov(); };
+  document.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => decide(b.dataset.ap, true));
+  document.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => decide(b.dataset.rj, false));
+}
+
+// ============================================================ relatório (admin)
+async function telaRel(dias) {
+  dias = dias || 30;
+  $('#app').innerHTML = `<div class="tabs">${[7, 30, 90].map(d => `<button class="${d === dias ? 'on' : ''}" data-d="${d}">${d} dias</button>`).join('')}</div><div id="rr" class="card note">Carregando…</div>`;
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => telaRel(+b.dataset.d));
+  let r; try { r = await call('relatorio', { dias }); } catch (e) { $('#rr').innerHTML = esc(e.message); return; }
+  const tab = (t, l) => `<div class="card"><h3>${t}</h3>${l.length ? `<table><tr><th></th><th>Qtd</th><th>Valor</th></tr>${l.map(x => `<tr><td>${esc(x.nome)}</td><td>${x.quantidade}</td><td>${brl(x.valor)}</td></tr>`).join('')}</table>` : '<div class="note">Sem registros.</div>'}</div>`;
+  $('#rr').outerHTML = `<div class="card"><div class="kpis"><div><small>Saídas registradas</small><b>${brl(r.totalSaidas)}</b></div><div><small>Faltas na contagem</small><b class="err">${brl(r.totalFaltas)}</b></div><div><small>Sobras na contagem</small><b class="ok">${brl(r.totalSobras)}</b></div></div>
+    <div class="note" style="margin-top:8px">Contagens: ${r.contagens.total} · bateram ${r.contagens.bateram} · pendentes ${r.contagens.pendentes}. Valores pelo preço de custo do Bling (ou de venda, se o custo estiver vazio).</div></div>
+    ${tab('Por motivo', r.porMotivo)}${tab('Produtos que mais saem sem venda', r.porProduto)}${tab('Por pessoa', r.porPessoa)}`;
+}
+
+// ============================================================ administração
+async function telaAdmin(aba) {
+  aba = aba || store.get('wms_admin_aba') || 'bling'; store.set('wms_admin_aba', aba);
+  const abas = { bling: 'Bling', users: 'Usuários', brindes: 'Brindes', regras: 'Regras', ext: 'Extensão' };
+  $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === aba ? 'on' : ''}" data-t="${k}">${v}</button>`).join('')}</div><div id="ad" class="card note">Carregando…</div>`;
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => telaAdmin(b.dataset.t));
+  const box = () => $('#ad');
+  try {
+    if (aba === 'bling' || aba === 'regras' || aba === 'ext') {
+      const c = await call('config');
+      if (aba === 'bling') {
+        box().innerHTML = `<h3>Conexão com o Bling</h3>
+          <div class="${c.blingConectado ? 'ok' : 'pend'}" style="font-weight:700">${c.blingConectado ? '✓ Conectado' : '● Não conectado'}</div>
+          <label>URL de redirecionamento (cole no app do Bling)</label><div class="code">${esc(c.urlApp)}</div>
+          <label>Client ID</label><input id="cid" value="${esc(c.clientId)}">
+          <label>Client Secret ${c.temSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="csec" type="password">
+          <button class="btn dark" id="salvar">Salvar credenciais</button>
+          <button class="btn" id="conectar" ${c.clientId && c.temSecret ? '' : 'disabled'}>${c.blingConectado ? 'Reconectar ao Bling' : 'Conectar ao Bling'}</button>
+          <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+          <h3>Produtos</h3><div class="note">${c.produtos} produtos na cópia local${c.ultimaSync ? ' · última sincronização ' + fdata(c.ultimaSync) : ''}. Sincronize sempre que cadastrar produto novo ou mudar GTIN.</div>
+          <button class="btn sec" id="sync" ${c.blingConectado ? '' : 'disabled'}>Sincronizar produtos agora</button>`;
+        $('#salvar').onclick = async () => { try { await call('salvarConfig', { clientId: $('#cid').value, clientSecret: $('#csec').value }); toast('Salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
+        $('#conectar').onclick = async () => {
+          try { const url = await call('urlBling'); box().insertAdjacentHTML('beforeend', `<a class="btn" style="text-align:center;text-decoration:none;background:#2563eb" href="${esc(url)}" target="_blank" rel="noopener">Abrir o Bling para autorizar ›</a><div class="note">Depois de autorizar, volte aqui e toque em Sincronizar.</div>`); }
+          catch (e) { toast(e.message, 'bad'); }
+        };
+        $('#sync').onclick = async () => { const b = $('#sync'); b.disabled = true; b.textContent = 'Sincronizando… (pode levar 1 min)'; try { const r = await call('sincronizar'); toast(r.total + ' produtos sincronizados', 'ok'); EST = await call('estado'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); b.disabled = false; b.textContent = 'Sincronizar produtos agora'; } };
+      } else if (aba === 'regras') {
+        box().innerHTML = `<h3>Contagem cíclica</h3>
+          <label>Produtos por dia</label><input id="pd" type="number" value="${c.porDia}">
+          <label>Ajuste automático até (unidades)</label><input id="lu" type="number" value="${c.limiteUn}">
+          <label>…e até (R$)</label><input id="lr" type="number" value="${c.limiteRs}">
+          <div class="note" style="margin-top:6px">Diferença dentro dos dois limites é ajustada no Bling na hora. Acima disso, vai para Aprovações.</div>
+          <button class="btn dark" id="salvar">Salvar regras</button>`;
+        $('#salvar').onclick = async () => { try { await call('salvarConfig', { porDia: $('#pd').value, limiteUn: $('#lu').value, limiteRs: $('#lr').value }); toast('Regras salvas', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
+      } else {
+        box().innerHTML = `<h3>Extensão do Checkout</h3><div class="note">Cole estes dados na extensão (⚙ › WMS) para o "Brinde colocado" dar baixa automática no Bling.</div>
+          <label>URL do WMS</label><div class="code">${esc(c.urlApp)}</div><label>Token</label><div class="code">${esc(c.tokenExtensao)}</div>`;
+      }
+    } else if (aba === 'users') {
+      const draw = l => {
+        box().innerHTML = `<h3>Usuários</h3><table>${l.map(u => `<tr><td><b>${esc(u.nome)}</b><br><small class="note">${u.admin ? 'admin' : 'operador'} · ${u.ativo ? 'ativo' : 'desativado'}</small></td>
+          <td style="text-align:right"><div class="chips" style="justify-content:flex-end"><button class="chip" data-pin="${u.id}">PIN</button><button class="chip" data-adm="${u.id}" data-v="${u.admin ? 0 : 1}">${u.admin ? 'tirar admin' : 'tornar admin'}</button><button class="chip" data-at="${u.id}" data-v="${u.ativo ? 0 : 1}">${u.ativo ? 'desativar' : 'ativar'}</button></div></td></tr>`).join('')}</table><div id="pinbox"></div>
+          <h3 style="margin-top:16px">Novo usuário</h3><label>Nome</label><input id="nn"><label>PIN inicial (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6"><label><input type="checkbox" id="na" style="width:auto"> administrador</label>
+          <button class="btn dark" id="add">Adicionar</button>`;
+        const salva = async d => { try { draw(await call('salvarUsuario', d)); toast('Salvo', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
+        document.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => {
+          const u = l.find(x => x.id === b.dataset.pin);
+          $('#pinbox').innerHTML = `<div class="card" style="border-color:#93c5fd;margin-top:12px"><label>Novo PIN de ${esc(u.nome)} (4 a 6 números)</label><input id="pinnovo" inputmode="numeric" maxlength="6"><button class="btn dark" id="pinok">Salvar PIN</button></div>`;
+          $('#pinnovo').focus(); $('#pinok').onclick = () => salva({ id: u.id, pin: $('#pinnovo').value });
+        });
+        document.querySelectorAll('[data-adm]').forEach(b => b.onclick = () => salva({ id: b.dataset.adm, admin: b.dataset.v === '1' }));
+        document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => salva({ id: b.dataset.at, ativo: b.dataset.v === '1' }));
+        $('#add').onclick = () => salva({ nome: $('#nn').value, pin: $('#np').value, admin: $('#na').checked });
+      };
+      draw(await call('usuarios'));
+    } else if (aba === 'brindes') {
+      let l = (await call('brindes')).map(b => ({ texto: b.texto, codigo: b.codigo, quantidade: b.quantidade || 1 }));
+      const draw = () => {
+        box().innerHTML = `<h3>Brindes da planilha → SKU</h3><div class="note">Escreva o brinde como aparece na coluna BRINDES da planilha. Ao clicar "Brinde colocado" no Checkout, cada item vira baixa no Bling.</div>
+          <table><tr><th>Texto na planilha</th><th>SKU no Bling</th><th>Qtd</th><th></th></tr>${l.map((b, i) => `<tr><td><input data-i="${i}" data-k="texto" value="${esc(b.texto)}"></td><td><input data-i="${i}" data-k="codigo" value="${esc(b.codigo)}"></td><td style="width:64px"><input data-i="${i}" data-k="quantidade" type="number" value="${b.quantidade}"></td><td><button class="chip" data-del="${i}">×</button></td></tr>`).join('')}</table>
+          <button class="btn sec" id="mais">+ Brinde</button><button class="btn dark" id="salvar">Salvar brindes</button>`;
+        document.querySelectorAll('td input').forEach(i => i.oninput = () => { l[+i.dataset.i][i.dataset.k] = i.value; });
+        document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { l.splice(+b.dataset.del, 1); draw(); });
+        $('#mais').onclick = () => { l.push({ texto: '', codigo: '', quantidade: 1 }); draw(); };
+        $('#salvar').onclick = async () => { try { l = (await call('salvarBrindes', { lista: l })).map(b => ({ texto: b.texto, codigo: b.codigo, quantidade: b.quantidade })); draw(); toast('Brindes salvos', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
+      };
+      draw();
+    }
+  } catch (e) { box().innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+iniciar();
+</script>
+</body>
+</html>
