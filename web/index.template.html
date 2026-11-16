@@ -124,6 +124,9 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .linha .ck.f{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .caixa{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:6px 12px;border-radius:999px;background:var(--acc2);border:1px solid var(--acc-line);color:var(--acc-text);font-size:14px;font-weight:600}
 .caixa b{font:700 16px var(--mono)}.caixa small{font-weight:500;color:var(--mute)}.caixa.nao{background:color-mix(in srgb,var(--warn) 15%,transparent);border-color:var(--warn);color:var(--warn)}
+/* campo de pesquisa com lupa */
+.busca{position:relative;margin-top:10px}.busca .i{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mute);pointer-events:none}
+.busca input{padding-left:44px}.busca button[hidden]{display:none}.busca button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:var(--card2);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
 /* menu lateral */
 #menu{width:44px;height:44px;border:0;background:none;color:var(--ink);margin-left:-10px;border-radius:var(--r-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 #menu .i{width:26px;height:26px}
@@ -354,6 +357,7 @@ const ICONES = {
   lua: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
   alerta: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   caixa: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   casa: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   engrenagem: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
@@ -936,7 +940,7 @@ async function endOnde(box) {
     E.conteudo = await call('conteudoEndereco', { endereco: E.endereco });
   }
   function draw() {
-    const leitura = campoLeitura(lido, E.endereco ? 'Bipe o produto para guardar aqui' : 'Bipe um endereço ou um produto');
+    const leitura = campoLeitura(lido, E.endereco ? 'Bipe ou pesquise o produto (nome ou SKU)' : 'Bipe um endereço, ou pesquise um produto');
     let h = `<div class="card">${leitura.html}
       ${E.endereco ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:400;font-size:14px;color:var(--ink)"><input type="checkbox" id="pp" style="width:22px;height:22px;flex:none" ${E.principal ? 'checked' : ''}><span>Guardar aqui como endereço <b>principal</b> (onde se pega no dia a dia)</span></label>` : ''}
       <div class="note" style="margin-top:8px">${E.endereco ? 'Cada produto bipado fica guardado neste endereço. Bipe outro endereço para trocar de prateleira.'
@@ -1234,9 +1238,22 @@ async function endEtq(box) {
 async function endSem(box) {
   box.innerHTML = '<div class="card note">Carregando…</div>';
   let l; try { l = await call('semEndereco'); } catch (e) { return mostrarErro(box, e, () => endSem(box)); }
+  const sem = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const item = (p, i) => `<div class="it" data-s="${i}" style="cursor:pointer"><span><b>${esc(p.codigo || '(sem SKU)')}</b><br><small class="note">${esc(p.nome)}</small></span><b>${ic('chevron-right')}</b></div>`;
   box.innerHTML = `<div class="card"><h3>${l.length} produto(s) ligados sem endereço</h3><div class="note">Toque num produto para dar um endereço a ele. Ou abra uma prateleira em "Onde fica / Guardar" e bipe os produtos que estão nela.</div>
-    <div class="list" style="margin-top:8px">${l.map((p, i) => `<div class="it" data-s="${i}" style="cursor:pointer"><span><b>${esc(p.codigo || '(sem SKU)')}</b><br><small class="note">${esc(p.nome)}</small></span><b>${ic('chevron-right')}</b></div>`).join('') || `<div class="note ok">${ic('check')} Todos os produtos ligados têm endereço.</div>`}</div></div>`;
-  document.querySelectorAll('[data-s]').forEach(el => el.onclick = () => { const p = l[+el.dataset.s]; abrirEnd('onde', { endereco: null, conteudo: null, resultados: [], produto: { id: p.id, codigo: p.codigo, nome: p.nome, enderecos: [] } }); });
+    ${l.length ? `<div class="busca">${ic('lupa')}<input id="sbusca" type="search" placeholder="Pesquisar por nome ou SKU" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar produto sem endereço" value="${esc(E.semBusca || '')}"><button type="button" id="slimpa" aria-label="Limpar pesquisa" hidden>${ic('x')}</button></div>` : ''}
+    <div class="list" id="slista" style="margin-top:8px"></div></div>`;
+  const filtra = () => {
+    const termo = sem($('#sbusca') ? $('#sbusca').value : '').trim(), partes = termo.split(/\s+/).filter(Boolean);
+    E.semBusca = $('#sbusca') ? $('#sbusca').value : '';
+    const achados = l.map((p, i) => [p, i]).filter(([p]) => partes.every(x => sem(p.codigo + ' ' + p.nome).includes(x)));
+    $('#slista').innerHTML = !l.length ? `<div class="note ok">${ic('check')} Todos os produtos ligados têm endereço.</div>`
+      : achados.length ? achados.map(([p, i]) => item(p, i)).join('') : `<div class="note">Nenhum produto sem endereço com "${esc(E.semBusca)}".</div>`;
+    if ($('#slimpa')) $('#slimpa').hidden = !termo;
+    document.querySelectorAll('[data-s]').forEach(el => el.onclick = () => { const p = l[+el.dataset.s]; abrirEnd('onde', { endereco: null, conteudo: null, resultados: [], produto: { id: p.id, codigo: p.codigo, nome: p.nome, enderecos: [] } }); });
+  };
+  const bi = $('#sbusca'); if (bi) { bi.oninput = filtra; $('#slimpa').onclick = () => { bi.value = ''; filtra(); bi.focus(); }; }
+  filtra();
 }
 
 // ============================================================ aprovações (admin)
