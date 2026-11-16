@@ -105,6 +105,8 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
   - trava a conferência de pedido que ainda não foi separado no WMS (desliga em ⚙ › WMS › Separação);
   - marca `PEDIDO PRONTO` na planilha quando a conferência chega a 100%.
 - Configuração em ⚙ (`chrome.storage`): `sheetUrl`/`sheetToken` da planilha e `wmsUrl`/`wmsToken` do WMS. A URL e o token do WMS ficam em Administração › Extensão.
+- Versões: o PC da expedição estava na **2.4.1** (16/11/2026). Existe uma cópia **3.0.1** em `Downloads\extensão smart` (14/11) que é um ramo à parte, só compilado: tem a tela do Pedido de Venda e backup das configurações, mas **não** tem brinde, planilha nem WMS. A linha oficial é a deste repositório (2.6.0+).
+- Para atualizar sem perder as configurações (caixas, medidas, planilha): substituir os arquivos **na mesma pasta** que o Chrome já carrega e clicar em recarregar em `chrome://extensions`. Carregar de outra pasta cria outra extensão, com as configurações vazias.
 - Caixas (C×L×A em mm): 11 = 205×150×70 · 22 = 260×190×90 · 33 = 355×150×190 · 44 = 335×210×60 · 55 = 372×262×255.
 
 ## Pendências (em 16/11/2026)
