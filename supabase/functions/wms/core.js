@@ -454,12 +454,164 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const minhasSaidas = u => q(`select data, motivo, codigo, nome, quantidade, status, erro from movimentos
                                where usuario=$1 order by id desc limit 8`, [u.nome]);
 
+  // ------------------------------------------------------------- separação de pedidos (Fase 2)
+  // O WMS puxa do Bling os pedidos nas situações que o admin marcou como "a separar".
+  // Cada item vira uma linha por produto físico (kit virtual vira os componentes). Para separar uma linha
+  // é preciso bipar a etiqueta de um endereço do produto e depois o próprio produto.
+  // O Checkout (extensão) só libera a conferência de pedido SEPARADO.
+  const SEM_PERMISSAO = 'O app do Bling ainda não pode ler pedidos de venda. Na Área do Integrador do Bling, ligue o escopo "Pedidos de Venda" no app "WMS Smart Shield" e depois toque em Reconectar ao Bling (Administração › Bling).';
+  const comPermissao = async fn => { try { return await fn(); } catch (e) { if (/^Bling 403/.test(String(e.message))) erro(SEM_PERMISSAO); throw e; } };
+  const lista = v => Array.isArray(v) ? v : JSON.parse(v || '[]');
+  const objeto = v => v && typeof v === 'object' ? v : JSON.parse(v || '{}');
+  const chaveLinha = l => l.produtoId || 'X:' + l.codigo;
+  async function situacoesVenda() {
+    return comPermissao(async () => {
+      const mods = (await bling('get', '/situacoes/modulos')).data || [];
+      const m = mods.find(x => /^vendas$/i.test(String(x.nome || '').trim())) || mods.find(x => /venda/i.test(x.nome || '') && !/devolu|compra/i.test(x.nome || ''));
+      if (!m) erro('Não achei o módulo de Vendas nas situações do Bling.');
+      const ss = (await bling('get', '/situacoes/modulos/' + m.id)).data || [];
+      const escolhidas = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]').map(String);
+      return ss.map(x => ({ id: String(x.id), nome: String(x.nome || ''), cor: String(x.cor || ''), escolhida: escolhidas.includes(String(x.id)) }));
+    });
+  }
+  async function salvarSituacoes(d) {
+    const ids = (Array.isArray(d.ids) ? d.ids : []).map(String).filter(x => /^\d+$/.test(x)).slice(0, 20);
+    await cfgSet('SEP_SITUACOES', JSON.stringify(ids));
+    return situacoesVenda();
+  }
+  async function linhasDoPedido(det) {
+    const linhas = new Map();
+    const add = (p, codigo, nome, qtd) => {
+      const l = { produtoId: p ? p.id : '', codigo: p ? p.codigo : codigo, nome: p ? p.nome : nome, qtd: 0 }, k = chaveLinha(l);
+      const atual = linhas.get(k) || l; atual.qtd += qtd; linhas.set(k, atual);
+    };
+    for (const it of det.itens || []) {
+      const qtd = Number(it.quantidade) || 0; if (qtd <= 0) continue;
+      const pid = it.produto && it.produto.id ? String(it.produto.id) : '';
+      let p = pid ? (await produtos('where id=$1', [pid]))[0] : null;
+      if (!p && it.codigo) p = (await produtos("where upper(replace(codigo,' ','')) = $1 limit 1", [sku(it.codigo)]))[0];
+      if (p && virtual(p)) { // caixa de película etc.: separa os componentes
+        const comps = await produtos('where id = any($1::text[])', [p.componentes.map(c => String(c.id))]);
+        for (const c of p.componentes) { const cp = comps.find(x => x.id === String(c.id)); add(cp || null, cp ? cp.codigo : 'ID ' + c.id, cp ? cp.nome : '(componente não sincronizado)', c.q * qtd); }
+      } else add(p || null, String(it.codigo || ''), String(it.descricao || ''), qtd);
+    }
+    return [...linhas.values()].map(l => ({ ...l, qtd: Math.round(l.qtd * 1000) / 1000 }));
+  }
+  async function sincronizarPedidos() {
+    const sits = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]');
+    if (!sits.length) erro('Um administrador precisa escolher em Administração › Separação quais situações do Bling são "a separar".');
+    return comPermissao(async () => {
+      const inicio = Date.now(), vistos = [], qs = sits.map(x => 'idsSituacoes[]=' + x).join('&');
+      for (let pg = 1; pg <= 10; pg++) {
+        const lst = (await bling('get', `/pedidos/vendas?pagina=${pg}&limite=100&${qs}`)).data || [];
+        lst.forEach(p => vistos.push(String(p.id)));
+        if (lst.length < 100) break;
+      }
+      const ja = new Set((await q('select pedido_id from separacoes where pedido_id = any($1::text[])', [vistos])).map(r => r.pedido_id));
+      let faltam = 0;
+      for (const id of vistos.filter(x => !ja.has(x))) {
+        if (Date.now() - inicio > 22000) { faltam++; continue; } // limite de tempo da função: o resto vem na próxima atualização
+        const det = (await bling('get', '/pedidos/vendas/' + id)).data; if (!det) continue;
+        await q(`insert into separacoes(pedido_id,numero,numero_loja,cliente,data,itens) values($1,$2,$3,$4,$5,$6::text::jsonb) on conflict (pedido_id) do nothing`,
+          [id, String(det.numero || ''), String(det.numeroLoja || ''), String((det.contato && det.contato.nome) || ''), det.data || null, JSON.stringify(await linhasDoPedido(det))]);
+      }
+      // saiu das situações "a separar" sem ter sido separado (cancelado, mudou de situação...): sai da lista
+      if (!faltam) await q("delete from separacoes where status <> 'SEPARADO' and not (pedido_id = any($1::text[]))", [vistos]);
+      await q("delete from separacoes where status = 'SEPARADO' and separado_em < now() - interval '30 days'");
+      await cfgSet('SEP_SYNC', agora().toISOString());
+      return { faltam };
+    });
+  }
+  async function listaSeparacao(d) {
+    const sync = d && d.atualizar ? await sincronizarPedidos() : { faltam: 0 };
+    const rs = await q(`select * from separacoes where status <> 'SEPARADO' or separado_em > now() - interval '1 day'
+                        order by (status = 'SEPARADO'), separado_em desc nulls last, data nulls last, numero`);
+    return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, pedidos: rs.map(r => {
+      const it = lista(r.itens), li = objeto(r.lidos);
+      return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
+        separadoEm: r.separado_em, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0) };
+    }) };
+  }
+  async function montarPedido(id, qq = q) {
+    const r = (await qq('select * from separacoes where pedido_id=$1', [String(id)]))[0];
+    if (!r) erro('Esse pedido não está na lista de separação. Atualize a lista.');
+    const it = lista(r.itens), li = objeto(r.lidos);
+    const ids = it.filter(l => l.produtoId).map(l => l.produtoId), ends = await enderecosDe(ids);
+    const cods = new Map((await produtos('where id = any($1::text[])', [ids])).map(p => [p.id, [p.codigo, p.gtin, p.gtin_embalagem].filter(Boolean)]));
+    const linhas = it.map((l, i) => { const e = ends[l.produtoId] || [];
+      return { ...l, chave: chaveLinha(l), separado: li[chaveLinha(l)] || 0, enderecos: e, codigos: cods.get(l.produtoId) || [], _k: e[0] ? [0, e[0].rua, e[0].prof, e[0].lado, e[0].nivel, i] : [1, 0, 0, '', 0, i] }; });
+    linhas.sort((a, b) => { for (let i = 0; i < 6; i++) if (a._k[i] !== b._k[i]) return a._k[i] < b._k[i] ? -1 : 1; return 0; }); // ordem do caminho
+    linhas.forEach(l => delete l._k);
+    return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status,
+      usuario: r.usuario, separadoEm: r.separado_em, linhas };
+  }
+  async function abrirSeparacao(u, d) {
+    await q("update separacoes set status='SEPARANDO', usuario=$2, iniciado_em=now() where pedido_id=$1 and status='ABERTO'", [String(d.pedidoId), u.nome]);
+    return montarPedido(d.pedidoId);
+  }
+  // Uma linha: confere a etiqueta do endereço e o produto bipado; só então grava a quantidade separada.
+  async function separarLinha(u, d) {
+    return tx(async qq => {
+      await travar(qq, 601);
+      const r = (await qq('select * from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0];
+      if (!r) erro('Esse pedido não está na lista de separação.');
+      if (r.status === 'SEPARADO') erro('Este pedido já foi separado.');
+      const it = lista(r.itens), li = objeto(r.lidos), l = it.find(x => chaveLinha(x) === d.chave);
+      if (!l) erro('Item não encontrado no pedido.');
+      const ends = l.produtoId ? (await enderecosDe([l.produtoId]))[l.produtoId] || [] : [];
+      if (ends.length) {
+        const e = lerEndereco(d.endereco);
+        if (!e) erro('Bipe a etiqueta do endereço da prateleira.');
+        if (!ends.some(x => x.codigo === e.codigo)) erro(`${e.codigo} não é o endereço de ${l.codigo}. Ele fica em ${ends.map(x => x.codigo).join(', ')}.`);
+      } else if (l.produtoId && !d.semEndereco) erro(`${l.codigo} ainda não tem endereço. Guarde ele numa prateleira em Endereços.`);
+      if (l.produtoId) {
+        const p = (await produtos('where id=$1', [l.produtoId]))[0], t = String(d.produto || '').trim();
+        const bate = x => x && t && (sku(t) === sku(x.codigo) || (x.gtin && t === x.gtin) || (x.gtin_embalagem && t === x.gtin_embalagem));
+        if (!t) erro('Bipe o produto.');
+        if (!bate(p)) {
+          const outro = (await produtos(`where upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2) limit 1`, [sku(t), t]))[0];
+          const meu = ends.find(x => x.codigo === (lerEndereco(d.endereco) || {}).codigo);
+          erro(outro ? `Esse é o ${outro.codigo}. O pedido pede ${l.codigo}${meu && meu.metade ? `, que fica na metade ${meu.metade === 'E' ? 'ESQUERDA' : 'DIREITA'} da prateleira` : ''}.` : `Esse código não é do ${l.codigo}. Confira o produto.`);
+        }
+      } else if (!d.conferido) erro('Confira esse item à mão e confirme.');
+      const qtd = Number(d.qtd);
+      if (!(qtd >= 0 && qtd <= l.qtd)) erro(`Quantidade precisa ser de 0 a ${l.qtd}.`);
+      li[chaveLinha(l)] = qtd;
+      await qq('update separacoes set lidos=$2::text::jsonb, usuario=$3, status=$4 where pedido_id=$1', [r.pedido_id, JSON.stringify(li), u.nome, 'SEPARANDO']);
+      return montarPedido(r.pedido_id, qq);
+    });
+  }
+  async function concluirSeparacao(u, d) {
+    return tx(async qq => {
+      await travar(qq, 601);
+      const p = await montarPedido(d.pedidoId, qq);
+      if (p.status === 'SEPARADO') return p;
+      const falta = p.linhas.filter(l => l.separado < l.qtd);
+      if (falta.length) erro(`Ainda falta separar ${falta.length} item(ns): ${falta.map(l => l.codigo).join(', ')}.`);
+      await qq("update separacoes set status='SEPARADO', separado_em=now(), usuario=$2 where pedido_id=$1", [p.id, u.nome]);
+      return montarPedido(p.id, qq);
+    });
+  }
+  async function reabrirSeparacao(d) {
+    await q("update separacoes set status='SEPARANDO', separado_em=null, lidos='{}'::jsonb where pedido_id=$1", [String(d.pedidoId)]);
+    return montarPedido(d.pedidoId);
+  }
+  // Para a extensão do Checkout: o pedido aberto na conferência já foi separado?
+  async function statusSeparacao(p) {
+    const k = String(p.pedido || '').trim(), id = String(p.pedidoId || '').trim();
+    if (!k && !id) return { ok: false, erro: 'Informe o pedido.' };
+    const r = (await q('select pedido_id, numero, status, usuario, separado_em from separacoes where pedido_id = any($1::text[]) or numero = any($1::text[]) or (numero_loja <> \'\' and numero_loja = any($1::text[])) order by (status = \'SEPARADO\') desc limit 1', [[k, id].filter(Boolean)]))[0];
+    if (!r) return { ok: true, encontrado: false, separado: false };
+    return { ok: true, encontrado: true, separado: r.status === 'SEPARADO', status: r.status, numero: r.numero, usuario: r.usuario, separadoEm: r.separado_em };
+  }
+
   // ------------------------------------------------------------- brinde vindo da extensão do Checkout
   async function apiExterna(p) {
     try {
       if (!p.token || p.token !== (await tokenExtensao())) return { ok: false, erro: 'Token inválido.' };
       if (p.action === 'ping') return { ok: true, app: 'wms' };
       if (p.action === 'brinde') return await baixarBrinde(p);
+      if (p.action === 'separacao') return await statusSeparacao(p);
       return { ok: false, erro: 'Ação desconhecida.' };
     } catch (e) { return { ok: false, erro: String(e.message || e) }; }
   }
@@ -649,6 +801,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         semEndereco: () => semEndereco(),
         metadeEndereco: d => metadeEndereco(d),
         etiquetas: d => etiquetas(d),
+        separacao: d => listaSeparacao(d),
+        abrirSeparacao: d => abrirSeparacao(u, d),
+        separarLinha: d => separarLinha(u, d),
+        concluirSeparacao: d => concluirSeparacao(u, d),
       };
       const admin = {
         pendentes: () => pendentes(),
@@ -666,6 +822,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         sincronizar: d => sincronizar(d),
         gerarEnderecos: d => gerarEnderecos(d),
         excluirEndereco: d => excluirEndereco(d),
+        situacoesVenda: () => situacoesVenda(),
+        salvarSituacoes: d => salvarSituacoes(d),
+        reabrirSeparacao: d => reabrirSeparacao(d),
       };
       if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };
       if (admin[acao]) { if (!u.admin) return { ok: false, erro: 'Só administradores.' }; return { ok: true, r: await admin[acao](dados) }; }

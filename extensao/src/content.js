@@ -21,6 +21,7 @@ window.addEventListener('message', e => {
   learnStructure(o.structure);
   setOrder(o);
   sheetLookup(o);
+  checarSeparacao(o);
 });
 
 function readNF() {
@@ -176,6 +177,7 @@ function onSaveSignal(origem) {
 }
 function orderLeft(o) {
   if (o.left) return; o.left = true;
+  fecharSep();
   if (o.completed || (o.saveSignal && Date.now() - o.saveSignal < 20000)) markDone(o, false);
 }
 
@@ -192,9 +194,9 @@ document.addEventListener('click', e => {
 // 4. Aviso de brinde (só fecha com clique; bloqueia o leitor enquanto aberto)
 // =====================================================================
 let brindeHost = null;
-const swallow = e => { if (!brindeHost) return; e.preventDefault(); e.stopImmediatePropagation(); };
+const swallow = e => { if (!brindeHost && !sepHost) return; e.preventDefault(); e.stopImmediatePropagation(); };
 ['keydown', 'keypress', 'keyup'].forEach(t => window.addEventListener(t, e => {
-  if (brindeHost) return swallow(e);
+  if (brindeHost || sepHost) return swallow(e);
   if (!IS_NF && t === 'keydown' && e.altKey && (e.key === 's' || e.key === 'S')) {
     if (brindePendente(current)) { e.preventDefault(); e.stopImmediatePropagation(); showBrinde(current); }
     else onSaveSignal('atalho Alt+S');
@@ -224,6 +226,48 @@ function showBrinde(o) {
     brindeHost.remove(); brindeHost = null; render();
     baixarBrindeWMS(o);
   });
+}
+
+// 5. Separação no WMS: pedido ainda não separado (etiqueta da prateleira + produto bipados no WMS)
+//    trava o leitor do Checkout até separar. WMS fora do ar ou não configurado: não trava, só avisa.
+// =====================================================================
+let sepHost = null;
+const wmsCall = m => new Promise(res => {
+  try { chrome.runtime.sendMessage({ type: 'wms', ...m }, x => res(x || { ok: false, erro: 'sem resposta' })); }
+  catch (e) { res({ ok: false, erro: String(e) }); }
+});
+function fecharSep() { if (sepHost) { sepHost.remove(); sepHost = null; } }
+async function checarSeparacao(o) {
+  if (IS_NF || !o) return;
+  let exigir = true;
+  try { exigir = (await chrome.storage.local.get(['exigirSep'])).exigirSep !== false; } catch (e) {}
+  if (!exigir) return;
+  const r = await wmsCall({ action: 'separacao', pedido: o.numero || o.num, pedidoId: o.pedidoId || o.num });
+  if (current !== o) return;
+  if (!r.ok) { if (r.erro !== 'nao-configurado') toast(`WMS: não consegui conferir a separação (${r.erro || 'erro'}). A conferência não foi travada.`, 'bad'); return; }
+  if (r.separado) { fecharSep(); toast(`Separado no WMS por ${r.usuario || '—'}`, 'ok'); return; }
+  mostrarSep(o, r);
+}
+function mostrarSep(o, r) {
+  fecharSep();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  sepHost = document.createElement('div'); sepHost.id = 'ss-separacao';
+  document.body.appendChild(sepHost);
+  const sh = sepHost.attachShadow({ mode: 'open' });
+  const num = o.numero || o.num;
+  sh.innerHTML = `<style>:host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .ov{position:fixed;inset:0;background:rgba(10,12,16,.65);display:flex;align-items:center;justify-content:center;z-index:2147483647}
+  .card{background:#fff;color:#111;border-top:8px solid #dc2626;border-radius:18px;padding:28px 32px;width:min(560px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+  .t{font-size:13px;font-weight:800;letter-spacing:.08em;color:#b91c1c}.c{font-size:14px;margin-top:4px;opacity:.75}
+  .b{font-size:24px;font-weight:800;margin:14px 0 8px;line-height:1.3}.h{font-size:14px;line-height:1.5;opacity:.8;margin-bottom:18px}
+  button{font:inherit;font-size:17px;font-weight:800;border:0;border-radius:10px;padding:14px 26px;background:#111;color:#fff;cursor:pointer}</style>
+  <div class="ov"><div class="card" role="alertdialog">
+    <div class="t">CONFERÊNCIA TRAVADA</div><div class="c">${esc(o.customer || '')} · Pedido ${esc(num)}</div>
+    <div class="b">${r.encontrado ? (r.status === 'SEPARANDO' ? `Separação em andamento${r.usuario ? ' (' + esc(r.usuario) + ')' : ''}` : 'Pedido ainda não separado') : 'Pedido fora da lista de separação'}</div>
+    <div class="h">${r.encontrado ? 'Separe o pedido no WMS (bipando a etiqueta da prateleira e o produto) e conclua. O leitor não funciona com este aviso aberto.'
+      : 'O WMS não achou este pedido. Abra Separação no WMS e toque em "Atualizar do Bling". Se continuar fora, confira em Administração › Separação as situações escolhidas.'}</div>
+    <button type="button">Já separei, verificar de novo</button></div></div>`;
+  sh.querySelector('button').addEventListener('click', async e => { e.target.textContent = 'Verificando…'; await checarSeparacao(o); if (sepHost) e.target.textContent = 'Já separei, verificar de novo'; });
 }
 
 // WMS: "Brinde colocado" dá baixa do brinde no estoque do Bling (se o WMS estiver configurado em ⚙)

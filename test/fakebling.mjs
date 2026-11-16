@@ -9,6 +9,15 @@ export const B = {
     5: { id: 5, codigo: 'LIMPATELA250', nome: 'LIMPA TELAS 250ML', formato: 'S', situacao: 'A', preco: 13.2, gtin: '2504283241498' },
   },
   saldo: { 2: 23630, 3: 21, 4: 300, 5: 125 }, lancamentos: [], calls: 0, falharEstoque: false,
+  semPermissaoPedidos: false,
+  // pedidos de venda: situação 6 = Em aberto, 15 = Em andamento, 9 = Atendido
+  pedidos: {
+    501: { id: 501, numero: 1001, numeroLoja: 'ML-77', data: '2026-11-16', contato: { nome: 'Loja do João' }, situacao: { id: 6 },
+      itens: [{ codigo: 'CXCELHD50', descricao: 'CAIXA DE PELÍCULA 50UN', quantidade: 1, produto: { id: 1 } }, { codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }] },
+    502: { id: 502, numero: 1002, numeroLoja: '', data: '2026-11-16', contato: { nome: 'Cell Center' }, situacao: { id: 6 },
+      itens: [{ codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] },
+    503: { id: 503, numero: 1003, numeroLoja: '', data: '2026-11-15', contato: { nome: 'Já atendido' }, situacao: { id: 9 }, itens: [] },
+  },
 };
 const R = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 export async function fakeFetch(url, opt = {}) {
@@ -27,6 +36,14 @@ export async function fakeFetch(url, opt = {}) {
     return R(200, { data: pg === 1 ? Object.values(B.produtos).map(p => ({ id: p.id, codigo: p.codigo })) : [] });
   }
   let mm;
+  if (m === 'get' && (path.startsWith('/pedidos/vendas') || path.startsWith('/situacoes')) && B.semPermissaoPedidos) return R(403, { error: { description: 'insufficient_scope' } });
+  if (m === 'get' && path === '/situacoes/modulos') return R(200, { data: [{ id: 98310, nome: 'Vendas' }, { id: 98311, nome: 'Compras' }] });
+  if (m === 'get' && path === '/situacoes/modulos/98310') return R(200, { data: [{ id: 6, nome: 'Em aberto', cor: '#E9DC40' }, { id: 15, nome: 'Em andamento', cor: '#3FB57A' }, { id: 9, nome: 'Atendido', cor: '#3FB57A' }] });
+  if (m === 'get' && path.startsWith('/pedidos/vendas?')) {
+    const sits = [...path.matchAll(/idsSituacoes\[\]=(\d+)/g)].map(x => +x[1]);
+    return R(200, { data: Object.values(B.pedidos).filter(p => !sits.length || sits.includes(p.situacao.id)).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
+  }
+  if (m === 'get' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)$/))) return B.pedidos[mm[1]] ? R(200, { data: B.pedidos[mm[1]] }) : R(404, { error: { description: 'pedido' } });
   if (m === 'get' && (mm = path.match(/^\/produtos\/(\d+)$/))) return R(200, { data: B.produtos[mm[1]] });
   if (m === 'get' && path.startsWith('/estoques/saldos')) {
     const ids = [...path.matchAll(/idsProdutos\[\]=(\d+)/g)].map(x => x[1]);

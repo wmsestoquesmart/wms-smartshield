@@ -257,6 +257,62 @@ await t('endereço: metade esquerda/direita; o outro produto vai para a metade o
   assert.deepEqual(c.produtos.map(p => p.metade), ['', ''], 'inteira de novo: os dois voltam a ocupar tudo');
   ok(await api('desvincularEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1' }, op.sessao));
 });
+await t('separação: sem permissão de pedidos no Bling, explica o que fazer', async () => {
+  B.semPermissaoPedidos = true;
+  assert.match((await api('situacoesVenda', {}, adm.sessao)).erro, /Pedidos de Venda/);
+  B.semPermissaoPedidos = false;
+  assert.match((await api('separacao', { atualizar: true }, op.sessao)).erro, /situações do Bling/, 'sem situação escolhida ainda');
+});
+await t('separação: admin escolhe as situações; puxa só os pedidos delas e abre o kit em componentes', async () => {
+  assert.match((await api('salvarSituacoes', { ids: ['6'] }, op.sessao)).erro, /administradores/);
+  const ss = ok(await api('salvarSituacoes', { ids: ['6'] }, adm.sessao));
+  assert.deepEqual(ss.filter(x => x.escolhida).map(x => x.nome), ['Em aberto']);
+  const l = ok(await api('separacao', { atualizar: true }, op.sessao));
+  assert.deepEqual(l.pedidos.map(p => p.numero).sort(), ['1001', '1002'], 'o pedido atendido não entra');
+  const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao));
+  assert.equal(p.status, 'SEPARANDO');
+  assert.deepEqual(p.linhas.map(x => [x.codigo, x.qtd]), [['CB-1-CC', 2], ['FPRCEL-HD', 50]], 'caixa de 50 vira 50 filmes; ordem do caminho');
+});
+await t('separação: só aceita a etiqueta do endereço certo e o produto certo (metade avisada)', async () => {
+  const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao)), cabo = p.linhas.find(x => x.codigo === 'CB-1-CC');
+  const plq = await pid('PLAQUINHA');
+  ok(await api('vincularEndereco', { produtoId: plq, endereco: 'R1-LA-P1-1' }, op.sessao));
+  ok(await api('metadeEndereco', { produtoId: cabo.produtoId, endereco: 'R1-LA-P1-1', metade: 'E' }, op.sessao));
+  const sep = d => api('separarLinha', { pedidoId: '501', chave: cabo.chave, qtd: 2, ...d }, op.sessao);
+  assert.match((await sep({ endereco: '', produto: 'CB-1-CC' })).erro, /Bipe a etiqueta/);
+  assert.match((await sep({ endereco: 'R1-LB-P2-3', produto: 'CB-1-CC' })).erro, /não é o endereço de CB-1-CC.*R1-LA-P1-1/);
+  assert.match((await sep({ endereco: 'R1-LA-P1-1', produto: 'PLAQUINHA' })).erro, /Esse é o PLAQUINHA.*metade ESQUERDA/);
+  assert.match((await sep({ endereco: 'R1-LA-P1-1', produto: 'CB-1-CC', qtd: 3 })).erro, /de 0 a 2/);
+  const r = ok(await sep({ endereco: 'r1 la p1 1', produto: '7898976428323' }));
+  assert.equal(r.linhas.find(x => x.codigo === 'CB-1-CC').separado, 2, 'GTIN e endereço digitado de outro jeito valem');
+  ok(await api('desvincularEndereco', { produtoId: plq, endereco: 'R1-LA-P1-1' }, op.sessao));
+  ok(await api('metadeEndereco', { produtoId: cabo.produtoId, endereco: 'R1-LA-P1-1', metade: '' }, op.sessao));
+});
+await t('separação: concluir só com tudo separado; a extensão consulta pelo número', async () => {
+  const tok = await cfg('TOKEN_EXTENSAO');
+  const st = async n => (await (await http('GET', `?action=separacao&token=${tok}&pedido=${n}`)).json());
+  assert.deepEqual([(await st('1001')).encontrado, (await st('1001')).separado], [true, false]);
+  assert.match((await api('concluirSeparacao', { pedidoId: '501' }, op.sessao)).erro, /falta separar 1 item.*FPRCEL-HD/);
+  const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao)), f = p.linhas.find(x => x.codigo === 'FPRCEL-HD');
+  ok(await api('separarLinha', { pedidoId: '501', chave: f.chave, endereco: f.enderecos[0].codigo, produto: 'FPRCEL-HD', qtd: 50 }, op.sessao));
+  assert.equal(ok(await api('concluirSeparacao', { pedidoId: '501' }, op.sessao)).status, 'SEPARADO');
+  const s = await st('1001'); assert.equal(s.separado, true); assert.equal(s.usuario, 'Eduardo');
+  assert.equal((await st('501')).separado, true, 'também acha pelo id do Bling');
+  assert.equal((await st('ML-77')).separado, true, 'e pelo número da loja');
+  assert.deepEqual((await st('9999')), { ok: true, encontrado: false, separado: false });
+  assert.match((await api('separarLinha', { pedidoId: '501', chave: f.chave, endereco: f.enderecos[0].codigo, produto: 'FPRCEL-HD', qtd: 1 }, op.sessao)).erro, /já foi separado/);
+  assert.equal((await (await http('GET', '?action=separacao&token=errado&pedido=1001')).json()).ok, false);
+});
+await t('separação: produto sem endereço exige confirmar; pedido que saiu da situação some da lista', async () => {
+  const p = ok(await api('abrirSeparacao', { pedidoId: '502' }, op.sessao)), l = p.linhas[0];
+  assert.match((await api('separarLinha', { pedidoId: '502', chave: l.chave, produto: 'PLAQUINHA', qtd: 1 }, op.sessao)).erro, /ainda não tem endereço/);
+  assert.equal(ok(await api('separarLinha', { pedidoId: '502', chave: l.chave, semEndereco: true, produto: 'PLAQUINHA', qtd: 1 }, op.sessao)).linhas[0].separado, 1);
+  B.pedidos[502].situacao.id = 12; // cancelado no Bling antes de terminar
+  const lst = ok(await api('separacao', { atualizar: true }, op.sessao));
+  assert.deepEqual(lst.pedidos.map(x => [x.numero, x.status]), [['1001', 'SEPARADO']], 'separado continua (o Checkout ainda consulta)');
+  assert.match((await api('reabrirSeparacao', { pedidoId: '501' }, op.sessao)).erro, /administradores/);
+  assert.equal(ok(await api('reabrirSeparacao', { pedidoId: '501' }, adm.sessao)).status, 'SEPARANDO');
+});
 await t('sincronizar não apaga os endereços', async () => {
   let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
   assert.equal((await sql`select count(*)::int n from produto_enderecos`)[0].n, 2);

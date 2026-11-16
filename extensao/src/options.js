@@ -138,8 +138,8 @@ $('#saveSt').onclick = async () => {
 // ---------- WMS ----------
 $('#saveWms').onclick = async () => {
   const url = $('#wmsUrl').value.trim(), token = $('#wmsToken').value.trim();
-  if (url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)) return flash('A URL precisa terminar em /exec.');
-  await chrome.storage.local.set({ wmsUrl: url, wmsToken: token }); flash(url ? 'WMS salvo.' : 'Integração com o WMS desligada.');
+  if (url && !/^https:\/\/\S+$/.test(url)) return flash('A URL do WMS precisa começar com https://');
+  await chrome.storage.local.set({ wmsUrl: url, wmsToken: token, exigirSep: $('#exigirSep').checked }); flash(url ? 'WMS salvo.' : 'Integração com o WMS desligada.');
 };
 $('#testWms').onclick = async () => {
   $('#wmsInfo').textContent = 'Testando…';
@@ -147,7 +147,7 @@ $('#testWms').onclick = async () => {
   $('#wmsInfo').innerHTML = r.ok && r.app === 'wms' ? '<span style="color:#15803d">✓ Conectado ao WMS.</span>'
     : `<span style="color:#b45309">✗ ${esc(r.erro === 'nao-configurado' ? 'Preencha URL e token e clique em Salvar.' : (r.erro || 'Essa URL não é do WMS.'))}</span>`;
 };
-(async () => { const d = await chrome.storage.local.get(['wmsUrl', 'wmsToken']); $('#wmsUrl').value = d.wmsUrl || ''; $('#wmsToken').value = d.wmsToken || ''; })();
+(async () => { const d = await chrome.storage.local.get(['wmsUrl', 'wmsToken', 'exigirSep']); $('#wmsUrl').value = d.wmsUrl || ''; $('#wmsToken').value = d.wmsToken || ''; $('#exigirSep').checked = d.exigirSep !== false; })();
 
 // ---------- planilha ----------
 const ask = (action, nome) => new Promise(res => chrome.runtime.sendMessage({ type: 'sheet', action, nome }, r => res(r || { ok: false, erro: 'sem resposta' })));

@@ -22,7 +22,9 @@
         const k = byId.get(i.parentId);
         return { comp: String(i.productCode), kit: String(k.productCode), per: Number(i.quantity) / Math.max(1, Number(k.quantity)) };
       }).filter(x => x.comp && x.kit && x.per > 0 && Number.isInteger(x.per));
-      window.postMessage({ source: 'ss-calc-caixa', order: { num: String(d.trackingCode || d.orderId || ''), customer: String(d.customerName || ''), lines, structure } }, location.origin);
+      // para o WMS achar o pedido na separação: id do pedido no Bling e o número, se vierem
+      const pedidoId = String(d.orderId || ''), numero = String(d.number || d.orderNumber || d.numero || '');
+      window.postMessage({ source: 'ss-calc-caixa', order: { num: String(d.trackingCode || d.orderId || ''), pedidoId, numero, customer: String(d.customerName || ''), lines, structure } }, location.origin);
     } catch (e) { /* resposta inesperada: ignora */ }
   };
   const of = window.fetch;

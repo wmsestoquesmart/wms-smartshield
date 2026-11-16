@@ -21,7 +21,7 @@ Smart Shield vende, para lojistas de celular, máquinas de corte de película e 
 | `supabase/functions/wms/index.ts` | Arquivo único publicado (gerado = core + wrapper) | **Supabase Edge Function `wms`** |
 | `sql/schema.sql` | Banco (idempotente, pode rodar de novo) | Supabase Postgres |
 | `test/` | Testes: servidor com Postgres de verdade e Bling simulado; tela com Playwright | local |
-| `extensao/` | Extensão do Chrome "Calculadora de caixa" v2.5.1 (detalhes abaixo) | Chrome do PC da expedição |
+| `extensao/` | Extensão do Chrome "Calculadora de caixa" v2.6.0 (detalhes abaixo) | Chrome do PC da expedição |
 | `legado/apps-script-fase1/` | WMS antigo (Google Apps Script + planilha). **Substituído**, só para referência | — |
 | `legado/planilha-pedidos/` | Apps Script da planilha PEDIDOS, que a extensão usa (lookup e marcar PEDIDO PRONTO) | Google |
 
@@ -37,7 +37,7 @@ Depois de mudar `core.js`, `wrapper.ts` ou `web/index.template.html`, **rode `sc
 - **Vercel:** projeto `wms-smartshield`, time "WMS" (Hobby). O `.vercelignore` publica só a tela.
 - **GitHub:** `wmsestoquesmart/wms-smartshield` (privado).
 - **Bling:** app privado "WMS Smart Shield" (Área do Integrador).
-  - Escopos: Produtos (leitura), Controle de Estoque + Inserção, Depósitos.
+  - Escopos: Produtos (leitura), Controle de Estoque + Inserção, Depósitos. A separação precisa também de **Pedidos de Venda (leitura)**.
   - Link de redirecionamento: `https://xxfingldqplbralrrvtt.supabase.co/functions/v1/wms`.
   - Client ID e Client Secret ficam **só** na tabela `config` (colados pelo admin na tela). Nunca no código.
 
@@ -70,14 +70,21 @@ Depois de mudar `core.js`, `wrapper.ts` ou `web/index.template.html`, **rode `sc
     - Cada produto tem um endereço **principal** e pode ter outros de **reserva**. O primeiro endereço vira o principal, e quando o principal é tirado o próximo no caminho assume.
     - Só o admin cria e exclui endereços, e só dá para excluir endereço vazio. Qualquer usuário guarda e tira produtos.
     - A contagem do dia segue a ordem do caminho: rua, profundidade, lado, nível. Produto sem endereço fica no fim.
-11. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
+11. **Etiquetas e metade da prateleira:**
+    - Etiqueta de 150 × 20 mm, 5 por folha de 150 × 100 mm (impressora térmica), código de barras **Code 128** com o código do endereço. A seta aponta para cima: a etiqueta fica na viga da frente, abaixo dos produtos.
+    - Dois produtos no mesmo endereço: coluna `produto_enderecos.metade` ('' inteira, 'E' esquerda, 'D' direita). Marcar a metade de um põe o outro na oposta.
+12. **Separação:**
+    - O WMS puxa do Bling os pedidos de venda nas situações marcadas em Administração › Separação (tabela `separacoes`). Kit virtual vira os componentes.
+    - Cada linha só é separada bipando a **etiqueta de um endereço do produto** e depois o **produto** (SKU ou GTIN). Produto sem endereço exige confirmar à mão.
+    - O pedido só vira SEPARADO com todas as linhas completas. A extensão consulta `GET ?action=separacao&token=&pedido=&pedidoId=` e **trava a conferência no Checkout** até estar separado. WMS fora do ar não trava (só avisa).
+13. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 
 ## Como testar (sempre antes de publicar)
 
 ```bash
 # Postgres local na porta 5433 (usuário postgres, sem senha)
 cd test && npm i
-node server.test.mjs            # 36 testes: servidor + banco + Bling simulado
+node server.test.mjs            # 42 testes: servidor + banco + Bling simulado
 node devserver.mjs &            # tela + API local em http://localhost:8787
 python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas em test/shots/
 ```
@@ -95,6 +102,7 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
   - escolhe a menor caixa de envio e mostra a montagem em 3D, passo a passo (`packer.js`, `viewer.js`);
   - mostra a transportadora e o peso;
   - trava o leitor até alguém confirmar "Brinde colocado", e então chama o WMS;
+  - trava a conferência de pedido que ainda não foi separado no WMS (desliga em ⚙ › WMS › Separação);
   - marca `PEDIDO PRONTO` na planilha quando a conferência chega a 100%.
 - Configuração em ⚙ (`chrome.storage`): `sheetUrl`/`sheetToken` da planilha e `wmsUrl`/`wmsToken` do WMS. A URL e o token do WMS ficam em Administração › Extensão.
 - Caixas (C×L×A em mm): 11 = 205×150×70 · 22 = 260×190×90 · 33 = 355×150×190 · 44 = 335×210×60 · 55 = 372×262×255.
@@ -105,13 +113,14 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
 - [ ] Revisar os produtos ligados que talvez não sejam estoque físico: CFOP5101, EMBATRP, CARREIMPRE, CARREGRA, CARREVIR (estes três estão sem valor no Bling).
 - [ ] Cadastrar SKU no Bling para os filmes MacBook (coreana, privacidade, transparente) e para o display touchscreen da máquina.
 - [ ] Preencher o **preço de custo** no Bling. Hoje vários itens usam o preço de venda (UVMAQUINA R$ 289,90, MAQUINAREC R$ 4.500), e isso infla o relatório de perdas.
-- [ ] Extensão: instalar a v2.5.1 no PC da expedição e colar a URL e o token do WMS novo.
+- [ ] Extensão: instalar a **v2.6.0** no PC da expedição e colar a URL e o token do WMS novo (a v2.5.1 recusava a URL da Supabase).
+- [ ] **Separação:** ligar o escopo "Pedidos de Venda" no app do Bling, reconectar, e marcar as situações em Administração › Separação.
 - [ ] Recadastrar os funcionários (só "Eduardo" existe) e mapear os brindes (aba Brindes vazia).
 - [ ] Arquivar o WMS antigo (Apps Script na conta contato@smartshield.com.br e outro na conta taredondo.ai) depois de confirmar que o novo está em uso.
 - [ ] Estufa UV: duas contagens deram falta (−7 e −6), as duas marcadas como "recontar".
 - [ ] Peso da UVMAQUINA na extensão (sem peso).
 - [x] **Fase 2, endereçamento:** feito na branch `fase2-enderecamento` (tabelas `enderecos` e `produto_enderecos`, tela 📍 Endereços).
-- [ ] Endereçamento: criar as ruas no Mapa e guardar os produtos. Etiquetas com código de barras ficaram para depois.
+- [ ] Endereçamento: criar as ruas no Mapa, guardar os produtos, marcar as metades e imprimir as etiquetas (Endereços › Etiquetas).
 - [ ] **Fase 2:** separação em lote.
 - [ ] **APK** (Capacitor por GitHub Actions) sobre a tela da Vercel.
 

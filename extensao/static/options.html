@@ -41,11 +41,12 @@ button.del:hover{color:#dc2626}
 <header><h1>Smart Shield · Caixas e produtos</h1><p>Configuração da calculadora de caixa usada no pedido de venda do Bling. Fica salva neste navegador.</p></header>
 <main>
   <section>
-    <h2>WMS (baixa de brinde no estoque)</h2>
-    <p class="sub">Com o WMS configurado, o clique em "🎁 Brinde colocado" no Checkout dá baixa do brinde no estoque do Bling. Copie a URL e o token em WMS › Administração › Extensão.</p>
+    <h2>WMS (separação e baixa de brinde)</h2>
+    <p class="sub">Com o WMS configurado, o Checkout só libera a conferência de pedido já separado no WMS, e o clique em "🎁 Brinde colocado" dá baixa do brinde no estoque do Bling. Copie a URL e o token em WMS › Administração › Extensão.</p>
     <table><tbody>
-      <tr><td style="width:150px">URL do WMS</td><td><input id="wmsUrl" placeholder="https://script.google.com/macros/s/.../exec"></td></tr>
+      <tr><td style="width:150px">URL do WMS</td><td><input id="wmsUrl" placeholder="https://....supabase.co/functions/v1/wms"></td></tr>
       <tr><td>Token</td><td><input id="wmsToken"></td></tr>
+      <tr><td>Separação</td><td><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="exigirSep" checked style="width:auto"> Só liberar a conferência de pedido separado no WMS</label></td></tr>
     </tbody></table>
     <div class="row"><button class="pri" id="saveWms">Salvar</button><button id="testWms">Testar conexão</button></div>
     <div id="wmsInfo" style="font-size:13px;margin-top:10px"></div>

@@ -117,6 +117,24 @@ alter table produto_enderecos add column if not exists metade text not null defa
 create unique index if not exists produto_enderecos_um_principal on produto_enderecos (produto_id) where principal;
 create index if not exists produto_enderecos_endereco on produto_enderecos (endereco);
 
+-- Separação (Fase 2): pedidos do Bling nas situações "a separar". Cada linha é um produto físico
+-- (kit virtual vira os componentes). O Checkout só libera a conferência de pedido SEPARADO.
+create table if not exists separacoes (
+  pedido_id    text primary key,                 -- id do pedido de venda no Bling
+  numero       text not null default '',
+  numero_loja  text not null default '',
+  cliente      text not null default '',
+  data         date,
+  itens        jsonb not null default '[]',      -- [{produtoId, codigo, nome, qtd}]
+  lidos        jsonb not null default '{}',      -- produtoId -> quantidade já separada
+  status       text not null default 'ABERTO' check (status in ('ABERTO','SEPARANDO','SEPARADO')),
+  usuario      text not null default '',
+  iniciado_em  timestamptz,
+  separado_em  timestamptz,
+  criado_em    timestamptz not null default now()
+);
+create index if not exists separacoes_numero on separacoes (numero);
+
 create table if not exists oauth_states (
   state  text primary key,
   volta  text not null default '',       -- endereço da tela para voltar depois de autorizar
@@ -136,3 +154,4 @@ alter table config       enable row level security;
 alter table oauth_states enable row level security;
 alter table enderecos    enable row level security;
 alter table produto_enderecos enable row level security;
+alter table separacoes   enable row level security;
