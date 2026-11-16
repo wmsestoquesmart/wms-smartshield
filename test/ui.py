@@ -1,0 +1,76 @@
+"""Teste da tela nova (fetch -> servidor local com Postgres + Bling simulado). Rode depois de `node devserver.mjs`."""
+import asyncio, pathlib, re
+from playwright.async_api import async_playwright, expect
+O = 'http://localhost:8787'
+OUT = pathlib.Path(__file__).parent / 'shots'; OUT.mkdir(exist_ok=True)
+async def shot(pg, n): await pg.screenshot(path=str(OUT / f'{n}.png'), full_page=True)
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        pg = await ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+        # "Bling" de mentira: a tela de autorizar devolve direto para o retorno do servidor
+        async def bling_auth(route):
+            st = re.search(r'state=(\w+)', route.request.url).group(1)
+            await route.fulfill(status=302, headers={'Location': f'{O}/api?code=CODE&state={st}'})
+        await ctx.route('https://www.bling.com.br/**', bling_auth)
+
+        await pg.goto(O); await expect(pg.locator('#go')).to_be_visible()
+        await pg.fill('#nome', 'Danilo'); await pg.fill('#pin', '1234'); await pg.click('#go')
+        await expect(pg.locator('[data-go=admin]')).to_be_visible(); await shot(pg, '01_home_admin')
+        await pg.click('[data-go=admin]'); await expect(pg.locator('#cid')).to_be_visible()
+        await pg.fill('#cid', 'CID'); await pg.fill('#csec', 'SEC'); await pg.click('#salvar')
+        await expect(pg.locator('#conectar')).to_be_enabled()
+        await pg.click('#conectar')
+        async with ctx.expect_page() as nova: await pg.click('a.btn[target=_blank]')
+        np = await nova.value; await np.wait_for_load_state()
+        assert '?bling=ok' in np.url or np.url.rstrip('/') == O, np.url
+        await expect(np.locator('#toast')).to_contain_text('Bling conectado'); await shot(np, '02_volta_bling')
+        assert 'bling=' not in np.url, 'limpa a URL depois de mostrar o aviso'
+        await np.close()
+        await pg.click('[data-t=bling]'); await expect(pg.locator('text=✓ Conectado')).to_be_visible()
+        await pg.click('#sync'); await expect(pg.locator('#toast')).to_contain_text('6 produtos sincronizados', timeout=15000)
+        await expect(pg.locator('text=6 produtos na cópia local')).to_be_visible(); await shot(pg, '03_sync')
+        await pg.click('[data-t=prods]'); await expect(pg.locator('#lig')).to_contain_text('Ligar os 6')
+        await pg.fill('#pf', 'cabo'); await expect(pg.locator('#lig')).to_contain_text('Ligar os 1')
+        assert await pg.evaluate("document.activeElement.id") == 'pf', 'filtro mantém o foco ao digitar'
+        await pg.fill('#pf', ''); await pg.click('#lig'); await expect(pg.locator('#toast')).to_contain_text('6 produto(s) ligados')
+        await pg.click('[data-pid]:first-of-type >> nth=0'); await pg.wait_for_timeout(600)
+        await pg.click('[data-ver=off]'); await expect(pg.locator('[data-pid]')).to_have_count(1); await shot(pg, '03b_produtos')
+        await pg.locator('[data-pid]').first.check(); await pg.wait_for_timeout(600)
+        await pg.click('[data-ver=on]'); await expect(pg.locator('[data-pid]')).to_have_count(6)
+        await pg.click('[data-t=users]'); await pg.fill('#nn', 'Eduardo'); await pg.fill('#np', '4321'); await pg.click('#add')
+        await expect(pg.locator('td >> text=Eduardo')).to_be_visible()
+        await pg.click('[data-t=brindes]'); await pg.click('#mais')
+        await pg.fill('td input[data-k=texto]', 'Plaquinha'); await pg.fill('td input[data-k=codigo]', 'PLAQUINHA'); await pg.click('#salvar')
+        await expect(pg.locator('#toast')).to_contain_text('Brindes salvos')
+        await pg.click('[data-t=ext]'); await expect(pg.locator('.code').first).to_contain_text('/api'); await shot(pg, '04_ext')
+        # operador
+        await pg.click('#sair'); await pg.click('text=Eduardo')
+        for k in '4321': await pg.click(f'[data-k="{k}"]')
+        await pg.click('[data-k="✓"]'); await expect(pg.locator('[data-go=saida]')).to_be_visible()
+        await pg.click('[data-go=saida]'); await pg.fill('#cod', '7898976428323'); await pg.press('#cod', 'Enter')
+        await expect(pg.locator('.sel')).to_contain_text('CABO USB-C')
+        await pg.click('[data-q="1"]'); await pg.click('[data-m="Uso interno"]'); await pg.click('#dar')
+        await expect(pg.locator('#toast')).to_contain_text('Baixa de 2×')
+        await expect(pg.locator('#hist .it').first).to_contain_text('CB-1-CC'); await shot(pg, '05_saida_hist')
+        await pg.click('#back'); await pg.click('[data-go=contagem]'); await expect(pg.locator('[data-c]').first).to_be_visible()
+        idx = await pg.evaluate("LISTA.findIndex(x=>x.codigo==='FPRCEL-HD')")
+        await pg.click(f'[data-c="{idx}"]'); await pg.fill('#cx', '400'); await pg.fill('#un', '0'); await pg.dispatch_event('#un', 'input')
+        await pg.click('#ok'); await expect(pg.locator('#resultado')).to_contain_text('aprovação'); await shot(pg, '06_contagem_pendente')
+        # admin aprova
+        await pg.click('#sair'); await pg.click('text=Danilo')
+        for k in '1234': await pg.click(f'[data-k="{k}"]')
+        await pg.click('[data-k="✓"]'); await expect(pg.locator('#npend')).to_have_text('1')
+        await pg.click('[data-go=aprov]'); await expect(pg.locator('[data-ap]')).to_be_visible(); await shot(pg, '07_aprovacoes')
+        await pg.click('[data-ap]'); await expect(pg.locator('text=Nenhum ajuste esperando')).to_be_visible()
+        await pg.click('#back'); await pg.click('[data-go=rel]'); await expect(pg.locator('text=Faltas na contagem')).to_be_visible(); await shot(pg, '08_relatorio')
+        # recarregar a página mantém a sessão
+        await pg.reload(); await expect(pg.locator('[data-go=admin]')).to_be_visible()
+        print('erros no navegador:', errs)
+        assert not errs, errs
+        await b.close()
+asyncio.run(main())

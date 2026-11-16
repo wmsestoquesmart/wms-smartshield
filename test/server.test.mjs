@@ -1,0 +1,203 @@
+// Testa o servidor novo (Supabase) de ponta a ponta: Postgres de verdade + Bling simulado.
+import postgres from 'postgres';
+import assert from 'node:assert';
+import fs from 'node:fs';
+import { criarWms, tratar } from '../supabase/functions/wms/core.js';
+
+const ADMIN_URL = 'postgres://postgres@localhost:5433/postgres';
+const adm0 = postgres(ADMIN_URL, { onnotice: () => {} });
+await adm0.unsafe('drop database if exists wms_teste');
+await adm0.unsafe('create database wms_teste');
+await adm0.end();
+const sql = postgres('postgres://postgres@localhost:5433/wms_teste', { max: 6, onnotice: () => {} });
+await sql.unsafe(fs.readFileSync(new URL('../sql/schema.sql', import.meta.url), 'utf8'));
+await sql.unsafe(fs.readFileSync(new URL('../sql/schema.sql', import.meta.url), 'utf8')); // rodar 2x não quebra
+const db = {
+  q: (t, p = []) => sql.unsafe(t, p),
+  tx: fn => sql.begin(t => fn((tt, p = []) => t.unsafe(tt, p))),
+};
+
+import { B, fakeFetch } from './fakebling.mjs';
+const wms = criarWms({ db, fetch: fakeFetch, sleep: async () => {}, urlFuncao: 'https://x.supabase.co/functions/v1/wms', loteMs: 1 });
+const http = async (method, qs, body) => {
+  const res = await tratar(wms, new Request('https://x.supabase.co/functions/v1/wms' + (qs || ''), { method, body: body ? JSON.stringify(body) : undefined }));
+  return res;
+};
+// a tela fala com o servidor só por HTTP POST: testa por esse caminho (pega Date, número como texto etc.)
+const api = async (acao, dados, sessao) => (await http('POST', '', { acao, dados, sessao })).json();
+const ok = (r, msg) => { if (!r.ok) throw new Error((msg || '') + ' -> ' + r.erro); return r.r; };
+const cfg = async k => ((await sql`select valor from config where chave=${k}`)[0] || {}).valor;
+let passo = 0; const t = async (nome, fn) => { passo++; await fn(); console.log(`✓ ${passo}. ${nome}`); };
+
+let adm, op;
+await t('estado inicial sem usuários', async () => { assert.equal(ok(await api('estado')).temUsuarios, false); });
+await t('cria primeiro admin e entra', async () => { adm = ok(await api('primeiroAdmin', { nome: 'Danilo', pin: '1234' })); assert.ok(adm.sessao); assert.equal(adm.usuario.admin, true); });
+await t('não deixa criar segundo "primeiro admin"', async () => { assert.match((await api('primeiroAdmin', { nome: 'X', pin: '1111' })).erro, /Já existe/); });
+await t('sem sessão = SESSAO', async () => { assert.equal((await api('eu', {}, 'xxx')).erro, 'SESSAO'); });
+await t('admin cadastra operador; PIN errado bloqueia após 5', async () => {
+  const l = ok(await api('salvarUsuario', { nome: 'Eduardo', pin: '4321' }, adm.sessao));
+  const ed = l.find(u => u.nome === 'Eduardo');
+  for (let i = 0; i < 5; i++) assert.match((await api('login', { id: ed.id, pin: '0000' })).erro, /PIN incorreto/);
+  assert.match((await api('login', { id: ed.id, pin: '4321' })).erro, /Muitas tentativas/);
+  await sql`delete from tentativas`;
+  op = ok(await api('login', { id: ed.id, pin: '4321' })); assert.equal(op.usuario.admin, false);
+  assert.deepEqual(ok(await api('estado')).usuarios.map(u => u.nome), ['Danilo', 'Eduardo']);
+});
+await t('operador não acessa funções de admin', async () => { assert.match((await api('relatorio', {}, op.sessao)).erro, /administradores/); });
+await t('não deixa ficar sem admin', async () => { assert.match((await api('salvarUsuario', { id: adm.usuario.id, admin: false }, adm.sessao)).erro, /administrador ativo/); });
+await t('desativar usuário derruba a sessão dele', async () => {
+  const l = ok(await api('salvarUsuario', { nome: 'Temp', pin: '9999' }, adm.sessao));
+  const tmp = l.find(u => u.nome === 'Temp'); const s = ok(await api('login', { id: tmp.id, pin: '9999' }));
+  ok(await api('salvarUsuario', { id: tmp.id, ativo: false }, adm.sessao));
+  assert.equal((await api('eu', {}, s.sessao)).erro, 'SESSAO');
+  assert.match((await api('login', { id: tmp.id, pin: '9999' })).erro, /desativado/);
+});
+await t('Bling: exige credenciais antes de conectar', async () => { assert.match((await api('urlBling', {}, adm.sessao)).erro, /Client ID/); });
+await t('Bling: conecta e volta para a tela com o resultado', async () => {
+  ok(await api('salvarConfig', { clientId: 'CID', clientSecret: 'SEC' }, adm.sessao));
+  const url = ok(await api('urlBling', { volta: 'https://wms.vercel.app/' }, adm.sessao));
+  assert.match(url, /^https:\/\/www\.bling\.com\.br\/Api\/v3\/oauth\/authorize\?response_type=code&client_id=CID&state=/);
+  const state = url.split('state=')[1];
+  const r = await http('GET', '?code=CODE&state=' + state);
+  assert.equal(r.status, 302); assert.equal(r.headers.get('Location'), 'https://wms.vercel.app/?bling=ok');
+  assert.equal(await cfg('BLING_DEPOSITO'), '9');
+  const again = await http('GET', '?code=CODE&state=' + state);
+  assert.match((await again.json()).erro, /expirado/, 'state não pode ser reutilizado');
+  assert.equal(ok(await api('config', {}, adm.sessao)).blingConectado, true);
+});
+await t('sincroniza produtos em lotes (com GTIN e estrutura do kit)', async () => {
+  let r = ok(await api('sincronizar', {}, adm.sessao)); assert.equal(r.total, 6); assert.equal(r.restantes, 6);
+  let voltas = 0; while (!r.fim) { r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao)); voltas++; }
+  assert.ok(voltas >= 2, 'precisa ter dividido em mais de um lote'); assert.equal(r.feitos, 6);
+  const kit = (await sql`select * from produtos where codigo='CXCELHD50'`)[0];
+  assert.equal(kit.tipo_estoque, 'V'); assert.deepEqual(kit.componentes, [{ id: '2', q: 50 }]);
+  assert.equal((await sql`select valor from produtos where codigo='FPRCEL-HD'`)[0].valor, 2.1, 'usa preço de custo');
+  assert.ok(await cfg('ULTIMA_SYNC'));
+});
+await t('produto novo chega DESLIGADO: não aparece na busca nem na contagem até o admin ligar', async () => {
+  assert.equal(ok(await api('buscarProduto', { termo: 'CB-1-CC' }, op.sessao)).length, 0);
+  assert.equal(ok(await api('contagemDoDia', {}, op.sessao)).length, 0);
+  await sql`delete from config where chave like 'CONTAGEM_%'`;
+  assert.match((await api('produtosAdmin', {}, op.sessao)).erro, /administradores/);
+  const l = ok(await api('produtosAdmin', {}, adm.sessao)); assert.equal(l.length, 6); assert.ok(l.find(p => p.codigo === 'CXCELHD50').kit);
+  const r = ok(await api('marcarProdutos', { ids: l.map(p => p.id), visivel: true }, adm.sessao)); assert.equal(r.visiveis, 6);
+  assert.equal(ok(await api('config', {}, adm.sessao)).produtosVisiveis, 6);
+});
+await t('busca por GTIN bipado, por SKU e por nome', async () => {
+  assert.equal(ok(await api('buscarProduto', { termo: '7898976428323' }, op.sessao))[0].codigo, 'CB-1-CC');
+  assert.equal(ok(await api('buscarProduto', { termo: 'fprcel-hd' }, op.sessao))[0].codigo, 'FPRCEL-HD');
+  assert.equal(ok(await api('buscarProduto', { termo: 'limpa' }, op.sessao)).length, 1);
+  const f = ok(await api('buscarProduto', { termo: 'FPRCEL-HD' }, op.sessao))[0]; assert.deepEqual(f.pack, { qtd: 50, kit: 'CXCELHD50' });
+  const k = ok(await api('buscarProduto', { termo: 'CXCELHD50' }, op.sessao))[0]; assert.equal(k.kit, true); assert.equal(k.valor, 105, 'kit vale 50 × custo do filme');
+});
+const idDe = async c => (await sql`select id from produtos where codigo=${c}`)[0].id;
+await t('saída rápida de produto simples baixa no Bling', async () => {
+  ok(await api('saida', { produtoId: await idDe('CB-1-CC'), quantidade: 2, motivo: 'Uso interno' }, op.sessao));
+  assert.equal(B.saldo[3], 19); const l = B.lancamentos.at(-1);
+  assert.equal(l.operacao, 'S'); assert.match(l.observacoes, /Uso interno · Eduardo/);
+});
+await t('saída de KIT cai nos componentes (2 caixas = 100 filmes)', async () => {
+  ok(await api('saida', { produtoId: await idDe('CXCELHD50'), quantidade: 2, motivo: 'Demonstração' }, op.sessao));
+  assert.equal(B.saldo[2], 23530);
+});
+await t('motivo "Outro" exige observação; quantidade inválida barrada', async () => {
+  const id = await idDe('CB-1-CC');
+  assert.match((await api('saida', { produtoId: id, quantidade: 1, motivo: 'Outro' }, op.sessao)).erro, /Explique/);
+  assert.match((await api('saida', { produtoId: id, quantidade: 0, motivo: 'Uso interno' }, op.sessao)).erro, /inválida/);
+});
+await t('histórico do operador (com data)', async () => {
+  const h = ok(await api('minhasSaidas', {}, op.sessao)); assert.equal(h.length, 2); assert.equal(h[0].codigo, 'CXCELHD50');
+  assert.ok(!isNaN(new Date(h[0].data)), 'data chega como texto válido'); assert.equal(typeof h[0].quantidade, 'number');
+});
+await t('brinde do Checkout: token, mapa, quantidade, idempotente', async () => {
+  ok(await api('salvarBrindes', { lista: [{ texto: 'Plaquinha', codigo: 'PLAQUINHA', quantidade: 1 }, { texto: 'Kit carregador', codigo: 'CB-1-CC', quantidade: 1 }] }, adm.sessao));
+  const tok = await cfg('TOKEN_EXTENSAO');
+  assert.equal((await (await http('GET', '?action=brinde&token=errado')).json()).ok, false);
+  assert.equal((await (await http('GET', '?action=ping&token=' + tok)).json()).app, 'wms');
+  const qs = '?' + new URLSearchParams({ action: 'brinde', token: tok, pedido: '10321', cliente: 'CBA LTDA', texto: '2x Plaquinha, Kit carregador + Caneta' });
+  const [r, r2] = await Promise.all([http('GET', qs).then(x => x.json()), http('GET', qs).then(x => x.json())]); // clique duplo
+  const real = r.repetido ? r2 : r, dup = r.repetido ? r : r2;
+  assert.equal(real.ok, true); assert.deepEqual(real.baixados, ['2× PLAQUINHA', '1× CB-1-CC']); assert.deepEqual(real.semMapa, ['Caneta']);
+  assert.equal(dup.repetido, true, 'dois cliques ao mesmo tempo baixam uma vez só');
+  assert.equal(B.saldo[4], 298); assert.equal(B.saldo[3], 18);
+  const q = await wms.interpretarBrinde('Plaquinha x3; Kit carregador 2un');
+  assert.deepEqual(q.itens.map(i => i.quantidade), [3, 2]);
+});
+await t('contagem do dia: só produtos com estoque próprio, nunca kit', async () => {
+  const l = ok(await api('contagemDoDia', {}, op.sessao));
+  assert.ok(l.length >= 3 && !l.some(x => x.codigo === 'CXCELHD50'));
+  assert.ok(!l.some(x => !x.codigo), 'produto sem SKU não entra na contagem');
+  assert.deepEqual(ok(await api('contagemDoDia', {}, adm.sessao)).map(x => x.codigo), l.map(x => x.codigo), 'mesma lista para todos');
+  assert.deepEqual(l.find(x => x.codigo === 'FPRCEL-HD').pack, { qtd: 50, kit: 'CXCELHD50' });
+});
+await t('contagem que bate', async () => { assert.equal(ok(await api('registrarContagem', { codigo: 'LIMPATELA250', contado: 125 }, op.sessao)).status, 'OK'); });
+await t('diferença pequena = ajuste automático no Bling', async () => {
+  const r = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: 17 }, op.sessao));
+  assert.equal(r.status, 'AJUSTADO AUTOMÁTICO'); assert.equal(r.diferenca, -1); assert.equal(B.saldo[3], 17);
+});
+await t('diferença grande = pendente; tela de aprovações abre; aprovação aplica a DIFERENÇA', async () => {
+  const r = ok(await api('registrarContagem', { codigo: 'FPRCEL-HD', contado: 23400 }, op.sessao));
+  assert.equal(r.status, 'PENDENTE'); assert.equal(r.diferenca, -130);
+  B.saldo[2] -= 50; // venda acontece antes da aprovação
+  const pend = ok(await api('pendentes', {}, adm.sessao)); assert.equal(pend.length, 1);
+  assert.ok(pend[0].data && pend[0].saldoBling === 23530 && pend[0].valorDif === -273, 'campos da tela de aprovação');
+  ok(await api('decidir', { id: pend[0].id, aprovar: true }, adm.sessao));
+  assert.equal(B.saldo[2], 23530 - 50 - 130, 'venda no meio do caminho não é apagada');
+  assert.match((await api('decidir', { id: pend[0].id, aprovar: true }, adm.sessao)).erro, /já foi decidida/);
+  const l = ok(await api('contagemDoDia', {}, op.sessao)); assert.equal(l.find(x => x.codigo === 'FPRCEL-HD').feito, true);
+});
+await t('rejeitar contagem', async () => {
+  ok(await api('registrarContagem', { codigo: 'PLAQUINHA', contado: 100 }, op.sessao));
+  const p = ok(await api('pendentes', {}, adm.sessao)); ok(await api('decidir', { id: p[0].id, aprovar: false }, adm.sessao));
+  assert.equal(B.saldo[4], 298); assert.equal(ok(await api('pendentes', {}, adm.sessao)).length, 0);
+  assert.equal((await sql`select status from contagens where id=${p[0].id}`)[0].status, 'REJEITADO');
+});
+await t('relatório de perdas', async () => {
+  const r = ok(await api('relatorio', { dias: 30 }, adm.sessao));
+  assert.ok(r.totalSaidas > 0 && r.totalFaltas > 0);
+  assert.ok(r.porMotivo.some(m => m.nome === 'Falta na contagem (sem explicação)'));
+  assert.equal(r.porPessoa[0].nome, 'Eduardo'); assert.equal(r.contagens.total, 4);
+});
+await t('token do Bling expirado é renovado uma vez só (chamadas simultâneas)', async () => {
+  await sql`update config set valor='0' where chave='BLING_EXPIRA'`; const antes = await cfg('BLING_ACCESS');
+  const tokensAntes = B.calls;
+  await Promise.all([1, 2, 3].map(() => api('registrarContagem', { codigo: 'LIMPATELA250', contado: 125 }, op.sessao)));
+  assert.notEqual(await cfg('BLING_ACCESS'), antes);
+  assert.ok(B.calls - tokensAntes < 12, 'não renovou várias vezes');
+});
+await t('erro do Bling vira mensagem e fica registrado', async () => {
+  B.falharEstoque = true;
+  const r = await api('saida', { produtoId: await idDe('CB-1-CC'), quantidade: 1, motivo: 'Uso interno' }, op.sessao);
+  B.falharEstoque = false;
+  assert.match(r.erro, /Saldo insuficiente \(quantidade\)/);
+  assert.equal((await sql`select status from movimentos order by id desc limit 1`)[0].status, 'ERRO');
+});
+await t('produto apagado no Bling some da cópia local na próxima sincronização', async () => {
+  delete B.produtos[5];
+  let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
+  assert.equal((await sql`select count(*)::int n from produtos`)[0].n, 5);
+  assert.ok((await sql`select ultima_contagem from produtos where codigo='CB-1-CC'`)[0].ultima_contagem, 'mantém a data da última contagem');
+});
+await t('sincronizar de novo mantém o que está ligado; desligar tira da lista do dia', async () => {
+  let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
+  assert.equal(ok(await api('config', {}, adm.sessao)).produtosVisiveis, 5);
+  await sql`delete from config where chave like 'CONTAGEM_%'`;
+  const antes = ok(await api('contagemDoDia', {}, op.sessao)).map(x => x.codigo);
+  const pl = (await sql`select id from produtos where codigo='PLAQUINHA'`)[0].id;
+  ok(await api('marcarProdutos', { ids: [pl], visivel: false }, adm.sessao));
+  const depois = ok(await api('contagemDoDia', {}, op.sessao)).map(x => x.codigo);
+  assert.ok(antes.includes('PLAQUINHA') && depois.includes('PLAQUINHA'), 'já contado hoje continua aparecendo como feito');
+  assert.equal(ok(await api('buscarProduto', { termo: 'PLAQUINHA' }, op.sessao)).length, 0);
+  const brinde = await wms.interpretarBrinde('Plaquinha'); assert.equal(brinde.itens[0].codigo, 'PLAQUINHA', 'brinde continua funcionando mesmo desligado');
+});
+await t('API pública do banco fica fechada (RLS ligado em todas as tabelas)', async () => {
+  const semRls = await sql`select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity`;
+  assert.deepEqual(semRls, []);
+});
+await t('pedido inválido e GET simples', async () => {
+  const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
+  assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');
+  assert.equal((await http('OPTIONS', '')).headers.get('Access-Control-Allow-Origin'), '*');
+});
+console.log('\nTodos os testes passaram. Chamadas ao Bling simulado:', B.calls);
+await sql.end();
