@@ -1,6 +1,6 @@
 // Servidor local para testar a tela: serve web/ e responde a API com Postgres local + Bling simulado
 import http from 'node:http'; import fs from 'node:fs'; import postgres from 'postgres';
-import { criarWms, tratar } from '../supabase/functions/wms/core.js'; import { fakeFetch } from './fakebling.mjs';
+import { criarWms, tratar } from '../supabase/functions/wms/core.js'; import { colar } from '../scripts/colar.mjs'; import { fakeFetch } from './fakebling.mjs';
 const base = 'postgres://postgres@localhost:5433/';
 const a = postgres(base + 'postgres', { onnotice() {} }); await a.unsafe('drop database if exists wms_ui'); await a.unsafe('create database wms_ui'); await a.end();
 const sql = postgres(base + 'wms_ui', { max: 6, onnotice() {} });
@@ -19,7 +19,7 @@ http.createServer(async (req, res) => {
   try {
     // a tela vem do modelo (web/index.template.html); ícones e manifesto da raiz do repositório
     let c = fs.readFileSync(new URL(f === '/index.html' ? '../web/index.template.html' : '..' + f, import.meta.url));
-    if (f.endsWith('.html')) c = c.toString().replace('__API_URL__', ORIGIN + '/api');
+    if (f.endsWith('.html')) c = colar(c.toString(), ORIGIN + '/api');
     res.writeHead(200, { 'Content-Type': tipos[f.split('.').pop()] || 'application/octet-stream' }); res.end(c);
   } catch { res.writeHead(404); res.end(); }
 }).listen(PORT, () => console.log('pronto ' + ORIGIN));

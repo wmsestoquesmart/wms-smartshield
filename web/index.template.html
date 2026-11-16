@@ -110,7 +110,7 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 /* separação */
 .ped{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .ped:last-child{border-bottom:0}.ped>div{flex:1;min-width:0}.ped b{font-size:16px}
-.st{flex:none;font:600 12px var(--font);padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute);white-space:nowrap}
+.row>.st,.st{flex:none;font:600 12px var(--font);padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute);white-space:nowrap}
 .st.and{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}.st.ok{background:var(--acc2);color:var(--acc-text)}
 .passo{display:flex;gap:6px;margin:12px 0 10px}.passo i{flex:1;height:5px;border-radius:9px;background:var(--line2)}.passo i.f{background:var(--acc-text)}
 .alvo{border:2px solid var(--acc-line);background:var(--acc2);border-radius:var(--r-lg);padding:16px}
@@ -120,6 +120,8 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .linha:last-child{border-bottom:0}.linha>div{flex:1;min-width:0}.linha.atual{color:var(--acc-text)}
 .linha .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center}
 .linha .ck.f{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.caixa{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:6px 12px;border-radius:999px;background:var(--acc2);border:1px solid var(--acc-line);color:var(--acc-text);font-size:14px;font-weight:600}
+.caixa b{font:700 16px var(--mono)}.caixa small{font-weight:500;color:var(--mute)}.caixa.nao{background:color-mix(in srgb,var(--warn) 15%,transparent);border-color:var(--warn);color:var(--warn)}
 /* menu lateral */
 #menu{width:44px;height:44px;border:0;background:none;color:var(--ink);margin-left:-10px;border-radius:var(--r-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 #menu .i{width:26px;height:26px}
@@ -218,7 +220,9 @@ input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 .list .it>b{flex:none;white-space:nowrap}
 .ok{color:var(--ok)}.err{color:var(--bad)}.pend{color:var(--warn)}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kpis div{background:var(--card2);border-radius:var(--r-md);padding:12px}
+.kpis.dinheiro{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpis div{background:var(--card2);border-radius:var(--r-md);padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0}
+.kpis b{overflow-wrap:anywhere}
 .kpis small{display:block;color:var(--mute);font-size:12px}
 .kpis b{font-size:18px;font-weight:600;font-family:var(--mono)}
 .tabs{display:flex;gap:6px;overflow:auto;margin-bottom:12px;padding-bottom:2px;scrollbar-width:none}
@@ -756,6 +760,28 @@ function imprimirEtiquetas(lista) {
   setTimeout(() => window.print(), 50);
 }
 
+// ============================================================ caixa de envio
+// Mesmo cálculo da extensão do Checkout (extensao/src/packer.js) e o mesmo cadastro padrão de medidas
+// (extensao/src/catalog.json), colados aqui pelo scripts/build.sh. Medidas internas das caixas em mm.
+/*__PACKER__*/
+const CATALOGO = /*__CATALOGO__*/[];
+const CAIXAS = [{ id: '11', dims: [205, 150, 70] }, { id: '22', dims: [260, 190, 90] }, { id: '33', dims: [355, 150, 190] }, { id: '44', dims: [335, 210, 60] }, { id: '55', dims: [372, 262, 255] }];
+function caixaDoPedido(vendidos) {
+  if (!window.Packer || !vendidos || !vendidos.length) return null;
+  const porSku = new Map(CATALOGO.map(c => [String(c.sku).replace(/\s+/g, '').toUpperCase(), c])), itens = [], faltam = [];
+  for (const v of vendidos) {
+    const c = porSku.get(String(v.codigo).replace(/\s+/g, '').toUpperCase());
+    const d = c && c.dims.map(Number), zeros = d ? d.filter(x => !(x > 0)).length : 3;
+    if (!d || zeros > 1) { faltam.push(v.codigo || v.nome); continue; }
+    const dims = zeros === 1 ? (() => { const nz = d.filter(x => x > 0); return [Math.min(...nz), Math.min(...nz), Math.max(...nz)]; })() : d;
+    for (let i = 0; i < Math.round(v.qtd); i++) itens.push({ sku: c.sku, name: c.name, dims: dims.slice() });
+  }
+  if (!itens.length) return null;
+  const r = Packer.chooseBox(itens, CAIXAS, 0);
+  return { id: r.box.id, ok: r.ok, faltam };
+}
+const caixaTxt = v => { const c = caixaDoPedido(v); return c ? ` · caixa <b>${esc(c.id)}</b>${c.ok ? '' : '!'}` : ''; };
+
 // ============================================================ separação de pedidos
 // Lista: pedidos do Bling nas situações "a separar". Pedido: uma linha por vez, na ordem do caminho.
 // Cada linha: 1) bipar a etiqueta do endereço  2) bipar o produto  3) confirmar a quantidade.
@@ -765,9 +791,9 @@ async function telaSeparar(atualizar) {
   let r; try { r = await call('separacao', { atualizar: !!atualizar }); } catch (e) { return mostrarErro($('#app'), e, () => telaSeparar(atualizar)); }
   const st = p => p.status === 'SEPARADO' ? `<span class="st ok">${ic('check')} separado</span>` : p.status === 'SEPARANDO' ? `<span class="st and">${p.feitas}/${p.linhas} · ${esc(p.usuario)}</span>` : '<span class="st">a separar</span>';
   const abertos = r.pedidos.filter(p => p.status !== 'SEPARADO'), feitos = r.pedidos.filter(p => p.status === 'SEPARADO');
-  const item = p => `<div class="ped" data-ped="${esc(p.id)}"><div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} item(ns) · ${p.unidades.toLocaleString('pt-BR')} un.</small></div>${st(p)}</div>`;
-  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div></div>
-      <button class="btn sec" id="satual" style="flex:none;width:auto;margin:0;padding:10px 14px">Atualizar do Bling</button></div>
+  const item = p => `<div class="ped" data-ped="${esc(p.id)}"><div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small></div>${st(p)}</div>`;
+  $('#app').innerHTML = `<div class="card"><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div>
+      <button class="btn sec" id="satual">Atualizar do Bling</button>
       <div class="note" style="margin-top:8px">${r.ultimaSync ? 'Última atualização: ' + fdata(r.ultimaSync) : 'Ainda não atualizado. Toque em "Atualizar do Bling".'}${r.faltam ? ` · faltam ${r.faltam} pedido(s), toque de novo` : ''}</div></div>
     <div class="card list">${abertos.map(item).join('') || `<div class="note">${ic('check')} Nenhum pedido esperando separação.</div>`}</div>
     ${feitos.length ? `<h3 style="margin:18px 4px 8px">Separados nas últimas 24 h</h3><div class="card list">${feitos.map(item).join('')}</div>` : ''}`;
@@ -791,12 +817,14 @@ function telaPedido() {
     : SEP.passo === 'mao' ? `${ic('alerta')} Este item não está no WMS (sem cadastro sincronizado). Confira à mão.`
     : SEP.passo === 'produto' ? `<b>2.</b> Etiqueta ${esc(SEP.endereco || 'pulada')} ok. Agora bipe o produto${(L.enderecos.find(e => e.codigo === SEP.endereco) || {}).metade ? ` da metade <b>${L.enderecos.find(e => e.codigo === SEP.endereco).metade === 'E' ? 'ESQUERDA' : 'DIREITA'}</b>` : ''}.`
     : `<b>3.</b> Produto conferido. Separe a quantidade e confirme.`;
-  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div></div>
+  const cx = caixaDoPedido(P.vendidos);
+  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
+      ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}${cx.faltam.length ? `<small> · sem medida: ${cx.faltam.map(esc).join(', ')}</small>` : ''}</div>` : ''}</div>
       <span class="st ${feito ? 'ok' : 'and'}">${P.linhas.length - falta.length}/${P.linhas.length}</span></div></div>
     ${feito ? `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Pedido separado</h2><div class="note">Por ${esc(P.usuario)} · ${fdata(P.separadoEm)}. A conferência no Checkout já está liberada.</div>
         ${S.usuario.admin ? '<button class="btn sec" id="reabre">Reabrir separação</button>' : ''}</div>`
     : L ? `<div class="alvo"><div class="note">Separe</div><div class="pede">${esc(L.nome)}</div><div class="sku note">${esc(L.codigo)}</div>
-        <div class="row" style="margin-top:10px;align-items:flex-end"><div class="q">${L.qtd.toLocaleString('pt-BR')}<small class="note" style="font-size:14px"> un.</small></div></div>
+        <div class="row" style="margin-top:10px;align-items:flex-end"><div class="q">${L.qtd.toLocaleString('pt-BR')}</div></div>
         <div class="passo">${passos.map((x, i) => `<i class="${i < ip ? 'f' : ''}"></i>`).join('')}</div>
         <div style="font-size:16px;line-height:1.5">${msg}</div>
         ${SEP.passo === 'endereco' || SEP.passo === 'produto' ? `<div style="margin-top:12px">${leitura.html}</div>` : ''}
@@ -1213,7 +1241,7 @@ async function telaRel(dias) {
   document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => telaRel(+b.dataset.d));
   let r; try { r = await call('relatorio', { dias }); } catch (e) { return mostrarErro($('#rr'), e, () => telaRel(dias)); }
   const tab = (t, l) => `<div class="card"><h3>${t}</h3>${l.length ? `<table><tr><th></th><th>Qtd</th><th>Valor</th></tr>${l.map(x => `<tr><td>${esc(x.nome)}</td><td>${x.quantidade}</td><td>${brl(x.valor)}</td></tr>`).join('')}</table>` : '<div class="note">Sem registros.</div>'}</div>`;
-  $('#rr').outerHTML = `<div class="card"><div class="kpis"><div><small>Saídas registradas</small><b>${brl(r.totalSaidas)}</b></div><div><small>Faltas na contagem</small><b class="err">${brl(r.totalFaltas)}</b></div><div><small>Sobras na contagem</small><b class="ok">${brl(r.totalSobras)}</b></div></div>
+  $('#rr').outerHTML = `<div class="card"><div class="kpis dinheiro"><div><small>Saídas registradas</small><b>${brl(r.totalSaidas)}</b></div><div><small>Faltas na contagem</small><b class="err">${brl(r.totalFaltas)}</b></div><div><small>Sobras na contagem</small><b class="ok">${brl(r.totalSobras)}</b></div></div>
     <div class="note" style="margin-top:8px">Contagens: ${r.contagens.total} · bateram ${r.contagens.bateram} · pendentes ${r.contagens.pendentes}. Valores pelo preço de custo do Bling (ou de venda, se o custo estiver vazio).</div></div>
     ${tab('Por motivo', r.porMotivo)}${tab('Produtos que mais saem sem venda', r.porProduto)}${tab('Por pessoa', r.porPessoa)}`;
 }

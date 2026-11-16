@@ -233,7 +233,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const inicio = Date.now();
     const todos = JSON.parse((await cfgGet('SYNC_TODOS')) || '[]');
     let fila = JSON.parse((await cfgGet('SYNC_FILA')) || '[]');
-    while (fila.length && Date.now() - inicio < loteMs) {
+    let feitosAgora = 0; // cada lote avança pelo menos um produto, mesmo se o banco estiver lento
+    while (fila.length && (feitosAgora++ === 0 || Date.now() - inicio < loteMs)) {
       const id = fila[0];
       const det = (await bling('get', '/produtos/' + id)).data;
       if (det) {
@@ -519,6 +520,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
     return [...linhas.values()].map(l => ({ ...l, qtd: Math.round(l.qtd * 1000) / 1000 }));
   }
+  // Itens como foram vendidos (kit = a caixa de película inteira): é com eles que se escolhe a caixa de envio.
+  function vendidosDoPedido(det) {
+    return (det.itens || []).filter(it => Number(it.quantidade) > 0).map(it => ({ codigo: String(it.codigo || ''), nome: String(it.descricao || ''), qtd: Number(it.quantidade) }));
+  }
   async function sincronizarPedidos() {
     const sits = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]');
     if (!sits.length) erro('Um administrador precisa escolher em Administração › Separação quais situações do Bling são "a separar".');
@@ -539,13 +544,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
           if (lst.length < 100) break;
         }
       }
-      const ja = new Set((await q('select pedido_id from separacoes where pedido_id = any($1::text[])', [vistos])).map(r => r.pedido_id));
+      const ja = new Set((await q("select pedido_id from separacoes where pedido_id = any($1::text[]) and vendidos <> '[]'::jsonb", [vistos])).map(r => r.pedido_id));
       let faltam = 0;
       for (const id of vistos.filter(x => !ja.has(x))) {
         if (Date.now() - inicio > 22000) { faltam++; continue; } // limite de tempo da função: o resto vem na próxima atualização
         const det = (await bling('get', '/pedidos/vendas/' + id)).data; if (!det) continue;
-        await q(`insert into separacoes(pedido_id,numero,numero_loja,cliente,data,itens) values($1,$2,$3,$4,$5,$6::text::jsonb) on conflict (pedido_id) do nothing`,
-          [id, String(det.numero || ''), String(det.numeroLoja || ''), String((det.contato && det.contato.nome) || ''), det.data || null, JSON.stringify(await linhasDoPedido(det))]);
+        await q(`insert into separacoes(pedido_id,numero,numero_loja,cliente,data,itens,vendidos) values($1,$2,$3,$4,$5,$6::text::jsonb,$7::text::jsonb)
+                 on conflict (pedido_id) do update set vendidos = excluded.vendidos`, // pedido antigo sem "vendidos": completa
+          [id, String(det.numero || ''), String(det.numeroLoja || ''), String((det.contato && det.contato.nome) || ''), det.data || null,
+           JSON.stringify(await linhasDoPedido(det)), JSON.stringify(vendidosDoPedido(det))]);
       }
       // saiu das situações "a separar" sem ter sido separado (cancelado, mudou de situação...): sai da lista
       if (!faltam) await q("delete from separacoes where status <> 'SEPARADO' and not (pedido_id = any($1::text[]))", [vistos]);
@@ -561,7 +568,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, pedidos: rs.map(r => {
       const it = lista(r.itens), li = objeto(r.lidos);
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
-        separadoEm: r.separado_em, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0) };
+        separadoEm: r.separado_em, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
+        vendidos: lista(r.vendidos) };
     }) };
   }
   async function montarPedido(id, qq = q) {
@@ -575,7 +583,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     linhas.sort((a, b) => { for (let i = 0; i < 6; i++) if (a._k[i] !== b._k[i]) return a._k[i] < b._k[i] ? -1 : 1; return 0; }); // ordem do caminho
     linhas.forEach(l => delete l._k);
     return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status,
-      usuario: r.usuario, separadoEm: r.separado_em, linhas };
+      usuario: r.usuario, separadoEm: r.separado_em, linhas, vendidos: lista(r.vendidos) };
   }
   async function abrirSeparacao(u, d) {
     await q("update separacoes set status='SEPARANDO', usuario=$2, iniciado_em=now() where pedido_id=$1 and status='ABERTO'", [String(d.pedidoId), u.nome]);

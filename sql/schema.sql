@@ -134,6 +134,8 @@ create table if not exists separacoes (
   criado_em    timestamptz not null default now()
 );
 create index if not exists separacoes_numero on separacoes (numero);
+-- itens como foram vendidos (a caixa de película inteira, não os filmes): para escolher a caixa de envio
+alter table separacoes add column if not exists vendidos jsonb not null default '[]';
 
 create table if not exists oauth_states (
   state  text primary key,

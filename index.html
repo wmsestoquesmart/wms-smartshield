@@ -110,7 +110,7 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 /* separação */
 .ped{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .ped:last-child{border-bottom:0}.ped>div{flex:1;min-width:0}.ped b{font-size:16px}
-.st{flex:none;font:600 12px var(--font);padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute);white-space:nowrap}
+.row>.st,.st{flex:none;font:600 12px var(--font);padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute);white-space:nowrap}
 .st.and{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}.st.ok{background:var(--acc2);color:var(--acc-text)}
 .passo{display:flex;gap:6px;margin:12px 0 10px}.passo i{flex:1;height:5px;border-radius:9px;background:var(--line2)}.passo i.f{background:var(--acc-text)}
 .alvo{border:2px solid var(--acc-line);background:var(--acc2);border-radius:var(--r-lg);padding:16px}
@@ -120,6 +120,8 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .linha:last-child{border-bottom:0}.linha>div{flex:1;min-width:0}.linha.atual{color:var(--acc-text)}
 .linha .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center}
 .linha .ck.f{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.caixa{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:6px 12px;border-radius:999px;background:var(--acc2);border:1px solid var(--acc-line);color:var(--acc-text);font-size:14px;font-weight:600}
+.caixa b{font:700 16px var(--mono)}.caixa small{font-weight:500;color:var(--mute)}.caixa.nao{background:color-mix(in srgb,var(--warn) 15%,transparent);border-color:var(--warn);color:var(--warn)}
 /* menu lateral */
 #menu{width:44px;height:44px;border:0;background:none;color:var(--ink);margin-left:-10px;border-radius:var(--r-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 #menu .i{width:26px;height:26px}
@@ -218,7 +220,9 @@ input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 .list .it>b{flex:none;white-space:nowrap}
 .ok{color:var(--ok)}.err{color:var(--bad)}.pend{color:var(--warn)}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kpis div{background:var(--card2);border-radius:var(--r-md);padding:12px}
+.kpis.dinheiro{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpis div{background:var(--card2);border-radius:var(--r-md);padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0}
+.kpis b{overflow-wrap:anywhere}
 .kpis small{display:block;color:var(--mute);font-size:12px}
 .kpis b{font-size:18px;font-weight:600;font-family:var(--mono)}
 .tabs{display:flex;gap:6px;overflow:auto;margin-bottom:12px;padding-bottom:2px;scrollbar-width:none}
@@ -756,6 +760,220 @@ function imprimirEtiquetas(lista) {
   setTimeout(() => window.print(), 50);
 }
 
+// ============================================================ caixa de envio
+// Mesmo cálculo da extensão do Checkout (extensao/src/packer.js) e o mesmo cadastro padrão de medidas
+// (extensao/src/catalog.json), colados aqui pelo scripts/build.sh. Medidas internas das caixas em mm.
+// Smart Shield — escolha de caixa + encaixe 3D (heurística de extreme points)
+// Unidades: milímetros. Eixos: x = comprimento, y = largura, z = altura (vertical).
+(function (root) {
+  const EPS = 1e-6;
+
+  function perms(d) {
+    const [a, b, c] = d;
+    const all = [[a,b,c],[a,c,b],[b,a,c],[b,c,a],[c,a,b],[c,b,a]];
+    const seen = new Set(); const out = [];
+    for (const p of all) { const k = p.join(','); if (!seen.has(k)) { seen.add(k); out.push(p); } }
+    return out;
+  }
+
+  function overlap(a, b) {
+    return a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS &&
+           a.y < b.y + b.l - EPS && b.y < a.y + a.l - EPS &&
+           a.z < b.z + b.h - EPS && b.z < a.z + a.h - EPS;
+  }
+
+  // Película/caixa fina: a menor medida é bem menor que a do meio. Deve ir deitada sempre que der.
+  function isThin(d) { const s = [...d].sort((a, b) => a - b); return s[0] <= 0.35 * s[1]; }
+  function standing(item, h) { return isThin(item.dims) && h > Math.min(...item.dims) + EPS ? 1 : 0; }
+  function bboxVol(placed, extra) {
+    let X = 0, Y = 0, Z = 0;
+    for (const p of placed) { X = Math.max(X, p.x + p.w); Y = Math.max(Y, p.y + p.l); Z = Math.max(Z, p.z + p.h); }
+    if (extra) { X = Math.max(X, extra.x + extra.w); Y = Math.max(Y, extra.y + extra.l); Z = Math.max(Z, extra.z + extra.h); }
+    return X * Y * Z;
+  }
+  function supported(b, placed) {
+    if (b.z <= EPS) return true;
+    let area = 0;
+    for (const p of placed) {
+      if (Math.abs(p.z + p.h - b.z) > EPS) continue;
+      const ox = Math.min(b.x + b.w, p.x + p.w) - Math.max(b.x, p.x);
+      const oy = Math.min(b.y + b.l, p.y + p.l) - Math.max(b.y, p.y);
+      if (ox > 0 && oy > 0) area += ox * oy;
+    }
+    return area >= 0.6 * b.w * b.l;
+  }
+
+  // Tenta encaixar a lista de itens num container [X, Y, Z]. Retorna {placed, left}.
+  function packOnce(items, C, opt) {
+    const placed = []; const left = [];
+    let eps = [{ x: 0, y: 0, z: 0 }];
+    const sortEP = (a, b) => opt.epOrder === 'zyx'
+      ? (a.z - b.z) || (a.y - b.y) || (a.x - b.x)
+      : (a.z - b.z) || (a.x - b.x) || (a.y - b.y);
+
+    for (const it of items) {
+      let orients = perms(it.dims);
+      if (opt.orient === 'flat') orients.sort((p, q) => p[2] - q[2]);
+      else if (opt.orient === 'stand') orients.sort((p, q) => q[2] - p[2]);
+      eps.sort(sortEP);
+      let done = null;
+      if (opt.tight) {
+        // avalia todas as posições/orientações: deitado > bloco mais compacto > mais baixo > mais ao fundo
+        let best = null, bestKey = null;
+        for (const ep of eps) for (const o of orients) {
+          const b = { x: ep.x, y: ep.y, z: ep.z, w: o[0], l: o[1], h: o[2] };
+          if (b.x + b.w > C[0] + EPS || b.y + b.l > C[1] + EPS || b.z + b.h > C[2] + EPS) continue;
+          if (placed.some(p => overlap(p, b))) continue;
+          if (!supported(b, placed)) continue;
+          const key = [standing(it, b.h), bboxVol(placed, b), b.z, b.y, b.x];
+          if (!bestKey || key.some((v, k) => { for (let j = 0; j < k; j++) if (Math.abs(key[j] - bestKey[j]) > EPS) return false; return v < bestKey[k] - EPS; })) { best = b; bestKey = key; }
+        }
+        done = best;
+      } else
+      for (const ep of eps) {
+        for (const o of orients) {
+          const b = { x: ep.x, y: ep.y, z: ep.z, w: o[0], l: o[1], h: o[2] };
+          if (b.x + b.w > C[0] + EPS || b.y + b.l > C[1] + EPS || b.z + b.h > C[2] + EPS) continue;
+          if (placed.some(p => overlap(p, b))) continue;
+          // apoio: precisa estar no chão ou com a base apoiada em algo (sem item flutuando)
+          if (!supported(b, placed)) continue;
+          done = b; break;
+        }
+        if (done) break;
+      }
+      if (!done) { left.push(it); continue; }
+      done.item = it; placed.push(done);
+      eps.push({ x: done.x + done.w, y: done.y, z: done.z },
+               { x: done.x, y: done.y + done.l, z: done.z },
+               { x: done.x, y: done.y, z: done.z + done.h });
+      // remove pontos que caíram dentro de um item
+      eps = eps.filter(e => !placed.some(p =>
+        e.x >= p.x - EPS && e.x < p.x + p.w - EPS &&
+        e.y >= p.y - EPS && e.y < p.y + p.l - EPS &&
+        e.z >= p.z - EPS && e.z < p.z + p.h - EPS));
+    }
+    return { placed, left };
+  }
+
+  const STRATEGIES = [];
+  for (const sort of ['area', 'vol', 'long']) STRATEGIES.push({ sort, orient: 'flat', epOrder: 'zyx', tight: true });
+  for (const sort of ['vol', 'area', 'long'])
+    for (const orient of ['flat', 'stand', 'any'])
+      for (const epOrder of ['zyx', 'zxy']) STRATEGIES.push({ sort, orient, epOrder });
+
+  function sortItems(items, how) {
+    const v = d => d[0] * d[1] * d[2];
+    const s = d => [...d].sort((a, b) => b - a);
+    const arr = items.slice();
+    if (how === 'vol') arr.sort((a, b) => v(b.dims) - v(a.dims) || a.sku.localeCompare(b.sku));
+    if (how === 'area') arr.sort((a, b) => { const A = s(a.dims), B = s(b.dims); return B[0]*B[1] - A[0]*A[1] || a.sku.localeCompare(b.sku); });
+    if (how === 'long') arr.sort((a, b) => s(b.dims)[0] - s(a.dims)[0] || a.sku.localeCompare(b.sku));
+    return arr;
+  }
+
+  // Melhor tentativa num container: tudo dentro, ou o máximo de volume.
+  function score(r) {
+    return {
+      left: r.left.length,
+      stand: r.placed.reduce((s, p) => s + standing(p.item, p.h), 0),
+      bbox: bboxVol(r.placed),
+      vol: r.placed.reduce((s, p) => s + p.w * p.l * p.h, 0),
+      height: r.placed.reduce((m, p) => Math.max(m, p.z + p.h), 0),
+    };
+  }
+  // menos itens de fora > menos películas em pé > bloco mais compacto (menos vão) > mais baixo
+  function better(a, b) {
+    if (a.left !== b.left) return a.left < b.left;
+    if (a.left > 0 && Math.abs(a.vol - b.vol) > EPS) return a.vol > b.vol;
+    if (a.stand !== b.stand) return a.stand < b.stand;
+    if (Math.abs(a.bbox - b.bbox) > EPS) return a.bbox < b.bbox;
+    return a.height < b.height - EPS;
+  }
+  // Melhor tentativa num container.
+  function packBest(items, C) {
+    let best = null, bestS = null;
+    for (const st of STRATEGIES) {
+      const r = packOnce(sortItems(items, st.sort), C, st);
+      const sc = score(r);
+      if (!best || better(sc, bestS)) { best = { ...r, vol: sc.vol, height: sc.height, strategy: st }; bestS = sc; }
+    }
+    return best;
+  }
+
+  // Medidas fixas da caixa: [comprimento, largura, altura]. A altura é sempre o eixo vertical.
+  function boxDims(box, folga) {
+    const d = box.dims;
+    return [d[0] - 2 * folga, d[1] - 2 * folga, d[2] - 2 * folga];
+  }
+
+  // Tentativas extras (ordens aleatórias, agrupando por SKU) para não dar falso "não cabe"
+  function packHard(items, C, tries) {
+    let best = packBest(items, C);
+    if (best.left.length === 0) return best;
+    const vol = d => d[0] * d[1] * d[2];
+    const total = items.reduce((s, i) => s + vol(i.dims), 0);
+    if (total > C[0] * C[1] * C[2] + EPS) return best; // volume não fecha, nem tenta
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const groups = {}; items.forEach(i => (groups[i.sku] = groups[i.sku] || []).push(i));
+    const keys = Object.keys(groups);
+    for (let t = 0; t < tries; t++) {
+      const ks = keys.slice().sort(() => rnd() - 0.5);
+      const arr = ks.flatMap(k => groups[k]);
+      for (const orient of ['flat', 'stand', 'any']) for (const epOrder of ['zyx', 'zxy']) {
+        const r = packOnce(arr, C, { orient, epOrder });
+        if (r.left.length < best.left.length) {
+          const v = r.placed.reduce((s, p) => s + p.w * p.l * p.h, 0);
+          const h = r.placed.reduce((m, p) => Math.max(m, p.z + p.h), 0);
+          best = { ...r, vol: v, height: h };
+          if (!r.left.length) return best;
+        }
+      }
+    }
+    return best;
+  }
+
+  // items: [{sku, name, dims:[mm,mm,mm]}] (uma entrada por unidade)
+  // boxes: [{id, dims:[mm,mm,mm]}]
+  // Regra Smart Shield: o pedido inteiro vai numa caixa só. Escolhe a menor (em volume) onde tudo cabe.
+  function chooseBox(items, boxes, folga = 0) {
+    const byVol = boxes.slice().sort((a, b) =>
+      a.dims[0]*a.dims[1]*a.dims[2] - b.dims[0]*b.dims[1]*b.dims[2]);
+    for (const b of byVol) {
+      const C = boxDims(b, folga);
+      const r = packHard(items, C, 40);
+      if (r.left.length === 0)
+        return { ok: true, box: b, inner: C, placed: r.placed,
+                 fill: r.vol / (C[0]*C[1]*C[2]), usedHeight: r.height };
+    }
+    // não cabe em nenhuma: mostra a maior caixa com o máximo que entra e o que sobrou
+    const big = byVol[byVol.length - 1]; const C = boxDims(big, folga);
+    const r = packHard(items, C, 40);
+    return { ok: false, box: big, inner: C, placed: r.placed, left: r.left,
+             fill: r.vol / (C[0]*C[1]*C[2]), usedHeight: r.height };
+  }
+
+  const api = { chooseBox, packBest, packHard, boxDims };
+  if (typeof module !== 'undefined') module.exports = api; else root.Packer = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+const CATALOGO = [{"sku":"CXCELUVHD25","name":"Celular Fortis Uv - Transparente 25Un","dims":[140,215,25],"weight":550},{"sku":"CXTABFOSCO25","name":"Tablet Fosco 25Un","dims":[200,305,15],"weight":1000},{"sku":"CXTABHD25","name":"Tablet Transparente 25Un","dims":[200,305,15],"weight":1000},{"sku":"FPRCEL-BLUE050","name":"Celular Anti-Blue 50Un","dims":[125,185,25],"weight":650},{"sku":"CXCEL-BCO50","name":"Celular Branco Para Impressão 50Un","dims":[125,190,30],"weight":880},{"sku":"FPRCEL-STICKERS-GONDEN30","name":"Celular Golden Lines 30Un","dims":[130,190,15],"weight":420},{"sku":"CXCELHD50","name":"Celular Transparente 50Un","dims":[125,185,25],"weight":650},{"sku":"CXCELFOSCO50","name":"Celular Fosco 50Un","dims":[125,185,25],"weight":650},{"sku":"CXCELUV-FOSCO25","name":"Celular Fortis Uv - Fosco 25Un","dims":[140,215,25],"weight":550},{"sku":"CXCELUV-PRIVFOSCO25","name":"Celular Fortis Uv - Privacidade Fosco 25Un","dims":[140,215,25],"weight":550},{"sku":"CXCELUV-PRIVHD25","name":"Celular Fortis Uv - Privacidade Lisa 25Un","dims":[140,215,25],"weight":550},{"sku":"CXTAB-MCFOSCO","name":"Macbook Fosco 25Un","dims":[220,360,15],"weight":1200},{"sku":"BASIC-FOSCO","name":"Celular Básic - Fosco 50Un","dims":[140,185,25],"weight":670},{"sku":"BASIC-HD","name":"Celular Básic - Transparente 50Un","dims":[140,185,25],"weight":670},{"sku":"CXCEL-EPUPRIVLISA25","name":"Celular Epu Ultra - Privacidade Lisa 25Un","dims":[125,185,15],"weight":400},{"sku":"CXCEL-EPUPRIVFOSCA25","name":"Celular Epu Ultra - Privacidade Fosca 25Un","dims":[125,185,15],"weight":400},{"sku":"CXCEL-JAPOPRIV25","name":"Celular Japonesa - Privacidade Fosca 25Un","dims":[130,190,15],"weight":400},{"sku":"CXCEL-NEOFOSCO50","name":"Celular Neogrip - Fosca 50Un","dims":[125,195,25],"weight":650},{"sku":"CXCEL-NEOHD50","name":"Celular Neogrip - Transparente 50Un","dims":[125,195,25],"weight":650},{"sku":"CX-STICKERS-AURORA50","name":"Recorte Celular Tipo:Stickers Aurora 50Un","dims":[125,195,25],"weight":690},{"sku":"CXCEL-JAPOHD5","name":"Celular Japonesa - Transparente 25Un","dims":[130,190,15],"weight":500},{"sku":"CXCELL-CROMA","name":"Celular Cromática 50Un","dims":[125,195,25],"weight":690},{"sku":"TAB-COREA25","name":"Macbook Coreana Transparente 25Un","dims":[235,380,15],"weight":1500},{"sku":"CXCEL-COREATRANSP","name":"Celular Coreana Transparente 50Un","dims":[125,185,25],"weight":720},{"sku":"LIMPATELA250","name":"Limpa Telas 250ml","dims":[67,146,0],"weight":275},{"sku":"SCARP-30","name":"Carregador GaN 30W","dims":[83,120,42],"weight":150},{"sku":"CB-1-CC","name":"Cabo USB-C 60W 1m","dims":[82,122,26],"weight":60},{"sku":"CB-2-CC","name":"Cabo USB-C 60W 2m","dims":[82,122,26],"weight":80},{"sku":"CB-1-CL","name":"Cabo Lightning 27W 1m","dims":[82,122,26],"weight":60},{"sku":"UVMAQUINA","name":"Máquina / Estufa UV","dims":[150,247,100]}];
+const CAIXAS = [{ id: '11', dims: [205, 150, 70] }, { id: '22', dims: [260, 190, 90] }, { id: '33', dims: [355, 150, 190] }, { id: '44', dims: [335, 210, 60] }, { id: '55', dims: [372, 262, 255] }];
+function caixaDoPedido(vendidos) {
+  if (!window.Packer || !vendidos || !vendidos.length) return null;
+  const porSku = new Map(CATALOGO.map(c => [String(c.sku).replace(/\s+/g, '').toUpperCase(), c])), itens = [], faltam = [];
+  for (const v of vendidos) {
+    const c = porSku.get(String(v.codigo).replace(/\s+/g, '').toUpperCase());
+    const d = c && c.dims.map(Number), zeros = d ? d.filter(x => !(x > 0)).length : 3;
+    if (!d || zeros > 1) { faltam.push(v.codigo || v.nome); continue; }
+    const dims = zeros === 1 ? (() => { const nz = d.filter(x => x > 0); return [Math.min(...nz), Math.min(...nz), Math.max(...nz)]; })() : d;
+    for (let i = 0; i < Math.round(v.qtd); i++) itens.push({ sku: c.sku, name: c.name, dims: dims.slice() });
+  }
+  if (!itens.length) return null;
+  const r = Packer.chooseBox(itens, CAIXAS, 0);
+  return { id: r.box.id, ok: r.ok, faltam };
+}
+const caixaTxt = v => { const c = caixaDoPedido(v); return c ? ` · caixa <b>${esc(c.id)}</b>${c.ok ? '' : '!'}` : ''; };
+
 // ============================================================ separação de pedidos
 // Lista: pedidos do Bling nas situações "a separar". Pedido: uma linha por vez, na ordem do caminho.
 // Cada linha: 1) bipar a etiqueta do endereço  2) bipar o produto  3) confirmar a quantidade.
@@ -765,9 +983,9 @@ async function telaSeparar(atualizar) {
   let r; try { r = await call('separacao', { atualizar: !!atualizar }); } catch (e) { return mostrarErro($('#app'), e, () => telaSeparar(atualizar)); }
   const st = p => p.status === 'SEPARADO' ? `<span class="st ok">${ic('check')} separado</span>` : p.status === 'SEPARANDO' ? `<span class="st and">${p.feitas}/${p.linhas} · ${esc(p.usuario)}</span>` : '<span class="st">a separar</span>';
   const abertos = r.pedidos.filter(p => p.status !== 'SEPARADO'), feitos = r.pedidos.filter(p => p.status === 'SEPARADO');
-  const item = p => `<div class="ped" data-ped="${esc(p.id)}"><div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} item(ns) · ${p.unidades.toLocaleString('pt-BR')} un.</small></div>${st(p)}</div>`;
-  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div></div>
-      <button class="btn sec" id="satual" style="flex:none;width:auto;margin:0;padding:10px 14px">Atualizar do Bling</button></div>
+  const item = p => `<div class="ped" data-ped="${esc(p.id)}"><div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small></div>${st(p)}</div>`;
+  $('#app').innerHTML = `<div class="card"><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div>
+      <button class="btn sec" id="satual">Atualizar do Bling</button>
       <div class="note" style="margin-top:8px">${r.ultimaSync ? 'Última atualização: ' + fdata(r.ultimaSync) : 'Ainda não atualizado. Toque em "Atualizar do Bling".'}${r.faltam ? ` · faltam ${r.faltam} pedido(s), toque de novo` : ''}</div></div>
     <div class="card list">${abertos.map(item).join('') || `<div class="note">${ic('check')} Nenhum pedido esperando separação.</div>`}</div>
     ${feitos.length ? `<h3 style="margin:18px 4px 8px">Separados nas últimas 24 h</h3><div class="card list">${feitos.map(item).join('')}</div>` : ''}`;
@@ -791,12 +1009,14 @@ function telaPedido() {
     : SEP.passo === 'mao' ? `${ic('alerta')} Este item não está no WMS (sem cadastro sincronizado). Confira à mão.`
     : SEP.passo === 'produto' ? `<b>2.</b> Etiqueta ${esc(SEP.endereco || 'pulada')} ok. Agora bipe o produto${(L.enderecos.find(e => e.codigo === SEP.endereco) || {}).metade ? ` da metade <b>${L.enderecos.find(e => e.codigo === SEP.endereco).metade === 'E' ? 'ESQUERDA' : 'DIREITA'}</b>` : ''}.`
     : `<b>3.</b> Produto conferido. Separe a quantidade e confirme.`;
-  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div></div>
+  const cx = caixaDoPedido(P.vendidos);
+  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
+      ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}${cx.faltam.length ? `<small> · sem medida: ${cx.faltam.map(esc).join(', ')}</small>` : ''}</div>` : ''}</div>
       <span class="st ${feito ? 'ok' : 'and'}">${P.linhas.length - falta.length}/${P.linhas.length}</span></div></div>
     ${feito ? `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Pedido separado</h2><div class="note">Por ${esc(P.usuario)} · ${fdata(P.separadoEm)}. A conferência no Checkout já está liberada.</div>
         ${S.usuario.admin ? '<button class="btn sec" id="reabre">Reabrir separação</button>' : ''}</div>`
     : L ? `<div class="alvo"><div class="note">Separe</div><div class="pede">${esc(L.nome)}</div><div class="sku note">${esc(L.codigo)}</div>
-        <div class="row" style="margin-top:10px;align-items:flex-end"><div class="q">${L.qtd.toLocaleString('pt-BR')}<small class="note" style="font-size:14px"> un.</small></div></div>
+        <div class="row" style="margin-top:10px;align-items:flex-end"><div class="q">${L.qtd.toLocaleString('pt-BR')}</div></div>
         <div class="passo">${passos.map((x, i) => `<i class="${i < ip ? 'f' : ''}"></i>`).join('')}</div>
         <div style="font-size:16px;line-height:1.5">${msg}</div>
         ${SEP.passo === 'endereco' || SEP.passo === 'produto' ? `<div style="margin-top:12px">${leitura.html}</div>` : ''}
@@ -1213,7 +1433,7 @@ async function telaRel(dias) {
   document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => telaRel(+b.dataset.d));
   let r; try { r = await call('relatorio', { dias }); } catch (e) { return mostrarErro($('#rr'), e, () => telaRel(dias)); }
   const tab = (t, l) => `<div class="card"><h3>${t}</h3>${l.length ? `<table><tr><th></th><th>Qtd</th><th>Valor</th></tr>${l.map(x => `<tr><td>${esc(x.nome)}</td><td>${x.quantidade}</td><td>${brl(x.valor)}</td></tr>`).join('')}</table>` : '<div class="note">Sem registros.</div>'}</div>`;
-  $('#rr').outerHTML = `<div class="card"><div class="kpis"><div><small>Saídas registradas</small><b>${brl(r.totalSaidas)}</b></div><div><small>Faltas na contagem</small><b class="err">${brl(r.totalFaltas)}</b></div><div><small>Sobras na contagem</small><b class="ok">${brl(r.totalSobras)}</b></div></div>
+  $('#rr').outerHTML = `<div class="card"><div class="kpis dinheiro"><div><small>Saídas registradas</small><b>${brl(r.totalSaidas)}</b></div><div><small>Faltas na contagem</small><b class="err">${brl(r.totalFaltas)}</b></div><div><small>Sobras na contagem</small><b class="ok">${brl(r.totalSobras)}</b></div></div>
     <div class="note" style="margin-top:8px">Contagens: ${r.contagens.total} · bateram ${r.contagens.bateram} · pendentes ${r.contagens.pendentes}. Valores pelo preço de custo do Bling (ou de venda, se o custo estiver vazio).</div></div>
     ${tab('Por motivo', r.porMotivo)}${tab('Produtos que mais saem sem venda', r.porProduto)}${tab('Por pessoa', r.porPessoa)}`;
 }

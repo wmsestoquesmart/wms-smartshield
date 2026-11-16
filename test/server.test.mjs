@@ -285,6 +285,7 @@ await t('separação: admin escolhe as situações; puxa só os pedidos delas e 
   const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao));
   assert.equal(p.status, 'SEPARANDO');
   assert.deepEqual(p.linhas.map(x => [x.codigo, x.qtd]), [['CB-1-CC', 2], ['FPRCEL-HD', 50]], 'caixa de 50 vira 50 filmes; ordem do caminho');
+  assert.deepEqual(p.vendidos.map(x => [x.codigo, x.qtd]), [['CXCELHD50', 1], ['CB-1-CC', 2]], 'guarda os itens como vendidos (para a caixa de envio)');
 });
 await t('separação: só aceita a etiqueta do endereço certo e o produto certo (metade avisada)', async () => {
   const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao)), cabo = p.linhas.find(x => x.codigo === 'CB-1-CC');
