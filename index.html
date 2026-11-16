@@ -63,6 +63,16 @@ html[data-theme="light"]{--logo:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEU
 #tit{max-width:640px;margin:0 auto;padding:16px 16px 0}#tit[hidden]{display:none}
 #ttl{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
 #tit+main{padding-top:12px}
+/* janela de confirmação (antes de mexer no estoque do Bling) */
+dialog#conf{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
+dialog#conf::backdrop{background:rgba(0,0,0,.6)}
+#conf h2{margin:0 0 12px;font-size:20px;font-weight:600;letter-spacing:-.01em}
+#conf .acoes{display:flex;gap:10px}#conf .acoes .btn{margin-top:16px}
+.resumo{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0;font-size:15px}
+.resumo dt{color:var(--mute);font-size:13px;padding-top:2px}.resumo dd{margin:0;overflow-wrap:anywhere}
+.atencao{display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding:10px 12px;border-radius:var(--r-sm);background:var(--card2);border-left:3px solid var(--warn);font-size:14px;line-height:1.4}
+.atencao .i{color:var(--warn);margin-top:1px}
+.so-pc{display:none}@media (hover:hover) and (pointer:fine){.so-pc{display:block}}
 /* menu lateral */
 #menu{width:44px;height:44px;border:0;background:none;color:var(--ink);margin-left:-10px;border-radius:var(--r-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 #menu .i{width:26px;height:26px}
@@ -275,6 +285,24 @@ async function call(acao, dados) {
   if (r && r.erro === 'SESSAO') { sair(); throw new Error('Sua sessão expirou. Entre de novo.'); }
   throw new Error((r && r.erro) || 'Erro desconhecido');
 }
+// Janela de confirmação. Devolve true se a pessoa confirmar. O foco começa em "Cancelar"
+// para um Enter acidental (leitor de código de barras) não confirmar nada.
+function confirmar({ titulo, corpo, ok, cancelar, perigo }) {
+  return new Promise(res => {
+    let d = $('#conf'); if (!d) { d = document.createElement('dialog'); d.id = 'conf'; d.setAttribute('aria-labelledby', 'conft'); document.body.appendChild(d); }
+    d.innerHTML = `<h2 id="conft">${titulo}</h2>${corpo || ''}<div class="acoes"><button class="btn sec" id="cnao" type="button">${cancelar || 'Cancelar'}</button><button class="btn${perigo ? ' bad' : ''}" id="csim" type="button">${ok}</button></div>`;
+    let feito = false; const fim = v => { if (feito) return; feito = true; d.close(); res(v); };
+    $('#cnao').onclick = () => fim(false); $('#csim').onclick = () => fim(true);
+    d.oncancel = e => { e.preventDefault(); fim(false); };
+    d.showModal(); $('#cnao').focus();
+  });
+}
+// Erro ao carregar uma tela: mostra a mensagem e um botão para tentar de novo.
+function mostrarErro(el, e, tentar) {
+  if (!el) return; el.classList.remove('card', 'note', 'loading');
+  el.innerHTML = `<div class="card"><div class="err" style="font-weight:600">${ic('alerta')} ${esc(e && e.message || e)}</div><button class="btn sec" type="button">Tentar de novo</button></div>`;
+  el.querySelector('button').onclick = tentar;
+}
 function temaAtual() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'claro' : 'escuro'; }
 function pintarTema() {
   const claro = temaAtual() === 'claro', b = $('#tema');
@@ -352,19 +380,28 @@ function telaSetup() {
     catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
   };
 }
+let LOGIN = null; // tecla(k) da tela de login, para o teclado do computador
+document.addEventListener('keydown', e => {
+  if (S.tela !== 'login' || !LOGIN || e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('input,textarea,select,dialog'))) return;
+  const k = /^[0-9]$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'apagar' : e.key === 'Enter' ? 'ok' : null;
+  if (!k) return; e.preventDefault(); LOGIN(k);
+});
 function telaLogin() {
   let sel = store.get('wms_ultimo') || '', pin = '';
+  if (!EST.usuarios.some(u => u.id === sel)) sel = EST.usuarios.length === 1 ? EST.usuarios[0].id : '';
   const draw = () => {
     $('#app').innerHTML = `<div class="card"><h3>Quem é você?</h3><div class="chips">${EST.usuarios.map(u => `<button class="chip${u.id === sel ? ' on' : ''}" data-u="${u.id}">${esc(u.nome)}</button>`).join('')}</div></div>
       <div class="card" style="${sel ? '' : 'opacity:.4;pointer-events:none'}"><h3>PIN</h3><div class="dots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < pin.length ? 'f' : ''}"></i>`).join('')}</div>
-      <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'apagar', 0, 'ok'].map(k => `<button data-k="${k}" ${k === 'apagar' ? 'aria-label="Apagar"' : k === 'ok' ? 'aria-label="Entrar"' : ''}>${k === 'apagar' ? ic('apagar') : k === 'ok' ? ic('check') : k}</button>`).join('')}</div></div>`;
+      <div class="note so-pc" style="margin:-4px 0 8px;text-align:center">Pode digitar o PIN no teclado e apertar Enter.</div><div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'apagar', 0, 'ok'].map(k => `<button data-k="${k}" ${k === 'apagar' ? 'aria-label="Apagar"' : k === 'ok' ? 'aria-label="Entrar"' : ''}>${k === 'apagar' ? ic('apagar') : k === 'ok' ? ic('check') : k}</button>`).join('')}</div></div>`;
     document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { sel = b.dataset.u; pin = ''; draw(); });
-    document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-      const k = b.dataset.k;
-      if (k === 'apagar') pin = pin.slice(0, -1); else if (k === 'ok') return entrar(); else if (pin.length < 6) pin += k;
-      draw();
-    });
+    document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tecla(b.dataset.k));
   };
+  const tecla = k => {
+    if (!sel) return toast('Escolha primeiro quem é você', 'bad');
+    if (k === 'apagar') pin = pin.slice(0, -1); else if (k === 'ok') return entrar(); else if (pin.length < 6) pin += k;
+    draw();
+  };
+  LOGIN = tecla;
   const entrar = async () => {
     if (pin.length < 4) return toast('PIN tem de 4 a 6 números', 'bad');
     try { busy($('#app'), true); const r = await call('login', { id: sel, pin }); store.set('wms_ultimo', sel); entrou(r); }
@@ -499,10 +536,18 @@ function telaSaida() {
       document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { motivo = b.dataset.m; store.set('wms_motivo', motivo); const o = $('#obs').value; draw(); $('#obs').value = o; });
       $('#dar').onclick = async () => {
         qtd = Math.max(1, parseInt($('#qtd').value) || 1);
+        const obs = $('#obs').value.trim();
         if (!motivo) return toast('Escolha o motivo', 'bad');
+        if (motivo === 'Outro' && !obs) { toast('Explique o motivo em "Observação"', 'bad'); return $('#obs').focus(); }
+        const sim = await confirmar({ titulo: 'Dar baixa no Bling?', perigo: true, ok: `Dar baixa de ${qtd}`,
+          corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(prod.nome)}</b><br><span class="sku">${esc(prod.codigo)}</span></dd>
+            <dt>Quantidade</dt><dd>${qtd}${prod.kit ? ` <small class="note">(kit: sai dos ${prod.componentes} componentes)</small>` : ''}</dd>
+            <dt>Motivo</dt><dd>${esc(motivo)}${obs ? `<br><small class="note">${esc(obs)}</small>` : ''}</dd><dt>Valor</dt><dd>${brl(prod.valor * qtd)}</dd></dl>
+            <div class="atencao">${ic('alerta')}<span>Só lance aqui o que sai <b>sem</b> nota fiscal ou pedido no Bling. Se o item já está numa NF ou pedido, a baixa sai em dobro.</span></div>` });
+        if (!sim) return;
         const btn = $('#dar'); btn.disabled = true; btn.textContent = 'Lançando no Bling…';
         try {
-          await call('saida', { produtoId: prod.id, quantidade: qtd, motivo, obs: $('#obs').value });
+          await call('saida', { produtoId: prod.id, quantidade: qtd, motivo, obs });
           toast(`Baixa de ${qtd}× ${prod.codigo}`, 'ok'); vibrate([60, 40, 60]);
           prod = null; resultados = []; draw();
         } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = `Dar baixa de ${qtd} no Bling`; }
@@ -523,7 +568,7 @@ function telaSaida() {
 let LISTA = [], ITEM = null;
 async function telaContagem() {
   $('#app').innerHTML = '<div class="card note">Carregando a lista de hoje…</div>';
-  try { LISTA = await call('contagemDoDia'); } catch (e) { $('#app').innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  try { LISTA = await call('contagemDoDia'); } catch (e) { return mostrarErro($('#app'), e, telaContagem); }
   const f = LISTA.filter(x => x.feito).length;
   const st = x => !x.feito ? '' : x.status === 'OK' ? `<b class="ok">${ic('check')} bateu</b>` : x.status === 'PENDENTE' ? `<b class="pend">${ic('clock')} aprovação</b>` : x.status === 'REJEITADO' ? '<b class="err">recontar</b>' : `<b class="ok">${ic('check')} ajustado (${x.diferenca > 0 ? '+' : ''}${x.diferenca})</b>`;
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${f} de ${LISTA.length}</h2><div class="note">produtos contados hoje</div></div></div>
@@ -548,6 +593,8 @@ function telaContar() {
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.a); i.value = Math.max(0, (parseInt(i.value) || 0) + +b.dataset.d); upd(); });
   document.querySelectorAll('#cx,#un').forEach(i => i.oninput = upd);
   $('#ok').onclick = async () => {
+    if (tot() === 0 && !(await confirmar({ titulo: 'Contou zero?', ok: 'Sim, contei zero', cancelar: 'Voltar e contar',
+      corpo: `<p class="note" style="margin:0">Você vai registrar que não há <b>nenhuma</b> unidade de ${esc(x.nome)}. Se o Bling tiver saldo, a diferença vai para ajuste ou aprovação.</p>` }))) return;
     const btn = $('#ok'); btn.disabled = true; btn.textContent = 'Conferindo com o Bling…';
     try {
       const r = await call('registrarContagem', { codigo: x.codigo, contado: tot(), obs: $('#obs').value });
@@ -646,7 +693,7 @@ async function endOnde(box) {
 
 async function endMapa(box) {
   box.innerHTML = '<div class="card note">Carregando…</div>';
-  let l; try { l = await call('enderecos'); } catch (e) { box.innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  let l; try { l = await call('enderecos'); } catch (e) { return mostrarErro(box, e, () => endMapa(box)); }
   const ruas = [...new Set(l.map(e => e.rua))];
   const gen = S.usuario.admin ? `<div class="card"><h3>Criar endereços</h3><div class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</div>
     <div class="grid" style="gap:0 10px"><div><label>Rua nº</label><input id="gr" type="number" inputmode="numeric" value="${Math.max(0, ...ruas) + 1}"></div>
@@ -854,7 +901,7 @@ async function mapa3d(el, lista, aoTocar) {
 
 async function endSem(box) {
   box.innerHTML = '<div class="card note">Carregando…</div>';
-  let l; try { l = await call('semEndereco'); } catch (e) { box.innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  let l; try { l = await call('semEndereco'); } catch (e) { return mostrarErro(box, e, () => endSem(box)); }
   box.innerHTML = `<div class="card"><h3>${l.length} produto(s) ligados sem endereço</h3><div class="note">Toque num produto para dar um endereço a ele. Ou abra uma prateleira em "Onde fica / Guardar" e bipe os produtos que estão nela.</div>
     <div class="list" style="margin-top:8px">${l.map((p, i) => `<div class="it" data-s="${i}" style="cursor:pointer"><span><b>${esc(p.codigo || '(sem SKU)')}</b><br><small class="note">${esc(p.nome)}</small></span><b>${ic('chevron-right')}</b></div>`).join('') || `<div class="note ok">${ic('check')} Todos os produtos ligados têm endereço.</div>`}</div></div>`;
   document.querySelectorAll('[data-s]').forEach(el => el.onclick = () => { const p = l[+el.dataset.s]; abrirEnd('onde', { endereco: null, conteudo: null, resultados: [], produto: { id: p.id, codigo: p.codigo, nome: p.nome, enderecos: [] } }); });
@@ -863,13 +910,21 @@ async function endSem(box) {
 // ============================================================ aprovações (admin)
 async function telaAprov() {
   $('#app').innerHTML = '<div class="card note">Carregando…</div>';
-  let l; try { l = await call('pendentes'); } catch (e) { $('#app').innerHTML = `<div class="card err">${esc(e.message)}</div>`; return; }
+  let l; try { l = await call('pendentes'); } catch (e) { return mostrarErro($('#app'), e, telaAprov); }
   $('#app').innerHTML = l.length ? l.map(c => `<div class="card"><b>${esc(c.nome)}</b><div class="note">${esc(c.codigo)} · contado por ${esc(c.usuario)} · ${fdata(c.data)}</div>
     <div class="kpis" style="margin-top:8px"><div><small>Bling</small><b>${c.saldoBling}</b></div><div><small>Contado</small><b>${c.contado}</b></div><div><small>Diferença</small><b class="${c.diferenca < 0 ? 'err' : 'ok'}">${c.diferenca > 0 ? '+' : ''}${c.diferenca}<br><small>${brl(c.valorDif)}</small></b></div></div>
     <div class="row"><button class="btn" data-ap="${esc(c.id)}">Aprovar ajuste</button><button class="btn sec" data-rj="${esc(c.id)}">Recontar</button></div></div>`).join('')
     : `<div class="card note">${ic('check')} Nenhum ajuste esperando aprovação.</div>`;
   const decide = async (id, aprovar) => { try { busy($('#app'), true); await call('decidir', { id, aprovar }); toast(aprovar ? 'Ajuste lançado no Bling' : 'Marcado para recontar', 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov(); };
-  document.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => decide(b.dataset.ap, true));
+  document.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
+    const c = l.find(x => String(x.id) === b.dataset.ap), d = c.diferenca, sinal = d > 0 ? '+' : '';
+    const sim = await confirmar({ titulo: 'Lançar ajuste no Bling?', ok: `Lançar ${sinal}${d} un.`,
+      corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(c.nome)}</b><br><span class="sku">${esc(c.codigo)}</span></dd>
+        <dt>Saldo no Bling</dt><dd>${c.saldoBling}</dd><dt>Contado</dt><dd>${c.contado} <small class="note">por ${esc(c.usuario)}</small></dd>
+        <dt>Ajuste</dt><dd><b class="${d < 0 ? 'err' : 'ok'}">${sinal}${d} un.</b> · ${brl(c.valorDif)}</dd></dl>
+        <div class="atencao">${ic('alerta')}<span>O WMS lança só a diferença, sem apagar as vendas feitas depois da contagem.</span></div>` });
+    if (sim) decide(b.dataset.ap, true);
+  });
   document.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => decide(b.dataset.rj, false));
 }
 
@@ -878,7 +933,7 @@ async function telaRel(dias) {
   dias = dias || 30;
   $('#app').innerHTML = `<div class="tabs">${[7, 30, 90].map(d => `<button class="${d === dias ? 'on' : ''}" data-d="${d}">${d} dias</button>`).join('')}</div><div id="rr" class="card note">Carregando…</div>`;
   document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => telaRel(+b.dataset.d));
-  let r; try { r = await call('relatorio', { dias }); } catch (e) { $('#rr').innerHTML = esc(e.message); return; }
+  let r; try { r = await call('relatorio', { dias }); } catch (e) { return mostrarErro($('#rr'), e, () => telaRel(dias)); }
   const tab = (t, l) => `<div class="card"><h3>${t}</h3>${l.length ? `<table><tr><th></th><th>Qtd</th><th>Valor</th></tr>${l.map(x => `<tr><td>${esc(x.nome)}</td><td>${x.quantidade}</td><td>${brl(x.valor)}</td></tr>`).join('')}</table>` : '<div class="note">Sem registros.</div>'}</div>`;
   $('#rr').outerHTML = `<div class="card"><div class="kpis"><div><small>Saídas registradas</small><b>${brl(r.totalSaidas)}</b></div><div><small>Faltas na contagem</small><b class="err">${brl(r.totalFaltas)}</b></div><div><small>Sobras na contagem</small><b class="ok">${brl(r.totalSobras)}</b></div></div>
     <div class="note" style="margin-top:8px">Contagens: ${r.contagens.total} · bateram ${r.contagens.bateram} · pendentes ${r.contagens.pendentes}. Valores pelo preço de custo do Bling (ou de venda, se o custo estiver vazio).</div></div>
@@ -993,7 +1048,7 @@ async function telaAdmin(aba) {
       };
       draw();
     }
-  } catch (e) { box().innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  } catch (e) { mostrarErro(box(), e, () => telaAdmin(aba)); }
 }
 // volta da autorização do Bling (?bling=ok | ?bling=erro&msg=...)
 (function () {
