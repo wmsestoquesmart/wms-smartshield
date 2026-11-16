@@ -112,6 +112,8 @@ create table if not exists produto_enderecos (
   usuario    text not null default '',
   primary key (produto_id, endereco)
 );
+-- Dois produtos na mesma prateleira (ex.: tablets metade/metade): '' = ocupa tudo, 'E' = metade esquerda, 'D' = metade direita.
+alter table produto_enderecos add column if not exists metade text not null default '' check (metade in ('', 'E', 'D'));
 create unique index if not exists produto_enderecos_um_principal on produto_enderecos (produto_id) where principal;
 create index if not exists produto_enderecos_endereco on produto_enderecos (endereco);
 

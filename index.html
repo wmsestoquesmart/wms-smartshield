@@ -73,6 +73,40 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .atencao{display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding:10px 12px;border-radius:var(--r-sm);background:var(--card2);border-left:3px solid var(--warn);font-size:14px;line-height:1.4}
 .atencao .i{color:var(--warn);margin-top:1px}
 .so-pc{display:none}@media (hover:hover) and (pointer:fine){.so-pc{display:block}}
+/* metade da prateleira (tablets metade/metade) */
+.metades{display:inline-flex;margin-top:8px;border:1px solid var(--line2);border-radius:999px;overflow:hidden}
+.metades button{border:0;background:transparent;color:var(--mute);font:600 13px var(--font);padding:8px 12px;min-height:36px;cursor:pointer}
+.metades button+button{border-left:1px solid var(--line2)}
+.metades button.on{background:var(--acc);color:var(--acc-ink)}
+.meia{font-size:.85em;font-weight:600;margin-left:4px;opacity:.85;white-space:nowrap}
+.meti{width:1.15em;height:.85em;vertical-align:-.05em}
+.etq-txt .meti{width:3.2mm;height:2.3mm;vertical-align:-.2mm}
+/* etiquetas: folha 150 x 100 mm, 5 etiquetas de 150 x 20 mm (corte nas linhas tracejadas) */
+.folha{width:150mm;height:100mm;background:#fff;color:#000;display:flex;flex-direction:column;font-family:"DM Mono",ui-monospace,Consolas,monospace;overflow:hidden}
+.etq{height:20mm;flex:none;display:flex;align-items:center;gap:2.5mm;padding:0 3mm;box-sizing:border-box;border-top:.3mm dashed #888}
+.etq:first-child{border-top-color:transparent}
+.etq.vazia{visibility:hidden}
+.etq-id{width:13mm;display:flex;flex-direction:column;font:700 4.6mm/1.08 "Urbanist",Arial,sans-serif;letter-spacing:-.1mm}
+.etq-bar{display:flex;flex-direction:column;align-items:center;width:84mm;flex:none}
+.etq-bar svg{width:82.5mm;height:11.5mm;display:block}
+.etq-bar span{font:700 3.4mm/1 "DM Mono",ui-monospace,monospace;margin-top:.8mm;letter-spacing:.2mm}
+.etq-niv{width:11mm;flex:none;display:flex;flex-direction:column;align-items:center;border:.5mm solid #000;border-radius:1.5mm;padding:.6mm 0}
+.etq-niv svg{width:4.5mm;height:3.4mm}
+.etq-niv b{font:700 6.5mm/1 "Urbanist",Arial,sans-serif}
+.etq-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.8mm;font:600 2.5mm/1.2 "Urbanist",Arial,sans-serif}
+.etq-txt .m{display:block;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.etq-txt .m b{font-weight:800}
+.previa{width:100%;aspect-ratio:3/2;overflow:hidden;border-radius:var(--r-md);border:1px solid var(--line2);background:#fff;margin-top:12px}
+.previa .folha{transform-origin:0 0}
+#impressao{display:none}
+@page{size:150mm 100mm;margin:0}
+@media print{
+  html,body{background:#fff!important}body::before{display:none!important}
+  body>*:not(#impressao){display:none!important}
+  #impressao{display:block}
+  #impressao .folha{break-after:page;page-break-after:always}
+  #impressao .folha:last-child{break-after:auto;page-break-after:auto}
+}
 /* menu lateral */
 #menu{width:44px;height:44px;border:0;background:none;color:var(--ink);margin-left:-10px;border-radius:var(--r-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 #menu .i{width:26px;height:26px}
@@ -664,23 +698,63 @@ function telaContar() {
   setTimeout(() => (p ? $('#cx') : $('#un')).select(), 50);
 }
 
+// ============================================================ código de barras (Code 128, conjunto B)
+// Cada valor 0..106 vira 6 larguras (barra, espaço, ...). Leitores de código de barras comuns leem direto.
+const C128 = '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ');
+function code128(txt) {
+  const vals = [104, ...[...String(txt)].map(c => { const v = c.charCodeAt(0) - 32; if (v < 0 || v > 94) throw new Error('Caractere inválido no código: ' + c); return v; })];
+  vals.push(vals.reduce((s, v, i) => s + v * (i || 1), 0) % 103, 106);
+  const Q = 10; let x = Q, rects = '';
+  for (const v of vals) [...C128[v]].forEach((w, i) => { w = +w; if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="40"/>`; x += w; });
+  return `<svg viewBox="0 0 ${x + Q} 40" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><rect width="${x + Q}" height="40" fill="#fff"/><g fill="#000">${rects}</g></svg>`;
+}
+// Caixinha com a metade pintada (esquerda ou direita): desenho próprio, sai igual em qualquer impressora.
+const metIc = m => `<svg class="meti" viewBox="0 0 14 10" aria-hidden="true"><rect x="1" y="1" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="${m === 'E' ? 1 : 7}" y="1" width="6" height="8" fill="currentColor"/></svg>`;
+// Uma etiqueta de 150 x 20 mm. A seta aponta para cima: a etiqueta fica na viga da frente, logo abaixo dos produtos.
+function etiquetaHtml(e) {
+  const m = String(e.codigo).match(END_RE), [rua, lado, prof, nivel] = m ? ['R' + +m[1], 'L' + m[2].toUpperCase(), 'P' + +m[3], m[4]] : ['', '', '', ''];
+  const met = (e.produtos || []).filter(p => p.metade);
+  const txt = met.length ? met.map(p => `<span class="m"><b>${metIc(p.metade)} ${p.metade === 'E' ? 'ESQ.' : 'DIR.'}</b> ${esc(p.nome)}</span>`).join('')
+    : `<span>Rua ${+m[1]} · ${lado === 'LA' ? 'lado esquerdo' : 'lado direito'}</span><span>Prateleira ${+m[3]} · nível ${nivel}</span>`;
+  return `<div class="etq"><div class="etq-id"><b>${rua}</b><b>${lado}</b><b>${prof}</b></div><div class="etq-bar">${code128(e.codigo)}<span>${esc(e.codigo)}</span></div>
+    <div class="etq-niv"><svg viewBox="0 0 12 9"><path d="M6 0 12 9H0z" fill="#000"/></svg><b>${nivel}</b></div><div class="etq-txt">${txt}</div></div>`;
+}
+function folhasHtml(lista) {
+  const out = [];
+  for (let i = 0; i < lista.length; i += 5) {
+    const f = lista.slice(i, i + 5);
+    out.push(`<div class="folha">${f.map(etiquetaHtml).join('')}${'<div class="etq vazia"></div>'.repeat(5 - f.length)}</div>`);
+  }
+  return out.join('');
+}
+function imprimirEtiquetas(lista) {
+  if (!lista.length) return toast('Nenhuma etiqueta para imprimir', 'bad');
+  let el = $('#impressao'); if (!el) { el = document.createElement('div'); el.id = 'impressao'; document.body.appendChild(el); }
+  el.innerHTML = folhasHtml(lista);
+  const limpa = () => { el.innerHTML = ''; window.removeEventListener('afterprint', limpa); };
+  window.addEventListener('afterprint', limpa);
+  setTimeout(() => window.print(), 50);
+}
+
 // ============================================================ endereços (Fase 2)
 // Endereço = Rua, Lado (LA esquerda / LB direita), Profundidade, Nível. Ex.: R1-LA-P2-3
 const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)$/i;
 const ehEndereco = t => END_RE.test(String(t || '').trim());
 function descEnd(c) { const m = String(c).match(END_RE); return m ? `Rua ${+m[1]} · ${m[2].toUpperCase() === 'A' ? 'lado esquerdo' : 'lado direito'} · prateleira ${+m[3]} · nível ${m[4]}` : ''; }
-const endTxt = l => ic('map-pin') + ' ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span>`).join(' ') + (l.length > 1 ? ' <small class="note">(destacado = principal)</small>' : '');
+const meia = m => m === 'E' ? `<span class="meia">${metIc('E')} esq.</span>` : m === 'D' ? `<span class="meia">dir. ${metIc('D')}</span>` : '';
+const endTxt = l => ic('map-pin') + ' ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}${meia(e.metade)}</span>`).join(' ') + (l.length > 1 ? ' <small class="note">(destacado = principal)</small>' : '');
 const E = { aba: 'onde', vista: '3d', endereco: null, conteudo: null, produto: null, resultados: [], principal: false };
 function abrirEnd(aba, patch) { Object.assign(E, { aba }, patch || {}); if (S.tela !== 'end') ir('end'); else telaEnd(); }
 async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { toast(e.message, 'bad'); } finally { busy(el, false); } }
 
 function telaEnd() {
-  const abas = { onde: 'Onde fica / Guardar', mapa: 'Mapa', sem: 'Sem endereço' };
+  const abas = { onde: 'Onde fica / Guardar', mapa: 'Mapa', sem: 'Sem endereço', etq: 'Etiquetas' };
   $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === E.aba ? 'on' : ''}" data-ea="${k}">${v}</button>`).join('')}</div><div id="eb"></div>`;
   document.querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { E.aba = b.dataset.ea; telaEnd(); });
   const box = $('#eb');
   if (E.aba === 'mapa') return endMapa(box);
   if (E.aba === 'sem') return endSem(box);
+  if (E.aba === 'etq') return endEtq(box);
   return endOnde(box);
 }
 
@@ -713,8 +787,11 @@ async function endOnde(box) {
       const c = E.conteudo;
       h += `<div class="card endbox"><div class="row"><div><h2 style="margin:0;font-family:ui-monospace,Consolas,monospace">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}</div></div>
           <button class="btn sec" id="fecha" style="flex:none;width:auto;margin:0;padding:10px 14px">Fechar</button></div>
-        <div class="list" style="margin-top:8px">${c.produtos.map(p => `<div class="it"><span><b>${esc(p.nome)}</b><br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small></span>
+        <div class="list" style="margin-top:8px">${c.produtos.map(p => `<div class="it"><span><b>${esc(p.nome)}</b>${meia(p.metade)}<br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small>
+          ${c.produtos.length > 1 ? `<br><span class="metades" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ['E', 'Esquerda'], ['D', 'Direita']].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}">${v ? metIc(v) + ' ' : ''}${t}</button>`).join('')}</span>` : ''}</span>
           <button class="chip" data-tira="${esc(p.id)}" style="flex:none">tirar</button></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>
+        ${c.produtos.length > 1 ? '<div class="note" style="margin-top:8px">Dois produtos aqui? Marque a metade de cada um: o outro vai sozinho para o lado oposto. Depois reimprima a etiqueta.</div>' : ''}
+        <button class="btn sec" id="etq1">Imprimir a etiqueta deste endereço</button>
         ${S.usuario.admin && !c.produtos.length ? '<button class="btn sec" id="exc">Excluir este endereço</button>' : ''}</div>`;
     } else if (E.produto) {
       const p = E.produto, l = p.enderecos || [];
@@ -730,6 +807,10 @@ async function endOnde(box) {
     document.querySelectorAll('[data-tira]').forEach(b => b.onclick = async () => {
       await acao(box, async () => { await call('desvincularEndereco', { produtoId: b.dataset.tira, endereco: E.endereco }); E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); toast('Tirado de ' + E.endereco, 'ok'); }); draw();
     });
+    document.querySelectorAll('[data-met]').forEach(b => b.onclick = async () => {
+      await acao(box, async () => { E.conteudo = await call('metadeEndereco', { produtoId: b.dataset.met, endereco: E.endereco, metade: b.dataset.v }); toast('Lugar na prateleira salvo', 'ok'); }); draw();
+    });
+    const e1 = $('#etq1'); if (e1) e1.onclick = () => acao(box, async () => { const l = await call('etiquetas', { rua: +E.endereco.match(/^R(\d+)/)[1] }); imprimirEtiquetas(l.filter(x => x.codigo === E.endereco)); });
     const exc = $('#exc'); if (exc) exc.onclick = async () => { await acao(box, async () => { await call('excluirEndereco', { endereco: E.endereco }); toast(E.endereco + ' excluído', 'ok'); E.endereco = null; E.conteudo = null; }); draw(); };
     const muda = async (fn, msg) => { await acao(box, async () => { const r = await fn(); E.produto.enderecos = r.enderecos; toast(msg, 'ok'); }); draw(); };
     document.querySelectorAll('[data-pri]').forEach(b => b.onclick = () => muda(() => call('vincularEndereco', { produtoId: E.produto.id, endereco: b.dataset.pri, principal: true }), b.dataset.pri + ' agora é o principal'));
@@ -950,6 +1031,31 @@ async function mapa3d(el, lista, aoTocar) {
     verTudo() { achados = null; cores(); if (sel) sel.remove(linhaSel); sel = null; enquadrar(cxs); },
     deCima() { enquadrar(cxs, true); },
   };
+}
+
+async function endEtq(box) {
+  box.innerHTML = '<div class="card note">Carregando…</div>';
+  let todos; try { todos = await call('etiquetas', {}); } catch (e) { return mostrarErro(box, e, () => endEtq(box)); }
+  if (!todos.length) { box.innerHTML = `<div class="card note">Nenhum endereço criado ainda. Crie as ruas em Endereços › Mapa.</div>`; return; }
+  const ruas = [...new Set(todos.map(e => e.rua))];
+  let rua = E.etqRua || '', soCheios = !!E.etqCheios;
+  const draw = () => {
+    const l = todos.filter(e => (!rua || e.rua === +rua) && (!soCheios || e.produtos.length));
+    const folhas = Math.ceil(l.length / 5);
+    box.innerHTML = `<div class="card"><h3>Etiquetas dos endereços</h3>
+      <div class="note">Folha de 150 × 100 mm com 5 etiquetas. Corte nas linhas tracejadas e cole na viga da frente, logo abaixo dos produtos: a seta aponta para a prateleira.</div>
+      <label>Rua</label><div class="chips"><button class="chip ${!rua ? 'on' : ''}" data-er="">Todas</button>${ruas.map(r => `<button class="chip ${+rua === r ? 'on' : ''}" data-er="${r}">Rua ${r}</button>`).join('')}</div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="echeio" style="width:22px;height:22px;flex:none" ${soCheios ? 'checked' : ''}><span>Só endereços que já têm produto</span></label>
+      <div class="note" style="margin-top:10px"><b>${l.length}</b> etiqueta(s) em <b>${folhas}</b> folha(s).</div>
+      <button class="btn" id="eimp" ${l.length ? '' : 'disabled'}>Imprimir ${folhas} folha(s)</button>
+      <div class="note so-pc" style="margin-top:8px">Na janela de impressão: escolha a impressora térmica, tamanho 150 × 100 mm, margens "Nenhuma" e escala 100%.</div>
+      ${l.length ? `<label>Prévia da primeira folha</label><div class="previa" id="eprev">${folhasHtml(l.slice(0, 5))}</div>` : ''}</div>`;
+    document.querySelectorAll('[data-er]').forEach(b => b.onclick = () => { rua = E.etqRua = b.dataset.er; draw(); });
+    $('#echeio').onchange = e => { soCheios = E.etqCheios = e.target.checked; draw(); };
+    $('#eimp').onclick = () => imprimirEtiquetas(l);
+    const pv = $('#eprev'); if (pv) { const f = pv.querySelector('.folha'); f.style.transform = `scale(${pv.clientWidth / f.offsetWidth})`; }
+  };
+  draw();
 }
 
 async function endSem(box) {

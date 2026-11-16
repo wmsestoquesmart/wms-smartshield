@@ -241,6 +241,22 @@ await t('contagem do dia segue o caminho pelos endereços; sem endereço fica no
   assert.deepEqual(ok(await api('contagemDoDia', {}, op.sessao)).map(x => x.codigo), ['FPRCEL-HD', 'CB-1-CC'], 'sem endereço vai para o fim');
   ok(await api('vincularEndereco', { produtoId: cb, endereco: 'R1-LA-P1-1' }, op.sessao));
 });
+await t('endereço: metade esquerda/direita; o outro produto vai para a metade oposta', async () => {
+  const cb = await pid('CB-1-CC'), lp = await pid('PLAQUINHA');
+  ok(await api('vincularEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1' }, op.sessao));
+  let c = ok(await api('metadeEndereco', { produtoId: cb, endereco: 'R1-LA-P1-1', metade: 'E' }, op.sessao));
+  assert.deepEqual(c.produtos.map(p => [p.codigo, p.metade]).sort(), [['CB-1-CC', 'E'], ['PLAQUINHA', 'D']]);
+  c = ok(await api('metadeEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1', metade: 'E' }, op.sessao));
+  assert.deepEqual(c.produtos.map(p => [p.codigo, p.metade]).sort(), [['CB-1-CC', 'D'], ['PLAQUINHA', 'E']], 'troca de lado');
+  const l = ok(await api('contagemDoDia', {}, op.sessao)).find(x => x.codigo === 'CB-1-CC');
+  assert.equal(l.enderecos[0].metade, 'D', 'a metade aparece junto do endereço');
+  const et = ok(await api('etiquetas', { rua: 1 }, op.sessao)).find(x => x.codigo === 'R1-LA-P1-1');
+  assert.deepEqual(et.produtos.map(p => [p.codigo, p.metade]), [['PLAQUINHA', 'E'], ['CB-1-CC', 'D']], 'esquerda antes da direita');
+  assert.match((await api('metadeEndereco', { produtoId: lp, endereco: 'R1-LA-P2-1', metade: 'E' }, op.sessao)).erro, /não está guardado/);
+  c = ok(await api('metadeEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1', metade: '' }, op.sessao));
+  assert.deepEqual(c.produtos.map(p => p.metade), ['', ''], 'inteira de novo: os dois voltam a ocupar tudo');
+  ok(await api('desvincularEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1' }, op.sessao));
+});
 await t('sincronizar não apaga os endereços', async () => {
   let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
   assert.equal((await sql`select count(*)::int n from produto_enderecos`)[0].n, 2);
