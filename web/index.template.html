@@ -609,7 +609,8 @@ async function mapa3d(el, lista, aoTocar) {
   const THREE = await import('three');
   const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const BAIA = 1.2, FUNDO = 0.9, CORR = 1.6, NIVEL = 0.75, PASSO = FUNDO * 2 + CORR + 1.2;
+  // O LB de uma rua e o LA da rua seguinte são a mesma estante grande, de costas uma para a outra: PASSO sem folga.
+  const BAIA = 1.2, FUNDO = 0.9, CORR = 1.6, NIVEL = 0.75, PASSO = FUNDO * 2 + CORR;
   const ruas = [...new Set(lista.map(e => e.rua))].sort((a, b) => a - b);
   const xRua = r => ruas.indexOf(r) * PASSO;
   const xLado = (r, lado) => xRua(r) + (lado === 'LA' ? -1 : 1) * (CORR / 2 + FUNDO / 2);
@@ -653,7 +654,7 @@ async function mapa3d(el, lista, aoTocar) {
       minZ = Math.min(minZ, -comp);
       for (let n = 0; n < nn; n++) bloco(x, n * NIVEL, -comp / 2, FUNDO, .04, comp);
       for (let p = 0; p <= np; p++) for (const dx of [-1, 1]) bloco(x + dx * FUNDO / 2, nn * NIVEL / 2, -p * BAIA, .05, nn * NIVEL, .05);
-      rotulo(lado, x, nn * NIVEL + .45, .2, .5);
+      rotulo(lado, x + (lado === 'LA' ? 1 : -1) * FUNDO * .35, nn * NIVEL + .45, .2, .45);
     });
     const np = Math.max(...er.map(e => e.prof));
     rotulo('Rua ' + r, xRua(r), .5, 1.1, .8);
