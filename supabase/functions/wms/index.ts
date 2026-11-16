@@ -557,7 +557,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
           [id, String(det.numero || ''), String(det.numeroLoja || ''), String((det.contato && det.contato.nome) || ''), det.data || null,
            JSON.stringify(await linhasDoPedido(det)), JSON.stringify(vendidosDoPedido(det))]);
       }
-      for (const r of await q("select * from separacoes where status='ABERTO'")) await refazerLinhas(r);
+      for (const r of await q("select * from separacoes where status <> 'SEPARADO'")) await refazerLinhas(r);
       // saiu das situações "a separar" sem ter sido separado (cancelado, mudou de situação...): sai da lista
       if (!faltam) await q("delete from separacoes where status <> 'SEPARADO' and not (pedido_id = any($1::text[]))", [vistos]);
       await q("delete from separacoes where status = 'SEPARADO' and separado_em < now() - interval '30 days'");
@@ -592,9 +592,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Pedido que ainda não começou a ser separado: refaz as linhas com os endereços de agora
   // (ex.: a caixa de película ganhou endereço depois que o pedido veio do Bling).
   async function refazerLinhas(r) {
-    const vend = lista(r.vendidos); if (!vend.length || r.status !== 'ABERTO') return;
+    // só se nenhum item foi separado ainda (aberto ou "separando" sem nada marcado)
+    const vend = lista(r.vendidos), nada = !Object.values(objeto(r.lidos)).some(x => Number(x) > 0);
+    if (!vend.length || r.status === 'SEPARADO' || !nada) return;
     const itens = await linhasDoPedido({ itens: vend.map(v => ({ codigo: v.codigo, descricao: v.nome, quantidade: v.qtd })) });
-    await q("update separacoes set itens=$2::text::jsonb where pedido_id=$1 and status='ABERTO'", [r.pedido_id, JSON.stringify(itens)]);
+    await q("update separacoes set itens=$2::text::jsonb where pedido_id=$1 and status <> 'SEPARADO'", [r.pedido_id, JSON.stringify(itens)]);
   }
   async function abrirSeparacao(u, d) {
     const r = (await q('select * from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0];
@@ -648,6 +650,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   async function reabrirSeparacao(d) {
     await q("update separacoes set status='SEPARANDO', separado_em=null, lidos='{}'::jsonb where pedido_id=$1", [String(d.pedidoId)]);
+    const r = (await q('select * from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0]; if (r) await refazerLinhas(r);
     return montarPedido(d.pedidoId);
   }
   // Para a extensão do Checkout: o pedido aberto na conferência já foi separado?
