@@ -1,0 +1,6 @@
+# A Vercel publica só a tela. Código do servidor, testes, extensão e legado não vão para o site.
+*
+!index.html
+!manifest.webmanifest
+!icon-192.png
+!icon-512.png
