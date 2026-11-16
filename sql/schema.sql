@@ -114,6 +114,9 @@ create table if not exists produto_enderecos (
 );
 -- Dois produtos na mesma prateleira (ex.: tablets metade/metade): '' = ocupa tudo, 'E' = metade esquerda, 'D' = metade direita.
 alter table produto_enderecos add column if not exists metade text not null default '' check (metade in ('', 'E', 'D'));
+-- Quanto tem do produto NAQUELE endereço (ex.: 175 caixas). Auxiliar: o saldo oficial é o do Bling.
+-- null = não informado. A separação desconta; chegou a 0, o produto sai do endereço.
+alter table produto_enderecos add column if not exists quantidade numeric;
 create unique index if not exists produto_enderecos_um_principal on produto_enderecos (produto_id) where principal;
 create index if not exists produto_enderecos_endereco on produto_enderecos (endereco);
 

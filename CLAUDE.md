@@ -67,13 +67,14 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
 9. **Sessão:** PIN de 4 a 6 dígitos, hash SHA-256 com salt (`config.SALT`). 5 erros bloqueiam por 5 minutos. A sessão dura 6 h sem uso e se renova a cada chamada. Precisa sempre existir pelo menos um admin ativo.
 10. **Endereçamento (Fase 2):**
     - O endereço tem rua, lado (`LA` esquerda / `LB` direita), profundidade (prateleira, contando da frente para o fundo) e nível (altura, de 1 a 3). Forma oficial: `R1-LA-P2-3`. O app também entende `r1 la p2 3`, `R1LAP23` e `R1.LA.P2.3`.
-    - O WMS guarda só **onde** o produto fica, nunca a quantidade. O saldo continua sendo o do Bling.
+    - O WMS guarda **onde** o produto fica e, se informado, **quanto tem naquele endereço** (`produto_enderecos.quantidade`, auxiliar). O saldo oficial continua sendo o do Bling.
+    - A separação desconta a quantidade do endereço; chegou a 0, o produto sai do endereço. Saldo zerado no Bling tira o produto de todos os endereços (kit: pelo saldo dos componentes); roda ao atualizar a separação e no botão do Mapa.
     - Cada produto tem um endereço **principal** e pode ter outros de **reserva**. O primeiro endereço vira o principal, e quando o principal é tirado o próximo no caminho assume.
     - Só o admin cria e exclui endereços, e só dá para excluir endereço vazio. Qualquer usuário guarda e tira produtos.
     - A contagem do dia segue a ordem do caminho: rua, profundidade, lado, nível. Produto sem endereço fica no fim.
 11. **Etiquetas e metade da prateleira:**
     - Etiqueta de 150 × 20 mm, 5 por folha de 150 × 100 mm (impressora térmica), código de barras **Code 128** com o código do endereço. A seta aponta para cima: a etiqueta fica na viga da frente, abaixo dos produtos.
-    - Dois produtos no mesmo endereço: coluna `produto_enderecos.metade` ('' inteira, 'E' esquerda, 'D' direita). Marcar a metade de um põe o outro na oposta.
+    - Dois produtos no mesmo endereço: coluna `produto_enderecos.metade` ('' inteira, 'E' = posição **A** esquerda, 'D' = posição **B** direita). O código ganha a letra depois do nível: `R3-LA-P2-2A`. Cada posição tem etiqueta própria, e a separação exige a etiqueta exata.
 12. **Separação:**
     - O WMS puxa do Bling os pedidos de venda nas situações marcadas em Administração › Separação (tabela `separacoes`). Kit virtual (ex.: caixa de película) é separado **inteiro** se o próprio kit tiver endereço; sem endereço próprio, vira os componentes. Pedido ainda não iniciado é recalculado ao abrir e ao atualizar.
     - Cada linha é separada bipando a **etiqueta de um endereço do produto** e confirmando a quantidade (não se bipa o produto; se bipar, ele é conferido). Prateleira dividida: a tela diz qual metade pegar. Produto sem endereço exige confirmar à mão.

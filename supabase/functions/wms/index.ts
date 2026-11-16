@@ -305,20 +305,24 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // ------------------------------------------------------------- endereçamento (Fase 2)
   // Endereço = Rua, Lado (LA esquerda / LB direita), Profundidade, Nível. Forma oficial: R1-LA-P2-3.
   // O WMS guarda só ONDE o produto fica. A quantidade continua sendo a do Bling.
-  const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)$/i;
+  // Prateleira dividida: posição A (metade esquerda) ou B (metade direita) logo depois do nível: R3-LA-P2-2A.
+  const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)\s*([AB])?$/i;
+  const POS = { E: 'A', D: 'B' }, METADE = { A: 'E', B: 'D' };
+  const comPosicao = (codigo, metade) => codigo + (POS[metade] || '');
   function lerEndereco(t) {
     const m = String(t || '').trim().match(END_RE); if (!m) return null;
-    const rua = Number(m[1]), lado = 'L' + m[2].toUpperCase(), prof = Number(m[3]), nivel = Number(m[4]);
+    const rua = Number(m[1]), lado = 'L' + m[2].toUpperCase(), prof = Number(m[3]), nivel = Number(m[4]), posicao = (m[5] || '').toUpperCase();
     if (!rua || !prof || !nivel) return null;
-    return { codigo: `R${rua}-${lado}-P${prof}-${nivel}`, rua, lado, prof, nivel };
+    return { codigo: `R${rua}-${lado}-P${prof}-${nivel}`, rua, lado, prof, nivel, posicao, completo: `R${rua}-${lado}-P${prof}-${nivel}${posicao}` };
   }
   const ORDEM_END = 'e.rua, e.prof, e.lado, e.nivel'; // caminho: rua por rua, os dois lados em cada profundidade, de baixo para cima
   async function enderecosDe(ids) {
     const out = {}; if (!ids.length) return out;
-    const rs = await q(`select pe.produto_id, pe.endereco as codigo, pe.principal, pe.metade, e.rua, e.prof, e.lado, e.nivel
+    const rs = await q(`select pe.produto_id, pe.endereco as codigo, pe.principal, pe.metade, pe.quantidade, e.rua, e.prof, e.lado, e.nivel
                         from produto_enderecos pe join enderecos e on e.codigo = pe.endereco
                         where pe.produto_id = any($1::text[]) order by pe.principal desc, ${ORDEM_END}`, [ids.map(String)]);
-    rs.forEach(r => (out[r.produto_id] = out[r.produto_id] || []).push({ codigo: r.codigo, principal: r.principal, metade: r.metade || '', rua: r.rua, prof: r.prof, lado: r.lado, nivel: r.nivel }));
+    rs.forEach(r => (out[r.produto_id] = out[r.produto_id] || []).push({ codigo: r.codigo, completo: comPosicao(r.codigo, r.metade), principal: r.principal, metade: r.metade || '',
+      quantidade: r.quantidade === null || r.quantidade === undefined ? null : Number(r.quantidade), rua: r.rua, prof: r.prof, lado: r.lado, nivel: r.nivel }));
     return out;
   }
   const listarEnderecos = () => q(`select e.codigo, e.rua, e.lado, e.prof, e.nivel, count(pe.produto_id)::int as produtos
@@ -360,21 +364,56 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { endereco: e.codigo, produtos: ps.map(p => ({ id: p.id, codigo: p.codigo, nome: p.nome,
       principal: (ends[p.id] || []).some(x => x.codigo === e.codigo && x.principal),
       metade: ((ends[p.id] || []).find(x => x.codigo === e.codigo) || {}).metade || '',
-      outros: (ends[p.id] || []).filter(x => x.codigo !== e.codigo).map(x => ({ codigo: x.codigo, principal: x.principal })) })) };
+      quantidade: ((ends[p.id] || []).find(x => x.codigo === e.codigo) || { quantidade: null }).quantidade,
+      outros: (ends[p.id] || []).filter(x => x.codigo !== e.codigo).map(x => ({ codigo: x.completo, principal: x.principal })) })) };
   }
   async function vincularEndereco(u, d) {
-    const e = await enderecoExiste(d.endereco);
+    const e = await enderecoExiste(d.endereco), qtd = d.quantidade === undefined || d.quantidade === '' || d.quantidade === null ? undefined : Number(d.quantidade);
+    if (qtd !== undefined && !(qtd >= 0)) erro('Quantidade inválida.');
     const p = (await produtos('where id=$1', [String(d.produtoId)]))[0]; if (!p) erro('Produto não encontrado.');
     await tx(async qq => {
       await travar(qq, 501);
       await qq('insert into produto_enderecos(produto_id,endereco,usuario) values($1,$2,$3) on conflict do nothing', [p.id, e.codigo, u.nome]);
+      if (qtd !== undefined) await qq('update produto_enderecos set quantidade=$3 where produto_id=$1 and endereco=$2', [p.id, e.codigo, qtd]);
       const temPrincipal = (await qq('select 1 from produto_enderecos where produto_id=$1 and principal', [p.id])).length;
       if (d.principal || !temPrincipal) { // o primeiro endereço do produto vira o principal
         await qq('update produto_enderecos set principal=false where produto_id=$1 and principal and endereco<>$2', [p.id, e.codigo]);
         await qq('update produto_enderecos set principal=true where produto_id=$1 and endereco=$2', [p.id, e.codigo]);
       }
     });
+    if (e.posicao) await metadeEndereco({ endereco: e.codigo, produtoId: p.id, metade: METADE[e.posicao] }); // bipou a etiqueta 2A/2B
     return { codigo: p.codigo, enderecos: (await enderecosDe([p.id]))[p.id] || [] };
+  }
+  async function quantidadeEndereco(d) {
+    const e = await enderecoExiste(d.endereco), pid = String(d.produtoId);
+    const v = d.quantidade === '' || d.quantidade === null || d.quantidade === undefined ? null : Number(d.quantidade);
+    if (v !== null && !(v >= 0)) erro('Quantidade inválida.');
+    const r = await q('update produto_enderecos set quantidade=$3 where produto_id=$1 and endereco=$2 returning 1', [pid, e.codigo, v]);
+    if (!r.length) erro('Esse produto não está guardado em ' + e.codigo + '.');
+    if (v === 0) await desvincularEndereco({ produtoId: pid, endereco: e.codigo }); // zerou: o endereço fica livre
+    return conteudoEndereco({ endereco: e.codigo });
+  }
+  // Saldo do Bling zerado: o produto sai de todos os endereços. Kit virtual (caixa de película):
+  // o saldo vem dos componentes. Só libera quando o Bling responde 0 de verdade.
+  async function liberarSemSaldo() {
+    const ids = (await q('select distinct produto_id from produto_enderecos')).map(r => r.produto_id);
+    if (!ids.length) return { liberados: [] };
+    const ps = await produtos('where id = any($1::text[])', [ids]);
+    const precisa = new Set(); ps.forEach(p => virtual(p) ? p.componentes.forEach(c => precisa.add(String(c.id))) : precisa.add(p.id));
+    const saldo = new Map(), lst = [...precisa], dep = await deposito();
+    for (let i = 0; i < lst.length; i += 50) {
+      const rs = (await bling('get', '/estoques/saldos?' + lst.slice(i, i + 50).map(id => 'idsProdutos[]=' + id).join('&'))).data || [];
+      rs.forEach(d => { const noDep = (d.depositos || []).find(x => Number(x.id) === dep); saldo.set(String(d.produto && d.produto.id), noDep ? Number(noDep.saldoFisico) : Number(d.saldoFisicoTotal || 0)); });
+    }
+    const liberados = [];
+    for (const p of ps) {
+      const s = virtual(p) ? (p.componentes.every(c => saldo.has(String(c.id))) ? Math.min(...p.componentes.map(c => Math.floor(saldo.get(String(c.id)) / c.q))) : null)
+                           : (saldo.has(p.id) ? saldo.get(p.id) : null);
+      if (s === null || s > 0) continue;
+      const r = await q('delete from produto_enderecos where produto_id=$1 returning endereco, metade', [p.id]);
+      if (r.length) liberados.push({ codigo: p.codigo, enderecos: r.map(x => comPosicao(x.endereco, x.metade)) });
+    }
+    return { liberados };
   }
   async function desvincularEndereco(d) {
     const e = lerEndereco(d.endereco); if (!e) erro('Endereço inválido.');
@@ -562,6 +601,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       if (!faltam) await q("delete from separacoes where status <> 'SEPARADO' and not (pedido_id = any($1::text[]))", [vistos]);
       await q("delete from separacoes where status = 'SEPARADO' and separado_em < now() - interval '30 days'");
       await cfgSet('SEP_SYNC', agora().toISOString());
+      try { if (Date.now() - inicio < 18000) await liberarSemSaldo(); } catch (e) { /* sem saldo agora: tenta na próxima */ }
       return { faltam };
     });
   }
@@ -614,10 +654,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const it = lista(r.itens), li = objeto(r.lidos), l = it.find(x => chaveLinha(x) === d.chave);
       if (!l) erro('Item não encontrado no pedido.');
       const ends = l.produtoId ? (await enderecosDe([l.produtoId]))[l.produtoId] || [] : [];
+      let onde = null;
       if (ends.length) {
         const e = lerEndereco(d.endereco);
         if (!e) erro('Bipe a etiqueta do endereço da prateleira.');
-        if (!ends.some(x => x.codigo === e.codigo)) erro(`${e.codigo} não é o endereço de ${l.codigo}. Ele fica em ${ends.map(x => x.codigo).join(', ')}.`);
+        onde = ends.find(x => x.codigo === e.codigo);
+        if (!onde) erro(`${e.completo} não é o endereço de ${l.codigo}. Ele fica em ${ends.map(x => x.completo).join(', ')}.`);
+        if ((POS[onde.metade] || '') !== e.posicao) // prateleira dividida: tem que ser a etiqueta exata da posição
+          erro(onde.metade ? `Essa prateleira é dividida: bipe a etiqueta ${onde.completo} (posição ${POS[onde.metade]}).` : `${l.codigo} ocupa a prateleira inteira: bipe a etiqueta ${onde.codigo}.`);
       } else if (l.produtoId && !d.semEndereco) erro(`${l.codigo} ainda não tem endereço. Guarde ele numa prateleira em Endereços.`);
       // A separação confere a ETIQUETA do endereço. Se alguém bipar também o produto, ele é conferido.
       const t = String(d.produto || '').trim();
@@ -627,14 +671,27 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         if (!bate(p)) {
           const outro = (await produtos(`where upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2) limit 1`, [sku(t), t]))[0];
           const meu = ends.find(x => x.codigo === (lerEndereco(d.endereco) || {}).codigo);
-          erro(outro ? `Esse é o ${outro.codigo}. O pedido pede ${l.codigo}${meu && meu.metade ? `, que fica na metade ${meu.metade === 'E' ? 'ESQUERDA' : 'DIREITA'} da prateleira` : ''}.` : `Esse código não é do ${l.codigo}. Confira o produto.`);
+          erro(outro ? `Esse é o ${outro.codigo}. O pedido pede ${l.codigo}${meu && meu.metade ? `, que fica na posição ${meu.completo}` : ''}.` : `Esse código não é do ${l.codigo}. Confira o produto.`);
         }
       } else if (!l.produtoId && !d.conferido) erro('Confira esse item à mão e confirme.');
       const qtd = Number(d.qtd);
       if (!(qtd >= 0 && qtd <= l.qtd)) erro(`Quantidade precisa ser de 0 a ${l.qtd}.`);
+      const antes = Number(li[chaveLinha(l)] || 0);
       li[chaveLinha(l)] = qtd;
       await qq('update separacoes set lidos=$2::text::jsonb, usuario=$3, status=$4 where pedido_id=$1', [r.pedido_id, JSON.stringify(li), u.nome, 'SEPARANDO']);
-      return montarPedido(r.pedido_id, qq);
+      // desconta do endereço o que saiu dele; zerou, o endereço fica livre
+      let liberado = null;
+      if (onde && onde.quantidade !== null && qtd !== antes) {
+        const resta = Math.max(0, onde.quantidade - (qtd - antes));
+        await qq('update produto_enderecos set quantidade=$3 where produto_id=$1 and endereco=$2', [l.produtoId, onde.codigo, resta]);
+        if (resta === 0) {
+          const del = await qq('delete from produto_enderecos where produto_id=$1 and endereco=$2 returning principal', [l.produtoId, onde.codigo]);
+          if (del.length && del[0].principal) await qq(`update produto_enderecos set principal=true where produto_id=$1 and endereco = (
+              select pe.endereco from produto_enderecos pe join enderecos e on e.codigo=pe.endereco where pe.produto_id=$1 order by ${ORDEM_END} limit 1)`, [l.produtoId]);
+          liberado = onde.completo;
+        }
+      }
+      return { ...(await montarPedido(r.pedido_id, qq)), liberado };
     });
   }
   async function concluirSeparacao(u, d) {
@@ -857,6 +914,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         desvincularEndereco: d => desvincularEndereco(d),
         semEndereco: () => semEndereco(),
         metadeEndereco: d => metadeEndereco(d),
+        quantidadeEndereco: d => quantidadeEndereco(d),
         etiquetas: d => etiquetas(d),
         separacao: d => listaSeparacao(d),
         abrirSeparacao: d => abrirSeparacao(u, d),
@@ -882,6 +940,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         situacoesVenda: () => situacoesVenda(),
         salvarSituacoes: d => salvarSituacoes(d),
         reabrirSeparacao: d => reabrirSeparacao(d),
+        liberarSemSaldo: () => liberarSemSaldo(),
       };
       if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };
       if (admin[acao]) { if (!u.admin) return { ok: false, erro: 'Só administradores.' }; return { ok: true, r: await admin[acao](dados) }; }

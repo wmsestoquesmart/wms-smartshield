@@ -78,6 +78,8 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .metades button{border:0;background:transparent;color:var(--mute);font:600 13px var(--font);padding:8px 12px;min-height:36px;cursor:pointer}
 .metades button+button{border-left:1px solid var(--line2)}
 .metades button.on{background:var(--acc);color:var(--acc-ink)}
+.qtdend{display:inline-flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13px;font-weight:500;color:var(--mute)}
+.qtdend input{width:96px;min-height:40px;padding:8px 10px;font:500 15px var(--mono)}
 .meia{font-size:.85em;font-weight:600;margin-left:4px;opacity:.85;white-space:nowrap}
 .meti{width:1.15em;height:.85em;vertical-align:-.05em}
 .etq-txt .meti{width:3.2mm;height:2.3mm;vertical-align:-.2mm}
@@ -90,7 +92,7 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .etq-bar{display:flex;flex-direction:column;align-items:center;width:84mm;flex:none}
 .etq-bar svg{width:82.5mm;height:11.5mm;display:block}
 .etq-bar span{font:700 3.4mm/1 "DM Mono",ui-monospace,monospace;margin-top:.8mm;letter-spacing:.2mm}
-.etq-niv{width:11mm;flex:none;display:flex;flex-direction:column;align-items:center;border:.5mm solid #000;border-radius:1.5mm;padding:.6mm 0}
+.etq-niv{width:13mm;flex:none;display:flex;flex-direction:column;align-items:center;border:.5mm solid #000;border-radius:1.5mm;padding:.6mm 0}
 .etq-niv svg{width:4.5mm;height:3.4mm}
 .etq-niv b{font:700 6.5mm/1 "Urbanist",Arial,sans-serif}
 .etq-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.8mm;font:600 2.5mm/1.2 "Urbanist",Arial,sans-serif}
@@ -735,13 +737,23 @@ function code128(txt) {
 // Caixinha com a metade pintada (esquerda ou direita): desenho próprio, sai igual em qualquer impressora.
 const metIc = m => `<svg class="meti" viewBox="0 0 14 10" aria-hidden="true"><rect x="1" y="1" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="${m === 'E' ? 1 : 7}" y="1" width="6" height="8" fill="currentColor"/></svg>`;
 // Uma etiqueta de 150 x 20 mm. A seta aponta para cima: a etiqueta fica na viga da frente, logo abaixo dos produtos.
+// Prateleira dividida vira duas etiquetas: R3-LA-P2-2A (esquerda) e R3-LA-P2-2B (direita), cada uma com o seu produto.
+function etiquetasDe(lista) {
+  const out = [];
+  for (const e of lista) {
+    const met = (e.produtos || []).filter(p => p.metade);
+    if (!met.length) { out.push({ codigo: e.codigo, pos: '', produto: null }); continue; }
+    for (const m of ['E', 'D']) out.push({ codigo: e.codigo, pos: POSICAO[m], produto: met.find(p => p.metade === m) || null });
+  }
+  return out;
+}
 function etiquetaHtml(e) {
   const m = String(e.codigo).match(END_RE), [rua, lado, prof, nivel] = m ? ['R' + +m[1], 'L' + m[2].toUpperCase(), 'P' + +m[3], m[4]] : ['', '', '', ''];
-  const met = (e.produtos || []).filter(p => p.metade);
-  const txt = met.length ? met.map(p => `<span class="m"><b>${metIc(p.metade)} ${p.metade === 'E' ? 'ESQ.' : 'DIR.'}</b> ${esc(p.nome)}</span>`).join('')
+  const completo = e.codigo + (e.pos || '');
+  const txt = e.pos ? `<span class="m"><b>${metIc(e.pos === 'A' ? 'E' : 'D')} POSIÇÃO ${e.pos} · ${e.pos === 'A' ? 'ESQUERDA' : 'DIREITA'}</b></span>${e.produto ? `<span class="m">${esc(e.produto.nome)}</span>` : ''}`
     : `<span>Rua ${+m[1]} · ${lado === 'LA' ? 'lado esquerdo' : 'lado direito'}</span><span>Prateleira ${+m[3]} · nível ${nivel}</span>`;
-  return `<div class="etq"><div class="etq-id"><b>${rua}</b><b>${lado}</b><b>${prof}</b></div><div class="etq-bar">${code128(e.codigo)}<span>${esc(e.codigo)}</span></div>
-    <div class="etq-niv"><svg viewBox="0 0 12 9"><path d="M6 0 12 9H0z" fill="#000"/></svg><b>${nivel}</b></div><div class="etq-txt">${txt}</div></div>`;
+  return `<div class="etq"><div class="etq-id"><b>${rua}</b><b>${lado}</b><b>${prof}</b></div><div class="etq-bar">${code128(completo)}<span>${esc(completo)}</span></div>
+    <div class="etq-niv"><svg viewBox="0 0 12 9"><path d="M6 0 12 9H0z" fill="#000"/></svg><b>${nivel}${e.pos || ''}</b></div><div class="etq-txt">${txt}</div></div>`;
 }
 function folhasHtml(lista) {
   const out = [];
@@ -751,7 +763,8 @@ function folhasHtml(lista) {
   }
   return out.join('');
 }
-function imprimirEtiquetas(lista) {
+function imprimirEtiquetas(enderecos) {
+  const lista = etiquetasDe(enderecos);
   if (!lista.length) return toast('Nenhuma etiqueta para imprimir', 'bad');
   let el = $('#impressao'); if (!el) { el = document.createElement('div'); el.id = 'impressao'; document.body.appendChild(el); }
   el.innerHTML = folhasHtml(lista);
@@ -812,11 +825,11 @@ function telaPedido() {
   if (L && (semEnd || foraWms) && SEP.passo === 'endereco') SEP.passo = foraWms ? 'mao' : 'semend';
   const passos = ['endereco', 'qtd'], ip = SEP.passo === 'qtd' ? 1 : 0;
   const leitura = campoLeitura(lido, 'Bipe a etiqueta da prateleira');
-  const meiaAqui = L && (L.enderecos.find(e => e.codigo === SEP.endereco) || {}).metade;
-  const msg = !L ? '' : SEP.passo === 'endereco' ? `<b>1.</b> Vá até ${L.enderecos.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}${meia(e.metade)}</span>`).join(' ou ')} e bipe a etiqueta.`
+  const meiaAqui = L && (L.enderecos.find(e => e.codigo === (lerEnd(SEP.endereco) || {}).base) || {}).metade;
+  const msg = !L ? '' : SEP.passo === 'endereco' ? `<b>1.</b> Vá até ${L.enderecos.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.completo || e.codigo)}</span>${qtdTxt(e.quantidade)}`).join(' ou ')} e bipe a etiqueta.`
     : SEP.passo === 'semend' ? `${ic('alerta')} ${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e depois guarde numa prateleira.`
     : SEP.passo === 'mao' ? `${ic('alerta')} Este item não está no WMS (sem cadastro sincronizado). Confira à mão.`
-    : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${L.qtd.toLocaleString('pt-BR')}</b>${meiaAqui ? ` da metade <b>${meiaAqui === 'E' ? 'ESQUERDA' : 'DIREITA'}</b> da prateleira` : ''} e confirme.`;
+    : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${L.qtd.toLocaleString('pt-BR')}</b>${meiaAqui ? ` da posição <b>${POSICAO[meiaAqui]}</b> (${meiaAqui === 'E' ? 'esquerda' : 'direita'})` : ''} e confirme.`;
   const cx = caixaDoPedido(P.vendidos);
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
       ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}${cx.faltam.length ? `<small> · sem medida: ${cx.faltam.map(esc).join(', ')}</small>` : ''}</div>` : ''}</div>
@@ -836,14 +849,15 @@ function telaPedido() {
     : `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Tudo separado</h2><div class="note">Confira a caixa e conclua para liberar a conferência no Checkout.</div><button class="btn" id="sconc">Concluir separação</button></div>`}
     <h3 style="margin:18px 4px 8px">Itens do pedido</h3>
     <div class="card list">${P.linhas.map(l => { const ok = l.separado >= l.qtd;
-      return `<div class="linha${l.chave === SEP.atual && !feito ? ' atual' : ''}" data-lin="${esc(l.chave)}"><span class="ck${ok ? ' f' : ''}">${ok ? ic('check') : ''}</span><div><b>${esc(l.codigo || l.nome)}</b> <small class="note">× ${l.qtd.toLocaleString('pt-BR')}</small><br><small class="note">${l.enderecos.length ? l.enderecos.map(e => esc(e.codigo) + (e.metade ? (e.metade === 'E' ? ' esq.' : ' dir.') : '')).join(' · ') : 'sem endereço'}</small></div></div>`; }).join('')}</div>`;
+      return `<div class="linha${l.chave === SEP.atual && !feito ? ' atual' : ''}" data-lin="${esc(l.chave)}"><span class="ck${ok ? ' f' : ''}">${ok ? ic('check') : ''}</span><div><b>${esc(l.codigo || l.nome)}</b> <small class="note">× ${l.qtd.toLocaleString('pt-BR')}</small><br><small class="note">${l.enderecos.length ? l.enderecos.map(e => esc(e.completo || e.codigo)).join(' · ') : 'sem endereço'}</small></div></div>`; }).join('')}</div>`;
   if (L && !feito && SEP.passo === 'endereco') leitura.bind();
   async function lido(t) {
     if (SEP.passo === 'endereco') {
       if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira.', 'bad'); }
-      const m = t.trim().match(END_RE), cod = `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}`;
-      if (!L.enderecos.some(e => e.codigo === cod)) { vibrate([200, 80, 200]); return toast(`${cod} não é o endereço de ${L.codigo}. Vá até ${L.enderecos.map(e => e.codigo).join(' ou ')}.`, 'bad'); }
-      SEP.endereco = cod; vibrate(60);
+      const lid = lerEnd(t), onde = L.enderecos.find(e => e.codigo === lid.base);
+      if (!onde) { vibrate([200, 80, 200]); return toast(`${lid.completo} não é o endereço de ${L.codigo}. Vá até ${L.enderecos.map(e => e.completo || e.codigo).join(' ou ')}.`, 'bad'); }
+      if ((POSICAO[onde.metade] || '') !== lid.pos) { vibrate([200, 80, 200]); return toast(onde.metade ? `Essa prateleira é dividida: bipe a etiqueta ${onde.completo} (posição ${POSICAO[onde.metade]}).` : `${L.codigo} ocupa a prateleira inteira: bipe a etiqueta ${onde.codigo}.`, 'bad'); }
+      SEP.endereco = lid.completo; vibrate(60);
       if (L.qtd === 1) return enviar(1);
       SEP.passo = 'qtd'; return telaPedido();
     }
@@ -852,7 +866,7 @@ function telaPedido() {
     try {
       busy($('#app'), true);
       SEP.pedido = await call('separarLinha', { pedidoId: P.id, chave: L.chave, endereco: SEP.endereco, qtd, semEndereco: !SEP.endereco, ...extra });
-      vibrate([60, 40, 60]); toast(`${L.codigo} separado`, 'ok'); SEP.atual = null;
+      vibrate([60, 40, 60]); toast(SEP.pedido.liberado ? `${L.codigo} separado. ${SEP.pedido.liberado} acabou e ficou livre` : `${L.codigo} separado`, 'ok'); SEP.atual = null;
     } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); if (/endereço|etiqueta/i.test(e.message)) SEP.passo = 'endereco'; }
     finally { busy($('#app'), false); }
     telaPedido();
@@ -878,11 +892,15 @@ function telaPedido() {
 
 // ============================================================ endereços (Fase 2)
 // Endereço = Rua, Lado (LA esquerda / LB direita), Profundidade, Nível. Ex.: R1-LA-P2-3
-const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)$/i;
+const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)\s*([AB])?$/i;
+// "r3 la p2 2a" -> { base: 'R3-LA-P2-2', pos: 'A', completo: 'R3-LA-P2-2A' }
+const lerEnd = t => { const m = String(t || '').trim().match(END_RE); if (!m) return null; const base = `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}`, pos = (m[5] || '').toUpperCase(); return { base, pos, completo: base + pos }; };
+const POSICAO = { E: 'A', D: 'B' };
 const ehEndereco = t => END_RE.test(String(t || '').trim());
 function descEnd(c) { const m = String(c).match(END_RE); return m ? `Rua ${+m[1]} · ${m[2].toUpperCase() === 'A' ? 'lado esquerdo' : 'lado direito'} · prateleira ${+m[3]} · nível ${m[4]}` : ''; }
-const meia = m => m === 'E' ? `<span class="meia">${metIc('E')} esq.</span>` : m === 'D' ? `<span class="meia">dir. ${metIc('D')}</span>` : '';
-const endTxt = l => ic('map-pin') + ' ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}${meia(e.metade)}</span>`).join(' ') + (l.length > 1 ? ' <small class="note">(destacado = principal)</small>' : '');
+const meia = m => m ? `<span class="meia">${metIc(m)} posição ${POSICAO[m]}</span>` : '';
+const qtdTxt = q => q === null || q === undefined ? '' : ` <small class="note">· ${Number(q).toLocaleString('pt-BR')} aqui</small>`;
+const endTxt = l => ic('map-pin') + ' ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.completo || e.codigo)}</span>${qtdTxt(e.quantidade)}`).join(' ') + (l.length > 1 ? ' <small class="note">(destacado = principal)</small>' : '');
 const E = { aba: 'onde', vista: '3d', endereco: null, conteudo: null, produto: null, resultados: [], principal: false };
 function abrirEnd(aba, patch) { Object.assign(E, { aba }, patch || {}); if (S.tela !== 'end') ir('end'); else telaEnd(); }
 async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { toast(e.message, 'bad'); } finally { busy(el, false); } }
@@ -901,7 +919,7 @@ function telaEnd() {
 async function endOnde(box) {
   async function lido(t) {
     await acao(box, async () => {
-      if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.produto = null; E.resultados = []; vibrate(60); return; }
+      if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.posicao = lerEnd(t).pos; E.produto = null; E.resultados = []; vibrate(60); return; }
       const rs = await call('buscarProduto', { termo: t });
       if (!rs.length) { E.resultados = []; return toast('Nada encontrado para "' + t + '"', 'bad'); }
       if (rs.length > 1) { E.resultados = rs; return; }
@@ -912,7 +930,8 @@ async function endOnde(box) {
   async function escolher(p) {
     E.resultados = [];
     if (!E.endereco) { E.produto = p; return; }
-    await call('vincularEndereco', { produtoId: p.id, endereco: E.endereco, principal: E.principal });
+    await call('vincularEndereco', { produtoId: p.id, endereco: E.endereco + (E.posicao || ''), principal: E.principal });
+    E.focoQtd = p.id; // já pede a quantidade guardada
     toast(`${p.codigo} guardado em ${E.endereco}`, 'ok'); vibrate([60, 40, 60]);
     E.conteudo = await call('conteudoEndereco', { endereco: E.endereco });
   }
@@ -925,12 +944,14 @@ async function endOnde(box) {
       ${E.resultados.length ? `<div style="margin-top:8px">${E.resultados.map((r, i) => `<div class="prod" data-r="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div>` : ''}</div>`;
     if (E.endereco && E.conteudo) {
       const c = E.conteudo;
-      h += `<div class="card endbox"><div class="row"><div><h2 style="margin:0;font-family:ui-monospace,Consolas,monospace">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}</div></div>
+      h += `<div class="card endbox"><div class="row"><div><h2 style="margin:0;font-family:ui-monospace,Consolas,monospace">${esc(c.endereco)}${E.posicao ? `<span style="color:var(--acc-text)">${E.posicao}</span>` : ''}</h2><div class="note">${descEnd(c.endereco)}${E.posicao ? ` · guardando na posição <b>${E.posicao}</b> (${E.posicao === 'A' ? 'esquerda' : 'direita'})` : ''}</div></div>
           <button class="btn sec" id="fecha" style="flex:none;width:auto;margin:0;padding:10px 14px">Fechar</button></div>
         <div class="list" style="margin-top:8px">${c.produtos.map(p => `<div class="it"><span><b>${esc(p.nome)}</b>${meia(p.metade)}<br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small>
-          ${c.produtos.length > 1 ? `<br><span class="metades" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ['E', 'Esquerda'], ['D', 'Direita']].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}">${v ? metIc(v) + ' ' : ''}${t}</button>`).join('')}</span>` : ''}</span>
+          <br><label class="qtdend">Quantidade aqui <input type="number" inputmode="numeric" min="0" data-qtd="${esc(p.id)}" value="${p.quantidade === null || p.quantidade === undefined ? '' : p.quantidade}" placeholder="—"></label>
+          ${c.produtos.length > 1 ? `<br><span class="metades" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ['E', 'A · esquerda'], ['D', 'B · direita']].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}">${v ? metIc(v) + ' ' : ''}${t}</button>`).join('')}</span>` : ''}</span>
           <button class="chip" data-tira="${esc(p.id)}" style="flex:none">tirar</button></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>
-        ${c.produtos.length > 1 ? '<div class="note" style="margin-top:8px">Dois produtos aqui? Marque a metade de cada um: o outro vai sozinho para o lado oposto. Depois reimprima a etiqueta.</div>' : ''}
+        ${c.produtos.length > 1 ? '<div class="note" style="margin-top:8px">Dois produtos aqui? Marque A (esquerda) ou B (direita) em um deles: o outro vai sozinho para a outra posição. Depois imprima as etiquetas A e B.</div>' : ''}
+        ${c.produtos.length ? '<div class="note" style="margin-top:6px">A quantidade é descontada a cada separação. Chegou a 0, o produto sai deste endereço.</div>' : ''}
         <button class="btn sec" id="etq1">Imprimir a etiqueta deste endereço</button>
         ${S.usuario.admin && !c.produtos.length ? '<button class="btn sec" id="exc">Excluir este endereço</button>' : ''}</div>`;
     } else if (E.produto) {
@@ -943,12 +964,19 @@ async function endOnde(box) {
     box.innerHTML = h; leitura.bind();
     document.querySelectorAll('[data-r]').forEach(el => el.onclick = async () => { await acao(box, () => escolher(E.resultados[+el.dataset.r])); draw(); });
     const pp = $('#pp'); if (pp) pp.onchange = () => { E.principal = pp.checked; };
-    const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; draw(); };
+    const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; E.posicao = ''; draw(); };
     document.querySelectorAll('[data-tira]').forEach(b => b.onclick = async () => {
       await acao(box, async () => { await call('desvincularEndereco', { produtoId: b.dataset.tira, endereco: E.endereco }); E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); toast('Tirado de ' + E.endereco, 'ok'); }); draw();
     });
     document.querySelectorAll('[data-met]').forEach(b => b.onclick = async () => {
       await acao(box, async () => { E.conteudo = await call('metadeEndereco', { produtoId: b.dataset.met, endereco: E.endereco, metade: b.dataset.v }); toast('Lugar na prateleira salvo', 'ok'); }); draw();
+    });
+    document.querySelectorAll('[data-qtd]').forEach(i => {
+      const salva = () => { const v = i.value.trim(); if (v === String(i.defaultValue)) return;
+        acao(box, async () => { E.conteudo = await call('quantidadeEndereco', { produtoId: i.dataset.qtd, endereco: E.endereco, quantidade: v === '' ? null : Number(v) });
+          toast(v === '0' ? 'Zerou: o produto saiu deste endereço' : 'Quantidade salva', 'ok'); draw(); }); };
+      i.onchange = salva; i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); i.blur(); } };
+      if (E.focoQtd === i.dataset.qtd) { E.focoQtd = null; setTimeout(() => i.focus(), 60); }
     });
     const e1 = $('#etq1'); if (e1) e1.onclick = () => acao(box, async () => { const l = await call('etiquetas', { rua: +E.endereco.match(/^R(\d+)/)[1] }); imprimirEtiquetas(l.filter(x => x.codigo === E.endereco)); });
     const exc = $('#exc'); if (exc) exc.onclick = async () => { await acao(box, async () => { await call('excluirEndereco', { endereco: E.endereco }); toast(E.endereco + ' excluído', 'ok'); E.endereco = null; E.conteudo = null; }); draw(); };
@@ -969,7 +997,8 @@ async function endMapa(box) {
   box.innerHTML = '<div class="card note">Carregando…</div>';
   let l; try { l = await call('enderecos'); } catch (e) { return mostrarErro(box, e, () => endMapa(box)); }
   const ruas = [...new Set(l.map(e => e.rua))];
-  const gen = S.usuario.admin ? `<div class="card"><h3>Criar endereços</h3><div class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</div>
+  const gen = S.usuario.admin ? `<div class="card"><h3>Produtos sem estoque</h3><div class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</div><button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></div>
+    <div class="card"><h3>Criar endereços</h3><div class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</div>
     <div class="grid" style="gap:0 10px"><div><label>Rua nº</label><input id="gr" type="number" inputmode="numeric" value="${Math.max(0, ...ruas) + 1}"></div>
       <div><label>Prateleiras por lado</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
       <div><label>Níveis de altura</label><input id="gn" type="number" inputmode="numeric" value="3"></div>
@@ -999,6 +1028,10 @@ async function endMapa(box) {
   };
   document.querySelectorAll('[data-lado]').forEach(b => b.onclick = () => { b.classList.toggle('on'); prev(); });
   ['#gr', '#gp', '#gn'].forEach(s => $(s).oninput = prev); prev();
+  $('#lsaldo').onclick = () => acao(box, async () => {
+    const r = await call('liberarSemSaldo');
+    toast(r.liberados.length ? `Liberados: ${r.liberados.map(x => x.codigo + ' (' + x.enderecos.join(', ') + ')').join('; ')}` : 'Nenhum produto sem estoque nos endereços', 'ok'); endMapa(box);
+  });
   $('#gok').onclick = () => acao(box, async () => {
     const r = await call('gerarEnderecos', { rua: $('#gr').value, profundidades: $('#gp').value, niveis: $('#gn').value, lados: lados() });
     toast(r.criados ? `${r.criados} endereços criados` : 'Esses endereços já existiam', 'ok'); endMapa(box);
@@ -1180,16 +1213,16 @@ async function endEtq(box) {
   const ruas = [...new Set(todos.map(e => e.rua))];
   let rua = E.etqRua || '', soCheios = !!E.etqCheios;
   const draw = () => {
-    const l = todos.filter(e => (!rua || e.rua === +rua) && (!soCheios || e.produtos.length));
-    const folhas = Math.ceil(l.length / 5);
+    const l = todos.filter(e => (!rua || e.rua === +rua) && (!soCheios || e.produtos.length)), etqs = etiquetasDe(l);
+    const folhas = Math.ceil(etqs.length / 5);
     box.innerHTML = `<div class="card"><h3>Etiquetas dos endereços</h3>
       <div class="note">Folha de 150 × 100 mm com 5 etiquetas. Corte nas linhas tracejadas e cole na viga da frente, logo abaixo dos produtos: a seta aponta para a prateleira.</div>
       <label>Rua</label><div class="chips"><button class="chip ${!rua ? 'on' : ''}" data-er="">Todas</button>${ruas.map(r => `<button class="chip ${+rua === r ? 'on' : ''}" data-er="${r}">Rua ${r}</button>`).join('')}</div>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="echeio" style="width:22px;height:22px;flex:none" ${soCheios ? 'checked' : ''}><span>Só endereços que já têm produto</span></label>
-      <div class="note" style="margin-top:10px"><b>${l.length}</b> etiqueta(s) em <b>${folhas}</b> folha(s).</div>
+      <div class="note" style="margin-top:10px"><b>${etqs.length}</b> etiqueta(s) em <b>${folhas}</b> folha(s). Prateleira dividida sai com duas: A e B.</div>
       <button class="btn" id="eimp" ${l.length ? '' : 'disabled'}>Imprimir ${folhas} folha(s)</button>
       <div class="note so-pc" style="margin-top:8px">Na janela de impressão: escolha a impressora térmica, tamanho 150 × 100 mm, margens "Nenhuma" e escala 100%.</div>
-      ${l.length ? `<label>Prévia da primeira folha</label><div class="previa" id="eprev">${folhasHtml(l.slice(0, 5))}</div>` : ''}</div>`;
+      ${etqs.length ? `<label>Prévia da primeira folha</label><div class="previa" id="eprev">${folhasHtml(etqs.slice(0, 5))}</div>` : ''}</div>`;
     document.querySelectorAll('[data-er]').forEach(b => b.onclick = () => { rua = E.etqRua = b.dataset.er; draw(); });
     $('#echeio').onchange = e => { soCheios = E.etqCheios = e.target.checked; draw(); };
     $('#eimp').onclick = () => imprimirEtiquetas(l);

@@ -295,11 +295,13 @@ await t('separação: só aceita a etiqueta do endereço certo e o produto certo
   const sep = d => api('separarLinha', { pedidoId: '501', chave: cabo.chave, qtd: 2, ...d }, op.sessao);
   assert.match((await sep({ endereco: '', produto: 'CB-1-CC' })).erro, /Bipe a etiqueta/);
   assert.match((await sep({ endereco: 'R1-LB-P2-3', produto: 'CB-1-CC' })).erro, /não é o endereço de CB-1-CC.*R1-LA-P1-1/);
-  assert.match((await sep({ endereco: 'R1-LA-P1-1', produto: 'PLAQUINHA' })).erro, /Esse é o PLAQUINHA.*metade ESQUERDA/);
-  assert.match((await sep({ endereco: 'R1-LA-P1-1', produto: 'CB-1-CC', qtd: 3 })).erro, /de 0 a 2/);
-  const r = ok(await sep({ endereco: 'r1 la p1 1' }));
-  assert.equal(r.linhas.find(x => x.codigo === 'CB-1-CC').separado, 2, 'basta a etiqueta do endereço (escrito de outro jeito também vale)');
-  ok(await sep({ endereco: 'R1-LA-P1-1', produto: '7898976428323' })); // se bipar o produto também, confere (GTIN vale)
+  assert.match((await sep({ endereco: 'R1-LA-P1-1' })).erro, /dividida: bipe a etiqueta R1-LA-P1-1A/, 'prateleira dividida exige a etiqueta da posição');
+  assert.match((await sep({ endereco: 'R1-LA-P1-1B' })).erro, /dividida: bipe a etiqueta R1-LA-P1-1A/, 'a outra posição não serve');
+  assert.match((await sep({ endereco: 'R1-LA-P1-1A', produto: 'PLAQUINHA' })).erro, /Esse é o PLAQUINHA.*posição R1-LA-P1-1A/);
+  assert.match((await sep({ endereco: 'R1-LA-P1-1A', produto: 'CB-1-CC', qtd: 3 })).erro, /de 0 a 2/);
+  const r = ok(await sep({ endereco: 'r1 la p1 1a' }));
+  assert.equal(r.linhas.find(x => x.codigo === 'CB-1-CC').separado, 2, 'basta a etiqueta da posição (escrita de outro jeito também vale)');
+  ok(await sep({ endereco: 'R1-LA-P1-1A', produto: '7898976428323' })); // se bipar o produto também, confere (GTIN vale)
   ok(await api('desvincularEndereco', { produtoId: plq, endereco: 'R1-LA-P1-1' }, op.sessao));
   ok(await api('metadeEndereco', { produtoId: cabo.produtoId, endereco: 'R1-LA-P1-1', metade: '' }, op.sessao));
 });
@@ -339,6 +341,39 @@ await t('separação: caixa de película com endereço próprio é separada inte
   assert.equal(ok(await api('concluirSeparacao', { pedidoId: '504' }, op.sessao)).status, 'SEPARADO');
   ok(await api('desvincularEndereco', { produtoId: kit, endereco: 'R1-LA-P2-1' }, op.sessao));
   B.pedidos[504].situacao.id = 0;
+});
+await t('endereço: posição A/B no código, quantidade no endereço e desconto na separação', async () => {
+  const cb = await pid('CB-1-CC'), plq = await pid('PLAQUINHA');
+  // guardar bipando a etiqueta da posição: R1-LA-P2-2A já põe o produto na metade A (esquerda)
+  let r = ok(await api('vincularEndereco', { produtoId: plq, endereco: 'R1-LA-P2-2B', quantidade: 3 }, op.sessao));
+  assert.deepEqual(r.enderecos.map(e => [e.completo, e.quantidade]), [['R1-LA-P2-2B', 3]]);
+  const c = ok(await api('quantidadeEndereco', { produtoId: plq, endereco: 'R1-LA-P2-2', quantidade: 2 }, op.sessao));
+  assert.equal(c.produtos[0].quantidade, 2);
+  // pedido com 2 plaquinhas: separar pela etiqueta 2B desconta 2 -> zera -> o endereço fica livre
+  B.pedidos[505] = { id: 505, numero: 1005, data: '2026-11-16', contato: { nome: 'Qtd' }, situacao: { id: 6 }, itens: [{ codigo: 'PLAQUINHA', quantidade: 2, produto: { id: 4 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const p = ok(await api('abrirSeparacao', { pedidoId: '505' }, op.sessao));
+  assert.equal(p.linhas[0].enderecos[0].completo, 'R1-LA-P2-2B');
+  const s = ok(await api('separarLinha', { pedidoId: '505', chave: p.linhas[0].chave, endereco: 'R1-LA-P2-2B', qtd: 2 }, op.sessao));
+  assert.equal(s.liberado, 'R1-LA-P2-2B', 'acabou no endereço: liberado');
+  assert.deepEqual(ok(await api('conteudoEndereco', { endereco: 'R1-LA-P2-2' }, op.sessao)).produtos, []);
+  // quantidade 0 digitada também libera
+  ok(await api('vincularEndereco', { produtoId: plq, endereco: 'R1-LA-P2-2', quantidade: 5 }, op.sessao));
+  ok(await api('quantidadeEndereco', { produtoId: plq, endereco: 'R1-LA-P2-2', quantidade: 0 }, op.sessao));
+  assert.deepEqual(ok(await api('conteudoEndereco', { endereco: 'R1-LA-P2-2' }, op.sessao)).produtos, []);
+  delete B.pedidos[505];
+});
+await t('saldo do Bling zerado tira o produto de todos os endereços (kit pelo saldo dos componentes)', async () => {
+  const plq = await pid('PLAQUINHA'), kit = await pid('CXCELHD50');
+  ok(await api('vincularEndereco', { produtoId: plq, endereco: 'R1-LA-P2-2' }, op.sessao));
+  ok(await api('vincularEndereco', { produtoId: kit, endereco: 'R1-LA-P2-3' }, op.sessao));
+  const antes = { 4: B.saldo[4], 2: B.saldo[2] };
+  B.saldo[4] = 0; B.saldo[2] = 49; // filmes: 49 não fecham uma caixa de 50
+  assert.match((await api('liberarSemSaldo', {}, op.sessao)).erro, /administradores/);
+  const r = ok(await api('liberarSemSaldo', {}, adm.sessao));
+  assert.deepEqual(r.liberados.map(x => x.codigo).sort(), ['CXCELHD50', 'PLAQUINHA']);
+  assert.ok(ok(await api('conteudoEndereco', { endereco: 'R1-LB-P2-3' }, op.sessao)).produtos.length, 'FPRCEL-HD (49 em saldo) continua');
+  B.saldo[4] = antes[4]; B.saldo[2] = antes[2];
 });
 await t('sincronizar não apaga os endereços', async () => {
   let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
