@@ -1,0 +1,110 @@
+-- WMS Smart Shield · banco de dados (Supabase / Postgres)
+-- Rode uma vez no SQL Editor do projeto. Pode rodar de novo sem estragar nada.
+
+create table if not exists usuarios (
+  id         text primary key,
+  nome       text not null,
+  pin_hash   text not null,
+  admin      boolean not null default false,
+  ativo      boolean not null default true,
+  criado_em  timestamptz not null default now()
+);
+
+create table if not exists sessoes (
+  token      text primary key,
+  usuario_id text not null references usuarios(id) on delete cascade,
+  expira     timestamptz not null
+);
+
+create table if not exists tentativas (
+  usuario_id text primary key,
+  erros      int not null default 0,
+  ate        timestamptz not null
+);
+
+create table if not exists produtos (
+  id              text primary key,
+  codigo          text not null default '',
+  nome            text not null default '',
+  gtin            text not null default '',
+  gtin_embalagem  text not null default '',
+  formato         text not null default 'S',
+  tipo_estoque    text not null default '',
+  componentes     jsonb not null default '[]',
+  valor           double precision not null default 0,
+  situacao        text not null default 'A',
+  ultima_contagem timestamptz,
+  visivel         boolean not null default false,  -- aparece na busca e na contagem do WMS (o admin escolhe)
+  atualizado_em   timestamptz not null default now()
+);
+create index if not exists produtos_codigo on produtos (upper(codigo));
+create index if not exists produtos_gtin on produtos (gtin);
+alter table produtos add column if not exists visivel boolean not null default false;
+
+create table if not exists movimentos (
+  id          bigserial primary key,
+  data        timestamptz not null default now(),
+  usuario     text not null default '',
+  tipo        text not null,             -- SAIDA | BRINDE | AJUSTE
+  motivo      text not null default '',
+  codigo      text not null default '',
+  nome        text not null default '',
+  quantidade  double precision not null default 0,
+  valor_unit  double precision not null default 0,
+  valor_total double precision not null default 0,
+  pedido      text not null default '',
+  obs         text not null default '',
+  chave       text not null default '',
+  bling_ids   text not null default '',
+  status      text not null default '',  -- OK | ERRO
+  erro        text not null default ''
+);
+create index if not exists movimentos_data on movimentos (data);
+create index if not exists movimentos_chave on movimentos (chave) where chave <> '';
+
+create table if not exists contagens (
+  id           text primary key,         -- AAAA-MM-DD-uuid
+  data         timestamptz not null default now(),
+  usuario      text not null default '',
+  codigo       text not null,
+  nome         text not null default '',
+  saldo_bling  double precision not null default 0,
+  contado      double precision not null default 0,
+  diferenca    double precision not null default 0,
+  valor_dif    double precision not null default 0,
+  status       text not null,            -- OK | AJUSTADO AUTOMÁTICO | PENDENTE | APROVADO | REJEITADO
+  decidido_por text not null default '',
+  decidido_em  timestamptz,
+  obs          text not null default ''
+);
+create index if not exists contagens_status on contagens (status);
+
+create table if not exists brindes (
+  id         serial primary key,
+  texto      text not null,
+  codigo     text not null,
+  quantidade int not null default 1
+);
+
+create table if not exists config (
+  chave text primary key,
+  valor text not null
+);
+
+create table if not exists oauth_states (
+  state  text primary key,
+  volta  text not null default '',       -- endereço da tela para voltar depois de autorizar
+  criado timestamptz not null default now()
+);
+
+-- Ninguém de fora lê nem escreve nas tabelas: só o servidor (Edge Function "wms"),
+-- que conecta direto no banco. RLS ligado e sem políticas = API pública bloqueada.
+alter table usuarios     enable row level security;
+alter table sessoes      enable row level security;
+alter table tentativas   enable row level security;
+alter table produtos     enable row level security;
+alter table movimentos   enable row level security;
+alter table contagens    enable row level security;
+alter table brindes      enable row level security;
+alter table config       enable row level security;
+alter table oauth_states enable row level security;
