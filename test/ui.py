@@ -74,7 +74,9 @@ async def main():
         await pg.click('[data-ap]'); await expect(pg.locator('text=Nenhum ajuste esperando')).to_be_visible()
         await menu(pg, 'rel'); await expect(pg.locator('text=Faltas na contagem')).to_be_visible(); await shot(pg, '08_relatorio')
         # recarregar a página mantém a sessão
-        await menu(pg, 'config'); await pg.click('[data-cor=laranja]')
+        await menu(pg, 'config'); await pg.click('[data-cx=azul]'); await pg.click('[data-cx=laranja]')
+        await pg.click('#ttl'); assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'tocar fora não desfaz a cor'
+        await pg.click('#marca'); await expect(pg.locator('#dCont')).to_be_visible()
         assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja'
         await pg.reload(); await expect(pg.locator('#dApr')).to_be_visible()
         assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'a cor escolhida fica salva'
