@@ -1,0 +1,585 @@
+// @ts-nocheck
+// WMS Smart Shield · Edge Function "wms" (gerado de server/core.js + server/wrapper.ts)
+// WMS Smart Shield — servidor (Supabase Edge Function)
+// Mesma lógica da Fase 1 (Apps Script), agora com Postgres no lugar da planilha.
+// O Bling continua sendo o estoque oficial: o WMS só lê produtos/saldos e lança entradas e saídas.
+//
+// Este arquivo não depende de Deno nem de Node: recebe o banco, o fetch e o relógio por parâmetro.
+
+export const BLING_API = 'https://api.bling.com.br/Api/v3';
+export const BLING_OAUTH = 'https://www.bling.com.br/Api/v3/oauth';
+export const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
+const SESSAO_H = 6;
+
+export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), urlFuncao, agora = () => new Date(), uuid = () => crypto.randomUUID(), loteMs = 25000 }) {
+  const q = db.q;               // q(sql, params) -> linhas
+  const tx = db.tx;             // tx(async q => ...) -> transação
+  const travar = (qq, n) => qq('select pg_advisory_xact_lock($1)', [n]);
+
+  // ------------------------------------------------------------- utilidades
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  const sku = s => String(s || '').replace(/\s+/g, '').toUpperCase();
+  const r2 = v => Math.round(v * 100) / 100;
+  const hoje = () => agora().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const erro = m => { const e = new Error(m); e.usuario = true; throw e; };
+
+  async function cfgGet(k, qq = q) { const r = await qq('select valor from config where chave=$1', [k]); return r.length ? r[0].valor : null; }
+  async function cfgSet(k, v, qq = q) {
+    if (v === null || v === undefined) return qq('delete from config where chave=$1', [k]);
+    return qq('insert into config(chave,valor) values($1,$2) on conflict (chave) do update set valor=excluded.valor', [k, String(v)]);
+  }
+  async function sha256(s) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function hashPin(pin) {
+    let salt = await cfgGet('SALT');
+    if (!salt) { salt = uuid(); await cfgSet('SALT', salt); }
+    return sha256(salt + '|' + pin);
+  }
+  const validarPin = pin => { if (!/^\d{4,6}$/.test(String(pin || ''))) erro('O PIN precisa ter de 4 a 6 números.'); };
+
+  // ------------------------------------------------------------- usuários e sessão
+  async function estado() {
+    const us = await q('select id, nome from usuarios where ativo order by nome');
+    return { temUsuarios: us.length > 0, usuarios: us, bling: !!(await cfgGet('BLING_REFRESH')) };
+  }
+  async function primeiroAdmin(d) {
+    validarPin(d.pin);
+    const nome = String(d.nome || '').trim(); if (!nome) erro('Informe o nome.');
+    const id = uuid().slice(0, 8), h = await hashPin(d.pin);
+    await tx(async qq => {
+      await travar(qq, 101);
+      const n = await qq('select count(*)::int as n from usuarios');
+      if (n[0].n) erro('Já existe usuário cadastrado.');
+      await qq('insert into usuarios(id,nome,pin_hash,admin,ativo) values($1,$2,$3,true,true)', [id, nome, h]);
+    });
+    return login({ id, pin: d.pin });
+  }
+  async function login(d) {
+    const u = (await q('select * from usuarios where id=$1', [d.id]))[0];
+    if (!u || !u.ativo) erro('Usuário não encontrado ou desativado.');
+    const t = (await q('select erros, ate from tentativas where usuario_id=$1 and ate > now()', [u.id]))[0];
+    if (t && t.erros >= 5) erro('Muitas tentativas. Aguarde 5 minutos.');
+    if ((await hashPin(String(d.pin))) !== u.pin_hash) {
+      await q(`insert into tentativas(usuario_id, erros, ate) values($1, 1, now() + interval '5 minutes')
+               on conflict (usuario_id) do update set erros = case when tentativas.ate > now() then tentativas.erros + 1 else 1 end,
+               ate = now() + interval '5 minutes'`, [u.id]);
+      erro('PIN incorreto.');
+    }
+    await q('delete from tentativas where usuario_id=$1', [u.id]);
+    const token = uuid().replace(/-/g, '') + uuid().replace(/-/g, '');
+    await q(`insert into sessoes(token, usuario_id, expira) values($1,$2, now() + interval '${SESSAO_H} hours')`, [token, u.id]);
+    await q('delete from sessoes where expira < now()');
+    return { sessao: token, usuario: { id: u.id, nome: u.nome, admin: u.admin } };
+  }
+  async function usuarioDaSessao(token) {
+    if (!token) return null;
+    const r = await q(`update sessoes s set expira = now() + interval '${SESSAO_H} hours'
+                       from usuarios u where s.token=$1 and s.expira > now() and u.id = s.usuario_id and u.ativo
+                       returning u.id, u.nome, u.admin`, [token]);
+    return r[0] || null;
+  }
+  const listarUsuarios = () => q('select id, nome, admin, ativo from usuarios order by criado_em');
+  async function salvarUsuario(d) {
+    return tx(async qq => {
+      await travar(qq, 102);
+      if (d.id) {
+        const u = (await qq('select * from usuarios where id=$1', [d.id]))[0]; if (!u) erro('Usuário não encontrado.');
+        const nome = d.nome !== undefined ? String(d.nome).trim() : u.nome;
+        const admin = d.admin !== undefined ? !!d.admin : u.admin;
+        const ativo = d.ativo !== undefined ? !!d.ativo : u.ativo;
+        let h = u.pin_hash; if (d.pin) { validarPin(d.pin); h = await hashPin(d.pin); }
+        const outros = (await qq('select count(*)::int n from usuarios where id<>$1 and admin and ativo', [d.id]))[0].n;
+        if (!outros && !(admin && ativo)) erro('Precisa existir pelo menos um administrador ativo.');
+        await qq('update usuarios set nome=$2, admin=$3, ativo=$4, pin_hash=$5 where id=$1', [d.id, nome, admin, ativo, h]);
+        if (!ativo || d.pin) await qq('delete from sessoes where usuario_id=$1', [d.id]);
+      } else {
+        const nome = String(d.nome || '').trim(); if (!nome) erro('Informe o nome.');
+        validarPin(d.pin);
+        await qq('insert into usuarios(id,nome,pin_hash,admin,ativo) values($1,$2,$3,$4,true)', [uuid().slice(0, 8), nome, await hashPin(d.pin), !!d.admin]);
+      }
+      return qq('select id, nome, admin, ativo from usuarios order by criado_em');
+    });
+  }
+
+  // ------------------------------------------------------------- configuração
+  async function cfg() {
+    return {
+      limiteUn: Number((await cfgGet('LIMITE_UN')) ?? 2),
+      limiteRs: Number((await cfgGet('LIMITE_RS')) ?? 50),
+      porDia: Number((await cfgGet('CONTAGEM_DIA')) ?? 8),
+      deposito: (await cfgGet('BLING_DEPOSITO')) || '',
+    };
+  }
+  async function tokenExtensao() {
+    let t = await cfgGet('TOKEN_EXTENSAO');
+    if (!t) { t = uuid().replace(/-/g, ''); await cfgSet('TOKEN_EXTENSAO', t); }
+    return t;
+  }
+  async function configPublica() {
+    return Object.assign(await cfg(), {
+      clientId: (await cfgGet('BLING_CLIENT_ID')) || '',
+      temSecret: !!(await cfgGet('BLING_CLIENT_SECRET')),
+      blingConectado: !!(await cfgGet('BLING_REFRESH')),
+      urlApp: urlFuncao,
+      tokenExtensao: await tokenExtensao(),
+      produtos: (await q('select count(*)::int n from produtos'))[0].n,
+      produtosVisiveis: (await q('select count(*)::int n from produtos where visivel'))[0].n,
+      ultimaSync: (await cfgGet('ULTIMA_SYNC')) || '',
+    });
+  }
+  async function salvarConfig(d) {
+    if (d.limiteUn !== undefined) await cfgSet('LIMITE_UN', Math.max(0, Number(d.limiteUn) || 0));
+    if (d.limiteRs !== undefined) await cfgSet('LIMITE_RS', Math.max(0, Number(d.limiteRs) || 0));
+    if (d.porDia !== undefined) await cfgSet('CONTAGEM_DIA', Math.min(50, Math.max(1, Number(d.porDia) || 8)));
+    if (d.clientId) await cfgSet('BLING_CLIENT_ID', String(d.clientId).trim());
+    if (d.clientSecret) await cfgSet('BLING_CLIENT_SECRET', String(d.clientSecret).trim());
+    return configPublica();
+  }
+
+  // ------------------------------------------------------------- Bling: OAuth e chamadas
+  async function urlAutorizacaoBling(d) {
+    const id = await cfgGet('BLING_CLIENT_ID');
+    if (!id || !(await cfgGet('BLING_CLIENT_SECRET'))) erro('Preencha Client ID e Client Secret primeiro.');
+    const state = uuid().replace(/-/g, '');
+    const volta = /^(https:\/\/|http:\/\/localhost[:/])[^\s"'<>]*$/.test(String(d && d.volta || '')) ? d.volta : '';
+    await q('insert into oauth_states(state, volta) values($1,$2)', [state, volta]);
+    await q("delete from oauth_states where criado < now() - interval '1 day'");
+    return BLING_OAUTH + '/authorize?response_type=code&client_id=' + encodeURIComponent(id) + '&state=' + state;
+  }
+  // O Supabase não serve página HTML pelas funções: o retorno do Bling volta para a tela do WMS com o resultado na URL
+  async function blingCallback(code, state) {
+    const ok = await q("delete from oauth_states where state=$1 and criado > now() - interval '15 minutes' returning volta", [state]);
+    if (!ok.length) return { volta: '', bling: 'erro', msg: 'Link expirado. Clique em "Conectar ao Bling" de novo.' };
+    const volta = ok[0].volta || '';
+    try {
+      await tokenRequest({ grant_type: 'authorization_code', code });
+      await escolherDeposito();
+      return { volta, bling: 'ok', msg: '' };
+    } catch (e) { return { volta, bling: 'erro', msg: String(e.message || e) }; }
+  }
+  async function tokenRequest(form, qq = q) {
+    const id = await cfgGet('BLING_CLIENT_ID', qq), sec = await cfgGet('BLING_CLIENT_SECRET', qq);
+    const r = await fetch(BLING_OAUTH + '/token', {
+      method: 'POST',
+      headers: { Authorization: 'Basic ' + btoa(id + ':' + sec), 'enable-jwt': '1', Accept: '1.0', 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(form).toString(),
+    });
+    const body = await r.json().catch(() => ({}));
+    if (r.status >= 300 || !body.access_token) erro('Bling recusou a autorização: ' + ((body.error && (body.error.description || body.error.message || body.error)) || r.status));
+    await cfgSet('BLING_ACCESS', body.access_token, qq);
+    if (body.refresh_token) await cfgSet('BLING_REFRESH', body.refresh_token, qq);
+    await cfgSet('BLING_EXPIRA', Date.now() + (Number(body.expires_in || 3600) - 120) * 1000, qq);
+    return body.access_token;
+  }
+  async function accessToken() {
+    if (!(await cfgGet('BLING_REFRESH'))) erro('Bling não conectado. Um administrador precisa clicar em "Conectar ao Bling".');
+    const exp = Number((await cfgGet('BLING_EXPIRA')) || 0), at = await cfgGet('BLING_ACCESS');
+    if (Date.now() < exp && at) return at;
+    // renova com trava: o Bling troca o refresh token a cada uso, duas renovações juntas derrubariam a conexão
+    return tx(async qq => {
+      await travar(qq, 201);
+      const exp2 = Number((await cfgGet('BLING_EXPIRA', qq)) || 0);
+      if (Date.now() < exp2) return cfgGet('BLING_ACCESS', qq);
+      return tokenRequest({ grant_type: 'refresh_token', refresh_token: await cfgGet('BLING_REFRESH', qq) }, qq);
+    });
+  }
+  async function bling(metodo, caminho, corpo, tentativa = 0) {
+    const opt = { method: metodo.toUpperCase(), headers: { Authorization: 'Bearer ' + (await accessToken()), 'enable-jwt': '1', Accept: 'application/json' } };
+    if (corpo) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(corpo); }
+    const r = await fetch(BLING_API + caminho, opt);
+    const txt = await r.text();
+    if (r.status === 401 && tentativa < 1) { await cfgSet('BLING_EXPIRA', 0); return bling(metodo, caminho, corpo, 1); }
+    if (r.status === 429 && tentativa < 3) { await sleep(1200 * (tentativa + 1)); return bling(metodo, caminho, corpo, tentativa + 1); }
+    let body = {}; try { body = txt ? JSON.parse(txt) : {}; } catch (e) { /* resposta não-JSON */ }
+    if (r.status >= 300) {
+      const er = body.error || {};
+      const det = (er.fields || []).map(f => f.msg).filter(Boolean).join('; ');
+      erro('Bling ' + r.status + ': ' + (er.description || er.message || txt.slice(0, 160)) + (det ? ' (' + det + ')' : ''));
+    }
+    await sleep(340); // limite do Bling: 3 requisições por segundo
+    return body;
+  }
+  async function escolherDeposito() {
+    const ds = (await bling('get', '/depositos?situacao=A')).data || [];
+    const d = ds.find(x => x.padrao) || ds[0];
+    if (d) await cfgSet('BLING_DEPOSITO', d.id);
+  }
+  async function deposito() {
+    let d = await cfgGet('BLING_DEPOSITO');
+    if (!d) { await escolherDeposito(); d = await cfgGet('BLING_DEPOSITO'); }
+    if (!d) erro('Nenhum depósito encontrado no Bling.');
+    return Number(d);
+  }
+
+  // ------------------------------------------------------------- produtos (cópia local)
+  // Sincroniza em etapas: "inicio" lista os produtos, "lote" busca o detalhe de um pedaço por vez.
+  // A tela repete "lote" até acabar (o servidor tem limite de tempo por chamada).
+  async function sincronizar(d) {
+    if ((d && d.etapa) !== 'lote') {
+      const ids = [];
+      for (let pg = 1; pg < 50; pg++) {
+        const lst = (await bling('get', '/produtos?pagina=' + pg + '&limite=100')).data || [];
+        lst.forEach(p => ids.push(String(p.id)));
+        if (lst.length < 100) break;
+      }
+      await cfgSet('SYNC_TODOS', JSON.stringify(ids));
+      await cfgSet('SYNC_FILA', JSON.stringify(ids));
+      return { total: ids.length, feitos: 0, restantes: ids.length, fim: !ids.length };
+    }
+    const inicio = Date.now();
+    const todos = JSON.parse((await cfgGet('SYNC_TODOS')) || '[]');
+    let fila = JSON.parse((await cfgGet('SYNC_FILA')) || '[]');
+    while (fila.length && Date.now() - inicio < loteMs) {
+      const id = fila[0];
+      const det = (await bling('get', '/produtos/' + id)).data;
+      if (det) {
+        const est = det.estrutura || null;
+        const custo = (det.fornecedor && Number(det.fornecedor.precoCusto)) || 0;
+        await q(`insert into produtos(id,codigo,nome,gtin,gtin_embalagem,formato,tipo_estoque,componentes,valor,situacao,atualizado_em)
+                 values($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb,$9,$10,now())
+                 on conflict (id) do update set codigo=excluded.codigo, nome=excluded.nome, gtin=excluded.gtin, gtin_embalagem=excluded.gtin_embalagem,
+                   formato=excluded.formato, tipo_estoque=excluded.tipo_estoque, componentes=excluded.componentes, valor=excluded.valor,
+                   situacao=excluded.situacao, atualizado_em=now()`,
+          [String(det.id), String(det.codigo || '').trim(), String(det.nome || '').trim(), String(det.gtin || '').trim(), String(det.gtinEmbalagem || '').trim(),
+           det.formato || 'S', est ? est.tipoEstoque || '' : '',
+           JSON.stringify(est && est.componentes ? est.componentes.map(c => ({ id: String(c.produto.id), q: Number(c.quantidade) })) : []),
+           custo > 0 ? custo : Number(det.preco || 0), det.situacao || 'A']);
+      }
+      fila = fila.slice(1);
+      await cfgSet('SYNC_FILA', JSON.stringify(fila));
+    }
+    if (!fila.length) {
+      if (todos.length) await q('delete from produtos where not (id = any($1::text[]))', [todos]);
+      await cfgSet('ULTIMA_SYNC', agora().toISOString());
+    }
+    return { total: todos.length, feitos: todos.length - fila.length, restantes: fila.length, fim: !fila.length };
+  }
+  async function produtos(where = '', params = []) {
+    const rs = await q('select * from produtos ' + where, params);
+    return rs.map(p => ({ ...p, componentes: Array.isArray(p.componentes) ? p.componentes : JSON.parse(p.componentes || '[]'), valor: Number(p.valor || 0) }));
+  }
+  const virtual = p => p.formato === 'E' && p.tipo_estoque === 'V' && p.componentes.length > 0;
+  async function valorDe(p, ps) {
+    if (!virtual(p)) return p.valor;
+    const ids = p.componentes.map(c => String(c.id));
+    const comps = ps || await produtos('where id = any($1::text[])', [ids]);
+    return r2(p.componentes.reduce((s, c) => { const x = comps.find(y => y.id === String(c.id)); return s + (x ? x.valor * c.q : 0); }, 0));
+  }
+  async function packDe(p) {
+    const k = await q(`select codigo, componentes from produtos
+                       where formato='E' and tipo_estoque='V' and jsonb_array_length(componentes)=1 and componentes->0->>'id' = $1 limit 1`, [String(p.id)]);
+    return k.length ? { qtd: Number(k[0].componentes[0].q), kit: k[0].codigo } : null;
+  }
+  async function resumo(p) {
+    return { id: p.id, codigo: p.codigo, nome: p.nome, gtin: p.gtin, valor: await valorDe(p), kit: virtual(p),
+      componentes: virtual(p) ? p.componentes.length : 0, pack: await packDe(p) };
+  }
+  async function buscarProduto(termo) {
+    const t = String(termo || '').trim(); if (!t) return [];
+    const ativos = "visivel and situacao not in ('I','E')";
+    let ps = await produtos(`where ${ativos} and (upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2)) limit 5`, [sku(t), t]);
+    if (!ps.length) {
+      const todos = await produtos(`where ${ativos}`);
+      const s = sku(t), n = norm(t);
+      ps = todos.filter(p => sku(p.codigo).includes(s) || norm(p.nome).includes(n)).slice(0, 12);
+    }
+    return Promise.all(ps.map(resumo));
+  }
+
+  // Admin escolhe quais produtos do Bling aparecem no WMS (busca da saída e contagem)
+  const produtosAdmin = () => q(`select id, codigo, nome, gtin, visivel,
+                                   (formato='E' and tipo_estoque='V' and jsonb_array_length(componentes) > 0) as kit
+                                 from produtos where situacao not in ('I','E') order by visivel desc, codigo`);
+  async function marcarProdutos(d) {
+    const ids = (Array.isArray(d.ids) ? d.ids : []).map(String).slice(0, 2000);
+    if (!ids.length) erro('Nenhum produto selecionado.');
+    const r = await q('update produtos set visivel=$2 where id = any($1::text[]) returning id', [ids, !!d.visivel]);
+    return { alterados: r.length, visiveis: (await q('select count(*)::int n from produtos where visivel'))[0].n };
+  }
+
+  // ------------------------------------------------------------- lançamentos de estoque
+  async function lancar(produto, qtd, operacao, obs) {
+    let alvos;
+    if (virtual(produto)) {
+      const comps = await produtos('where id = any($1::text[])', [produto.componentes.map(c => String(c.id))]);
+      alvos = produto.componentes.map(c => ({ p: comps.find(x => x.id === String(c.id)) || { id: String(c.id) }, q: c.q * qtd }));
+    } else alvos = [{ p: produto, q: qtd }];
+    const dep = await deposito(), ids = [];
+    for (const a of alvos) {
+      const r = await bling('post', '/estoques', { produto: { id: Number(a.p.id) }, deposito: { id: dep }, operacao, quantidade: a.q, observacoes: String(obs || '').slice(0, 250) });
+      ids.push(r.data && r.data.id);
+    }
+    return ids.join(',');
+  }
+  async function inserirMov(m, qq = q) {
+    await qq(`insert into movimentos(usuario,tipo,motivo,codigo,nome,quantidade,valor_unit,valor_total,pedido,obs,chave,bling_ids,status,erro)
+              values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+      [m.usuario || '', m.tipo, m.motivo || '', m.codigo || '', m.nome || '', m.quantidade || 0, m.valorUnit || 0, m.valorTotal || 0,
+       m.pedido || '', m.obs || '', m.chave || '', m.blingIds || '', m.status || '', m.erro || '']);
+  }
+  async function saida(u, d) {
+    const qtd = Math.round(Number(d.quantidade));
+    if (!(qtd > 0 && qtd <= 10000)) erro('Quantidade inválida.');
+    if (!MOTIVOS.includes(d.motivo)) erro('Escolha um motivo.');
+    if (d.motivo === 'Outro' && !String(d.obs || '').trim()) erro('Explique o motivo em "Observação".');
+    const p = (await produtos('where id=$1', [String(d.produtoId)]))[0];
+    if (!p) erro('Produto não encontrado. Sincronize os produtos.');
+    const obs = 'WMS · ' + d.motivo + ' · ' + u.nome + (d.obs ? ' · ' + d.obs : '');
+    const vu = await valorDe(p);
+    const mov = { usuario: u.nome, tipo: 'SAIDA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '' };
+    try { mov.blingIds = await lancar(p, qtd, 'S', obs); mov.status = 'OK'; }
+    catch (e) { mov.status = 'ERRO'; mov.erro = String(e.message || e); }
+    await inserirMov(mov);
+    if (mov.status !== 'OK') erro(mov.erro);
+    return { ok: true, codigo: p.codigo, nome: p.nome, quantidade: qtd };
+  }
+  const minhasSaidas = u => q(`select data, motivo, codigo, nome, quantidade, status, erro from movimentos
+                               where usuario=$1 order by id desc limit 8`, [u.nome]);
+
+  // ------------------------------------------------------------- brinde vindo da extensão do Checkout
+  async function apiExterna(p) {
+    try {
+      if (!p.token || p.token !== (await tokenExtensao())) return { ok: false, erro: 'Token inválido.' };
+      if (p.action === 'ping') return { ok: true, app: 'wms' };
+      if (p.action === 'brinde') return await baixarBrinde(p);
+      return { ok: false, erro: 'Ação desconhecida.' };
+    } catch (e) { return { ok: false, erro: String(e.message || e) }; }
+  }
+  async function interpretarBrinde(texto) {
+    const mapa = (await q('select texto, codigo, quantidade from brindes')).map(b => ({ chave: norm(b.texto), codigo: String(b.codigo).trim(), q: Number(b.quantidade) || 1 }));
+    const partes = String(texto || '').split(/\s*(?:,|;|\+|\/|\n|\be\b)\s*/i).map(s => s.trim()).filter(Boolean);
+    const itens = [], semMapa = [];
+    for (const parte of partes) {
+      // "2x Plaquinha", "2 Plaquinha", "Plaquinha x2", "Plaquinha 2un"
+      let qn = 1, nome = parte, m;
+      if ((m = parte.match(/^(\d+)\s*(?:x|un\.?|unid\.?)?\s+(.+)$/i))) { qn = Number(m[1]); nome = m[2]; }
+      else if ((m = parte.match(/^(.+?)\s+(?:x\s*(\d+)|(\d+)\s*(?:un\.?|unid\.?))$/i))) { nome = m[1]; qn = Number(m[2] || m[3]); }
+      const k = norm(nome);
+      const hit = mapa.find(b => b.chave === k) || mapa.find(b => k.includes(b.chave) || b.chave.includes(k));
+      if (hit) itens.push({ codigo: hit.codigo, quantidade: qn * hit.q, texto: parte }); else semMapa.push(parte);
+    }
+    return { itens, semMapa };
+  }
+  async function baixarBrinde(p) {
+    const chave = 'BRINDE|' + String(p.pedido || '') + '|' + norm(p.cliente) + '|' + norm(p.texto);
+    return tx(async qq => {
+      await travar(qq, 301); // um brinde por vez: o mesmo clique duas vezes não baixa em dobro
+      const ja = await qq("select 1 from movimentos where chave=$1 and status='OK' limit 1", [chave]);
+      if (ja.length) return { ok: true, repetido: true, baixados: [], semMapa: [] };
+      const it = await interpretarBrinde(p.texto);
+      const feitos = [], erros = [];
+      for (const i of it.itens) {
+        const prod = (await produtos('where upper(replace(codigo,\' \',\'\')) = $1 limit 1', [sku(i.codigo)]))[0];
+        const vu = prod ? await valorDe(prod) : 0;
+        const m = { usuario: 'Checkout (extensão)', tipo: 'BRINDE', motivo: 'Brinde de pedido', codigo: i.codigo, nome: prod ? prod.nome : i.texto,
+          quantidade: i.quantidade, valorUnit: vu, valorTotal: r2(vu * i.quantidade), pedido: p.pedido || '', obs: p.cliente || '', chave };
+        try {
+          if (!prod) erro('SKU ' + i.codigo + ' não existe nos produtos sincronizados.');
+          m.blingIds = await lancar(prod, i.quantidade, 'S', 'WMS · Brinde do pedido ' + (p.pedido || '') + ' · ' + (p.cliente || ''));
+          m.status = 'OK'; feitos.push(i.quantidade + '× ' + i.codigo);
+        } catch (e) { m.status = 'ERRO'; m.erro = String(e.message || e); erros.push(m.erro); }
+        await inserirMov(m, qq);
+      }
+      return { ok: !erros.length, baixados: feitos, semMapa: it.semMapa, erro: erros.join(' | ') };
+    });
+  }
+  const listarBrindes = () => q('select texto, codigo, quantidade from brindes order by id');
+  async function salvarBrindes(lista) {
+    const rows = (lista || []).filter(b => String(b.texto || '').trim() && String(b.codigo || '').trim())
+      .map(b => [String(b.texto).trim(), String(b.codigo).trim(), Math.max(1, Number(b.quantidade) || 1)]);
+    await tx(async qq => {
+      await qq('delete from brindes');
+      for (const r of rows) await qq('insert into brindes(texto,codigo,quantidade) values($1,$2,$3)', r);
+    });
+    return listarBrindes();
+  }
+
+  // ------------------------------------------------------------- contagem cíclica
+  async function contagemDoDia() {
+    const dia = hoje();
+    let lista = await cfgGet('CONTAGEM_' + dia);
+    if (!lista || lista === '[]') { // lista vazia (ex.: antes da 1ª sincronização) é refeita
+      // quem está há mais tempo sem contar vai primeiro; empate: o de maior valor. Kits virtuais nunca (o estoque está nos componentes)
+      const ord = await q(`select codigo from produtos
+                           where visivel and codigo <> '' and situacao not in ('I','E') and formato <> 'V'
+                             and not (formato='E' and tipo_estoque='V' and jsonb_array_length(componentes) > 0)
+                           order by ultima_contagem asc nulls first, valor desc, codigo
+                           limit $1`, [(await cfg()).porDia]);
+      lista = JSON.stringify(ord.map(x => x.codigo));
+      await cfgSet('CONTAGEM_' + dia, lista);
+      await q("delete from config where chave like 'CONTAGEM_2%' and chave <> $1", ['CONTAGEM_' + dia]);
+    }
+    // produto desligado no WMS depois que a lista do dia foi montada sai da lista
+    const vis = new Set((await q('select codigo from produtos where visivel')).map(x => x.codigo));
+    const feitasHoje = new Set((await q("select codigo from contagens where id like $1", [dia + '-%'])).map(x => x.codigo));
+    const cods = JSON.parse(lista).filter(c => c && (vis.has(c) || feitasHoje.has(c))); // sem SKU não entra: a contagem identifica pelo SKU
+    const feitas = await q("select codigo, status, diferenca from contagens where id like $1 order by data", [dia + '-%']);
+    const out = [];
+    for (const cod of cods) {
+      const prod = (await produtos('where codigo=$1 limit 1', [cod]))[0] || { codigo: cod, nome: '(removido)' };
+      const c = feitas.filter(x => x.codigo === cod).pop();
+      out.push({ codigo: cod, nome: prod.nome, id: prod.id, pack: prod.id ? await packDe(prod) : null,
+        feito: !!c, status: c ? c.status : '', diferenca: c ? Number(c.diferenca) : null });
+    }
+    return out;
+  }
+  async function saldoAgora(codigo) {
+    const p = (await produtos('where codigo=$1 limit 1', [codigo]))[0]; if (!p) erro('Produto não encontrado.');
+    const d = ((await bling('get', '/estoques/saldos?idsProdutos[]=' + p.id)).data || [])[0] || {};
+    const dep = await deposito();
+    const noDep = (d.depositos || []).find(x => Number(x.id) === dep);
+    return { fisico: noDep ? Number(noDep.saldoFisico) : Number(d.saldoFisicoTotal || 0) };
+  }
+  // Aplica a diferença (não o valor absoluto): vendas entre a contagem e a aprovação não são apagadas
+  async function ajustar(p, dif, obs, usuario) {
+    if (!dif) return '';
+    const ids = await lancar(p, Math.abs(dif), dif > 0 ? 'E' : 'S', obs);
+    await inserirMov({ usuario: usuario || '', tipo: 'AJUSTE', motivo: dif > 0 ? 'Contagem (sobra)' : 'Contagem (falta)', codigo: p.codigo, nome: p.nome,
+      quantidade: dif, valorUnit: p.valor, valorTotal: r2(p.valor * dif), obs, blingIds: ids, status: 'OK' });
+    return ids;
+  }
+  async function registrarContagem(u, d) {
+    const contado = Math.round(Number(d.contado));
+    if (!(contado >= 0)) erro('Informe a quantidade contada.');
+    const p = (await produtos('where codigo=$1 limit 1', [d.codigo]))[0]; if (!p) erro('Produto não encontrado.');
+    if (virtual(p)) erro('Kit: conte os componentes (filmes), não a caixa.');
+    const saldo = (await saldoAgora(p.codigo)).fisico; // saldo lido na hora da contagem
+    const dif = contado - saldo, valor = r2(dif * p.valor);
+    const c = await cfg();
+    const dentro = Math.abs(dif) <= c.limiteUn && Math.abs(valor) <= c.limiteRs;
+    const reg = { id: hoje() + '-' + uuid().replace(/-/g, ''), status: 'OK', decididoPor: '', decididoEm: null };
+    if (dif !== 0 && dentro) {
+      await ajustar(p, dif, 'WMS · Contagem · ' + u.nome + ' · ajuste automático (' + (dif > 0 ? '+' : '') + dif + ')', u.nome);
+      Object.assign(reg, { status: 'AJUSTADO AUTOMÁTICO', decididoPor: 'automático', decididoEm: agora() });
+    } else if (dif !== 0) reg.status = 'PENDENTE';
+    await q(`insert into contagens(id,usuario,codigo,nome,saldo_bling,contado,diferenca,valor_dif,status,decidido_por,decidido_em,obs)
+             values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [reg.id, u.nome, p.codigo, p.nome, saldo, contado, dif, valor, reg.status, reg.decididoPor, reg.decididoEm, d.obs || '']);
+    await q('update produtos set ultima_contagem=now() where id=$1', [p.id]);
+    return { status: reg.status, saldoBling: saldo, contado, diferenca: dif, valorDif: valor };
+  }
+  const pendentes = () => q(`select id, data, usuario, codigo, nome, saldo_bling as "saldoBling", contado, diferenca, valor_dif as "valorDif"
+                             from contagens where status='PENDENTE' order by data`);
+  async function decidir(u, d) {
+    await tx(async qq => {
+      await travar(qq, 401);
+      const c = (await qq('select * from contagens where id=$1', [d.id]))[0];
+      if (!c || c.status !== 'PENDENTE') erro('Essa contagem já foi decidida.');
+      if (d.aprovar) {
+        const p = (await produtos('where codigo=$1 limit 1', [c.codigo]))[0];
+        if (!p) erro('Produto não existe mais no Bling. Sincronize os produtos.');
+        await ajustar(p, Number(c.diferenca), 'WMS · Contagem de ' + c.usuario + ' · aprovado por ' + u.nome, c.usuario);
+        await qq("update contagens set status='APROVADO', decidido_por=$2, decidido_em=now() where id=$1", [d.id, u.nome]);
+      } else {
+        await qq("update contagens set status='REJEITADO', decidido_por=$2, decidido_em=now(), obs = trim(both ' · ' from obs || ' · ' || $3) where id=$1", [d.id, u.nome, d.obs || 'recontar']);
+      }
+    });
+    return pendentes();
+  }
+
+  // ------------------------------------------------------------- relatório de perdas
+  async function relatorio(d) {
+    const dias = Math.min(365, Math.max(1, Number(d.dias) || 30));
+    const movs = await q(`select tipo, motivo, nome, usuario, quantidade, valor_total from movimentos
+                          where status='OK' and data >= now() - ($1 || ' days')::interval`, [String(dias)]);
+    const soma = (arr, chave) => {
+      const o = {};
+      arr.forEach(m => { const k = m[chave] || '—'; o[k] = o[k] || { q: 0, v: 0 }; o[k].q += Math.abs(Number(m.quantidade)); o[k].v += Math.abs(Number(m.valor_total)); });
+      return Object.keys(o).map(k => ({ nome: k, quantidade: o[k].q, valor: r2(o[k].v) })).sort((a, b) => b.valor - a.valor);
+    };
+    const saidas = movs.filter(m => m.tipo === 'SAIDA' || m.tipo === 'BRINDE');
+    const faltas = movs.filter(m => m.tipo === 'AJUSTE' && Number(m.quantidade) < 0);
+    const sobras = movs.filter(m => m.tipo === 'AJUSTE' && Number(m.quantidade) > 0);
+    const tot = arr => r2(arr.reduce((s, m) => s + Math.abs(Number(m.valor_total)), 0));
+    const c = (await q(`select count(*)::int total, count(*) filter (where status='OK')::int bateram, count(*) filter (where status='PENDENTE')::int pendentes
+                        from contagens where data >= now() - ($1 || ' days')::interval`, [String(dias)]))[0];
+    return {
+      dias, totalSaidas: tot(saidas), totalFaltas: tot(faltas), totalSobras: tot(sobras),
+      porMotivo: soma(saidas.concat(faltas.map(m => ({ ...m, motivo: 'Falta na contagem (sem explicação)' }))), 'motivo'),
+      porProduto: soma(saidas.concat(faltas), 'nome').slice(0, 10),
+      porPessoa: soma(saidas.filter(m => m.tipo === 'SAIDA'), 'usuario'),
+      contagens: c,
+    };
+  }
+
+  // ------------------------------------------------------------- entrada: a tela chama api(acao, dados, sessao)
+  async function api(acao, dados, sessao) {
+    try {
+      dados = dados || {};
+      const publicas = { estado, primeiroAdmin, login };
+      if (publicas[acao]) return { ok: true, r: await publicas[acao](dados) };
+      const u = await usuarioDaSessao(sessao);
+      if (!u) return { ok: false, erro: 'SESSAO' };
+      const acoes = {
+        eu: () => u,
+        buscarProduto: d => buscarProduto(d.termo),
+        saida: d => saida(u, d),
+        minhasSaidas: () => minhasSaidas(u),
+        contagemDoDia: () => contagemDoDia(),
+        saldoAgora: d => saldoAgora(d.codigo),
+        registrarContagem: d => registrarContagem(u, d),
+      };
+      const admin = {
+        pendentes: () => pendentes(),
+        decidir: d => decidir(u, d),
+        relatorio: d => relatorio(d),
+        usuarios: () => listarUsuarios(),
+        salvarUsuario: d => salvarUsuario(d),
+        brindes: () => listarBrindes(),
+        salvarBrindes: d => salvarBrindes(d.lista),
+        config: () => configPublica(),
+        produtosAdmin: () => produtosAdmin(),
+        marcarProdutos: d => marcarProdutos(d),
+        salvarConfig: d => salvarConfig(d),
+        urlBling: d => urlAutorizacaoBling(d),
+        sincronizar: d => sincronizar(d),
+      };
+      if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };
+      if (admin[acao]) { if (!u.admin) return { ok: false, erro: 'Só administradores.' }; return { ok: true, r: await admin[acao](dados) }; }
+      return { ok: false, erro: 'Ação desconhecida: ' + acao };
+    } catch (e) {
+      if (!e.usuario) console.error(acao, e);
+      return { ok: false, erro: String((e && e.message) || e) };
+    }
+  }
+
+  return { api, apiExterna, blingCallback, interpretarBrinde };
+}
+
+// ------------------------------------------------------------- HTTP (mesmo para Deno e Node)
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
+export async function tratar(wms, req) {
+  const url = new URL(req.url);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const json = o => new Response(JSON.stringify(o), { headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
+  if (req.method === 'POST') {
+    let b = {}; try { b = await req.json(); } catch (e) { return json({ ok: false, erro: 'Pedido inválido.' }); }
+    return json(await wms.api(b.acao, b.dados, b.sessao));
+  }
+  const p = Object.fromEntries(url.searchParams);
+  if (p.code && p.state) {
+    const r = await wms.blingCallback(p.code, p.state);
+    if (r.volta) {
+      const v = new URL(r.volta); v.searchParams.set('bling', r.bling); if (r.msg) v.searchParams.set('msg', r.msg.slice(0, 300));
+      return new Response(null, { status: 302, headers: { Location: v.toString() } });
+    }
+    return json({ ok: r.bling === 'ok', erro: r.msg || undefined, mensagem: r.bling === 'ok' ? 'Bling conectado. Volte ao WMS e sincronize os produtos.' : undefined });
+  }
+  if (p.action) return json(await wms.apiExterna(p));
+  return json({ ok: true, app: 'wms-smart-shield' });
+}
+
+// ===================================================================== Supabase Edge Function
+// Conecta direto no Postgres do projeto (variável SUPABASE_DB_URL, criada pelo próprio Supabase).
+import postgres from 'npm:postgres@3.4.5';
+
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { max: 5, prepare: false, idle_timeout: 20 });
+const db = {
+  q: (texto: string, params: unknown[] = []) => sql.unsafe(texto, params as never[]),
+  tx: <T>(fn: (q: (t: string, p?: unknown[]) => Promise<any>) => Promise<T>) =>
+    sql.begin(t => fn((texto: string, params: unknown[] = []) => t.unsafe(texto, params as never[]))) as Promise<T>,
+};
+const wms = criarWms({ db, fetch, urlFuncao: Deno.env.get('SUPABASE_URL') + '/functions/v1/wms' });
+Deno.serve(req => tratar(wms, req));
