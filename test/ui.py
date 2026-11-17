@@ -76,6 +76,15 @@ async def main():
         await menu(pg, 'aprov'); await expect(pg.locator('[data-ap]')).to_be_visible(); await shot(pg, '07_aprovacoes')
         await pg.click('[data-ap]'); await expect(pg.locator('#conf')).to_contain_text('Lançar ajuste'); await pg.click('#csim'); await expect(pg.locator('text=Nenhum ajuste esperando')).to_be_visible()
         await menu(pg, 'rel'); await expect(pg.locator('text=Faltas na contagem')).to_be_visible(); await shot(pg, '08_relatorio')
+        # entrada e acerto de saldo (admin)
+        await menu(pg, 'estoque'); await pg.fill('#cod', 'CB-1-CC'); await pg.press('#cod', 'Enter')
+        await expect(pg.locator('.saldobox .saldo')).to_be_visible(); s0 = int(await pg.locator('.saldobox .saldo').inner_text())
+        await pg.click('[data-modo=entrada]'); await pg.click('[data-q="1"]'); await pg.click('[data-m="Devolução de cliente"]'); await pg.click('#lanca')
+        await expect(pg.locator('#conf')).to_contain_text('+2'); await shot(pg, '08a_entrada_confirma'); await pg.click('#csim')
+        await expect(pg.locator('.saldobox .saldo')).to_have_text(str(s0 + 2)); await expect(pg.locator('#hist .it').first).to_contain_text('+2')
+        await pg.click('[data-modo=acerto]'); await pg.fill('#novo', str(s0 - 1)); await expect(pg.locator('#dif')).to_contain_text('saída de 3')
+        await pg.click('#acerta'); await expect(pg.locator('#conf')).to_contain_text('saída de 3'); await pg.click('#csim')
+        await expect(pg.locator('.saldobox .saldo')).to_have_text(str(s0 - 1)); await shot(pg, '08b_acerto')
         # recarregar a página mantém a sessão
         await menu(pg, 'config'); await pg.click('[data-cx=azul]'); await pg.click('[data-cx=laranja]')
         await pg.click('#ttl'); assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'tocar fora não desfaz a cor'

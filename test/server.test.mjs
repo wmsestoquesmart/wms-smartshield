@@ -388,6 +388,38 @@ await t('saldo do Bling zerado tira o produto de todos os endereços (kit pelo s
   assert.ok(ok(await api('conteudoEndereco', { endereco: 'R1-LB-P2-3' }, op.sessao)).produtos.length, 'FPRCEL-HD (49 em saldo) continua');
   B.saldo[4] = antes[4]; B.saldo[2] = antes[2];
 });
+await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entra nos componentes', async () => {
+  const cb = await pid('CB-1-CC'), kit = await pid('CXCELHD50');
+  assert.match((await api('entrada', { produtoId: cb, quantidade: 5, motivo: 'Devolução de cliente' }, op.sessao)).erro, /administradores/);
+  assert.match((await api('entrada', { produtoId: cb, quantidade: 5, motivo: 'Outro' }, adm.sessao)).erro, /Observação/);
+  const s0 = B.saldo[3];
+  assert.equal(ok(await api('saldoProduto', { produtoId: cb }, adm.sessao)).saldo, s0);
+  ok(await api('entrada', { produtoId: cb, quantidade: 5, motivo: 'Compra / chegada de fornecedor' }, adm.sessao));
+  assert.equal(B.saldo[3], s0 + 5);
+  assert.equal(B.lancamentos.at(-1).operacao, 'E');
+  // acerto: informa o total; lança só a diferença
+  let r = ok(await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 5 }, adm.sessao));
+  assert.equal(r.diferenca, -3); assert.equal(B.saldo[3], s0 + 2); assert.equal(B.lancamentos.at(-1).operacao, 'S');
+  r = ok(await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 2 }, adm.sessao));
+  assert.equal(r.diferenca, 0);
+  // saldo mudou no meio (venda): recusa para não apagar a venda
+  B.saldo[3] -= 1;
+  assert.match((await api('acertarSaldo', { produtoId: cb, saldo: 10, saldoVisto: s0 + 2 }, adm.sessao)).erro, /mudou/);
+  assert.match((await api('acertarSaldo', { produtoId: cb, saldo: '', saldoVisto: s0 + 1 }, adm.sessao)).erro, /saldo certo/);
+  B.saldo[3] = s0;
+  // kit virtual: sem acerto; entrada cai nos componentes
+  assert.equal(ok(await api('saldoProduto', { produtoId: kit }, adm.sessao)).kit, true);
+  assert.match((await api('acertarSaldo', { produtoId: kit, saldo: 3 }, adm.sessao)).erro, /componentes/);
+  const f0 = B.saldo[2];
+  ok(await api('entrada', { produtoId: kit, quantidade: 2, motivo: 'Produção / montagem' }, adm.sessao));
+  assert.equal(B.saldo[2], f0 + 100);
+  B.saldo[2] = f0;
+  const h = ok(await api('ultimosEstoque', {}, adm.sessao));
+  assert.deepEqual(h.slice(0, 3).map(m => m.tipo), ['ENTRADA', 'ACERTO', 'ENTRADA']);
+  // não entra no relatório de perdas
+  const rel = ok(await api('relatorio', { dias: 1 }, adm.sessao));
+  assert.ok(!rel.porMotivo.some(m => /Acerto|Compra|Produção/.test(m.nome)));
+});
 await t('sincronizar não apaga os endereços', async () => {
   let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
   assert.equal((await sql`select count(*)::int n from produto_enderecos`)[0].n, 2);

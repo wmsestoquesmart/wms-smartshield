@@ -80,14 +80,18 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
     - Cada linha é separada bipando a **etiqueta de um endereço do produto** e confirmando a quantidade (não se bipa o produto; se bipar, ele é conferido). Prateleira dividida: a tela diz qual metade pegar. Produto sem endereço exige confirmar à mão.
     - No Checkout, o aviso de pedido não separado tem "Fechar e sair do pedido": fecha o aviso e recarrega o Checkout vazio (não libera a conferência).
     - O pedido só vira SEPARADO com todas as linhas completas. A extensão consulta `GET ?action=separacao&token=&pedido=&pedidoId=` e **trava a conferência no Checkout** até estar separado. WMS fora do ar não trava (só avisa).
-13. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
+13. **Entrada e saldo** (menu "Entrada e saldo", só admin):
+    - **Entrada** soma no Bling (`POST /estoques` operação E), com motivo (compra, devolução, produção, outro com observação). Kit virtual entra nos componentes × quantidade.
+    - **Acertar saldo**: a pessoa informa o total certo e o WMS lança **só a diferença**. Se o saldo do Bling mudou desde que a tela mostrou (venda no meio), recusa e pede para conferir. Kit virtual não tem acerto (acerta os componentes).
+    - Fica em `movimentos` com tipo `ENTRADA` ou `ACERTO`, fora do relatório de perdas. Não mexe na quantidade do endereço (essa fica em Endereços › Onde fica).
+14. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 
 ## Como testar (sempre antes de publicar)
 
 ```bash
 # Postgres local na porta 5433 (usuário postgres, sem senha)
 cd test && npm i
-node server.test.mjs            # 42 testes: servidor + banco + Bling simulado
+node server.test.mjs            # 47 testes: servidor + banco + Bling simulado
 node devserver.mjs &            # tela + API local em http://localhost:8787
 python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas em test/shots/
 ```

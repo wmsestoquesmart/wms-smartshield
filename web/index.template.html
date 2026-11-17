@@ -149,11 +149,11 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
   body.com-lateral .dash>.card:nth-child(6):last-child .btn{width:auto;display:inline-block;min-width:260px;padding-inline:32px}
   body.com-lateral .ola{margin-bottom:4px}body.com-lateral .ola h2{font-size:30px}
   /* Contagem, Separação, Saída rápida: resumo à esquerda (fica parado), lista à direita */
-  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida]){grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
-  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida])>*{grid-column:2}
-  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida])>:first-child{grid-column:1;grid-row:1 / span 3;position:sticky;top:96px}
+  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida],[data-tela=estoque]){grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida],[data-tela=estoque])>*{grid-column:2}
+  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida],[data-tela=estoque])>:first-child{grid-column:1;grid-row:1 / span 3;position:sticky;top:96px}
   body.com-lateral #app[data-tela=separar]>h3{margin:6px 4px 0!important}
-  body.com-lateral #app[data-tela=saida]{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  body.com-lateral #app:is([data-tela=saida],[data-tela=estoque]){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
   body.com-lateral #app:is([data-tela=contagem],[data-tela=separar])>:first-child h2{font-size:44px;line-height:1.1}
   /* Relatório: números em cima, tabelas lado a lado */
   body.com-lateral #app[data-tela=rel]{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -288,6 +288,7 @@ input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 .scan input{flex:1;font-family:var(--mono);letter-spacing:.01em}
 .scan button{flex:none;width:56px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--card2);color:var(--ink);font-size:22px;cursor:pointer;transition:transform var(--m-out) ease,background var(--m-out) ease}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip:disabled{opacity:.45;cursor:not-allowed}
 .chip{border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:999px;padding:10px 16px;min-height:44px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:background var(--m-out) ease,border-color var(--m-out) ease,transform var(--m-out) ease}
 .chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc-border)}
 .prod{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -344,7 +345,8 @@ td input{padding:8px;font-size:15px;min-height:44px}
 .endmap{display:flex;flex-wrap:wrap;gap:6px}
 .endmap button{border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:var(--r-sm);padding:8px 10px;min-height:44px;font:13px var(--mono);cursor:pointer;transition:background var(--m-out) ease,border-color var(--m-out) ease}
 .endmap button.tem{background:var(--acc2);border-color:var(--acc-line);color:var(--acc-text)}
-.m3wrap{margin-top:10px}.m3info:has(.m3dica){display:none}
+.m3wrap{margin-top:10px}
+.saldobox{margin-top:8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.saldobox .saldo{font:700 26px/1 var(--mono)}.m3info:has(.m3dica){display:none}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px;align-items:end}
 .m3d{position:relative;height:min(62vh,520px);border-radius:var(--r-lg);overflow:hidden;background:var(--card2);border:1px solid var(--line);touch-action:none}
 .m3d canvas{display:block;width:100%;height:100%}
@@ -430,6 +432,7 @@ const ICONES = {
   grafico: '<path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/>',
   aprovado: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
   saida: '<path d="M12 15V3M7 8l5-5 5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+  entrada: '<path d="M12 3v12M7 10l5 5 5-5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
   contagem: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
   apagar: '<path d="M10 5a2 2 0 0 0-1.3.5l-6.4 5.8a1 1 0 0 0 0 1.4l6.4 5.8a2 2 0 0 0 1.3.5h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM12 9l6 6M18 9l-6 6"/>',
   ola: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
@@ -504,7 +507,7 @@ function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch
 function itensMenu() {
   const a = S.usuario && S.usuario.admin;
   return [['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['saida', 'Saída rápida', 'saida'], ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'],
-    ...(a ? [['aprov', 'Aprovações', 'aprovado'], ['rel', 'Relatório de perdas', 'grafico'], ['admin', 'Administração', 'ajustes']] : []), '-', ['config', 'Configurações', 'engrenagem']];
+    ...(a ? [['estoque', 'Entrada e saldo', 'entrada'], ['aprov', 'Aprovações', 'aprovado'], ['rel', 'Relatório de perdas', 'grafico'], ['admin', 'Administração', 'ajustes']] : []), '-', ['config', 'Configurações', 'engrenagem']];
 }
 function pintarBarra() {
   const b = $('#barra'), u = S.usuario;
@@ -540,14 +543,14 @@ function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela
 $('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
 function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar(); }
 
-const TITULOS = { home: 'Início', saida: 'Saída rápida', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', rel: 'Relatório de perdas', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido' };
+const TITULOS = { home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', rel: 'Relatório de perdas', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido' };
 function render() {
   $('#app').classList.remove('loading'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
   $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
   $('#tit').hidden = ['home', 'login', 'setup'].includes(S.tela);
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
   pintarMenu();
-  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, contagem: telaContagem, contar: telaContar, aprov: telaAprov, rel: telaRel, admin: telaAdmin, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, pedido: telaPedido };
+  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, rel: telaRel, admin: telaAdmin, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, pedido: telaPedido };
   (telas[S.tela] || telaHome)();
 }
 
@@ -641,6 +644,111 @@ async function telaHome() {
     put('dEnd2', !l.length ? 'Nenhum endereço criado ainda.' : sem.length ? `${sem.length} produto(s) ligados ainda sem endereço.` : `${ic('check')} Todos os produtos ligados têm endereço.`);
   }).catch(e => falha('dEnd', e));
   call('minhasSaidas').then(h => put('dSai', h.slice(0, 5).map(m => `<div class="it"><span>${esc(m.quantidade)}× ${esc(m.codigo)}<br><small class="note">${esc(m.motivo)} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`).join('') || '<div class="note">Nenhuma saída registrada por você ainda.</div>')).catch(e => falha('dSai', e));
+}
+
+// ============================================================ entrada e acerto de saldo (admin)
+// Entrada: soma no Bling (compra, devolução...). Acertar saldo: informa o total certo e o WMS lança só a diferença.
+const MOTIVOS_ENTRADA = ['Compra / chegada de fornecedor', 'Devolução de cliente', 'Produção / montagem', 'Outro'];
+function telaEstoque() {
+  let prod = null, resultados = [], modo = store.get('wms_estoque_modo') || 'entrada', qtd = 1, motivo = '', saldo = null, saldoErro = '';
+  const leitura = campoLeitura(buscar);
+  async function escolher(p) {
+    prod = p; qtd = 1; saldo = null; saldoErro = ''; draw();
+    try { saldo = await call('saldoProduto', { produtoId: p.id }); } catch (e) { saldoErro = e.message; }
+    if (prod === p) draw();
+  }
+  async function buscar(t) {
+    try { busy($('#res'), true); resultados = await call('buscarProduto', { termo: t }); }
+    catch (e) { return toast(e.message, 'bad'); } finally { busy($('#res'), false); }
+    if (resultados.length === 1) { vibrate(60); return escolher(resultados[0]); }
+    prod = null; if (!resultados.length) toast('Nada encontrado para "' + t + '"', 'bad');
+    draw();
+  }
+  const saldoTxt = () => !prod ? '' : saldoErro ? `<span class="err">${esc(saldoErro)}</span>`
+    : !saldo ? '<span class="note">Lendo o saldo no Bling…</span>'
+    : saldo.kit ? `<span class="note">Kit: o saldo é calculado pelos componentes (${saldo.componentes.map(c => esc(c.codigo || c.nome) + ' × ' + c.q).join(', ')}).</span>`
+    : `<span class="note">Saldo no Bling agora</span><b class="saldo">${saldo.saldo}</b>`;
+  function form() {
+    if (!prod) return '';
+    const kit = saldo && saldo.kit, acerto = modo === 'acerto' && !kit;
+    const chips = `<div class="chips"><button class="chip${modo === 'entrada' ? ' on' : ''}" data-modo="entrada">${ic('entrada')} Entrada (somar)</button><button class="chip${modo === 'acerto' ? ' on' : ''}" data-modo="acerto" ${kit ? 'disabled title="Kit não tem saldo próprio"' : ''}>${ic('contagem')} Acertar saldo (total)</button></div>`;
+    if (!acerto) return `<div class="card">${chips}
+      <div class="note" style="margin-top:8px">Soma no estoque do Bling o que chegou${prod.kit ? `. <b>Kit:</b> entra nos ${prod.componentes} componente(s), na quantidade de cada um` : ''}.</div>
+      <h3 style="margin-top:14px">Quantidade que chegou</h3><div class="step"><button data-q="-1" aria-label="Menos">${ic('minus')}</button><input id="qtd" type="number" inputmode="numeric" min="1" value="${qtd}"><button data-q="1" aria-label="Mais">${ic('plus')}</button></div>
+      <h3 style="margin-top:14px">Motivo</h3><div class="chips">${MOTIVOS_ENTRADA.map(m => `<button class="chip${m === motivo ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+      <label for="obs">Observação ${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</label><input id="obs" placeholder="Ex.: NF 1234 do fornecedor">
+      <button class="btn" id="lanca">Lançar entrada de ${qtd} no Bling</button></div>`;
+    const atual = saldo && !saldo.kit ? saldo.saldo : null;
+    return `<div class="card">${chips}
+      <div class="note" style="margin-top:8px">Informe quanto tem de verdade. O WMS lança só a diferença no Bling (entrada ou saída), sem apagar vendas.</div>
+      <label for="novo">Saldo certo (total)</label><input id="novo" type="number" inputmode="numeric" min="0" placeholder="${atual === null ? '' : 'Hoje no Bling: ' + atual}">
+      <div class="note" id="dif" style="margin-top:6px">&nbsp;</div>
+      <label for="obs">Observação (opcional)</label><input id="obs" placeholder="Ex.: conferido na chegada do inventário">
+      <button class="btn" id="acerta" ${atual === null ? 'disabled' : ''}>Acertar saldo no Bling</button></div>`;
+  }
+  function draw() {
+    $('#app').innerHTML = `<div class="card">${leitura.html}<div id="res" style="margin-top:10px">${
+      prod ? `<div class="sel"><b>${esc(prod.nome)}</b><span class="sku">${esc(prod.codigo)}${prod.gtin ? ' · ' + esc(prod.gtin) : ''}</span>
+        <div class="saldobox">${saldoTxt()}</div>
+        ${prod.enderecos && prod.enderecos.length ? `<div class="note" style="margin-top:6px">${endTxt(prod.enderecos)}</div>` : ''}</div>`
+      : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')
+        || '<div class="note">Bipe ou procure o produto que chegou ou que está com o saldo errado no Bling.</div>'}</div></div>
+    ${form()}
+    <div class="card"><h3>Últimas entradas e acertos</h3><div class="list" id="hist"><div class="note">carregando…</div></div></div>`;
+    leitura.bind();
+    document.querySelectorAll('[data-i]').forEach(el => el.onclick = () => escolher(resultados[+el.dataset.i]));
+    document.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { modo = b.dataset.modo; store.set('wms_estoque_modo', modo); draw(); });
+    if (prod && $('#lanca')) {
+      const q = $('#qtd');
+      document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qtd = Math.max(1, (parseInt(q.value) || 1) + +b.dataset.q); const o = $('#obs').value; draw(); $('#obs').value = o; });
+      q.onchange = () => { qtd = Math.max(1, parseInt(q.value) || 1); const o = $('#obs').value; draw(); $('#obs').value = o; };
+      document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { motivo = b.dataset.m; const o = $('#obs').value; draw(); $('#obs').value = o; });
+      $('#lanca').onclick = async () => {
+        qtd = Math.max(1, parseInt($('#qtd').value) || 1);
+        const obs = $('#obs').value.trim();
+        if (!motivo) return toast('Escolha o motivo', 'bad');
+        if (motivo === 'Outro' && !obs) { toast('Explique o motivo em "Observação"', 'bad'); return $('#obs').focus(); }
+        const sim = await confirmar({ titulo: 'Lançar entrada no Bling?', ok: `Lançar +${qtd}`,
+          corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(prod.nome)}</b><br><span class="sku">${esc(prod.codigo)}</span></dd>
+            <dt>Entrada</dt><dd><b class="ok">+${qtd}</b>${prod.kit ? ` <small class="note">(kit: entra nos ${prod.componentes} componentes)</small>` : saldo && !saldo.kit ? ` <small class="note">(fica ${saldo.saldo + qtd})</small>` : ''}</dd>
+            <dt>Motivo</dt><dd>${esc(motivo)}${obs ? `<br><small class="note">${esc(obs)}</small>` : ''}</dd></dl>
+            <div class="atencao">${ic('alerta')}<span>Se esta compra já foi lançada no Bling por nota de entrada, não lance de novo aqui: o estoque fica em dobro.</span></div>` });
+        if (!sim) return;
+        const btn = $('#lanca'); btn.disabled = true; btn.textContent = 'Lançando no Bling…';
+        try { await call('entrada', { produtoId: prod.id, quantidade: qtd, motivo, obs }); toast(`Entrada de ${qtd}× ${prod.codigo}`, 'ok'); vibrate([60, 40, 60]); escolher(prod); }
+        catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = `Lançar entrada de ${qtd} no Bling`; }
+      };
+    }
+    if (prod && $('#acerta')) {
+      const novo = $('#novo'), mostra = () => {
+        const v = novo.value.trim(), d = v === '' ? null : Math.round(+v) - saldo.saldo;
+        $('#dif').innerHTML = d === null ? '&nbsp;' : !d ? `${ic('check')} Igual ao Bling: nada a lançar.` : d > 0 ? `Vai lançar <b class="ok">entrada de ${d}</b> (de ${saldo.saldo} para ${saldo.saldo + d}).` : `Vai lançar <b class="err">saída de ${-d}</b> (de ${saldo.saldo} para ${saldo.saldo + d}).`;
+      };
+      novo.oninput = mostra; setTimeout(() => novo.focus(), 50);
+      novo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#acerta').click(); } };
+      $('#acerta').onclick = async () => {
+        const v = novo.value.trim(); if (v === '' || !(+v >= 0)) { toast('Informe o saldo certo (0 ou mais)', 'bad'); return novo.focus(); }
+        const total = Math.round(+v), d = total - saldo.saldo, obs = $('#obs').value.trim();
+        if (!d) return toast('O saldo já está certo no Bling', 'ok');
+        const sim = await confirmar({ titulo: 'Acertar o saldo no Bling?', perigo: d < 0, ok: d > 0 ? `Lançar +${d}` : `Lançar ${d}`,
+          corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(prod.nome)}</b><br><span class="sku">${esc(prod.codigo)}</span></dd>
+            <dt>Saldo</dt><dd>${saldo.saldo} → <b>${total}</b></dd><dt>Lançamento</dt><dd><b class="${d < 0 ? 'err' : 'ok'}">${d > 0 ? 'entrada de ' + d : 'saída de ' + -d}</b> · ${brl(Math.abs(d) * (prod.valor || 0))}</dd></dl>
+            <div class="atencao">${ic('alerta')}<span>O WMS lança só a diferença. Se o saldo do Bling mudar antes de confirmar (uma venda), ele não lança e pede para conferir de novo.</span></div>` });
+        if (!sim) return;
+        const btn = $('#acerta'); btn.disabled = true; btn.textContent = 'Lançando no Bling…';
+        try { const r = await call('acertarSaldo', { produtoId: prod.id, saldo: total, saldoVisto: saldo.saldo, obs }); toast(`Saldo de ${prod.codigo} agora é ${r.saldo}`, 'ok'); vibrate([60, 40, 60]); escolher(prod); }
+        catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = 'Acertar saldo no Bling'; if (/mudou/.test(e.message)) escolher(prod); }
+      };
+    }
+    historico();
+  }
+  async function historico() {
+    try {
+      const h = await call('ultimosEstoque'); const el = $('#hist'); if (!el) return;
+      el.innerHTML = h.length ? h.map(m => { const q = Number(m.quantidade); return `<div class="it"><span><b class="${q < 0 ? 'err' : 'ok'}">${q > 0 ? '+' : ''}${q}</b> ${esc(m.codigo)}<br><small class="note">${esc(m.motivo)}${m.obs ? ' · ' + esc(m.obs) : ''} · ${esc(m.usuario)} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`; }).join('') : '<div class="note">Nenhuma ainda.</div>';
+    } catch (e) {}
+  }
+  draw();
 }
 
 // ============================================================ configurações (deste aparelho)

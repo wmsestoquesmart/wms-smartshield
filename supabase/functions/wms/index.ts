@@ -9,6 +9,7 @@
 export const BLING_API = 'https://api.bling.com.br/Api/v3';
 export const BLING_OAUTH = 'https://www.bling.com.br/Api/v3/oauth';
 export const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
+export const MOTIVOS_ENTRADA = ['Compra / chegada de fornecedor', 'Devolução de cliente', 'Produção / montagem', 'Outro'];
 const SESSAO_H = 6;
 
 export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(r, ms)), urlFuncao, agora = () => new Date(), uuid = () => crypto.randomUUID(), loteMs = 25000 }) {
@@ -497,6 +498,64 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (mov.status !== 'OK') erro(mov.erro);
     return { ok: true, codigo: p.codigo, nome: p.nome, quantidade: qtd };
   }
+  // ------------------------------------------------------------- estoque manual (admin): entrada e acerto de saldo
+  // Saldo físico do produto no Bling (no depósito do WMS). Kit virtual não tem saldo próprio: o Bling calcula pelos componentes.
+  async function saldoDe(p) {
+    const d = ((await bling('get', '/estoques/saldos?idsProdutos[]=' + p.id)).data || [])[0] || {};
+    const dep = await deposito(), noDep = (d.depositos || []).find(x => Number(x.id) === dep);
+    return noDep ? Number(noDep.saldoFisico) : Number(d.saldoFisicoTotal || 0);
+  }
+  async function produtoPorId(id) {
+    const p = (await produtos('where id=$1', [String(id || '')]))[0];
+    if (!p) erro('Produto não encontrado. Sincronize os produtos.'); return p;
+  }
+  async function saldoProduto(d) {
+    const p = await produtoPorId(d.produtoId);
+    if (virtual(p)) {
+      const comps = await produtos('where id = any($1::text[])', [p.componentes.map(c => String(c.id))]);
+      return { kit: true, componentes: p.componentes.map(c => { const x = comps.find(y => y.id === String(c.id)) || {}; return { codigo: x.codigo || '', nome: x.nome || String(c.id), q: Number(c.q) }; }) };
+    }
+    return { kit: false, saldo: await saldoDe(p) };
+  }
+  // Entrada: soma no Bling (kit virtual: entra nos componentes × quantidade, como a baixa)
+  async function entrada(u, d) {
+    const qtd = Math.round(Number(d.quantidade));
+    if (!(qtd > 0 && qtd <= 100000)) erro('Quantidade inválida.');
+    if (!MOTIVOS_ENTRADA.includes(d.motivo)) erro('Escolha um motivo.');
+    if (d.motivo === 'Outro' && !String(d.obs || '').trim()) erro('Explique o motivo em "Observação".');
+    const p = await produtoPorId(d.produtoId), vu = await valorDe(p);
+    const obs = 'WMS · Entrada · ' + d.motivo + ' · ' + u.nome + (d.obs ? ' · ' + d.obs : '');
+    const mov = { usuario: u.nome, tipo: 'ENTRADA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '' };
+    try { mov.blingIds = await lancar(p, qtd, 'E', obs); mov.status = 'OK'; }
+    catch (e) { mov.status = 'ERRO'; mov.erro = String(e.message || e); }
+    await inserirMov(mov);
+    if (mov.status !== 'OK') erro(mov.erro);
+    return { ok: true, codigo: p.codigo, quantidade: qtd };
+  }
+  // Acerto: a pessoa informa o total certo; o WMS lança só a diferença (entrada ou saída), como na contagem.
+  // Se o saldo do Bling mudou desde que a tela mostrou (venda no meio), recusa para não apagar a venda.
+  async function acertarSaldo(u, d) {
+    const novo = Math.round(Number(d.saldo));
+    if (!(novo >= 0 && novo <= 1000000) || String(d.saldo ?? '').trim() === '') erro('Informe o saldo certo (0 ou mais).');
+    const p = await produtoPorId(d.produtoId);
+    if (virtual(p)) erro('Kit virtual não tem saldo próprio: acerte o saldo dos componentes.');
+    const atual = await saldoDe(p);
+    if (d.saldoVisto !== undefined && d.saldoVisto !== null && Number(d.saldoVisto) !== atual)
+      erro(`O saldo no Bling mudou de ${Number(d.saldoVisto)} para ${atual} enquanto você digitava (venda ou outra baixa). Confira e tente de novo.`);
+    const dif = novo - atual;
+    if (!dif) return { ok: true, codigo: p.codigo, diferenca: 0, saldo: atual };
+    const obs = 'WMS · Acerto de saldo · ' + u.nome + ' · de ' + atual + ' para ' + novo + (d.obs ? ' · ' + d.obs : '');
+    const mov = { usuario: u.nome, tipo: 'ACERTO', motivo: dif > 0 ? 'Acerto de saldo (+)' : 'Acerto de saldo (-)', codigo: p.codigo, nome: p.nome,
+      quantidade: dif, valorUnit: p.valor, valorTotal: r2(p.valor * dif), obs: 'de ' + atual + ' para ' + novo + (d.obs ? ' · ' + d.obs : '') };
+    try { mov.blingIds = await lancar(p, Math.abs(dif), dif > 0 ? 'E' : 'S', obs); mov.status = 'OK'; }
+    catch (e) { mov.status = 'ERRO'; mov.erro = String(e.message || e); }
+    await inserirMov(mov);
+    if (mov.status !== 'OK') erro(mov.erro);
+    return { ok: true, codigo: p.codigo, diferenca: dif, saldo: novo };
+  }
+  const ultimosEstoque = () => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs from movimentos
+                                  where tipo in ('ENTRADA','ACERTO') order by id desc limit 10`);
+
   const minhasSaidas = u => q(`select data, motivo, codigo, nome, quantidade, status, erro from movimentos
                                where usuario=$1 order by id desc limit 8`, [u.nome]);
 
@@ -945,6 +1004,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         salvarSituacoes: d => salvarSituacoes(d),
         reabrirSeparacao: d => reabrirSeparacao(d),
         liberarSemSaldo: () => liberarSemSaldo(),
+        saldoProduto: d => saldoProduto(d),
+        entrada: d => entrada(u, d),
+        acertarSaldo: d => acertarSaldo(u, d),
+        ultimosEstoque: () => ultimosEstoque(),
       };
       if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };
       if (admin[acao]) { if (!u.admin) return { ok: false, erro: 'Só administradores.' }; return { ok: true, r: await admin[acao](dados) }; }
