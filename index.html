@@ -176,6 +176,15 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
   body.com-lateral #app[data-aba=prods] #ad .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
   body.com-lateral #app[data-aba=prods] #ad .list .it:last-child{border-bottom:1px solid var(--line)}
   body.com-lateral #app[data-aba=prods] #ad .row .btn{max-width:300px}
+  /* Endereços › Mapa: 3D grande com os detalhes ao lado; cartões de admin lado a lado */
+  body.com-lateral .m3wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+  body.com-lateral .m3wrap .m3d{height:max(520px,calc(100vh - 330px))}
+  body.com-lateral .m3info:has(.m3dica){display:block}
+  body.com-lateral .m3info>*{margin-top:0!important}
+  body.com-lateral .m3dica{border:1px dashed var(--line2);border-radius:var(--r-lg);padding:24px 18px;text-align:center}
+  body.com-lateral .endgen{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+  body.com-lateral .endgen>.card{margin:0;height:100%}
+  body.com-lateral .endgen>.card:last-child{order:-1}
   /* Endereços › Sem endereço: lista em duas colunas */
   body.com-lateral #slista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
   body.com-lateral #slista .it:last-child{border-bottom:1px solid var(--line)}
@@ -335,6 +344,8 @@ td input{padding:8px;font-size:15px;min-height:44px}
 .endmap{display:flex;flex-wrap:wrap;gap:6px}
 .endmap button{border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:var(--r-sm);padding:8px 10px;min-height:44px;font:13px var(--mono);cursor:pointer;transition:background var(--m-out) ease,border-color var(--m-out) ease}
 .endmap button.tem{background:var(--acc2);border-color:var(--acc-line);color:var(--acc-text)}
+.m3wrap{margin-top:10px}.m3info:has(.m3dica){display:none}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px;align-items:end}
 .m3d{position:relative;height:min(62vh,520px);border-radius:var(--r-lg);overflow:hidden;background:var(--card2);border:1px solid var(--line);touch-action:none}
 .m3d canvas{display:block;width:100%;height:100%}
 .m3d .ctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
@@ -1264,13 +1275,13 @@ async function endMapa(box) {
   box.innerHTML = '<div class="card note">Carregando…</div>';
   let l; try { l = await call('enderecos'); } catch (e) { return mostrarErro(box, e, () => endMapa(box)); }
   const ruas = [...new Set(l.map(e => e.rua))];
-  const gen = S.usuario.admin ? `<div class="card"><h3>Produtos sem estoque</h3><div class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</div><button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></div>
+  const gen = S.usuario.admin ? `<div class="endgen"><div class="card"><h3>Produtos sem estoque</h3><div class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</div><button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></div>
     <div class="card"><h3>Criar endereços</h3><div class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</div>
-    <div class="grid" style="gap:0 10px"><div><label>Rua nº</label><input id="gr" type="number" inputmode="numeric" value="${Math.max(0, ...ruas) + 1}"></div>
-      <div><label>Prateleiras por lado</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
-      <div><label>Níveis de altura</label><input id="gn" type="number" inputmode="numeric" value="3"></div>
-      <div><label>Lados</label><div class="chips"><button class="chip on" data-lado="LA">LA</button><button class="chip on" data-lado="LB">LB</button></div></div></div>
-    <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn dark" id="gok">Criar endereços</button></div>` : '';
+    <div class="trio"><div><label for="gr">Rua nº</label><input id="gr" type="number" inputmode="numeric" value="${Math.max(0, ...ruas) + 1}"></div>
+      <div><label for="gp">Prateleiras por lado</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
+      <div><label for="gn">Níveis de altura</label><input id="gn" type="number" inputmode="numeric" value="3"></div></div>
+    <label>Lados</label><div class="chips"><button class="chip on" data-lado="LA">LA · esquerdo</button><button class="chip on" data-lado="LB">LB · direito</button></div>
+    <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn dark" id="gok">Criar endereços</button></div></div>` : '';
   const vista = l.length ? `<div class="chips" style="margin:0 0 12px"><button class="chip ${E.vista !== 'lista' ? 'on' : ''}" data-vista="3d">Vista 3D</button><button class="chip ${E.vista === 'lista' ? 'on' : ''}" data-vista="lista">Lista</button></div>` : '';
   const lista = ruas.map(r => {
     const er = l.filter(e => e.rua === r);
@@ -1279,9 +1290,10 @@ async function endMapa(box) {
        <div class="endmap">${er.filter(e => e.lado === ld).map(e => `<button class="${e.produtos ? 'tem' : ''}" data-e="${esc(e.codigo)}">P${e.prof}-${e.nivel}${e.produtos ? ' · ' + e.produtos : ''}</button>`).join('')}</div>`).join('')}</div>`;
   }).join('');
   const tres = `<div class="card"><div class="scan"><input id="m3q" placeholder="Achar produto ou endereço" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button id="m3cam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
-    <div class="m3d" id="m3d" style="margin-top:10px"><div class="ctl"><button id="m3c" title="Ver tudo" aria-label="Ver tudo">Tudo</button><button id="m3t" title="Ver de cima" aria-label="Ver de cima">Cima</button></div>
-      <div class="leg"><span><i style="background:var(--m3-ocup)"></i>com produto</span><span><i style="background:var(--m3-vazio)"></i>vazio</span><span><i style="background:var(--warn)"></i>achado</span></div></div>
-    <div class="note" style="margin-top:8px">Arraste para girar, use dois dedos para aproximar e mover. Toque numa prateleira para ver o que tem nela.</div><div id="m3info"></div></div>`;
+    <div class="m3wrap"><div class="m3d" id="m3d"><div class="ctl"><button id="m3c" title="Ver tudo" aria-label="Ver tudo">Tudo</button><button id="m3t" title="Ver de cima" aria-label="Ver de cima">Cima</button></div>
+      <div class="leg"><span><i style="background:var(--m3-ocup)"></i>com produto</span><span><i style="background:var(--warn)"></i>achado</span><span>prateleira sem caixa = vazia</span></div></div>
+    <div id="m3info" class="m3info"><div class="note m3dica">Toque numa prateleira ou procure um produto para ver o que tem nela.</div></div></div>
+    <div class="note" style="margin-top:8px">Arraste para girar, use dois dedos (ou a rodinha do mouse) para aproximar e mover.</div></div>`;
   const corpo = !l.length ? `<div class="card note">Nenhum endereço criado ainda.${S.usuario.admin ? '' : ' Peça para um administrador criar.'}</div>` : E.vista === 'lista' ? lista : tres;
   box.innerHTML = (E.vista === 'lista' || !l.length ? gen : '') + vista + corpo + (E.vista !== 'lista' && l.length ? gen : '');
   document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => { E.vista = b.dataset.vista; endMapa(box); });
@@ -1360,85 +1372,113 @@ async function mapa3d(el, lista, aoTocar) {
   const xLado = (r, lado) => xRua(r) + (lado === 'LA' ? -1 : 1) * (CORR / 2 + FUNDO / 2);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   el.prepend(renderer.domElement);
   const cena = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 600);
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 600);
   const ctl = new OrbitControls(cam, renderer.domElement);
-  ctl.maxPolarAngle = Math.PI / 2 - 0.04; ctl.minDistance = 2; ctl.maxDistance = 150; ctl.screenSpacePanning = false;
-  cena.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.7));
-  const sol = new THREE.DirectionalLight(0xffffff, 1.1); sol.position.set(6, 14, 9); cena.add(sol);
+  ctl.maxPolarAngle = Math.PI / 2 - 0.06; ctl.minDistance = 2; ctl.maxDistance = 150; ctl.screenSpacePanning = false;
+  ctl.enableDamping = false;
+  const ceu = new THREE.HemisphereLight(0xffffff, 0x8a8a80, 1.25); cena.add(ceu);
+  const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+  sol.shadow.bias = -0.0006; sol.shadow.radius = 3; cena.add(sol, sol.target);
 
+  const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: .8, metalness: 0 }, o));
   const M = {
-    ocup: new THREE.MeshLambertMaterial(), vazio: new THREE.MeshLambertMaterial({ transparent: true, opacity: .45 }),
-    achado: new THREE.MeshLambertMaterial(), apagado: new THREE.MeshLambertMaterial({ transparent: true, opacity: .14 }),
-    estr: new THREE.MeshLambertMaterial(), chao: new THREE.MeshLambertMaterial(),
-    borda: new THREE.LineBasicMaterial({ transparent: true, opacity: .35 }), sel: new THREE.LineBasicMaterial(),
+    ocup: std({ roughness: .7 }), achado: std({ roughness: .5 }), apagado: std({ transparent: true, opacity: .16, depthWrite: false }),
+    vazio: new THREE.MeshBasicMaterial({ visible: false }), // prateleira vazia: não desenha caixa, mas o toque funciona
+    coluna: std({ roughness: .55, metalness: .35 }), viga: std({ roughness: .5, metalness: .3 }), deck: std({ roughness: .9 }),
+    chao: std({ roughness: .95 }), faixa: new THREE.MeshBasicMaterial(), sel: new THREE.LineBasicMaterial(),
   };
-  const cxG = new THREE.BoxGeometry(FUNDO * .9, NIVEL * .72, BAIA * .86), bordaG = new THREE.EdgesGeometry(cxG);
+  // caixa de produto em cima da prateleira
+  const ALT = NIVEL * .6, cxG = new THREE.BoxGeometry(FUNDO * .78, ALT, BAIA * .8);
   const cxs = lista.map(e => {
     const m = new THREE.Mesh(cxG, M.vazio);
-    m.position.set(xLado(e.rua, e.lado), (e.nivel - 1) * NIVEL + NIVEL * .42, -(e.prof - .5) * BAIA);
-    m.add(new THREE.LineSegments(bordaG, M.borda)); m.userData = e; cena.add(m); return m;
+    m.position.set(xLado(e.rua, e.lado), (e.nivel - 1) * NIVEL + .03 + ALT / 2, -(e.prof - .5) * BAIA);
+    m.castShadow = true; m.userData = e; cena.add(m); return m;
   });
 
-  // estrutura das estantes: prateleiras e colunas
-  const tabua = new THREE.BoxGeometry(1, 1, 1), sprites = [];
-  const bloco = (x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(tabua, M.estr); m.position.set(x, y, z); m.scale.set(sx, sy, sz); cena.add(m); };
-  function rotulo(txt, x, y, z, tam) {
-    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 256; c.height = 128;
-    const mat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false });
-    const s = new THREE.Sprite(mat); s.position.set(x, y, z); s.scale.set(tam * 2, tam, 1); s.userData = { txt, c, g }; cena.add(s); sprites.push(s);
+  // estantes porta-palete: colunas nas pontas de cada prateleira, vigas na frente e atrás de cada nível, piso de chapa
+  const cubo = new THREE.BoxGeometry(1, 1, 1);
+  const bloco = (mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(cubo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; cena.add(m); return m; };
+  const textos = [];
+  // texto pintado no chão (não fica por cima de nada e não embola)
+  function noChao(txt, x, z, larg, alto, cor) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * alto / larg);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, alto), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, .012, z); m.renderOrder = 1; m.userData = { txt, c, cor }; cena.add(m); textos.push(m);
   }
-  let minZ = 0;
+  let minZ = 0, maxAlt = 0;
   ruas.forEach(r => {
     const er = lista.filter(e => e.rua === r);
     ['LA', 'LB'].forEach(lado => {
       const el2 = er.filter(e => e.lado === lado); if (!el2.length) return;
-      const np = Math.max(...el2.map(e => e.prof)), nn = Math.max(...el2.map(e => e.nivel)), comp = np * BAIA, x = xLado(r, lado);
-      minZ = Math.min(minZ, -comp);
-      for (let n = 0; n < nn; n++) bloco(x, n * NIVEL, -comp / 2, FUNDO, .04, comp);
-      for (let p = 0; p <= np; p++) for (const dx of [-1, 1]) bloco(x + dx * FUNDO / 2, nn * NIVEL / 2, -p * BAIA, .05, nn * NIVEL, .05);
-      rotulo(lado, x + (lado === 'LA' ? 1 : -1) * FUNDO * .35, nn * NIVEL + .45, .2, .45);
+      const np = Math.max(...el2.map(e => e.prof)), nn = Math.max(...el2.map(e => e.nivel)), comp = np * BAIA, x = xLado(r, lado), alt = nn * NIVEL + .12;
+      minZ = Math.min(minZ, -comp); maxAlt = Math.max(maxAlt, alt);
+      for (let p = 0; p <= np; p++) for (const dx of [-1, 1]) bloco(M.coluna, x + dx * (FUNDO / 2 - .03), alt / 2, -p * BAIA, .07, alt, .07);
+      for (let n = 0; n < nn; n++) {
+        bloco(M.deck, x, n * NIVEL + .012, -comp / 2, FUNDO - .08, .02, comp);
+        for (const dx of [-1, 1]) bloco(M.viga, x + dx * (FUNDO / 2 - .03), n * NIVEL + .06, -comp / 2, .05, .1, comp);
+      }
+      for (const dx of [-1, 1]) bloco(M.viga, x + dx * (FUNDO / 2 - .03), alt - .05, -comp / 2, .05, .1, comp);
+      noChao(lado, x, .45, .7, .35, 'mute');
     });
-    const np = Math.max(...er.map(e => e.prof));
-    rotulo('Rua ' + r, xRua(r), .5, 1.1, .8);
-    for (let p = 1; p <= np; p++) rotulo('P' + p, xRua(r), .2, -(p - .5) * BAIA, .45);
+    const np = Math.max(...er.map(e => e.prof)), comp = np * BAIA;
+    // faixas amarelas do corredor e o nome da rua pintado na entrada
+    for (const dx of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(.05, comp + .4), M.faixa); f.rotation.x = -Math.PI / 2; f.position.set(xRua(r) + dx * (CORR / 2 - .12), .01, -comp / 2 + .2); cena.add(f); }
+    noChao('RUA ' + r, xRua(r), 1.05, 1.5, .5, 'ink');
+    for (let p = 1; p <= np; p++) noChao('P' + p, xRua(r), -(p - .5) * BAIA, .6, .3, 'mute');
   });
-  const larg = Math.max(0, (ruas.length - 1) * PASSO);
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(larg + PASSO * 2, -minZ + 4), M.chao);
-  chao.rotation.x = -Math.PI / 2; chao.position.set(larg / 2, -.02, minZ / 2 + .5); cena.add(chao);
+  const larg = Math.max(0, (ruas.length - 1) * PASSO), fundoCena = -minZ;
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(larg + PASSO * 2 + 2, fundoCena + 5), M.chao);
+  chao.rotation.x = -Math.PI / 2; chao.position.set(larg / 2, 0, minZ / 2 + .8); chao.receiveShadow = true; cena.add(chao);
+  // sombra cobrindo o galpão inteiro
+  { const t = Math.max(larg + PASSO * 2, fundoCena + 4) / 2 + 2, sc = sol.shadow.camera;
+    sol.target.position.set(larg / 2, 0, minZ / 2); sol.position.set(larg / 2 + 6, 14, minZ / 2 + 9);
+    sc.left = -t; sc.right = t; sc.top = t; sc.bottom = -t; sc.near = 1; sc.far = 60; sc.updateProjectionMatrix(); }
 
   function pintar() {
     const claro = temaAtual() === 'claro';
-    const ocup = claro ? '#84cc16' : '#dafa9c';
-    el.style.setProperty('--m3-ocup', ocup); el.style.setProperty('--m3-vazio', claro ? '#c9c9c0' : '#77776f');
-    M.ocup.color.set(ocup); M.vazio.color.set(claro ? '#c9c9c0' : '#77776f'); M.apagado.color.set(claro ? '#c9c9c0' : '#77776f');
-    M.achado.color.set(css('--warn')); M.estr.color.set(claro ? '#8a8a82' : '#3a3a38'); M.chao.color.set(css('--card'));
-    M.borda.color.set(claro ? '#141414' : '#000000'); M.sel.color.set(css('--ink'));
-    sprites.forEach(s => { const { c, g, txt } = s.userData; g.clearRect(0, 0, c.width, c.height); g.fillStyle = css('--ink');
-      g.font = '600 64px ' + (css('--mono') || 'monospace'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 64); s.material.map.needsUpdate = true; });
+    const ocup = claro ? '#84cc16' : '#c6f07a';
+    el.style.setProperty('--m3-ocup', ocup);
+    M.ocup.color.set(ocup); M.apagado.color.set(claro ? '#9a9a90' : '#6a6a62');
+    M.achado.color.set(css('--warn')); M.achado.emissive.set(css('--warn')); M.achado.emissiveIntensity = .35;
+    M.coluna.color.set(claro ? '#3f5873' : '#5b7898'); M.viga.color.set(claro ? '#2f6fd0' : '#3f7fe0');
+    M.deck.color.set(claro ? '#c4c4bc' : '#4a4a46'); M.chao.color.set(claro ? '#e6e6df' : '#232321');
+    M.faixa.color.set(claro ? '#e0a400' : '#c99a12'); M.sel.color.set(claro ? '#141414' : '#ffffff');
+    ceu.intensity = claro ? 1.35 : 1.05; ceu.groundColor.set(claro ? '#b8b8ae' : '#3a3a36');
+    textos.forEach(t => { const { c, txt, cor } = t.userData, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+      g.fillStyle = css(cor === 'ink' ? '--ink' : '--mute'); g.font = `700 ${Math.round(c.height * .72)}px ${css('--font') || 'sans-serif'}`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, c.width / 2, c.height / 2 + 2); t.material.map.needsUpdate = true; });
   }
   let achados = null, sel = null;
-  const linhaSel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(FUNDO * .98, NIVEL * .82, BAIA * .94)), M.sel);
-  function cores() { cxs.forEach(m => { m.material = achados ? (achados.has(m.userData.codigo) ? M.achado : M.apagado) : m.userData.produtos ? M.ocup : M.vazio; }); }
+  const linhaSel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(FUNDO * .86, ALT * 1.12, BAIA * .88)), M.sel);
+  function cores() {
+    cxs.forEach(m => { const e = m.userData, achou = achados && achados.has(e.codigo);
+      m.material = achou ? M.achado : achados ? (e.produtos ? M.apagado : M.vazio) : e.produtos ? M.ocup : M.vazio;
+      m.castShadow = m.material !== M.vazio && m.material !== M.apagado; });
+    if (sel) { sel.material = M.achado; sel.castShadow = true; } // o endereço escolhido fica laranja (mesmo vazio, mostra o lugar)
+  }
 
   const desenhar = () => renderer.render(cena, cam);
   function tamanho() { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); desenhar(); }
   let anim = 0;
   function voar(alvo, posCam) {
     const a0 = ctl.target.clone(), c0 = cam.position.clone(), t0 = performance.now(); cancelAnimationFrame(anim);
-    const passo = t => { const k = Math.min(1, (t - t0) / 450), e = 1 - Math.pow(1 - k, 3);
+    const passo = t => { const k = Math.min(1, (t - t0) / 550), e = 1 - Math.pow(1 - k, 3);
       ctl.target.lerpVectors(a0, alvo, e); cam.position.lerpVectors(c0, posCam, e); ctl.update(); desenhar(); if (k < 1) anim = requestAnimationFrame(passo); };
     anim = requestAnimationFrame(passo);
   }
   function enquadrar(objs, deCima) {
-    if (objs.length === 1 && !deCima) { // um endereço só: a câmera fica no corredor, de frente para a prateleira
-      const o = objs[0], e = o.userData, lado = Math.sign(xRua(e.rua) - o.position.x) || 1;
-      return voar(o.position.clone(), o.position.clone().add(new THREE.Vector3(lado * (CORR / 2 + FUNDO / 2 + .6), 2.2, 3)));
+    if (objs.length === 1 && !deCima) { // um endereço só: a câmera fica no meio do corredor, um pouco acima, olhando para a prateleira
+      const o = objs[0], e = o.userData, alvo = o.position.clone();
+      return voar(alvo, new THREE.Vector3(xRua(e.rua) + (xRua(e.rua) - alvo.x) * .35, alvo.y + 2.6, alvo.z + 5));
     }
     const b = new THREE.Box3(); objs.forEach(o => b.expandByObject(o));
-    const c = b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3()), d = Math.max(t.x / Math.min(cam.aspect, 1.3), t.z, 5) * 1.15 + 3;
-    voar(c, deCima ? c.clone().add(new THREE.Vector3(0, d * 1.5, .01)) : c.clone().add(new THREE.Vector3(d * .35, d * .75, d * .95)));
+    const c = b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3()), d = Math.max(t.x / Math.min(cam.aspect, 1.3), t.z, 5) * (cam.aspect < 1 ? 1.2 : 1.3) + 3;
+    c.y = 0;
+    voar(c, deCima ? c.clone().add(new THREE.Vector3(0, d * 1.45, .01)) : c.clone().add(new THREE.Vector3(d * .42, d * .62, d * .92)));
   }
 
   ctl.addEventListener('change', desenhar);
@@ -1456,19 +1496,19 @@ async function mapa3d(el, lista, aoTocar) {
   const vigia = setInterval(() => { if (el.isConnected) return; clearInterval(vigia); ro.disconnect(); mo.disconnect(); cancelAnimationFrame(anim); ctl.dispose(); renderer.dispose(); }, 1500);
 
   pintar(); cores(); tamanho();
-  { const b = new THREE.Box3(); cxs.forEach(o => b.expandByObject(o)); const c = b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3()), d = Math.max(t.x / Math.min(cam.aspect, 1.3), t.z, 5) * 1.15 + 3;
-    ctl.target.copy(c); cam.position.copy(c).add(new THREE.Vector3(d * .35, d * .75, d * .95)); ctl.update(); }
+  { const b = new THREE.Box3(); cxs.forEach(o => b.expandByObject(o)); const c = b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3()), d = Math.max(t.x / Math.min(cam.aspect, 1.3), t.z, 5) * (cam.aspect < 1 ? 1.2 : 1.3) + 3;
+    c.y = 0; ctl.target.copy(c); cam.position.copy(c).add(new THREE.Vector3(d * .42, d * .62, d * .92)); ctl.update(); }
   tamanho();
   return {
     // destaca os códigos; retorna se achou algum no mapa
     marcar(codigos, focar) {
       const set = new Set(codigos), alvo = cxs.filter(m => set.has(m.userData.codigo));
-      achados = focar && alvo.length ? set : null; cores();
-      if (sel) sel.remove(linhaSel); sel = alvo.length === 1 || !focar ? alvo[0] || null : null; if (sel) sel.add(linhaSel);
+      if (sel) sel.remove(linhaSel);
+      achados = focar && alvo.length ? set : null; sel = alvo.length === 1 || !focar ? alvo[0] || null : null; cores(); if (sel) sel.add(linhaSel);
       if (focar && alvo.length) enquadrar(alvo); else desenhar();
       return alvo.length > 0;
     },
-    verTudo() { achados = null; cores(); if (sel) sel.remove(linhaSel); sel = null; enquadrar(cxs); },
+    verTudo() { achados = null; if (sel) sel.remove(linhaSel); sel = null; cores(); enquadrar(cxs); },
     deCima() { enquadrar(cxs, true); },
   };
 }
