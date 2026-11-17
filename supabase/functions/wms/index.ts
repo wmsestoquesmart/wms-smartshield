@@ -338,7 +338,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       quantidade: r.quantidade === null || r.quantidade === undefined ? null : Number(r.quantidade), rua: r.rua, prof: r.prof, lado: r.lado, nivel: r.nivel }));
     return out;
   }
-  const listarEnderecos = () => q(`select e.codigo, e.rua, e.lado, e.prof, e.nivel, count(pe.produto_id)::int as produtos
+  // metades: as posições marcadas no endereço ('E' = A, 'D' = B), ex.: 'DE'; o mapa 3D divide a prateleira por elas
+  const listarEnderecos = () => q(`select e.codigo, e.rua, e.lado, e.prof, e.nivel, count(pe.produto_id)::int as produtos,
+                                          coalesce(string_agg(nullif(pe.metade, ''), '' order by pe.metade), '') as metades
                                    from enderecos e left join produto_enderecos pe on pe.endereco = e.codigo
                                    group by e.codigo order by ${ORDEM_END}`);
   async function gerarEnderecos(d) {

@@ -82,6 +82,15 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .qtdend{display:inline-flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13px;font-weight:500;color:var(--mute)}
 .qtdend input{width:96px;min-height:40px;padding:8px 10px;font:500 15px var(--mono)}
 .meia{font-size:.85em;font-weight:600;margin-left:4px;opacity:.85;white-space:nowrap}
+.prat2{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border:2px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.prat2>div{padding:10px 12px;min-height:84px;display:flex;flex-direction:column;gap:3px;background:var(--surface);min-width:0}
+.prat2>div+div{border-left:2px dashed var(--line)}
+.prat2 .pl{font-family:var(--mono);font-weight:700;font-size:22px;line-height:1;color:var(--acc-text)}
+.prat2 .pd{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.prat2 b{font-size:13px;line-height:1.3;overflow-wrap:anywhere}.prat2 small{color:var(--mute);font-size:12px}
+.prat2 .vz{color:var(--mute);font-size:13px;font-style:italic}
+.prat2 .on{background:var(--acc2);box-shadow:inset 0 0 0 2px var(--acc-line)}
+.prat2-pe{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:4px;padding:0 2px}
 .meti{width:1.15em;height:.85em;vertical-align:-.05em}
 .etq-txt .meti{width:3.2mm;height:2.3mm;vertical-align:-.2mm}
 /* etiquetas: folha 100 x 150 mm (em pé), 7 etiquetas de 100 x 21,4 mm (corte nas linhas tracejadas) */
@@ -1620,15 +1629,27 @@ async function montar3d(l) {
   if (!el.isConnected) return; // trocou de vista (ou de tela) enquanto o 3D carregava
   const canon = t => { const m = String(t).trim().match(END_RE); return m ? `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}` : null; };
   const listaProd = (ps, cod) => `<div class="list" style="margin-top:8px">${ps.map(p => `<div class="it"><span><b>${esc(p.nome)}</b>${meia(p.metade, cod)}<br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}</small></span></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>`;
+  // Prateleira dividida: as duas metades como quem está no corredor olhando para ela (esquerda | direita)
+  const prateleira2 = (c, foco) => {
+    const soltos = c.produtos.filter(p => !p.metade);
+    const meiaBox = pos => { const ps = c.produtos.filter(p => p.metade === (pos === 'A' ? 'E' : 'D'));
+      return `<div class="${foco === pos ? 'on' : ''}"><span class="pl">${pos}</span><span class="pd">${pos === 'A' ? '1ª' : '2ª'} metade · ${ladoTxt(c.endereco, pos)}</span>
+        ${ps.map(p => `<b>${esc(p.nome)}</b><small>${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}</small>`).join('') || `<span class="vz">${soltos.length ? 'sem posição marcada' : 'vazia'}</span>`}</div>`; };
+    const ordem = metFisica(c.endereco, 'A') === 'E' ? ['A', 'B'] : ['B', 'A'];
+    return `<div class="prat2" role="group" aria-label="Metades da prateleira, como se vê do corredor">${ordem.map(meiaBox).join('')}</div>
+      <div class="prat2-pe"><span>← esquerda</span><span>vista do corredor</span><span>direita →</span></div>
+      ${soltos.length ? `<div class="note" style="margin-top:8px">Sem posição:</div>${listaProd(soltos, c.endereco)}` : ''}`;
+  };
+  const dividido = c => c.produtos.length > 1 || c.produtos.some(p => p.metade);
   // Dois produtos sem A/B: pergunta qual fica na posição A (o outro vai sozinho para a B)
   const perguntaAB = c => c.produtos.length === 2 && c.produtos.some(p => !p.metade) ? `<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Dois produtos sem posição.</b><br>Qual fica na <b>posição A</b> (1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha)? O outro vai para a B.</span></div>
     <div style="display:grid;gap:8px;margin-top:10px">${c.produtos.map(p => `<button class="btn sec" data-ab="${esc(p.id)}" style="margin:0">${metIc(metFisica(c.endereco, 'A'))} A: ${esc(p.codigo)}</button>`).join('')}</div></div>` : '';
   async function tocar(e) {
-    mapa.marcar([e.codigo], false);
+    mapa.marcar([e.codigo + (e.pos || '')], false);
     info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(e.codigo)}</h2><div class="note">${descEnd(e.codigo)}</div><div class="note" style="margin-top:8px">Carregando…</div></div>`;
     try {
       const c = await call('conteudoEndereco', { endereco: e.codigo });
-      info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}</div>${listaProd(c.produtos, c.endereco)}${perguntaAB(c)}
+      info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}${e.pos ? ` · tocou na posição <b>${e.pos}</b>` : ''}</div>${dividido(c) ? prateleira2(c, e.pos) : listaProd(c.produtos, c.endereco)}${perguntaAB(c)}
         <button class="btn sec" id="m3abre">Abrir para guardar ou tirar produtos</button></div>`;
       info.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => acao(info, async () => {
         await call('metadeEndereco', { produtoId: b.dataset.ab, endereco: c.endereco, metade: 'E' });
@@ -1639,7 +1660,7 @@ async function montar3d(l) {
   }
   function mostrarProduto(p) {
     lembrarProduto(p); const ends = p.enderecos || [];
-    const achou = mapa.marcar(ends.map(x => x.codigo), true);
+    const achou = mapa.marcar(ends.map(x => x.completo || x.codigo), true);
     info.innerHTML = `<div class="card" style="margin:10px 0 0"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div>
       ${ends.length ? `<div style="margin-top:8px">${endTxt(ends)}</div>` : formGuardar()}
       ${ends.length && !achou ? '<div class="note">Endereço fora do mapa.</div>' : ''}</div>`;
@@ -1648,7 +1669,9 @@ async function montar3d(l) {
   async function buscar(t) {
     t = String(t || '').trim(); if (!t) return;
     const c = ehEndereco(t) ? canon(t) : null;
-    if (c) { const e = l.find(x => x.codigo === c); if (!e) return toast(c + ' não existe no mapa', 'bad'); mapa.marcar([c], true); return tocar(e); }
+    if (c) { const e = l.find(x => x.codigo === c); if (!e) return toast(c + ' não existe no mapa', 'bad');
+      const pos = (e.produtos > 1 || e.metades) ? lerEnd(t).pos || '' : ''; // etiqueta A/B bipada: vai direto para a metade
+      mapa.marcar([c + pos], true); return tocar(pos ? { ...e, pos } : e); }
     await acao(el, async () => {
       const rs = await call('buscarProduto', { termo: t });
       if (!rs.length) { mapa.marcar([], false); info.innerHTML = ''; return toast('Nada encontrado para "' + t + '"', 'bad'); }
@@ -1689,6 +1712,8 @@ async function mapa3d(el, lista, aoTocar) {
   sol.shadow.bias = -0.0006; sol.shadow.radius = 3; cena.add(sol, sol.target);
 
   const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: .8, metalness: 0 }, o));
+  const cubo = new THREE.BoxGeometry(1, 1, 1);
+  const bloco = (mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(cubo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; cena.add(m); return m; };
   const M = {
     ocup: std({ roughness: .7 }), achado: std({ roughness: .5 }), apagado: std({ transparent: true, opacity: .16, depthWrite: false }),
     vazio: new THREE.MeshBasicMaterial({ visible: false }), // prateleira vazia: não desenha caixa, mas o toque funciona
@@ -1696,16 +1721,27 @@ async function mapa3d(el, lista, aoTocar) {
     chao: std({ roughness: .95 }), faixa: new THREE.MeshBasicMaterial(), sel: new THREE.LineBasicMaterial(),
   };
   // caixa de produto em cima da prateleira
-  const ALT = NIVEL * .6, cxG = new THREE.BoxGeometry(FUNDO * .78, ALT, BAIA * .8);
-  const cxs = lista.map(e => {
-    const m = new THREE.Mesh(cxG, M.vazio);
-    m.position.set(xLado(e.rua, e.lado), (e.nivel - 1) * NIVEL + .03 + ALT / 2, -(e.prof - .5) * BAIA);
-    m.castShadow = true; m.userData = e; cena.add(m); return m;
+  // Prateleira com 2 produtos (ou com A/B marcado) vira duas meias caixas, com uma chapa no meio:
+  // A = 1ª metade do caminho (mais perto da P1), B = 2ª. A letra fica pintada na frente (lado do corredor).
+  const ALT = NIVEL * .6, cxG = new THREE.BoxGeometry(FUNDO * .78, ALT, BAIA * .8), meiaG = new THREE.BoxGeometry(FUNDO * .78, ALT, BAIA * .36);
+  const cxs = [], letras = [];
+  lista.forEach(e => {
+    const y = (e.nivel - 1) * NIVEL + .03 + ALT / 2, x = xLado(e.rua, e.lado), z0 = -(e.prof - 1) * BAIA, met = e.metades || '', n = Number(e.produtos) || 0;
+    if (!(n > 1 || met)) { const m = new THREE.Mesh(cxG, M.vazio); m.position.set(x, y, z0 - BAIA / 2); m.castShadow = true; m.userData = { ...e, tem: n > 0, chaves: [e.codigo] }; cena.add(m); cxs.push(m); return; }
+    [['A', 'E', .27], ['B', 'D', .73]].forEach(([pos, m1, k]) => {
+      const marcada = met.includes(m1), tem = marcada || (!marcada && n > met.length && n > 1); // sem A/B marcado, as duas acendem
+      const m = new THREE.Mesh(meiaG, M.vazio); m.position.set(x, y, z0 - BAIA * k); m.castShadow = true;
+      m.userData = { ...e, pos, tem, chaves: [e.codigo + pos] }; cena.add(m); cxs.push(m);
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      // letra no topo da caixa (vazia: pintada no piso da prateleira), lida de quem entra pela P1
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(.36, .36), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+      pl.position.set(x, tem ? y + ALT / 2 + .006 : (e.nivel - 1) * NIVEL + .03, z0 - BAIA * k); pl.rotation.x = -Math.PI / 2; pl.renderOrder = 2;
+      pl.userData = { cv, pos, tem, fraca: !marcada }; cena.add(pl); letras.push(pl);
+    });
+    bloco(M.viga, x, (e.nivel - 1) * NIVEL + .03 + ALT * .6, z0 - BAIA / 2, FUNDO * .8, ALT * 1.2, .035); // chapa divisória (azul, mais alta que as caixas)
   });
 
   // estantes porta-palete: colunas nas pontas de cada prateleira, vigas na frente e atrás de cada nível, piso de chapa
-  const cubo = new THREE.BoxGeometry(1, 1, 1);
-  const bloco = (mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(cubo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; cena.add(m); return m; };
   const textos = [];
   // texto pintado no chão (não fica por cima de nada e não embola)
   function noChao(txt, x, z, larg, alto, cor) {
@@ -1756,12 +1792,19 @@ async function mapa3d(el, lista, aoTocar) {
     textos.forEach(t => { const { c, txt, cor } = t.userData, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
       g.fillStyle = css(cor === 'ink' ? '--ink' : '--mute'); g.font = `700 ${Math.round(c.height * .72)}px ${css('--font') || 'sans-serif'}`;
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, c.width / 2, c.height / 2 + 2); t.material.map.needsUpdate = true; });
+    letras.forEach(t => { const { cv, pos, tem, fraca } = t.userData, g = cv.getContext('2d'); g.clearRect(0, 0, 128, 128);
+      g.fillStyle = tem ? (fraca ? 'rgba(20,20,20,.35)' : 'rgba(20,20,20,.88)') : css('--mute'); g.font = `800 100px ${css('--font') || 'sans-serif'}`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pos, 64, 72); t.material.map.needsUpdate = true; });
   }
   let achados = null, sel = null;
-  const linhaSel = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(FUNDO * .86, ALT * 1.12, BAIA * .88)), M.sel);
+  const linhaInt = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(FUNDO * .86, ALT * 1.12, BAIA * .88)), M.sel);
+  const linhaMeia = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(FUNDO * .86, ALT * 1.12, BAIA * .42)), M.sel);
+  let linhaSel = linhaInt;
+  // o código com letra acha a metade; o código sem letra acha a prateleira inteira (as duas metades)
+  const casa = (set, m) => m.userData.chaves.some(k => set.has(k)) || (m.userData.pos && set.has(m.userData.codigo));
   function cores() {
-    cxs.forEach(m => { const e = m.userData, achou = achados && achados.has(e.codigo);
-      m.material = achou ? M.achado : achados ? (e.produtos ? M.apagado : M.vazio) : e.produtos ? M.ocup : M.vazio;
+    cxs.forEach(m => { const e = m.userData, achou = achados && casa(achados, m);
+      m.material = achou ? M.achado : achados ? (e.tem ? M.apagado : M.vazio) : e.tem ? M.ocup : M.vazio;
       m.castShadow = m.material !== M.vazio && m.material !== M.apagado; });
     if (sel) { sel.material = M.achado; sel.castShadow = true; } // o endereço escolhido fica laranja (mesmo vazio, mostra o lugar)
   }
@@ -1807,9 +1850,9 @@ async function mapa3d(el, lista, aoTocar) {
   return {
     // destaca os códigos; retorna se achou algum no mapa
     marcar(codigos, focar) {
-      const set = new Set(codigos), alvo = cxs.filter(m => set.has(m.userData.codigo));
+      const set = new Set(codigos), alvo = cxs.filter(m => casa(set, m));
       if (sel) sel.remove(linhaSel);
-      achados = focar && alvo.length ? set : null; sel = alvo.length === 1 || !focar ? alvo[0] || null : null; cores(); if (sel) sel.add(linhaSel);
+      achados = focar && alvo.length ? set : null; sel = alvo.length === 1 || !focar ? alvo[0] || null : null; cores(); if (sel) { linhaSel = sel.userData.pos ? linhaMeia : linhaInt; sel.add(linhaSel); }
       if (focar && alvo.length) enquadrar(alvo); else desenhar();
       return alvo.length > 0;
     },
