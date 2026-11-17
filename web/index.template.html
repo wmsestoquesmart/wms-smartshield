@@ -82,15 +82,22 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .qtdend{display:inline-flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13px;font-weight:500;color:var(--mute)}
 .qtdend input{width:96px;min-height:40px;padding:8px 10px;font:500 15px var(--mono)}
 .meia{font-size:.85em;font-weight:600;margin-left:4px;opacity:.85;white-space:nowrap}
-.prat2{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border:2px solid var(--line);border-radius:var(--r-md);overflow:hidden}
-.prat2>div{padding:10px 12px;min-height:84px;display:flex;flex-direction:column;gap:3px;background:var(--surface);min-width:0}
-.prat2>div+div{border-left:2px dashed var(--line)}
-.prat2 .pl{font-family:var(--mono);font-weight:700;font-size:22px;line-height:1;color:var(--acc-text)}
-.prat2 .pd{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
-.prat2 b{font-size:13px;line-height:1.3;overflow-wrap:anywhere}.prat2 small{color:var(--mute);font-size:12px}
-.prat2 .vz{color:var(--mute);font-size:13px;font-style:italic}
-.prat2 .on{background:var(--acc2);box-shadow:inset 0 0 0 2px var(--acc-line)}
-.prat2-pe{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:4px;padding:0 2px}
+.prat2-cab{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.prat2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.prat2 .meia-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:112px;padding:12px;border-radius:var(--r-md);background:var(--card2);border:1.5px solid var(--line);transition:transform .16s ease,border-color .16s ease,background-color .16s ease,box-shadow .16s ease;-webkit-tap-highlight-color:transparent}
+.prat2 .meia-b:hover{transform:translateY(-2px);border-color:var(--line2);box-shadow:0 6px 16px -10px rgba(0,0,0,.35)}
+.prat2 .meia-b:active{transform:translateY(0) scale(.98)}
+.prat2 .meia-b:focus-visible{outline:2px solid var(--m3-achado,#1d6fe0);outline-offset:2px}
+.prat2 .meia-b.vazia{background:transparent;border-style:dashed}
+.prat2 .meia-b.on{border-color:var(--m3-achado,#1d6fe0);background:color-mix(in srgb,var(--m3-achado,#1d6fe0) 10%,var(--card));box-shadow:0 0 0 3px color-mix(in srgb,var(--m3-achado,#1d6fe0) 22%,transparent)}
+.prat2 .mb-top{display:flex;align-items:center;gap:8px}
+.prat2 .pl{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;font:700 19px/1 var(--mono);background:var(--card);border:1px solid var(--line2);color:var(--ink);transition:background-color .16s ease,color .16s ease}
+.prat2 .on .pl{background:var(--m3-achado,#1d6fe0);border-color:transparent;color:#fff}
+.prat2 .pd{font-size:11px;line-height:1.25;letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
+.prat2 .mb-nome{font-size:14px;font-weight:700;line-height:1.3;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.prat2 .mb-info{font-size:12px;color:var(--mute);margin-top:auto}
+.prat2 .vz{font-size:13px;color:var(--mute);margin-top:auto}
+@media (prefers-reduced-motion:reduce){.prat2 .meia-b{transition:none}.prat2 .meia-b:hover,.prat2 .meia-b:active{transform:none}}
 .meti{width:1.15em;height:.85em;vertical-align:-.05em}
 .etq-txt .meti{width:3.2mm;height:2.3mm;vertical-align:-.2mm}
 /* etiquetas: folha 100 x 150 mm (em pé), 7 etiquetas de 100 x 21,4 mm (corte nas linhas tracejadas) */
@@ -1437,33 +1444,51 @@ async function montar3d(l) {
   if (!el.isConnected) return; // trocou de vista (ou de tela) enquanto o 3D carregava
   const canon = t => { const m = String(t).trim().match(END_RE); return m ? `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}` : null; };
   const listaProd = (ps, cod) => `<div class="list" style="margin-top:8px">${ps.map(p => `<div class="it"><span><b>${esc(p.nome)}</b>${meia(p.metade, cod)}<br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}</small></span></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>`;
-  // Prateleira dividida: as duas metades como quem está no corredor olhando para ela (esquerda | direita)
+  // Prateleira dividida: as duas metades como quem está de frente para ela (esquerda | direita). Cada metade é um botão.
   const prateleira2 = (c, foco) => {
     const soltos = c.produtos.filter(p => !p.metade);
     const meiaBox = pos => { const ps = c.produtos.filter(p => p.metade === (pos === 'A' ? 'E' : 'D'));
-      return `<div class="${foco === pos ? 'on' : ''}"><span class="pl">${pos}</span><span class="pd">${pos === 'A' ? '1ª' : '2ª'} metade · ${ladoTxt(c.endereco, pos)}</span>
-        ${ps.map(p => `<b>${esc(p.nome)}</b><small>${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}</small>`).join('') || `<span class="vz">${soltos.length ? 'sem posição marcada' : 'vazia'}</span>`}</div>`; };
+      const qtd = ps.map(p => p.quantidade).filter(q => q !== null && q !== undefined);
+      return `<button type="button" class="meia-b${ps.length ? '' : ' vazia'}${foco === pos ? ' on' : ''}" data-pos="${pos}" aria-pressed="${foco === pos}"
+          aria-label="Posição ${pos}, ${ps.length ? ps.map(p => p.nome).join(', ') : 'vazia'}">
+        <span class="mb-top"><span class="pl">${pos}</span><span class="pd">${pos === 'A' ? '1ª' : '2ª'} metade<br>${ladoTxt(c.endereco, pos)}</span></span>
+        ${ps.length ? ps.map(p => `<span class="mb-nome">${esc(p.nome)}</span><span class="mb-info">${esc(p.codigo)}${qtd.length ? ` · ${qtd.reduce((a, b) => a + b, 0)} un aqui` : ''}</span>`).join('')
+          : `<span class="vz">${soltos.length ? 'Sem posição marcada' : 'Vazia'}</span>`}</button>`; };
     const ordem = metFisica(c.endereco, 'A') === 'E' ? ['A', 'B'] : ['B', 'A'];
-    return `<div class="prat2" role="group" aria-label="Metades da prateleira, como se vê do corredor">${ordem.map(meiaBox).join('')}</div>
-      <div class="prat2-pe"><span>← esquerda</span><span>vista do corredor</span><span>direita →</span></div>
-      ${soltos.length ? `<div class="note" style="margin-top:8px">Sem posição:</div>${listaProd(soltos, c.endereco)}` : ''}`;
+    return `<div class="prat2-cab" title="Como se vê de frente para a prateleira"><span>← esquerda</span><span>direita →</span></div>
+      <div class="prat2" role="group" aria-label="Metades da prateleira">${ordem.map(meiaBox).join('')}</div>
+      ${soltos.length ? `<div class="note" style="margin-top:10px">Sem posição:</div>${listaProd(soltos, c.endereco)}` : ''}`;
   };
   const dividido = c => c.produtos.length > 1 || c.produtos.some(p => p.metade);
   // Dois produtos sem A/B: pergunta qual fica na posição A (o outro vai sozinho para a B)
   const perguntaAB = c => c.produtos.length === 2 && c.produtos.some(p => !p.metade) ? `<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Dois produtos sem posição.</b><br>Qual fica na <b>posição A</b> (1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha)? O outro vai para a B.</span></div>
     <div style="display:grid;gap:8px;margin-top:10px">${c.produtos.map(p => `<button class="btn sec" data-ab="${esc(p.id)}" style="margin:0">${metIc(metFisica(c.endereco, 'A'))} A: ${esc(p.codigo)}</button>`).join('')}</div></div>` : '';
+  // Painel do endereço tocado. Trocar de metade (A/B) na mesma prateleira não busca de novo: só muda a seleção.
+  let aberto = null; // { codigo, c }
+  function painel(c, pos) {
+    const div = dividido(c);
+    info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(c.endereco)}${pos ? `<span style="color:var(--m3-achado,#1d6fe0)">${pos}</span>` : ''}</h2><div class="note">${descEnd(c.endereco)}</div>
+      ${div ? prateleira2(c, pos) : listaProd(c.produtos, c.endereco)}${perguntaAB(c)}
+      <button class="btn sec" id="m3abre">${pos ? `Guardar ou tirar na posição ${pos}` : 'Abrir para guardar ou tirar produtos'}</button></div>`;
+    info.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => {
+      const p = b.dataset.pos;
+      mapa.marcar([c.endereco + p], false); painel(c, p);
+      const nb = info.querySelector(`[data-pos="${b.dataset.pos}"]`); if (nb) nb.focus({ preventScroll: true });
+    });
+    info.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => acao(info, async () => {
+      await call('metadeEndereco', { produtoId: b.dataset.ab, endereco: c.endereco, metade: 'E' });
+      toast('Posições A e B salvas. Imprima as etiquetas A e B deste endereço.', 'ok'); aberto = null; tocar({ codigo: c.endereco, pos });
+    }));
+    $('#m3abre').onclick = () => abrirEnd('onde', { endereco: c.endereco, posicao: pos || '', conteudo: null, produto: null, resultados: [] });
+  }
   async function tocar(e) {
     mapa.marcar([e.codigo + (e.pos || '')], false);
+    if (aberto && aberto.codigo === e.codigo && info.querySelector('.endbox')) return painel(aberto.c, e.pos || '');
+    aberto = null;
     info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(e.codigo)}</h2><div class="note">${descEnd(e.codigo)}</div><div class="note" style="margin-top:8px">Carregando…</div></div>`;
     try {
       const c = await call('conteudoEndereco', { endereco: e.codigo });
-      info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}${e.pos ? ` · tocou na posição <b>${e.pos}</b>` : ''}</div>${dividido(c) ? prateleira2(c, e.pos) : listaProd(c.produtos, c.endereco)}${perguntaAB(c)}
-        <button class="btn sec" id="m3abre">Abrir para guardar ou tirar produtos</button></div>`;
-      info.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => acao(info, async () => {
-        await call('metadeEndereco', { produtoId: b.dataset.ab, endereco: c.endereco, metade: 'E' });
-        toast('Posições A e B salvas. Imprima as etiquetas A e B deste endereço.', 'ok'); tocar(e);
-      }));
-      $('#m3abre').onclick = () => abrirEnd('onde', { endereco: c.endereco, conteudo: null, produto: null, resultados: [] });
+      aberto = { codigo: e.codigo, c }; painel(c, e.pos || '');
     } catch (err) { toast(err.message, 'bad'); }
   }
   function mostrarProduto(p) {
@@ -1591,7 +1616,7 @@ async function mapa3d(el, lista, aoTocar) {
     const claro = temaAtual() === 'claro';
     const ocup = claro ? '#84cc16' : '#c6f07a';
     const achado = claro ? '#1d6fe0' : '#4a9bff'; // destaque em azul: as estantes são laranja
-    el.style.setProperty('--m3-ocup', ocup); el.style.setProperty('--m3-achado', achado);
+    el.style.setProperty('--m3-ocup', ocup); (el.closest('.m3wrap') || el).style.setProperty('--m3-achado', achado);
     M.ocup.color.set(ocup); M.apagado.color.set(claro ? '#9a9a90' : '#6a6a62');
     M.achado.color.set(achado); M.achado.emissive.set(achado); M.achado.emissiveIntensity = .35;
     M.coluna.color.set(claro ? '#d9600f' : '#e8701f'); M.viga.color.set(claro ? '#f07a12' : '#ff8a24'); // estantes laranja, como as de verdade
@@ -1661,7 +1686,8 @@ async function mapa3d(el, lista, aoTocar) {
     marcar(codigos, focar) {
       const set = new Set(codigos), alvo = cxs.filter(m => casa(set, m));
       if (sel) sel.remove(linhaSel);
-      achados = focar && alvo.length ? set : null; sel = alvo.length === 1 || !focar ? alvo[0] || null : null; cores(); if (sel) { linhaSel = sel.userData.pos ? linhaMeia : linhaInt; sel.add(linhaSel); }
+      achados = alvo.length && (focar || alvo.length > 1) ? set : null; sel = alvo.length === 1 ? alvo[0] : null; // dividida sem letra: as duas metades acendem
+      cores(); if (sel) { linhaSel = sel.userData.pos ? linhaMeia : linhaInt; sel.add(linhaSel); }
       if (focar && alvo.length) enquadrar(alvo); else desenhar();
       return alvo.length > 0;
     },
