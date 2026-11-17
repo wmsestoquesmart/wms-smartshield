@@ -132,6 +132,54 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
   body.com-lateral{padding-left:276px}
   body.com-lateral #menu,body.com-lateral #scrim{display:none!important}
   body.com-lateral #back{margin-left:-10px}
+  /* conteúdo na largura toda, nas mesmas bordas do cabeçalho */
+  body.com-lateral main,body.com-lateral #tit{max-width:1480px;margin:0 12px 0 0;padding-left:0;padding-right:0}
+  body.com-lateral #tit{padding-top:22px}body.com-lateral #tit h1{font-size:26px}
+  body.com-lateral main{padding-top:20px;padding-bottom:40px}body.com-lateral #tit+main{padding-top:14px}
+  body.com-lateral #app{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+  body.com-lateral #app>*{margin:0;min-width:0}
+  body.com-lateral #app>.tabs{grid-column:1/-1}
+  @media (min-width:1200px){
+  /* Início: painel em 4 colunas */
+  body.com-lateral .dash{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  body.com-lateral .dash .larga{grid-column:span 2}
+  body.com-lateral .dash>.card:nth-child(6):last-child{grid-column:1/-1}
+  body.com-lateral .dash>.card:nth-child(6):last-child .list{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}
+  body.com-lateral .dash>.card:nth-child(6):last-child .list .it{border-bottom:1px solid var(--line)}
+  body.com-lateral .dash>.card:nth-child(6):last-child .btn{width:auto;display:inline-block;min-width:260px;padding-inline:32px}
+  body.com-lateral .ola{margin-bottom:4px}body.com-lateral .ola h2{font-size:30px}
+  /* Contagem, Separação, Saída rápida: resumo à esquerda (fica parado), lista à direita */
+  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida]){grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida])>*{grid-column:2}
+  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida])>:first-child{grid-column:1;grid-row:1 / span 3;position:sticky;top:96px}
+  body.com-lateral #app[data-tela=separar]>h3{margin:6px 4px 0!important}
+  body.com-lateral #app[data-tela=saida]{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  body.com-lateral #app:is([data-tela=contagem],[data-tela=separar])>:first-child h2{font-size:44px;line-height:1.1}
+  /* Relatório: números em cima, tabelas lado a lado */
+  body.com-lateral #app[data-tela=rel]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.com-lateral #app[data-tela=rel]>.card:nth-child(2){grid-column:1/-1}
+  body.com-lateral #app[data-tela=rel]>.card:nth-child(4){grid-column:1/-1;order:5}
+  body.com-lateral #app[data-tela=rel] .kpis.dinheiro b{font-size:28px}
+  }
+  /* Aprovações e Configurações: cartões lado a lado */
+  body.com-lateral #app:is([data-tela=aprov],[data-tela=config]){grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
+  /* Contar e Pedido (tarefas passo a passo): uma coluna confortável, no centro */
+  body.com-lateral #app:is([data-tela=contar],[data-tela=pedido]){max-width:820px;margin:0 auto;width:100%}
+  @media (min-width:1200px){
+  /* Administração */
+  body.com-lateral .ad2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+  body.com-lateral .ad2>hr{display:none}
+  body.com-lateral .ad2 h3.nu{margin-top:0}
+  body.com-lateral .ad2>section:last-child{border-left:1px solid var(--line);padding-left:40px}
+  body.com-lateral .campos3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px}
+  body.com-lateral #ad>.btn{display:inline-block;width:auto;min-width:240px;padding-inline:32px;margin-right:8px}
+  body.com-lateral #app[data-aba=prods] #ad .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+  body.com-lateral #app[data-aba=prods] #ad .list .it:last-child{border-bottom:1px solid var(--line)}
+  body.com-lateral #app[data-aba=prods] #ad .row .btn{max-width:300px}
+  /* Endereços › Sem endereço: lista em duas colunas */
+  body.com-lateral #slista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+  body.com-lateral #slista .it:last-child{border-bottom:1px solid var(--line)}
+  }
   /* cabeçalho flutuante em vidro, alinhado ao menu (não corta mais rente na borda do menu) */
   body.com-lateral header{top:12px;margin:12px 12px 0 0;border-radius:22px;padding:8px 12px 8px 18px;min-height:60px;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);background:color-mix(in srgb,var(--card) 52%,transparent);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);box-shadow:0 12px 40px rgba(0,0,0,.14),inset 0 1px 0 color-mix(in srgb,#fff 12%,transparent)}
   body.com-lateral #marca{margin-left:-6px;padding:0 10px}
@@ -171,6 +219,7 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .ola{margin:4px 2px 14px}.ola h2{margin:0;font-size:24px;font-weight:600;letter-spacing:-.02em}
 .dash{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dash>.card{margin:0}.dash .larga{grid-column:1/-1}
+.ad2 h3.nu{margin-top:16px}
 .dc{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color var(--m-out) ease,transform var(--m-out) ease}
 .dc{position:relative}.dc .ir{position:absolute;top:14px;right:12px;color:var(--mute)}.dc h3{padding-right:24px}
 .num{display:block;font:500 clamp(22px,6.4vw,30px)/1.15 var(--mono);white-space:nowrap;letter-spacing:-.03em;margin:2px 0 4px}
@@ -482,7 +531,7 @@ function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms
 
 const TITULOS = { home: 'Início', saida: 'Saída rápida', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', rel: 'Relatório de perdas', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido' };
 function render() {
-  $('#app').classList.remove('loading');
+  $('#app').classList.remove('loading'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
   $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
   $('#tit').hidden = ['home', 'login', 'setup'].includes(S.tela);
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
@@ -1315,7 +1364,7 @@ async function telaRel(dias) {
 
 // ============================================================ administração
 async function telaAdmin(aba) {
-  aba = aba || store.get('wms_admin_aba') || 'bling'; store.set('wms_admin_aba', aba);
+  aba = aba || store.get('wms_admin_aba') || 'bling'; store.set('wms_admin_aba', aba); $('#app').dataset.aba = aba;
   const abas = { bling: 'Bling', prods: 'Produtos', users: 'Usuários', brindes: 'Brindes', sep: 'Separação', regras: 'Regras', ext: 'Extensão' };
   $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === aba ? 'on' : ''}" data-t="${k}">${v}</button>`).join('')}</div><div id="ad" class="card note">Carregando…</div>`;
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => telaAdmin(b.dataset.t));
@@ -1339,19 +1388,19 @@ async function telaAdmin(aba) {
     } else if (aba === 'bling' || aba === 'regras' || aba === 'ext') {
       const c = await call('config');
       if (aba === 'bling') {
-        box().innerHTML = `<h3>Conexão com o Bling</h3>
+        box().innerHTML = `<div class="ad2"><section><h3>Conexão com o Bling</h3>
           <div class="${c.blingConectado ? 'ok' : 'pend'}" style="font-weight:700">${c.blingConectado ? ic('check') + ' Conectado' : ic('ponto') + ' Não conectado'}</div>
           <label>Link de redirecionamento (cole no app do Bling)</label><div class="code">${esc(c.urlApp)}</div>
           <label>Client ID</label><input id="cid" value="${esc(c.clientId)}">
           <label>Client Secret ${c.temSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="csec" type="password">
           <button class="btn dark" id="salvar">Salvar credenciais</button>
           <button class="btn" id="conectar" ${c.clientId && c.temSecret ? '' : 'disabled'}>${c.blingConectado ? 'Reconectar ao Bling' : 'Conectar ao Bling'}</button>
-          <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-          <h3>Produtos</h3><div class="note">${c.produtos} produtos na cópia local, <b>${c.produtosVisiveis} ligados no WMS</b> (escolha em Administração › Produtos)${c.ultimaSync ? ' · última sincronização ' + fdata(c.ultimaSync) : ''}. Sincronize sempre que cadastrar produto novo ou mudar GTIN.</div>
-          <button class="btn sec" id="sync" ${c.blingConectado ? '' : 'disabled'}>Sincronizar produtos agora</button>`;
+          </section><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+          <section><h3>Produtos</h3><div class="note">${c.produtos} produtos na cópia local, <b>${c.produtosVisiveis} ligados no WMS</b> (escolha em Administração › Produtos)${c.ultimaSync ? ' · última sincronização ' + fdata(c.ultimaSync) : ''}. Sincronize sempre que cadastrar produto novo ou mudar GTIN.</div>
+          <button class="btn sec" id="sync" ${c.blingConectado ? '' : 'disabled'}>Sincronizar produtos agora</button></section></div>`;
         $('#salvar').onclick = async () => { try { await call('salvarConfig', { clientId: $('#cid').value, clientSecret: $('#csec').value }); toast('Salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
         $('#conectar').onclick = async () => {
-          try { const url = await call('urlBling', { volta: location.origin + location.pathname }); box().insertAdjacentHTML('beforeend', `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir o Bling para autorizar ${ic('chevron-right')}</a><div class="note">Depois de autorizar, o Bling traz você de volta para cá.</div>`); }
+          try { const url = await call('urlBling', { volta: location.origin + location.pathname }); (box().querySelector('section') || box()).insertAdjacentHTML('beforeend', `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir o Bling para autorizar ${ic('chevron-right')}</a><div class="note">Depois de autorizar, o Bling traz você de volta para cá.</div>`); }
           catch (e) { toast(e.message, 'bad'); }
         };
         $('#sync').onclick = async () => {
@@ -1364,9 +1413,9 @@ async function telaAdmin(aba) {
         };
       } else if (aba === 'regras') {
         box().innerHTML = `<h3>Contagem cíclica</h3>
-          <label>Produtos por dia</label><input id="pd" type="number" value="${c.porDia}">
-          <label>Ajuste automático até (unidades)</label><input id="lu" type="number" value="${c.limiteUn}">
-          <label>…e até (R$)</label><input id="lr" type="number" value="${c.limiteRs}">
+          <div class="campos3"><div><label>Produtos por dia</label><input id="pd" type="number" value="${c.porDia}"></div>
+          <div><label>Ajuste automático até (unidades)</label><input id="lu" type="number" value="${c.limiteUn}"></div>
+          <div><label>…e até (R$)</label><input id="lr" type="number" value="${c.limiteRs}"></div></div>
           <div class="note" style="margin-top:6px">Diferença dentro dos dois limites é ajustada no Bling na hora. Acima disso, vai para Aprovações.</div>
           <button class="btn dark" id="salvar">Salvar regras</button>`;
         $('#salvar').onclick = async () => { try { await call('salvarConfig', { porDia: $('#pd').value, limiteUn: $('#lu').value, limiteRs: $('#lr').value }); toast('Regras salvas', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
@@ -1408,10 +1457,10 @@ async function telaAdmin(aba) {
       draw();
     } else if (aba === 'users') {
       const draw = l => {
-        box().innerHTML = `<h3>Usuários</h3><table>${l.map(u => `<tr><td><b>${esc(u.nome)}</b><br><small class="note">${u.admin ? 'admin' : 'operador'} · ${u.ativo ? 'ativo' : 'desativado'}</small></td>
-          <td style="text-align:right"><div class="chips" style="justify-content:flex-end"><button class="chip" data-pin="${u.id}">PIN</button><button class="chip" data-adm="${u.id}" data-v="${u.admin ? 0 : 1}">${u.admin ? 'tirar admin' : 'tornar admin'}</button><button class="chip" data-at="${u.id}" data-v="${u.ativo ? 0 : 1}">${u.ativo ? 'desativar' : 'ativar'}</button></div></td></tr>`).join('')}</table><div id="pinbox"></div>
-          <h3 style="margin-top:16px">Novo usuário</h3><label>Nome</label><input id="nn"><label>PIN inicial (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6"><label><input type="checkbox" id="na" style="width:auto"> administrador</label>
-          <button class="btn dark" id="add">Adicionar</button>`;
+        box().innerHTML = `<div class="ad2"><section><h3>Usuários</h3><table>${l.map(u => `<tr><td><b>${esc(u.nome)}</b><br><small class="note">${u.admin ? 'admin' : 'operador'} · ${u.ativo ? 'ativo' : 'desativado'}</small></td>
+          <td style="text-align:right"><div class="chips" style="justify-content:flex-end"><button class="chip" data-pin="${u.id}">PIN</button><button class="chip" data-adm="${u.id}" data-v="${u.admin ? 0 : 1}">${u.admin ? 'tirar admin' : 'tornar admin'}</button><button class="chip" data-at="${u.id}" data-v="${u.ativo ? 0 : 1}">${u.ativo ? 'desativar' : 'ativar'}</button></div></td></tr>`).join('')}</table><div id="pinbox"></div></section>
+          <section><h3 class="nu">Novo usuário</h3><label>Nome</label><input id="nn"><label>PIN inicial (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6"><label><input type="checkbox" id="na" style="width:auto"> administrador</label>
+          <button class="btn dark" id="add">Adicionar</button></section></div>`;
         const salva = async d => { try { draw(await call('salvarUsuario', d)); toast('Salvo', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
         document.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => {
           const u = l.find(x => x.id === b.dataset.pin);
