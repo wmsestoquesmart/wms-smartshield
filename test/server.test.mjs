@@ -88,6 +88,8 @@ await t('busca por GTIN bipado, por SKU e por nome', async () => {
   assert.equal(ok(await api('buscarProduto', { termo: 'fprcel-hd' }, op.sessao))[0].codigo, 'FPRCEL-HD');
   assert.equal(ok(await api('buscarProduto', { termo: 'limpa' }, op.sessao)).length, 1);
   const f = ok(await api('buscarProduto', { termo: 'FPRCEL-HD' }, op.sessao))[0]; assert.deepEqual(f.pack, { qtd: 50, kit: 'CXCELHD50' });
+  // Endereços: a etiqueta da caixa é o código do filme; bipar o filme acha a caixa (e o filme continua na lista)
+  assert.deepEqual(ok(await api('buscarProduto', { termo: 'FPRCEL-HD', caixas: true }, op.sessao)).map(x => x.codigo), ['CXCELHD50', 'FPRCEL-HD']);
   const k = ok(await api('buscarProduto', { termo: 'CXCELHD50' }, op.sessao))[0]; assert.equal(k.kit, true); assert.equal(k.valor, 105, 'kit vale 50 × custo do filme');
 });
 const idDe = async c => (await sql`select id from produtos where codigo=${c}`)[0].id;

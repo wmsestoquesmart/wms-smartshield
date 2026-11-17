@@ -94,7 +94,7 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .prat2 .pl{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;font:700 19px/1 var(--mono);background:var(--card);border:1px solid var(--line2);color:var(--ink);transition:background-color .16s ease,color .16s ease}
 .prat2 .on .pl{background:var(--m3-achado,#1d6fe0);border-color:transparent;color:#fff}
 .prat2 .pd{font-size:11px;line-height:1.25;letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
-.prat2 .mb-nome{font-size:14px;font-weight:700;line-height:1.3;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.prat2 .mb-nome{font-size:14px;font-weight:700;line-height:1.3;color:var(--ink);overflow-wrap:break-word;hyphens:auto}
 .prat2 .mb-info{font-size:12px;color:var(--mute);margin-top:auto}
 .prat2 .vz{font-size:13px;color:var(--mute);margin-top:auto}
 @media (prefers-reduced-motion:reduce){.prat2 .meia-b{transition:none}.prat2 .meia-b:hover,.prat2 .meia-b:active{transform:none}}
@@ -1314,7 +1314,7 @@ async function endOnde(box) {
   async function lido(t) {
     await acao(box, async () => {
       if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.posicao = lerEnd(t).pos; E.produto = null; E.resultados = []; vibrate(60); return; }
-      const rs = await call('buscarProduto', { termo: t });
+      const rs = await call('buscarProduto', { termo: t, caixas: true });
       if (!rs.length) { E.resultados = []; return toast('Nada encontrado para "' + t + '"', 'bad'); }
       if (rs.length > 1) { E.resultados = rs; return; }
       await escolher(rs[0]);
@@ -1506,7 +1506,7 @@ async function montar3d(l) {
       const pos = (e.produtos > 1 || e.metades) ? lerEnd(t).pos || '' : ''; // etiqueta A/B bipada: vai direto para a metade
       mapa.marcar([c + pos], true); return tocar(pos ? { ...e, pos } : e); }
     await acao(el, async () => {
-      const rs = await call('buscarProduto', { termo: t });
+      const rs = await call('buscarProduto', { termo: t, caixas: true });
       if (!rs.length) { mapa.marcar([], false); info.innerHTML = ''; return toast('Nada encontrado para "' + t + '"', 'bad'); }
       if (rs.length === 1) return mostrarProduto(rs[0]);
       info.innerHTML = `<div style="margin-top:10px">${rs.map((r, i) => `<div class="prod" data-m3r="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div>`;

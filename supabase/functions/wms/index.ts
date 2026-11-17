@@ -276,10 +276,17 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { id: p.id, codigo: p.codigo, nome: p.nome, gtin: p.gtin, valor: await valorDe(p), kit: virtual(p),
       componentes: virtual(p) ? p.componentes.length : 0, itens: virtual(p) ? p.componentes.map(c => ({ id: String(c.id), q: Number(c.q) })) : [], pack: await packDe(p), enderecos: (await enderecosDe([p.id]))[p.id] || [] };
   }
-  async function buscarProduto(termo) {
+  async function buscarProduto(termo, comCaixas) {
     const t = String(termo || '').trim(); if (!t) return [];
     const ativos = "visivel and situacao not in ('I','E')";
     let ps = await produtos(`where ${ativos} and (upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2)) limit 5`, [sku(t), t]);
+    // Caixa de película: a etiqueta colada na caixa é o código do FILME. Bipar o filme também acha as caixas (kits) feitas dele.
+    const filmes = (await produtos(`where (upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2)) limit 5`, [sku(t), t])).filter(p => !virtual(p));
+    if (comCaixas && filmes.length) { // só em Endereços: na saída/entrada bipar o filme continua sendo o filme
+      const ids = new Set(filmes.map(p => p.id));
+      const caixas = (await produtos(`where ${ativos} and formato='E' and tipo_estoque='V'`)).filter(k => virtual(k) && k.componentes.length === 1 && ids.has(String(k.componentes[0].id)) && !ps.some(x => x.id === k.id));
+      ps = [...caixas.sort((a, b) => a.nome.localeCompare(b.nome)), ...ps];
+    }
     if (!ps.length) {
       const todos = await produtos(`where ${ativos}`);
       ps = todos.map(p => [p, pontuar(p, t)]).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1] || a[0].nome.localeCompare(b[0].nome)).slice(0, 12).map(x => x[0]);
@@ -753,7 +760,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       if (l.produtoId && t) {
         const p = (await produtos('where id=$1', [l.produtoId]))[0];
         const bate = x => x && t && (sku(t) === sku(x.codigo) || (x.gtin && t === x.gtin) || (x.gtin_embalagem && t === x.gtin_embalagem));
-        if (!bate(p)) {
+        // caixa de película: a etiqueta da caixa é o código do filme que tem dentro
+        const filme = p && virtual(p) && p.componentes.length === 1 ? (await produtos('where id=$1', [String(p.componentes[0].id)]))[0] : null;
+        if (!bate(p) && !bate(filme)) {
           const outro = (await produtos(`where upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2) limit 1`, [sku(t), t]))[0];
           const meu = ends.find(x => x.codigo === (lerEndereco(d.endereco) || {}).codigo);
           erro(outro ? `Esse é o ${outro.codigo}. O pedido pede ${l.codigo}${meu && meu.metade ? `, que fica na posição ${meu.completo}` : ''}.` : `Esse código não é do ${l.codigo}. Confira o produto.`);
@@ -959,7 +968,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       if (!u) return { ok: false, erro: 'SESSAO' };
       const acoes = {
         eu: () => u,
-        buscarProduto: d => buscarProduto(d.termo),
+        buscarProduto: d => buscarProduto(d.termo, !!d.caixas),
         catalogo: () => catalogo(),
         produtoResumo: async d => resumo(await produtoPorId(d.id)),
         saida: d => saida(u, d),
