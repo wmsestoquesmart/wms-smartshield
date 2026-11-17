@@ -574,8 +574,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const ultimosEstoque = () => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs from movimentos
                                   where tipo in ('ENTRADA','ACERTO') order by id desc limit 10`);
 
-  const minhasSaidas = u => q(`select data, motivo, codigo, nome, quantidade, status, erro from movimentos
-                               where usuario=$1 order by id desc limit 8`, [u.nome]);
+  // Histórico de saídas (saída rápida e brinde do Checkout). Admin vê as de todos; operador, só as suas.
+  const minhasSaidas = (u, d = {}) => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, pedido from movimentos
+                               where tipo in ('SAIDA','BRINDE') and ($1::boolean or usuario=$2) order by id desc limit $3`,
+                               [!!u.admin && !d.minhas, u.nome, Math.min(100, Math.max(1, Number(d.limite) || 8))]);
 
   // ------------------------------------------------------------- separação de pedidos (Fase 2)
   // O WMS puxa do Bling os pedidos nas situações que o admin marcou como "a separar".
@@ -949,29 +951,6 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
 
   // ------------------------------------------------------------- relatório de perdas
-  async function relatorio(d) {
-    const dias = Math.min(365, Math.max(1, Number(d.dias) || 30));
-    const movs = await q(`select tipo, motivo, nome, usuario, quantidade, valor_total from movimentos
-                          where status='OK' and data >= now() - ($1 || ' days')::interval`, [String(dias)]);
-    const soma = (arr, chave) => {
-      const o = {};
-      arr.forEach(m => { const k = m[chave] || '—'; o[k] = o[k] || { q: 0, v: 0 }; o[k].q += Math.abs(Number(m.quantidade)); o[k].v += Math.abs(Number(m.valor_total)); });
-      return Object.keys(o).map(k => ({ nome: k, quantidade: o[k].q, valor: r2(o[k].v) })).sort((a, b) => b.valor - a.valor);
-    };
-    const saidas = movs.filter(m => m.tipo === 'SAIDA' || m.tipo === 'BRINDE');
-    const faltas = movs.filter(m => m.tipo === 'AJUSTE' && Number(m.quantidade) < 0);
-    const sobras = movs.filter(m => m.tipo === 'AJUSTE' && Number(m.quantidade) > 0);
-    const tot = arr => r2(arr.reduce((s, m) => s + Math.abs(Number(m.valor_total)), 0));
-    const c = (await q(`select count(*)::int total, count(*) filter (where status='OK')::int bateram, count(*) filter (where status='PENDENTE')::int pendentes
-                        from contagens where data >= now() - ($1 || ' days')::interval`, [String(dias)]))[0];
-    return {
-      dias, totalSaidas: tot(saidas), totalFaltas: tot(faltas), totalSobras: tot(sobras),
-      porMotivo: soma(saidas.concat(faltas.map(m => ({ ...m, motivo: 'Falta na contagem (sem explicação)' }))), 'motivo'),
-      porProduto: soma(saidas.concat(faltas), 'nome').slice(0, 10),
-      porPessoa: soma(saidas.filter(m => m.tipo === 'SAIDA'), 'usuario'),
-      contagens: c,
-    };
-  }
 
   // ------------------------------------------------------------- entrada: a tela chama api(acao, dados, sessao)
   async function api(acao, dados, sessao) {
@@ -987,7 +966,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         catalogo: () => catalogo(),
         produtoResumo: async d => resumo(await produtoPorId(d.id)),
         saida: d => saida(u, d),
-        minhasSaidas: () => minhasSaidas(u),
+        minhasSaidas: d => minhasSaidas(u, d),
         contagemDoDia: () => contagemDoDia(),
         saldoAgora: d => saldoAgora(d.codigo),
         registrarContagem: d => registrarContagem(u, d),
@@ -1007,7 +986,6 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const admin = {
         pendentes: () => pendentes(),
         decidir: d => decidir(u, d),
-        relatorio: d => relatorio(d),
         usuarios: () => listarUsuarios(),
         salvarUsuario: d => salvarUsuario(d),
         brindes: () => listarBrindes(),

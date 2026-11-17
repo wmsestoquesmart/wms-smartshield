@@ -81,7 +81,9 @@ async def main():
         await expect(pg.locator('#dApr')).to_have_text('1')
         await menu(pg, 'aprov'); await expect(pg.locator('[data-ap]')).to_be_visible(); await shot(pg, '07_aprovacoes')
         await pg.click('[data-ap]'); await expect(pg.locator('#conf')).to_contain_text('Lançar ajuste'); await pg.click('#csim'); await expect(pg.locator('text=Nenhum ajuste esperando')).to_be_visible()
-        await menu(pg, 'rel'); await expect(pg.locator('text=Faltas na contagem')).to_be_visible(); await shot(pg, '08_relatorio')
+        await menu(pg, 'saida'); await expect(pg.locator('#hist .it').first).to_contain_text('Eduardo'); await shot(pg, '08_historico_saidas')  # admin vê de todos
+        await expect(pg.locator('#histmais')).to_be_hidden()
+        assert await pg.locator('[data-menu=rel]').count() == 0, 'relatório de perdas saiu do menu'
         # entrada e acerto de saldo (admin)
         await menu(pg, 'estoque'); await pg.fill('#cod', 'CB-1-CC'); await pg.press('#cod', 'Enter')
         await expect(pg.locator('.saldobox .saldo')).to_be_visible(); s0 = int(await pg.locator('.saldobox .saldo').inner_text())

@@ -43,7 +43,7 @@ await t('admin cadastra operador; PIN errado bloqueia após 5', async () => {
   op = ok(await api('login', { id: ed.id, pin: '4321' })); assert.equal(op.usuario.admin, false);
   assert.deepEqual(ok(await api('estado')).usuarios.map(u => u.nome), ['Danilo', 'Eduardo']);
 });
-await t('operador não acessa funções de admin', async () => { assert.match((await api('relatorio', {}, op.sessao)).erro, /administradores/); });
+await t('operador não acessa funções de admin', async () => { assert.match((await api('pendentes', {}, op.sessao)).erro, /administradores/); });
 await t('não deixa ficar sem admin', async () => { assert.match((await api('salvarUsuario', { id: adm.usuario.id, admin: false }, adm.sessao)).erro, /administrador ativo/); });
 await t('desativar usuário derruba a sessão dele', async () => {
   const l = ok(await api('salvarUsuario', { nome: 'Temp', pin: '9999' }, adm.sessao));
@@ -152,11 +152,11 @@ await t('rejeitar contagem', async () => {
   assert.equal(B.saldo[4], 298); assert.equal(ok(await api('pendentes', {}, adm.sessao)).length, 0);
   assert.equal((await sql`select status from contagens where id=${p[0].id}`)[0].status, 'REJEITADO');
 });
-await t('relatório de perdas', async () => {
-  const r = ok(await api('relatorio', { dias: 30 }, adm.sessao));
-  assert.ok(r.totalSaidas > 0 && r.totalFaltas > 0);
-  assert.ok(r.porMotivo.some(m => m.nome === 'Falta na contagem (sem explicação)'));
-  assert.equal(r.porPessoa[0].nome, 'Eduardo'); assert.equal(r.contagens.total, 4);
+await t('histórico de saídas: admin vê de todos, operador só as suas, sem ajustes de contagem', async () => {
+  const h = ok(await api('minhasSaidas', { limite: 50 }, adm.sessao));
+  assert.ok(h.length >= 2 && h.every(m => ['SAIDA', 'BRINDE'].includes(m.tipo)) && h.some(m => m.usuario === 'Eduardo'));
+  assert.equal(ok(await api('minhasSaidas', { minhas: true }, adm.sessao)).length, 0);
+  assert.ok(ok(await api('minhasSaidas', {}, op.sessao)).every(m => m.usuario === 'Eduardo'));
 });
 await t('token do Bling expirado é renovado uma vez só (chamadas simultâneas)', async () => {
   await sql`update config set valor='0' where chave='BLING_EXPIRA'`; const antes = await cfg('BLING_ACCESS');
@@ -420,9 +420,7 @@ await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entr
   B.saldo[2] = f0;
   const h = ok(await api('ultimosEstoque', {}, adm.sessao));
   assert.deepEqual(h.slice(0, 3).map(m => m.tipo), ['ENTRADA', 'ACERTO', 'ENTRADA']);
-  // não entra no relatório de perdas
-  const rel = ok(await api('relatorio', { dias: 1 }, adm.sessao));
-  assert.ok(!rel.porMotivo.some(m => /Acerto|Compra|Produção/.test(m.nome)));
+  assert.ok(!ok(await api('minhasSaidas', { limite: 100 }, adm.sessao)).some(m => /Acerto|Compra|Produção/.test(m.motivo)), 'entrada/acerto não entram no histórico de saídas');
 });
 await t('busca por palavras ignora hífen, acento e ordem; catálogo e resumo', async () => {
   const nomes = async termo => ok(await api('buscarProduto', { termo }, op.sessao)).map(p => p.codigo);

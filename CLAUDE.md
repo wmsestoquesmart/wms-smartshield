@@ -45,8 +45,8 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
 ## Regras de negócio (não quebrar)
 
 1. **Kit virtual** (`formato='E'` e `tipo_estoque='V'`): a baixa vai para os **componentes** × quantidade. O valor do kit é a soma do custo dos componentes.
-2. **Valor do produto** = `fornecedor.precoCusto` do Bling. Se estiver vazio, usa o `preco` de venda. Esse valor serve só para os relatórios do WMS: **toda baixa no Bling (operação S) vai com `preco` e `custo` = 0**, para não contar valor na saída. Entradas continuam sem preço.
-3. **Saída rápida:** só para o que sai **sem documento no Bling** (uso interno, perda, demonstração, brinde avulso, outro). Nunca para itens que já estão em NF ou pedido, senão baixa em dobro. O motivo "Outro" exige observação.
+2. **Valor do produto** = `fornecedor.precoCusto` do Bling. Se estiver vazio, usa o `preco` de venda. O valor só aparece em telas do WMS (ex.: aprovação da contagem); **toda baixa no Bling (operação S) vai com `preco` e `custo` = 0**, para não contar valor na saída. Entradas continuam sem preço.
+3. **Saída rápida:** o histórico de saídas fica na própria tela (admin vê de todos, com quem fez; o relatório de perdas foi retirado em 17/11/2026). Só para o que sai **sem documento no Bling** (uso interno, perda, demonstração, brinde avulso, outro). Nunca para itens que já estão em NF ou pedido, senão baixa em dobro. O motivo "Outro" exige observação.
 4. **Brinde do Checkout:**
    - A extensão manda `GET ?action=brinde&token=...&pedido=&cliente=&texto=`.
    - O texto é separado por `, ; + / e`, com quantidades como "2x", "x2" ou "2un".
@@ -83,7 +83,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
 13. **Entrada e saldo** (menu "Entrada e saldo", só admin):
     - **Entrada** soma no Bling (`POST /estoques` operação E), com motivo (compra, devolução, produção, outro com observação). Kit virtual entra nos componentes × quantidade.
     - **Acertar saldo**: a pessoa informa o total certo e o WMS lança **só a diferença**. Se o saldo do Bling mudou desde que a tela mostrou (venda no meio), recusa e pede para conferir. Kit virtual não tem acerto (acerta os componentes).
-    - Fica em `movimentos` com tipo `ENTRADA` ou `ACERTO`, fora do relatório de perdas. Não mexe na quantidade do endereço (essa fica em Endereços › Onde fica).
+    - Fica em `movimentos` com tipo `ENTRADA` ou `ACERTO`, fora do histórico de saídas. Não mexe na quantidade do endereço (essa fica em Endereços › Onde fica).
 14. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 
 ## Como testar (sempre antes de publicar)
@@ -121,7 +121,6 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
 - [ ] Ligar os 13 componentes dos kits que estão desligados e por isso nunca entram na contagem: ESP-COR-15, ESP-COR-30, ESP-G, ESP-P, ESTILETE-01, FLAN-MICRO, LAMINAREC, LENÇO-MICRO, LIMPATELA250, LIMPATELA500, TAPAPOIO, TAPAPOIO-G, UVMAQUINA. **Decisão do Danilo/Eduardo.**
 - [ ] Revisar os produtos ligados que talvez não sejam estoque físico: CFOP5101, EMBATRP, CARREIMPRE, CARREGRA, CARREVIR (estes três estão sem valor no Bling).
 - [ ] Cadastrar SKU no Bling para os filmes MacBook (coreana, privacidade, transparente) e para o display touchscreen da máquina.
-- [ ] Preencher o **preço de custo** no Bling. Hoje vários itens usam o preço de venda (UVMAQUINA R$ 289,90, MAQUINAREC R$ 4.500), e isso infla o relatório de perdas.
 - [ ] Extensão: instalar a **v2.6.1** no PC da expedição e colar a URL e o token do WMS novo (a v2.5.1 recusava a URL da Supabase).
 - [ ] **Separação:** ligar o escopo "Pedidos de Venda" no app do Bling, reconectar, e marcar as situações em Administração › Separação.
 - [ ] Recadastrar os funcionários (só "Eduardo" existe) e mapear os brindes (aba Brindes vazia).

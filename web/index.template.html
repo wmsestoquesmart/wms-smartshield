@@ -143,10 +143,10 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
   /* Início: painel em 4 colunas */
   body.com-lateral .dash{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
   body.com-lateral .dash .larga{grid-column:span 2}
-  body.com-lateral .dash>.card:nth-child(6):last-child{grid-column:1/-1}
-  body.com-lateral .dash>.card:nth-child(6):last-child .list{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}
-  body.com-lateral .dash>.card:nth-child(6):last-child .list .it{border-bottom:1px solid var(--line)}
-  body.com-lateral .dash>.card:nth-child(6):last-child .btn{width:auto;display:inline-block;min-width:260px;padding-inline:32px}
+  body.com-lateral .dash>.card:nth-child(5):last-child{grid-column:1/-1}
+  body.com-lateral .dash>.card:nth-child(5):last-child .list{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}
+  body.com-lateral .dash>.card:nth-child(5):last-child .list .it{border-bottom:1px solid var(--line)}
+  body.com-lateral .dash>.card:nth-child(5):last-child .btn{width:auto;display:inline-block;min-width:260px;padding-inline:32px}
   body.com-lateral .ola{margin-bottom:4px}body.com-lateral .ola h2{font-size:30px}
   /* Contagem, Separação, Saída rápida: resumo à esquerda (fica parado), lista à direita */
   body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida],[data-tela=estoque]){grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
@@ -156,11 +156,6 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
   body.com-lateral #app[data-tela=separar]>h3{margin:6px 4px 0!important}
   body.com-lateral #app:is([data-tela=saida],[data-tela=estoque]){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
   body.com-lateral #app:is([data-tela=contagem],[data-tela=separar])>:first-child h2{font-size:44px;line-height:1.1}
-  /* Relatório: números em cima, tabelas lado a lado */
-  body.com-lateral #app[data-tela=rel]{grid-template-columns:repeat(2,minmax(0,1fr))}
-  body.com-lateral #app[data-tela=rel]>.card:nth-child(2){grid-column:1/-1}
-  body.com-lateral #app[data-tela=rel]>.card:nth-child(4){grid-column:1/-1;order:5}
-  body.com-lateral #app[data-tela=rel] .kpis.dinheiro b{font-size:28px}
   }
   /* Aprovações e Configurações: cartões lado a lado */
   body.com-lateral #app:is([data-tela=aprov],[data-tela=config]){grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
@@ -527,7 +522,7 @@ function itensMenu() {
   const a = S.usuario && S.usuario.admin;
   return [['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['saida', 'Saída rápida', 'saida'], ...(a ? [['estoque', 'Entrada e saldo', 'entrada']] : []),
     ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'],
-    ...(a ? [['aprov', 'Aprovações', 'aprovado'], ['rel', 'Relatório de perdas', 'grafico'], ['admin', 'Administração', 'ajustes']] : [])];
+    ...(a ? [['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
 }
 function pintarBarra() {
   const b = $('#barra'), u = S.usuario;
@@ -563,14 +558,14 @@ function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela
 $('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
 function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar(); }
 
-const TITULOS = { home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', rel: 'Relatório de perdas', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido' };
+const TITULOS = { home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido' };
 function render() {
   $('#app').classList.remove('loading'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
   $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
   $('#tit').hidden = ['home', 'login', 'setup'].includes(S.tela);
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
   pintarMenu();
-  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, rel: telaRel, admin: telaAdmin, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, pedido: telaPedido };
+  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, pedido: telaPedido };
   (telas[S.tela] || telaHome)();
 }
 
@@ -633,10 +628,10 @@ async function telaHome() {
   <div class="dash">
     <button class="card dc larga" data-go="separar">${ir_}<h3>Pedidos para separar</h3><span class="num" id="dSep">…</span><small class="note" id="dSep2">&nbsp;</small></button>
     <button class="card dc larga" data-go="contagem">${ir_}<div class="anelbox"><div class="anel" id="dAnel" role="img" aria-label="Progresso da contagem de hoje"><b id="dPct">…</b></div><div><h3>Contagem de hoje</h3><span class="num" id="dCont">…</span><small class="note" id="dCont2">&nbsp;</small></div></div></button>
-    ${u.admin ? `<button class="card dc" data-go="aprov">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><small class="note">ajustes esperando você</small></button>
-    <button class="card dc" data-go="rel">${ir_}<h3>Faltas · 7 dias</h3><span class="num" id="dFal">…</span><small class="note" id="dFal2">&nbsp;</small></button>` : ''}
+    ${u.admin ? `<button class="card dc larga" data-go="aprov">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><small class="note">ajustes esperando você</small></button>
+` : ''}
     <button class="card dc larga" data-go="end">${ir_}<h3>Endereços ocupados</h3><span class="num" id="dEnd">…</span><small class="note" id="dEnd2">&nbsp;</small></button>
-    <div class="card larga"><h3>Suas últimas saídas</h3><div class="list" id="dSai"><div class="note">Carregando…</div></div><button class="btn" data-go="saida">Nova saída rápida</button></div>
+    <div class="card larga"><h3>${u.admin ? 'Últimas saídas' : 'Suas últimas saídas'}</h3><div class="list" id="dSai"><div class="note">Carregando…</div></div><button class="btn" data-go="saida">Nova saída rápida</button></div>
   </div>`;
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ir(b.dataset.go));
   const put = (id, h) => { const el = $('#' + id); if (el) el.innerHTML = h; };
@@ -656,14 +651,13 @@ async function telaHome() {
   }).catch(e => falha('dCont', e));
   if (u.admin) {
     call('pendentes').then(p => { S.npend = p.length; put('dApr', String(p.length)); pintarMenu(); }).catch(e => falha('dApr', e));
-    call('relatorio', { dias: 7 }).then(r => { put('dFal', `<span class="${r.totalFaltas ? 'err' : ''}">${brl(r.totalFaltas)}</span>`); put('dFal2', 'Saídas: ' + brl(r.totalSaidas)); }).catch(e => falha('dFal', e));
   }
   Promise.all([call('enderecos'), call('semEndereco')]).then(([l, sem]) => {
     const oc = l.filter(e => e.produtos).length;
     put('dEnd', l.length ? `${oc}<span class="note"> / ${l.length}</span>` : '0');
     put('dEnd2', !l.length ? 'Nenhum endereço criado ainda.' : sem.length ? `${sem.length} produto(s) ligados ainda sem endereço.` : `${ic('check')} Todos os produtos ligados têm endereço.`);
   }).catch(e => falha('dEnd', e));
-  call('minhasSaidas').then(h => put('dSai', h.slice(0, 5).map(m => `<div class="it"><span>${esc(m.quantidade)}× ${esc(m.codigo)}<br><small class="note">${esc(m.motivo)} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`).join('') || '<div class="note">Nenhuma saída registrada por você ainda.</div>')).catch(e => falha('dSai', e));
+  call('minhasSaidas').then(h => put('dSai', h.slice(0, 6).map(linhaSaida).join('') || '<div class="note">Nenhuma saída registrada ainda.</div>')).catch(e => falha('dSai', e));
 }
 
 // ============================================================ entrada e acerto de saldo (admin)
@@ -920,10 +914,12 @@ async function abrirCamera(onCode) {
 }
 function carregarScript(src) { return new Promise((ok, fail) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }); }
 
+// Uma linha do histórico de saídas: quantidade, produto, motivo, quem (admin vê de todos) e quando
+const linhaSaida = m => `<div class="it"><span>${esc(m.quantidade)}× <b>${esc(m.codigo)}</b> <small class="note">${esc(m.nome || '')}</small><br><small class="note">${m.tipo === 'BRINDE' ? 'Brinde do Checkout' + (m.pedido ? ' · pedido ' + esc(m.pedido) : '') : esc(m.motivo)}${m.obs ? ' · ' + esc(m.obs) : ''}${S.usuario && S.usuario.admin ? ' · ' + esc(m.usuario) : ''} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`;
 // ============================================================ saída rápida
 const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
 function telaSaida() {
-  let prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [];
+  let limHist = 15, prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [];
   const leitura = campoLeitura(buscar, null, p => { prod = p; qtd = 1; resultados = []; draw(); });
   async function buscar(t) {
     try { busy($('#res'), true); resultados = await call('buscarProduto', { termo: t }); }
@@ -943,7 +939,7 @@ function telaSaida() {
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: demonstração para cliente X">
       <button class="btn bad" id="dar">Dar baixa de ${qtd} no Bling</button>
       <div class="note" id="sval" style="margin-top:8px">Valor: ${brl(prod.valor * qtd)}</div></div>` : ''}
-    <div class="card"><h3>Minhas últimas saídas</h3><div class="list" id="hist"><div class="note">carregando…</div></div></div>`;
+    <div class="card"><h3>${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3>${S.usuario.admin ? '<div class="note">Saída rápida e brinde do Checkout, de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
     leitura.bind();
     document.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { prod = resultados[+el.dataset.i]; qtd = 1; lembrarProduto(prod); draw(); });
     if (prod) {
@@ -976,8 +972,9 @@ function telaSaida() {
   }
   async function historico() {
     try {
-      const h = await call('minhasSaidas'); const el = $('#hist'); if (!el) return;
-      el.innerHTML = h.length ? h.map(m => `<div class="it"><span>${esc(m.quantidade)}× ${esc(m.codigo)}<br><small class="note">${esc(m.motivo)} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`).join('') : '<div class="note">Nenhuma ainda.</div>';
+      const h = await call('minhasSaidas', { limite: limHist }); const el = $('#hist'); if (!el) return;
+      el.innerHTML = h.length ? h.map(linhaSaida).join('') : '<div class="note">Nenhuma ainda.</div>';
+      const mais = $('#histmais'); if (mais) { mais.style.display = h.length < limHist || limHist >= 100 ? 'none' : ''; mais.onclick = () => { limHist = Math.min(100, limHist + 30); historico(); }; }
     } catch (e) {}
   }
   draw();
@@ -1614,16 +1611,6 @@ async function telaAprov() {
 }
 
 // ============================================================ relatório (admin)
-async function telaRel(dias) {
-  dias = dias || 30;
-  $('#app').innerHTML = `<div class="tabs">${[7, 30, 90].map(d => `<button class="${d === dias ? 'on' : ''}" data-d="${d}">${d} dias</button>`).join('')}</div><div id="rr" class="card note">Carregando…</div>`;
-  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => telaRel(+b.dataset.d));
-  let r; try { r = await call('relatorio', { dias }); } catch (e) { return mostrarErro($('#rr'), e, () => telaRel(dias)); }
-  const tab = (t, l) => `<div class="card"><h3>${t}</h3>${l.length ? `<table><tr><th></th><th>Qtd</th><th>Valor</th></tr>${l.map(x => `<tr><td>${esc(x.nome)}</td><td>${x.quantidade}</td><td>${brl(x.valor)}</td></tr>`).join('')}</table>` : '<div class="note">Sem registros.</div>'}</div>`;
-  $('#rr').outerHTML = `<div class="card"><div class="kpis dinheiro"><div><small>Saídas registradas</small><b>${brl(r.totalSaidas)}</b></div><div><small>Faltas na contagem</small><b class="err">${brl(r.totalFaltas)}</b></div><div><small>Sobras na contagem</small><b class="ok">${brl(r.totalSobras)}</b></div></div>
-    <div class="note" style="margin-top:8px">Contagens: ${r.contagens.total} · bateram ${r.contagens.bateram} · pendentes ${r.contagens.pendentes}. Valores pelo preço de custo do Bling (ou de venda, se o custo estiver vazio).</div></div>
-    ${tab('Por motivo', r.porMotivo)}${tab('Produtos que mais saem sem venda', r.porProduto)}${tab('Por pessoa', r.porPessoa)}`;
-}
 
 // ============================================================ administração
 async function telaAdmin(aba) {
