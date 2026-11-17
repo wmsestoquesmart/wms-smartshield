@@ -387,7 +387,20 @@ td input{padding:8px;font-size:15px;min-height:44px}
 .m3d{position:relative;height:min(62vh,520px);border-radius:var(--r-lg);overflow:hidden;background:var(--card2);border:1px solid var(--line);touch-action:none}
 .m3d canvas{display:block;width:100%;height:100%}
 .m3d .ctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.m3d .ctl button{width:44px;height:44px;border-radius:var(--r-md);border:1px solid var(--line2);background:var(--card);color:var(--ink);cursor:pointer;font:600 12px var(--mono)}
+.m3d .ctl button{width:44px;height:44px;border-radius:var(--r-md);border:1px solid var(--line2);background:var(--card);color:var(--ink);cursor:pointer;font:600 12px var(--mono);display:grid;place-items:center;transition:transform .15s ease,background-color .15s ease}
+.m3d .ctl button:hover{background:var(--hover-bg,var(--card2))}.m3d .ctl button:active{transform:scale(.95)}
+.m3d .ctl button .i{width:20px;height:20px}
+.m3d canvas:focus-visible{outline:2px solid var(--m3-achado,#1d6fe0);outline-offset:-2px}
+.m3d .teclas{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:none;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--mute);white-space:nowrap}
+.m3d .teclas kbd{font:600 11px var(--mono);padding:2px 6px;border-radius:5px;border:1px solid var(--line2);background:var(--card2);color:var(--ink)}
+html body .m3wrap.cheia{position:fixed;inset:0;z-index:1000;margin:0;padding:12px;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;align-items:stretch}
+html body .m3wrap.cheia .m3d{height:auto!important;min-height:0}
+html body .m3wrap.cheia .m3info{display:block;overflow:auto;min-height:0}
+html body .m3wrap.cheia .m3d .teclas{display:flex}
+body.m3-cheia{overflow:hidden}
+@media (max-width:800px){html body .m3wrap.cheia{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:0;gap:0}
+  html body .m3wrap.cheia .m3d{border-radius:0;border:0}html body .m3wrap.cheia .m3info{max-height:42vh;padding:0 10px 10px}
+  html body .m3wrap.cheia .m3d .teclas{display:none}}
 .m3d .leg{position:absolute;left:8px;bottom:8px;display:flex;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 10px;font-size:12px;color:var(--mute)}
 .m3d .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .card.alerta{border-color:var(--warn)}.card.bom{border-color:var(--acc-line)}.card.info{border-color:var(--info)}
@@ -456,6 +469,8 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
+  'tela-cheia': '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
+  'sair-tela-cheia': '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
@@ -1600,10 +1615,11 @@ async function endMapa(box) {
        <div class="endmap">${er.filter(e => e.lado === ld).map(e => `<button class="${e.produtos ? 'tem' : ''}" data-e="${esc(e.codigo)}">P${e.prof}-${e.nivel}${e.produtos ? ' · ' + e.produtos : ''}</button>`).join('')}</div>`).join('')}</div>`;
   }).join('');
   const tres = `<div class="card"><div class="scan"><input id="m3q" placeholder="Achar produto (nome ou SKU) ou endereço" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button id="m3cam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
-    <div class="m3wrap"><div class="m3d" id="m3d"><div class="ctl"><button id="m3c" title="Ver tudo" aria-label="Ver tudo">Tudo</button><button id="m3t" title="Ver de cima" aria-label="Ver de cima">Cima</button></div>
+    <div class="m3wrap"><div class="m3d" id="m3d"><div class="ctl"><button id="m3f" title="Tela cheia" aria-label="Abrir em tela cheia" aria-pressed="false">${ic('tela-cheia')}</button><button id="m3c" title="Ver tudo" aria-label="Ver tudo">Tudo</button><button id="m3t" title="Ver de cima" aria-label="Ver de cima">Cima</button></div>
+      <div class="teclas" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> andar · <kbd>Shift</kbd>+setas girar · <kbd>+</kbd><kbd>−</kbd> aproximar · <kbd>Esc</kbd> sair</div>
       <div class="leg"><span><i style="background:var(--m3-ocup)"></i>com produto</span><span><i style="background:var(--m3-achado)"></i>achado</span><span>prateleira sem caixa = vazia</span></div></div>
     <div id="m3info" class="m3info"><div class="note m3dica">Toque numa prateleira ou procure um produto para ver o que tem nela.</div></div></div>
-    <div class="note" style="margin-top:8px">Arraste para girar, use dois dedos (ou a rodinha do mouse) para aproximar e mover.</div></div>`;
+    <div class="note" style="margin-top:8px">Arraste para girar, use dois dedos (ou a rodinha do mouse) para aproximar e mover. No computador, clique no mapa e use as setas do teclado para andar (Shift + setas gira; + e − aproximam).</div></div>`;
   const corpo = !l.length ? `<div class="card note">Nenhum endereço criado ainda.${S.usuario.admin ? '' : ' Peça para um administrador criar.'}</div>` : E.vista === 'lista' ? lista : tres;
   box.innerHTML = vista + corpo + gen; // a troca 3D/Lista fica sempre em cima
   document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => { E.vista = b.dataset.vista; endMapa(box); });
@@ -1712,6 +1728,24 @@ async function montar3d(l) {
   $('#m3c').onclick = () => mapa.verTudo();
   if (E.m3foco) { const f = E.m3foco; E.m3foco = null; q.value = f; buscar(f); }
   $('#m3t').onclick = () => mapa.deCima();
+  // Tela cheia: o mapa e o painel ocupam a tela toda (usa a tela cheia do aparelho quando ele deixa)
+  const wrap = $('.m3wrap'), bf = $('#m3f');
+  const cheia = on => {
+    if (!wrap.isConnected) return;
+    wrap.classList.toggle('cheia', on); document.body.classList.toggle('m3-cheia', on);
+    bf.innerHTML = ic(on ? 'sair-tela-cheia' : 'tela-cheia'); bf.title = on ? 'Sair da tela cheia' : 'Tela cheia';
+    bf.setAttribute('aria-label', bf.title); bf.setAttribute('aria-pressed', String(on));
+    if (on) { const c = $('#m3d canvas'); if (c) c.focus({ preventScroll: true }); }
+  };
+  bf.onclick = () => {
+    const on = !wrap.classList.contains('cheia'); cheia(on);
+    try { if (on && wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+  };
+  const saiu = () => { if (!document.fullscreenElement && wrap.classList.contains('cheia')) cheia(false); };
+  document.addEventListener('fullscreenchange', saiu);
+  const esc = ev => { if (!wrap.isConnected) { document.removeEventListener('keydown', esc); document.removeEventListener('fullscreenchange', saiu); document.body.classList.remove('m3-cheia'); return; }
+    if (ev.key === 'Escape' && wrap.classList.contains('cheia')) { cheia(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
+  document.addEventListener('keydown', esc);
 }
 
 async function mapa3d(el, lista, aoTocar) {
@@ -1919,7 +1953,46 @@ async function mapa3d(el, lista, aoTocar) {
     ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam);
     const hit = ray.intersectObjects(cxs, false)[0]; if (hit) aoTocar(hit.object.userData);
   });
-  const vigia = setInterval(() => { if (el.isConnected) return; clearInterval(vigia); ro.disconnect(); mo.disconnect(); cancelAnimationFrame(anim); ctl.dispose(); renderer.dispose(); }, 1500);
+  // ---- teclado: setas andam pelo galpão, Shift + setas giram/inclinam, + e - aproximam (segurar = contínuo)
+  const tela = renderer.domElement; tela.tabIndex = 0;
+  tela.setAttribute('aria-label', 'Mapa 3D dos endereços. Use as setas para andar, Shift mais setas para girar, mais e menos para aproximar.');
+  tela.addEventListener('pointerdown', () => tela.focus({ preventScroll: true }));
+  const presas = new Set(); let tecAnim = 0, tecT = 0;
+  const TECLAS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '=', '-', '_'];
+  function passoTeclado(t) {
+    const dt = Math.min(.05, (t - (tecT || t)) / 1000); tecT = t;
+    if (!presas.size) { tecAnim = 0; tecT = 0; return; }
+    const shift = presas.has('Shift'), off = cam.position.clone().sub(ctl.target), dist = off.length();
+    const frente = ctl.target.clone().sub(cam.position).setY(0); if (frente.lengthSq() < 1e-6) frente.set(0, 0, -1); frente.normalize();
+    const direita = new THREE.Vector3().crossVectors(frente, new THREE.Vector3(0, 1, 0)).normalize();
+    const v = Math.min(6, Math.max(1.2, dist * .22)) * dt, mov = new THREE.Vector3(); // cerca de 1 a 6 m por segundo
+    if (!shift) {
+      if (presas.has('ArrowUp')) mov.add(frente); if (presas.has('ArrowDown')) mov.sub(frente);
+      if (presas.has('ArrowRight')) mov.add(direita); if (presas.has('ArrowLeft')) mov.sub(direita);
+      if (mov.lengthSq()) { mov.normalize().multiplyScalar(v);
+        // não deixa sair do galpão: o centro da vista fica dentro da área das estantes (com 2 m de folga)
+        const novo = ctl.target.clone().add(mov), lim = area.clone().expandByScalar(2); novo.clamp(lim.min, lim.max); novo.y = ctl.target.y;
+        mov.copy(novo).sub(ctl.target); ctl.target.add(mov); cam.position.add(mov); }
+    } else {
+      const sph = new THREE.Spherical().setFromVector3(off), w = 1.3 * dt;
+      if (presas.has('ArrowLeft')) sph.theta -= w; if (presas.has('ArrowRight')) sph.theta += w;
+      if (presas.has('ArrowUp')) sph.phi -= w * .7; if (presas.has('ArrowDown')) sph.phi += w * .7;
+      sph.phi = Math.min(ctl.maxPolarAngle, Math.max(.05, sph.phi)); cam.position.copy(ctl.target).add(new THREE.Vector3().setFromSpherical(sph));
+    }
+    const z = (presas.has('+') || presas.has('=') ? -1 : 0) + (presas.has('-') || presas.has('_') ? 1 : 0);
+    if (z) { const nd = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, dist * (1 + z * 1.2 * dt))); const o = cam.position.clone().sub(ctl.target).setLength(nd); cam.position.copy(ctl.target).add(o); }
+    ctl.update(); desenhar(); tecAnim = requestAnimationFrame(passoTeclado);
+  }
+  tela.addEventListener('keydown', ev => {
+    if (ev.key === 'Shift') { presas.add('Shift'); return; }
+    if (!TECLAS.includes(ev.key)) return;
+    ev.preventDefault(); cancelAnimationFrame(anim); presas.add(ev.key); if (ev.shiftKey) presas.add('Shift');
+    if (!tecAnim) tecAnim = requestAnimationFrame(passoTeclado);
+  });
+  tela.addEventListener('keyup', ev => { presas.delete(ev.key); if (ev.key === 'Shift') presas.delete('Shift');
+    if (ev.key === '+' || ev.key === '=') { presas.delete('+'); presas.delete('='); } if (ev.key === '-' || ev.key === '_') { presas.delete('-'); presas.delete('_'); } });
+  tela.addEventListener('blur', () => presas.clear());
+  const vigia = setInterval(() => { if (el.isConnected) return; clearInterval(vigia); ro.disconnect(); mo.disconnect(); cancelAnimationFrame(anim); cancelAnimationFrame(tecAnim); ctl.dispose(); renderer.dispose(); }, 1500);
 
   pintar(); cores(); tamanho(); enquadrar(cxs, false, true);
   return {
