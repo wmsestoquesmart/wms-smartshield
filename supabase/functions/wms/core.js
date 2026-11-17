@@ -379,6 +379,43 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
               where ($1::text is null or endereco=$1) and ($2::text is null or produto_id=$2) order by id desc limit $3`,
       [e ? e.codigo : null, pid, Math.min(300, Number(d.limite) || 100)]);
   }
+  // ---- indicadores (admin): separação, acurácia das contagens, curva ABC, saídas e ocupação dos endereços
+  async function indicadores(d) {
+    const dias = [7, 30, 90].includes(Number(d && d.dias)) ? Number(d.dias) : 30;
+    const desde = `now() - interval '${dias} days'`;
+    const seps = await q(`select pedido_id, numero, usuario, itens, lidos, iniciado_em, separado_em from separacoes where status='SEPARADO' and separado_em >= ${desde}`);
+    const porDia = {}, porPessoa = {}, qtdProd = new Map(); let tempos = [];
+    for (const s of seps) {
+      const dia = new Date(s.separado_em).toISOString().slice(0, 10); porDia[dia] = (porDia[dia] || 0) + 1;
+      const itens = lista(s.itens), un = itens.reduce((a, l) => a + Number(l.qtd || 0), 0);
+      const pp = porPessoa[s.usuario || '—'] = porPessoa[s.usuario || '—'] || { pedidos: 0, unidades: 0, tempos: [] };
+      pp.pedidos++; pp.unidades += un;
+      if (s.iniciado_em) { const min = (new Date(s.separado_em) - new Date(s.iniciado_em)) / 60000; if (min > 0 && min < 240) { tempos.push(min); pp.tempos.push(min); } }
+      for (const l of itens) if (l.produtoId) { const x = qtdProd.get(l.produtoId) || { id: l.produtoId, codigo: l.codigo, nome: l.nome, qtd: 0, pedidos: 0 }; x.qtd += Number(l.qtd || 0); x.pedidos++; qtdProd.set(l.produtoId, x); }
+    }
+    const media = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : null;
+    // curva ABC por unidades separadas: A = até 80% do volume, B = até 95%, C = o resto
+    const rank = [...qtdProd.values()].sort((a, b) => b.qtd - a.qtd), total = rank.reduce((a, x) => a + x.qtd, 0);
+    const ends = await enderecosDe(rank.slice(0, 40).map(x => x.id)); let acum = 0;
+    const abc = rank.map(x => { acum += x.qtd; const pct = total ? acum / total : 1; const e = (ends[x.id] || []).find(y => y.principal) || (ends[x.id] || [])[0];
+      return { ...x, classe: pct <= .8 || x === rank[0] ? 'A' : pct <= .95 ? 'B' : 'C', endereco: e ? e.completo : '', prof: e ? e.prof : null, nivel: e ? e.nivel : null }; });
+    const cont = await q(`select codigo, nome, diferenca from contagens where data >= ${desde} and status <> 'REJEITADO'`);
+    const div = {}; cont.filter(c => Number(c.diferenca)).forEach(c => { const x = div[c.codigo] = div[c.codigo] || { codigo: c.codigo, nome: c.nome, vezes: 0, soma: 0 }; x.vezes++; x.soma += Number(c.diferenca); });
+    const saidas = await q(`select motivo, tipo, count(*)::int as vezes, sum(quantidade)::float as unidades from movimentos
+                            where data >= ${desde} and status='OK' and tipo in ('SAIDA','BRINDE') group by motivo, tipo order by unidades desc`);
+    const entradas = (await q(`select count(*)::int n, coalesce(sum(quantidade),0)::float un from movimentos where data >= ${desde} and status='OK' and tipo='ENTRADA'`))[0];
+    const totEnd = (await q('select count(*)::int n from enderecos'))[0].n, ocup = (await q('select count(distinct endereco)::int n from produto_enderecos'))[0].n;
+    const semEnd = (await q(`select count(*)::int n from produtos p where visivel and situacao not in ('I','E') and codigo <> ''
+                              and not (formato='E' and tipo_estoque='V' and jsonb_array_length(componentes) > 0)
+                              and not exists (select 1 from produto_enderecos pe where pe.produto_id = p.id)`))[0].n;
+    const movEnd = await q(`select acao, count(*)::int n from endereco_historico where data >= ${desde} group by acao`);
+    return { dias, separacao: { pedidos: seps.length, unidades: Object.values(porPessoa).reduce((a, p) => a + p.unidades, 0), tempoMedio: media(tempos),
+        porDia: Object.entries(porDia).sort().map(([dia, n]) => ({ dia, n })),
+        porPessoa: Object.entries(porPessoa).map(([nome, p]) => ({ nome, pedidos: p.pedidos, unidades: p.unidades, tempoMedio: media(p.tempos) })).sort((a, b) => b.pedidos - a.pedidos) },
+      contagem: { total: cont.length, certas: cont.filter(c => !Number(c.diferenca)).length, divergentes: Object.values(div).sort((a, b) => b.vezes - a.vezes || Math.abs(b.soma) - Math.abs(a.soma)).slice(0, 8) },
+      abc: abc.slice(0, 40), totalProdutos: rank.length, saidas, entradas,
+      enderecos: { total: totEnd, ocupados: ocup, produtosSemEndereco: semEnd, movimentos: movEnd } };
+  }
   async function excluirEndereco(u, d) {
     const e = lerEndereco(d.endereco); if (!e) erro('Endereço inválido.');
     const n = (await q('select count(*)::int n from produto_enderecos where endereco=$1', [e.codigo]))[0].n;
@@ -1042,6 +1079,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         entrada: d => entrada(u, d),
         acertarSaldo: d => acertarSaldo(u, d),
         ultimosEstoque: d => ultimosEstoque(d),
+        indicadores: d => indicadores(d),
       };
       if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };
       if (admin[acao]) { if (!u.admin) return { ok: false, erro: 'Só administradores.' }; return { ok: true, r: await admin[acao](dados) }; }

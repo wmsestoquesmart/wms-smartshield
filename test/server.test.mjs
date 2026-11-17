@@ -454,6 +454,13 @@ await t('API pública do banco fica fechada (RLS ligado em todas as tabelas)', a
   const semRls = await sql`select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity`;
   assert.deepEqual(semRls, []);
 });
+await t('indicadores: separação, contagens, ABC e endereços', async () => {
+  const r = ok(await api('indicadores', { dias: 30 }, adm.sessao));
+  assert.equal(r.dias, 30); assert.ok(r.separacao.pedidos >= 1, 'conta os pedidos separados');
+  assert.ok(r.abc.length && r.abc[0].classe === 'A', 'o que mais sai é A');
+  assert.ok(r.contagem.total >= 1); assert.ok(r.enderecos.total >= 1);
+  assert.match((await api('indicadores', {}, op.sessao)).erro, /administradores/);
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

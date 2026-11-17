@@ -82,6 +82,26 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .qtdend{display:inline-flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13px;font-weight:500;color:var(--mute)}
 .qtdend input{width:96px;min-height:40px;padding:8px 10px;font:500 15px var(--mono)}
 .meia{font-size:.85em;font-weight:600;margin-left:4px;opacity:.85;white-space:nowrap}
+.ind-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:900px){.ind-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ind-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.ind-grade>.card{margin:0}}
+.ind-kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ind-kpi small{font-size:12px;color:var(--mute);letter-spacing:.02em}
+.ind-kpi b{font:700 28px/1.1 var(--font);font-variant-numeric:tabular-nums;color:var(--ink)}
+.ind-kpi span{font-size:12px;color:var(--mute)}
+.ind-barras{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:12px;padding-bottom:18px;position:relative}
+.ind-barras i{flex:1;min-width:3px;background:var(--acc);border-radius:3px 3px 0 0;position:relative}
+.ind-barras i:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px);background:var(--ink);color:var(--bg);font:600 11px var(--mono);padding:3px 6px;border-radius:5px;white-space:nowrap;font-style:normal}
+.ind-eixo{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:-14px}
+.ind-tab{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.ind-tab th{text-align:left;font-weight:600;color:var(--mute);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:6px 6px;border-bottom:1px solid var(--line)}
+.ind-tab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.ind-tab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ind-tab th.n{text-align:right}
+.ind-tab tr:last-child td{border-bottom:0}
+.cls{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;font:700 12px var(--mono)}
+.cls.A{background:var(--acc);color:var(--acc-ink)}.cls.B{background:var(--card2);color:var(--ink);border:1px solid var(--line2)}.cls.C{color:var(--mute);border:1px dashed var(--line2)}
+.ind-linha{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:8px}
+.ind-linha .rot{flex:0 0 38%;min-width:0;overflow-wrap:anywhere}.ind-linha .bar{flex:1;height:10px;background:var(--card2);border-radius:5px;overflow:hidden}
+.ind-linha .bar i{display:block;height:100%;background:var(--warn)}.ind-linha .v{flex:none;font-variant-numeric:tabular-nums;color:var(--mute);min-width:56px;text-align:right}
 .hist{margin-top:10px;display:flex;flex-direction:column;border-left:2px solid var(--line);padding-left:12px}
 .hist .h-it{position:relative;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.4}
 .hist .h-it:last-child{border-bottom:0}
@@ -593,7 +613,7 @@ function itensMenu() {
   const a = S.usuario && S.usuario.admin;
   return [['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['saida', 'Saída rápida', 'saida'], ...(a ? [['estoque', 'Entrada e saldo', 'entrada']] : []),
     ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'],
-    ...(a ? [['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
+    ...(a ? [['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
 }
 function pintarBarra() {
   const b = $('#barra'), u = S.usuario;
@@ -629,14 +649,14 @@ function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela
 $('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
 function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar(); }
 
-const TITULOS = { home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido' };
+const TITULOS = { home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido' };
 function render() {
   $('#app').classList.remove('loading'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
   $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
   $('#tit').hidden = ['home', 'login', 'setup'].includes(S.tela);
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
   pintarMenu();
-  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, pedido: telaPedido };
+  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, indic: telaIndic, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, pedido: telaPedido };
   (telas[S.tela] || telaHome)();
 }
 
@@ -1905,6 +1925,55 @@ async function endSem(box) {
 }
 
 // ============================================================ aprovações (admin)
+// ============================================================ indicadores (admin)
+async function telaIndic() {
+  const dias = S.indDias || 30;
+  $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+  let r; try { r = await call('indicadores', { dias }); } catch (e) { return mostrarErro($('#app'), e, telaIndic); }
+  const n = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR');
+  const sp = r.separacao, ct = r.contagem, en = r.enderecos;
+  const acur = ct.total ? Math.round(ct.certas / ct.total * 100) : null;
+  // gráfico: um dia por barra, do primeiro ao último dia do período
+  const mapa = Object.fromEntries(sp.porDia.map(x => [x.dia, x.n])), ds = [];
+  for (let i = r.dias - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); ds.push([d, mapa[d] || 0]); }
+  const max = Math.max(1, ...ds.map(x => x[1])), dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+  const maxS = Math.max(1, ...r.saidas.map(x => x.unidades));
+  const longe = x => x.classe === 'A' && x.prof !== null && (x.prof > 2 || x.nivel > 2);
+  $('#app').innerHTML = `<div class="chips" style="margin:0 0 12px">${[7, 30, 90].map(d => `<button class="chip ${d === dias ? 'on' : ''}" data-dias="${d}">Últimos ${d} dias</button>`).join('')}</div>
+    <div class="ind-kpis">
+      <div class="ind-kpi"><small>Pedidos separados</small><b>${n(sp.pedidos)}</b><span>${n(sp.unidades)} unidades · ${n(Math.round(sp.pedidos / r.dias * 10) / 10)} por dia</span></div>
+      <div class="ind-kpi"><small>Tempo médio por pedido</small><b>${sp.tempoMedio === null ? '—' : n(sp.tempoMedio) + ' min'}</b><span>do início ao fim da separação</span></div>
+      <div class="ind-kpi"><small>Acurácia do estoque</small><b>${acur === null ? '—' : acur + '%'}</b><span>${n(ct.certas)} de ${n(ct.total)} contagens bateram com o Bling</span></div>
+      <div class="ind-kpi"><small>Endereços ocupados</small><b>${en.total ? Math.round(en.ocupados / en.total * 100) + '%' : '—'}</b><span>${n(en.ocupados)} de ${n(en.total)} · ${n(en.produtosSemEndereco)} produto(s) sem endereço</span></div>
+    </div>
+    <div class="ind-grade" style="margin-top:16px">
+      <div class="card"><h3>Pedidos separados por dia</h3>
+        ${sp.pedidos ? `<div class="ind-barras" role="img" aria-label="Pedidos separados por dia">${ds.map(([d, v]) => `<i style="height:${Math.max(v ? 4 : 1, v / max * 100)}%;${v ? '' : 'opacity:.25'}" data-t="${dm(d)}: ${v}"></i>`).join('')}</div>
+          <div class="ind-eixo"><span>${dm(ds[0][0])}</span><span>maior dia: ${max}</span><span>${dm(ds[ds.length - 1][0])}</span></div>` : '<div class="note">Nenhum pedido separado no período.</div>'}</div>
+      <div class="card"><h3>Separação por pessoa</h3>
+        ${sp.porPessoa.length ? `<table class="ind-tab"><thead><tr><th>Pessoa</th><th class="n">Pedidos</th><th class="n">Unidades</th><th class="n">Tempo médio</th></tr></thead><tbody>
+          ${sp.porPessoa.map(p => `<tr><td>${esc(p.nome)}</td><td class="n">${n(p.pedidos)}</td><td class="n">${n(p.unidades)}</td><td class="n">${p.tempoMedio === null ? '—' : n(p.tempoMedio) + ' min'}</td></tr>`).join('')}</tbody></table>` : '<div class="note">Ninguém separou pedidos no período.</div>'}</div>
+      <div class="card"><h3>Curva ABC (o que mais sai)</h3>
+        <div class="note">Pelas unidades separadas: <b>A</b> = 80% do volume, <b>B</b> = os próximos 15%, <b>C</b> = o resto. Produto A deve ficar perto da entrada (P1–P2) e na altura da mão (nível 1–2).</div>
+        ${r.abc.length ? `<table class="ind-tab"><thead><tr><th></th><th>Produto</th><th class="n">Unid.</th><th>Endereço</th></tr></thead><tbody>
+          ${r.abc.slice(0, 20).map(x => `<tr><td><span class="cls ${x.classe}">${x.classe}</span></td><td><b>${esc(x.codigo)}</b><br><small class="note">${esc(x.nome)}</small></td><td class="n">${n(x.qtd)}</td>
+            <td>${x.endereco ? `<span class="end">${esc(x.endereco)}</span>${longe(x) ? '<br><small class="pend">longe: trazer para perto da P1</small>' : ''}` : '<small class="pend">sem endereço</small>'}</td></tr>`).join('')}</tbody></table>
+          ${r.totalProdutos > 20 ? `<div class="note" style="margin-top:6px">Mostrando 20 de ${r.totalProdutos} produtos.</div>` : ''}` : '<div class="note">Sem separações no período para montar a curva.</div>'}</div>
+      <div class="card"><h3>Contagens que não bateram</h3>
+        ${ct.divergentes.length ? `<table class="ind-tab"><thead><tr><th>Produto</th><th class="n">Vezes</th><th class="n">Diferença somada</th></tr></thead><tbody>
+          ${ct.divergentes.map(x => `<tr><td><b>${esc(x.codigo)}</b><br><small class="note">${esc(x.nome)}</small></td><td class="n">${n(x.vezes)}</td><td class="n ${x.soma < 0 ? 'err' : 'ok'}">${x.soma > 0 ? '+' : ''}${n(x.soma)}</td></tr>`).join('')}</tbody></table>`
+          : `<div class="note">${ct.total ? 'Todas as contagens do período bateram.' : 'Nenhuma contagem no período.'}</div>`}</div>
+      <div class="card"><h3>Saídas sem nota, por motivo</h3>
+        ${r.saidas.length ? r.saidas.map(x => `<div class="ind-linha"><span class="rot">${esc(x.tipo === 'BRINDE' ? 'Brinde do Checkout' : x.motivo || x.tipo)}</span><span class="bar"><i style="width:${x.unidades / maxS * 100}%"></i></span><span class="v">${n(x.unidades)} un</span></div>`).join('')
+          : '<div class="note">Nenhuma saída no período.</div>'}
+        <div class="note" style="margin-top:12px">Entradas no período: <b>${n(r.entradas.n)}</b> lançamento(s), ${n(r.entradas.un)} unidades.</div></div>
+      <div class="card"><h3>Movimento nos endereços</h3>
+        ${en.movimentos.length ? en.movimentos.sort((a, b) => b.n - a.n).map(x => `<div class="ind-linha"><span class="rot">${(HIST_ACAO[x.acao] || [x.acao])[0]}</span><span class="v" style="margin-left:auto">${n(x.n)}</span></div>`).join('')
+          : '<div class="note">Nada registrado no período (o histórico começou a contar em 17/11/2026).</div>'}</div>
+    </div>`;
+  document.querySelectorAll('[data-dias]').forEach(b => b.onclick = () => { S.indDias = Number(b.dataset.dias); telaIndic(); });
+}
+
 async function telaAprov() {
   $('#app').innerHTML = '<div class="card note">Carregando…</div>';
   let l; try { l = await call('pendentes'); } catch (e) { return mostrarErro($('#app'), e, telaAprov); }
