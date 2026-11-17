@@ -400,6 +400,9 @@ await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entr
   // acerto: informa o total; lança só a diferença
   let r = ok(await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 5 }, adm.sessao));
   assert.equal(r.diferenca, -3); assert.equal(B.saldo[3], s0 + 2); assert.equal(B.lancamentos.at(-1).operacao, 'S');
+  assert.equal(B.lancamentos.at(-1).preco, 0); assert.equal(B.lancamentos.at(-1).custo, 0); // baixa vai com valor zerado
+  assert.ok(B.lancamentos.filter(l => l.operacao === 'S').every(l => l.preco === 0 && l.custo === 0), 'toda baixa (saída, brinde, contagem) vai com R$ 0,00');
+  assert.ok(B.lancamentos.filter(l => l.operacao === 'E').every(l => !('preco' in l)), 'entrada continua como antes');
   r = ok(await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 2 }, adm.sessao));
   assert.equal(r.diferenca, 0);
   // saldo mudou no meio (venda): recusa para não apagar a venda

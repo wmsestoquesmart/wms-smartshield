@@ -45,7 +45,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
 ## Regras de negócio (não quebrar)
 
 1. **Kit virtual** (`formato='E'` e `tipo_estoque='V'`): a baixa vai para os **componentes** × quantidade. O valor do kit é a soma do custo dos componentes.
-2. **Valor do produto** = `fornecedor.precoCusto` do Bling. Se estiver vazio, usa o `preco` de venda.
+2. **Valor do produto** = `fornecedor.precoCusto` do Bling. Se estiver vazio, usa o `preco` de venda. Esse valor serve só para os relatórios do WMS: **toda baixa no Bling (operação S) vai com `preco` e `custo` = 0**, para não contar valor na saída. Entradas continuam sem preço.
 3. **Saída rápida:** só para o que sai **sem documento no Bling** (uso interno, perda, demonstração, brinde avulso, outro). Nunca para itens que já estão em NF ou pedido, senão baixa em dobro. O motivo "Outro" exige observação.
 4. **Brinde do Checkout:**
    - A extensão manda `GET ?action=brinde&token=...&pedido=&cliente=&texto=`.

@@ -485,7 +485,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     } else alvos = [{ p: produto, q: qtd }];
     const dep = await deposito(), ids = [];
     for (const a of alvos) {
-      const r = await bling('post', '/estoques', { produto: { id: Number(a.p.id) }, deposito: { id: dep }, operacao, quantidade: a.q, observacoes: String(obs || '').slice(0, 250) });
+      const corpo = { produto: { id: Number(a.p.id) }, deposito: { id: dep }, operacao, quantidade: a.q, observacoes: String(obs || '').slice(0, 250) };
+      if (operacao === 'S') { corpo.preco = 0; corpo.custo = 0; } // baixa sempre com valor zerado no Bling (não conta valor na saída)
+      const r = await bling('post', '/estoques', corpo);
       ids.push(r.data && r.data.id);
     }
     return ids.join(',');
