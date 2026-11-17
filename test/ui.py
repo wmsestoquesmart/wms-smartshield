@@ -103,6 +103,13 @@ async def main():
         await expect(pg.locator('.aviso-caixa')).to_contain_text('CXCELHD50'); await expect(pg.locator('#res .sel')).to_contain_text('FILME PARA RECORTE')
         await pg.click('[data-modo=entrada]'); await pg.fill('#qtd', '100'); await pg.dispatch_event('#qtd', 'change'); await expect(pg.locator('#eqcx')).to_contain_text('2 caixa')
         await shot(pg, '08c_caixa_vira_filme')
+        # Endereços: produto sem endereço pode ser guardado ali mesmo
+        await pg.evaluate("call('gerarEnderecos', { rua: 1, profundidades: 2, niveis: 2, lados: ['LA'] })")
+        await menu(pg, 'end'); await pg.click('[data-ea=onde]'); await pg.fill('#cod', 'LIMPATELA250'); await pg.press('#cod', 'Enter')
+        await expect(pg.locator('.guardar')).to_contain_text('ainda não tem endereço'); await shot(pg, '09_guardar_sem_endereco')
+        await pg.fill('#gEnd', 'r1 la p1 1'); await pg.fill('#gQtd', '5'); await pg.click('#gOk')
+        await expect(pg.locator('#eb .end').first).to_have_text('R1-LA-P1-1'); await expect(pg.locator('.guardar')).to_have_count(0)
+        await pg.click('[data-ea=mapa]'); await pg.click('[data-vista=lista]'); await expect(pg.locator('[data-e="R1-LA-P1-1"]')).to_contain_text('1')
         # recarregar a página mantém a sessão
         await menu(pg, 'config'); await pg.click('[data-cx=azul]'); await pg.click('[data-cx=laranja]')
         await pg.click('#ttl'); assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'tocar fora não desfaz a cor'

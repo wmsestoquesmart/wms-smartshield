@@ -356,6 +356,11 @@ td input{padding:8px;font-size:15px;min-height:44px}
 .endmap button{border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:var(--r-sm);padding:8px 10px;min-height:44px;font:13px var(--mono);cursor:pointer;transition:background var(--m-out) ease,border-color var(--m-out) ease}
 .endmap button.tem{background:var(--acc2);border-color:var(--acc-line);color:var(--acc-text)}
 .m3wrap{margin-top:10px}
+.guardar{margin-top:12px;padding:14px;border-radius:var(--r-md);border:1px dashed var(--acc-line);background:var(--acc2)}
+.guardar .g-tit{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}.guardar .g-tit .i{width:20px;height:20px;flex:none;color:var(--acc-text);margin-top:1px}
+.guardar .g-campos{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;margin-top:10px}
+.guardar .g-campos input{margin:0}.m3info .guardar .g-campos{grid-template-columns:minmax(0,1fr) 110px!important}.m3info .guardar .g-campos .btn{grid-column:1/-1!important;width:100%!important}.guardar .g-campos .btn{grid-column:1/-1;margin:0}
+@media (min-width:700px){.guardar .g-campos{grid-template-columns:minmax(0,1fr) 150px auto}.guardar .g-campos .btn{grid-column:auto;width:auto;padding-inline:28px}}
 .aviso-caixa{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:var(--r-md);background:color-mix(in srgb,var(--warn) 12%,transparent);font-size:14px;line-height:1.4}
 .aviso-caixa .i{width:18px;height:18px;flex:none;color:var(--warn);margin-top:1px}
 .sel .aviso-caixa span{display:block;font:inherit;font-family:var(--font);font-size:14px;color:var(--ink);margin:0;letter-spacing:0}.sel .aviso-caixa b{display:inline;font:inherit;font-weight:700;margin:0}
@@ -1457,6 +1462,25 @@ function telaEnd() {
   return endOnde(box);
 }
 
+// Produto sem endereço: guardar ali mesmo (Onde fica e busca do Mapa), sem ir para "Sem endereço"
+const formGuardar = () => `<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Este produto ainda não tem endereço.</b><br>Bipe a etiqueta da prateleira ou digite o endereço para guardar.</span></div>
+  <div class="g-campos"><input id="gEnd" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off" enterkeyhint="done" aria-label="Endereço">
+  <input id="gQtd" type="number" inputmode="numeric" min="0" placeholder="Qtd (opcional)" aria-label="Quantidade guardada (opcional)">
+  <button class="btn" id="gOk" type="button">Guardar</button></div></div>`;
+function ligarGuardar(produtoId, depois) {
+  const en = $('#gEnd'), qt = $('#gQtd'), ok = $('#gOk'); if (!en) return;
+  const guardar = async () => {
+    const v = en.value.trim(); if (!v) { toast('Bipe ou digite o endereço', 'bad'); return en.focus(); }
+    if (!ehEndereco(v)) { toast(`"${v}" não é um endereço (ex.: R1-LA-P2-3)`, 'bad'); return en.focus(); }
+    ok.disabled = true; ok.textContent = 'Guardando…';
+    try { const r = await call('vincularEndereco', { produtoId, endereco: v, quantidade: qt.value.trim() === '' ? undefined : qt.value }); toast('Guardado em ' + v.toUpperCase(), 'ok'); vibrate([60, 40, 60]); depois(r); }
+    catch (e) { toast(e.message, 'bad'); ok.disabled = false; ok.textContent = 'Guardar'; }
+  };
+  ok.onclick = guardar;
+  en.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } };
+  qt.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } };
+  setTimeout(() => en.focus(), 60);
+}
 async function endOnde(box) {
   async function lido(t) {
     await acao(box, async () => {
@@ -1500,8 +1524,8 @@ async function endOnde(box) {
       const p = E.produto, l = p.enderecos || [];
       h += `<div class="card"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div>
         <div class="list" style="margin-top:8px">${l.map(e => `<div class="it"><span><span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span> <small class="note">${e.principal ? 'principal' : 'reserva'}</small></span>
-          <span class="chips" style="flex:none">${e.principal ? '' : `<button class="chip" data-pri="${esc(e.codigo)}">tornar principal</button>`}<button class="chip" data-tirap="${esc(e.codigo)}">tirar</button></span></div>`).join('') || '<div class="note">Ainda sem endereço.</div>'}</div>
-        <label>Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn dark" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div></div>`;
+          <span class="chips" style="flex:none">${e.principal ? '' : `<button class="chip" data-pri="${esc(e.codigo)}">tornar principal</button>`}<button class="chip" data-tirap="${esc(e.codigo)}">tirar</button></span></div>`).join('')}</div>
+        ${l.length ? `<label>Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn dark" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div>` : formGuardar()}</div>`;
     }
     box.innerHTML = h; leitura.bind();
     document.querySelectorAll('[data-r]').forEach(el => el.onclick = async () => { await acao(box, () => escolher(E.resultados[+el.dataset.r])); draw(); });
@@ -1525,6 +1549,7 @@ async function endOnde(box) {
     const muda = async (fn, msg) => { await acao(box, async () => { const r = await fn(); E.produto.enderecos = r.enderecos; toast(msg, 'ok'); }); draw(); };
     document.querySelectorAll('[data-pri]').forEach(b => b.onclick = () => muda(() => call('vincularEndereco', { produtoId: E.produto.id, endereco: b.dataset.pri, principal: true }), b.dataset.pri + ' agora é o principal'));
     document.querySelectorAll('[data-tirap]').forEach(b => b.onclick = () => muda(() => call('desvincularEndereco', { produtoId: E.produto.id, endereco: b.dataset.tirap }), 'Tirado de ' + b.dataset.tirap));
+    if (E.produto && !(E.produto.enderecos || []).length) ligarGuardar(E.produto.id, r => { E.produto.enderecos = r.enderecos; draw(); });
     const add = $('#add');
     if (add) {
       const ok = () => { const v = $('#novo').value.trim(); if (!v) return; muda(() => call('vincularEndereco', { produtoId: E.produto.id, endereco: v }), 'Endereço adicionado'); };
@@ -1587,6 +1612,7 @@ async function montar3d(l) {
   let mapa;
   try { mapa = await mapa3d(el, l, tocar); }
   catch (e) { el.innerHTML = `<div class="note" style="padding:16px">Não foi possível abrir o 3D neste aparelho (${esc(e.message)}). Use a vista Lista.</div>`; return; }
+  if (!el.isConnected) return; // trocou de vista (ou de tela) enquanto o 3D carregava
   const canon = t => { const m = String(t).trim().match(END_RE); return m ? `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}` : null; };
   const listaProd = ps => `<div class="list" style="margin-top:8px">${ps.map(p => `<div class="it"><span><b>${esc(p.nome)}</b><br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}</small></span></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>`;
   async function tocar(e) {
@@ -1603,8 +1629,9 @@ async function montar3d(l) {
     lembrarProduto(p); const ends = p.enderecos || [];
     const achou = mapa.marcar(ends.map(x => x.codigo), true);
     info.innerHTML = `<div class="card" style="margin:10px 0 0"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div>
-      <div style="margin-top:8px">${ends.length ? endTxt(ends) : '<span class="note">Este produto ainda não tem endereço.</span>'}</div>
+      ${ends.length ? `<div style="margin-top:8px">${endTxt(ends)}</div>` : formGuardar()}
       ${ends.length && !achou ? '<div class="note">Endereço fora do mapa.</div>' : ''}</div>`;
+    if (!ends.length) ligarGuardar(p.id, r => { E.vista = '3d'; E.m3foco = r.enderecos[0] && r.enderecos[0].codigo; endMapa($('#eb')); }); // redesenha o mapa e mostra onde ficou
   }
   async function buscar(t) {
     t = String(t || '').trim(); if (!t) return;
@@ -1623,6 +1650,7 @@ async function montar3d(l) {
   q.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); q.blur(); buscar(q.value); } });
   $('#m3cam').onclick = () => abrirCamera(code => { q.value = code; buscar(code); });
   $('#m3c').onclick = () => mapa.verTudo();
+  if (E.m3foco) { const f = E.m3foco; E.m3foco = null; q.value = f; buscar(f); }
   $('#m3t').onclick = () => mapa.deCima();
 }
 
