@@ -1427,14 +1427,21 @@ async function montar3d(l) {
   catch (e) { el.innerHTML = `<div class="note" style="padding:16px">Não foi possível abrir o 3D neste aparelho (${esc(e.message)}). Use a vista Lista.</div>`; return; }
   if (!el.isConnected) return; // trocou de vista (ou de tela) enquanto o 3D carregava
   const canon = t => { const m = String(t).trim().match(END_RE); return m ? `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}` : null; };
-  const listaProd = ps => `<div class="list" style="margin-top:8px">${ps.map(p => `<div class="it"><span><b>${esc(p.nome)}</b><br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}</small></span></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>`;
+  const listaProd = (ps, cod) => `<div class="list" style="margin-top:8px">${ps.map(p => `<div class="it"><span><b>${esc(p.nome)}</b>${meia(p.metade, cod)}<br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}</small></span></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>`;
+  // Dois produtos sem A/B: pergunta qual fica na posição A (o outro vai sozinho para a B)
+  const perguntaAB = c => c.produtos.length === 2 && c.produtos.some(p => !p.metade) ? `<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Dois produtos sem posição.</b><br>Qual fica na <b>posição A</b> (1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha)? O outro vai para a B.</span></div>
+    <div style="display:grid;gap:8px;margin-top:10px">${c.produtos.map(p => `<button class="btn sec" data-ab="${esc(p.id)}" style="margin:0">${metIc(metFisica(c.endereco, 'A'))} A: ${esc(p.codigo)}</button>`).join('')}</div></div>` : '';
   async function tocar(e) {
     mapa.marcar([e.codigo], false);
     info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(e.codigo)}</h2><div class="note">${descEnd(e.codigo)}</div><div class="note" style="margin-top:8px">Carregando…</div></div>`;
     try {
       const c = await call('conteudoEndereco', { endereco: e.codigo });
-      info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}</div>${listaProd(c.produtos)}
+      info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}</div>${listaProd(c.produtos, c.endereco)}${perguntaAB(c)}
         <button class="btn sec" id="m3abre">Abrir para guardar ou tirar produtos</button></div>`;
+      info.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => acao(info, async () => {
+        await call('metadeEndereco', { produtoId: b.dataset.ab, endereco: c.endereco, metade: 'E' });
+        toast('Posições A e B salvas. Imprima as etiquetas A e B deste endereço.', 'ok'); tocar(e);
+      }));
       $('#m3abre').onclick = () => abrirEnd('onde', { endereco: c.endereco, conteudo: null, produto: null, resultados: [] });
     } catch (err) { toast(err.message, 'bad'); }
   }
