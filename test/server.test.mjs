@@ -260,6 +260,12 @@ await t('endereço: metade esquerda/direita; o outro produto vai para a metade o
   c = ok(await api('metadeEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1', metade: '' }, op.sessao));
   assert.deepEqual(c.produtos.map(p => p.metade), ['', ''], 'inteira de novo: os dois voltam a ocupar tudo');
   ok(await api('desvincularEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1' }, op.sessao));
+  // histórico do endereço: guardou, posições e tirou, com quem fez (mais novo primeiro)
+  const h = ok(await api('historicoEndereco', { endereco: 'R1-LA-P1-1' }, op.sessao));
+  assert.equal(h[0].acao, 'TIROU'); assert.equal(h[0].codigo, 'PLAQUINHA'); assert.ok(h[0].usuario);
+  assert.ok(h.some(x => x.acao === 'POSICAO' && /posição A/.test(x.obs)), 'a troca de posição fica registrada');
+  assert.ok(h.some(x => x.acao === 'GUARDOU'), 'o guardar fica registrado');
+  assert.ok(ok(await api('historicoEndereco', { produtoId: lp }, op.sessao)).every(x => x.codigo === 'PLAQUINHA'), 'filtra pelo produto');
 });
 await t('separação: sem permissão de pedidos no Bling, explica o que fazer', async () => {
   B.semPermissaoPedidos = true;

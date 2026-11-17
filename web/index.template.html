@@ -82,6 +82,15 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .qtdend{display:inline-flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13px;font-weight:500;color:var(--mute)}
 .qtdend input{width:96px;min-height:40px;padding:8px 10px;font:500 15px var(--mono)}
 .meia{font-size:.85em;font-weight:600;margin-left:4px;opacity:.85;white-space:nowrap}
+.hist{margin-top:10px;display:flex;flex-direction:column;border-left:2px solid var(--line);padding-left:12px}
+.hist .h-it{position:relative;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.4}
+.hist .h-it:last-child{border-bottom:0}
+.hist .h-it::before{content:'';position:absolute;left:-17px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--h-cor,var(--mute))}
+.hist .h-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hist .h-acao{font-weight:700;color:var(--ink)}.hist .h-quando{font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hist .h-det{color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.hist .h-qtd{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.hist-vazio{margin-top:10px;font-size:13px;color:var(--mute)}
 .prat2-cab{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
 .prat2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .prat2 .meia-b{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:112px;padding:12px;border-radius:var(--r-md);background:var(--card2);border:1.5px solid var(--line);transition:transform .16s ease,border-color .16s ease,background-color .16s ease,box-shadow .16s ease;-webkit-tap-highlight-color:transparent}
@@ -502,6 +511,30 @@ const ic = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const brl = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// Histórico por endereço/produto: quem fez o quê e quando
+const HIST_ACAO = { GUARDOU: ['guardou', 'var(--ok)'], TIROU: ['tirou', 'var(--bad)'], QUANTIDADE: ['mudou a quantidade', 'var(--info,#3b82f6)'],
+  POSICAO: ['mudou a posição', 'var(--info,#3b82f6)'], PRINCIPAL: ['marcou como principal', 'var(--info,#3b82f6)'], SEPAROU: ['separou', 'var(--warn)'],
+  CRIOU: ['criou o endereço', 'var(--mute)'], EXCLUIU: ['excluiu o endereço', 'var(--bad)'] };
+function histHtml(l, porProduto) {
+  if (!l.length) return '<div class="hist-vazio">Nenhuma mudança registrada ainda.</div>';
+  const n = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR');
+  return `<div class="hist">${l.map(h => { const [txt, cor] = HIST_ACAO[h.acao] || [h.acao.toLowerCase(), 'var(--mute)'];
+    const qtd = h.qtd_antes !== null || h.qtd_depois !== null ? (h.acao === 'GUARDOU' ? (h.qtd_depois !== null ? `${n(h.qtd_depois)} un` : '') : h.acao === 'TIROU' ? (h.qtd_antes !== null && Number(h.qtd_antes) ? `tinha ${n(h.qtd_antes)}` : '') : `${n(h.qtd_antes)} → ${n(h.qtd_depois)}`) : '';
+    const alvo = porProduto ? esc(h.endereco) : esc(h.codigo || '');
+    return `<div class="h-it" style="--h-cor:${cor}"><div class="h-top"><span><span class="h-acao">${esc(h.usuario || 'Sistema')}</span> ${txt}${alvo ? ` <b>${alvo}</b>` : ''}</span><span class="h-quando">${fdata(h.data)}</span></div>
+      ${qtd || h.obs ? `<div class="h-det">${qtd ? `<span class="h-qtd">${qtd}</span>` : ''}${qtd && h.obs ? ' · ' : ''}${esc(h.obs || '')}</div>` : ''}</div>`; }).join('')}</div>`;
+}
+// botão que abre/fecha o histórico dentro de "alvo"
+function ligarHist(btn, alvo, filtro, porProduto) {
+  if (!btn || !alvo) return;
+  btn.onclick = async () => {
+    if (alvo.dataset.aberto) { alvo.innerHTML = ''; delete alvo.dataset.aberto; btn.textContent = btn.dataset.t; return; }
+    btn.dataset.t = btn.dataset.t || btn.textContent; btn.textContent = 'Carregando…'; btn.disabled = true;
+    try { alvo.innerHTML = histHtml(await call('historicoEndereco', filtro), porProduto); alvo.dataset.aberto = '1'; btn.textContent = 'Fechar histórico'; }
+    catch (e) { toast(e.message, 'bad'); btn.textContent = btn.dataset.t; }
+    finally { btn.disabled = false; }
+  };
+}
 const fdata = d => { try { return new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 let S = { sessao: store.get('wms_sessao'), usuario: null, tela: 'home', hist: [] };
@@ -1362,6 +1395,7 @@ async function endOnde(box) {
           <button class="chip" data-tira="${esc(p.id)}" style="flex:none">tirar</button></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>
         ${c.produtos.length > 1 ? `<div class="note" style="margin-top:8px">Dois produtos aqui? Marque A (a 1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha) ou B (a 2ª, à ${ladoTxt(c.endereco, 'B')}) em um deles: o outro vai sozinho para a outra posição. Depois imprima as etiquetas A e B.</div>` : ''}
         ${c.produtos.length ? '<div class="note" style="margin-top:6px">A quantidade é descontada a cada separação. Chegou a 0, o produto sai deste endereço.</div>' : ''}
+        <button class="btn sec" id="hist1">Histórico deste endereço</button><div id="histbox"></div>
         <button class="btn sec" id="etq1">Imprimir a etiqueta deste endereço</button>
         ${S.usuario.admin && !c.produtos.length ? '<button class="btn sec" id="exc">Excluir este endereço</button>' : ''}</div>`;
     } else if (E.produto) {
@@ -1369,7 +1403,8 @@ async function endOnde(box) {
       h += `<div class="card"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div>
         <div class="list" style="margin-top:8px">${l.map(e => `<div class="it"><span><span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span> <small class="note">${e.principal ? 'principal' : 'reserva'}</small></span>
           <span class="chips" style="flex:none">${e.principal ? '' : `<button class="chip" data-pri="${esc(e.codigo)}">tornar principal</button>`}<button class="chip" data-tirap="${esc(e.codigo)}">tirar</button></span></div>`).join('')}</div>
-        ${l.length ? `<label>Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn dark" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div>` : formGuardar()}</div>`;
+        ${l.length ? `<label>Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn dark" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div>` : formGuardar()}
+        <button class="btn sec" id="histp">Histórico deste produto nos endereços</button><div id="histboxp"></div></div>`;
     }
     box.innerHTML = h; leitura.bind();
     document.querySelectorAll('[data-r]').forEach(el => el.onclick = async () => { await acao(box, () => escolher(E.resultados[+el.dataset.r])); draw(); });
@@ -1388,6 +1423,8 @@ async function endOnde(box) {
       i.onchange = salva; i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); i.blur(); } };
       if (E.focoQtd === i.dataset.qtd) { E.focoQtd = null; setTimeout(() => i.focus(), 60); }
     });
+    if (E.endereco) ligarHist($('#hist1'), $('#histbox'), { endereco: E.endereco });
+    if (E.produto) ligarHist($('#histp'), $('#histboxp'), { produtoId: E.produto.id }, true);
     const e1 = $('#etq1'); if (e1) e1.onclick = () => acao(box, async () => { const l = await call('etiquetas', { rua: +E.endereco.match(/^R(\d+)/)[1] }); imprimirEtiquetas(l.filter(x => x.codigo === E.endereco)); });
     const exc = $('#exc'); if (exc) exc.onclick = async () => { await acao(box, async () => { await call('excluirEndereco', { endereco: E.endereco }); toast(E.endereco + ' excluído', 'ok'); E.endereco = null; E.conteudo = null; }); draw(); };
     const muda = async (fn, msg) => { await acao(box, async () => { const r = await fn(); E.produto.enderecos = r.enderecos; toast(msg, 'ok'); }); draw(); };
@@ -1485,7 +1522,9 @@ async function montar3d(l) {
     const div = dividido(c);
     info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(c.endereco)}${pos ? `<span style="color:var(--m3-achado,#1d6fe0)">${pos}</span>` : ''}</h2><div class="note">${descEnd(c.endereco)}</div>
       ${div ? prateleira2(c, pos) : listaProd(c.produtos, c.endereco)}${perguntaAB(c)}
-      <button class="btn sec" id="m3abre">${pos ? `Guardar ou tirar na posição ${pos}` : 'Abrir para guardar ou tirar produtos'}</button></div>`;
+      <button class="btn sec" id="m3abre">${pos ? `Guardar ou tirar na posição ${pos}` : 'Abrir para guardar ou tirar produtos'}</button>
+      <button class="btn sec" id="m3hist">Histórico deste endereço</button><div id="m3histbox"></div></div>`;
+    ligarHist($('#m3hist'), $('#m3histbox'), { endereco: c.endereco });
     info.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => {
       const p = b.dataset.pos;
       mapa.marcar([c.endereco + p], false); painel(c, p);

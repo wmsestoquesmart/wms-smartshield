@@ -140,6 +140,24 @@ create index if not exists separacoes_numero on separacoes (numero);
 -- itens como foram vendidos (a caixa de película inteira, não os filmes): para escolher a caixa de envio
 alter table separacoes add column if not exists vendidos jsonb not null default '[]';
 
+-- Histórico de cada endereço: quem guardou, tirou, mudou quantidade/posição, separou (com o pedido) e quando.
+create table if not exists endereco_historico (
+  id          bigserial primary key,
+  data        timestamptz not null default now(),
+  usuario     text not null default '',
+  acao        text not null,                    -- GUARDOU, TIROU, QUANTIDADE, POSICAO, PRINCIPAL, SEPAROU, CRIOU, EXCLUIU
+  endereco    text not null,                    -- R1-LA-P2-3 (sem a letra A/B)
+  produto_id  text not null default '',
+  codigo      text not null default '',         -- SKU na hora (o produto pode mudar de nome depois)
+  nome        text not null default '',
+  qtd_antes   numeric,
+  qtd_depois  numeric,
+  obs         text not null default ''
+);
+create index if not exists endereco_historico_end on endereco_historico (endereco, id desc);
+create index if not exists endereco_historico_prod on endereco_historico (produto_id, id desc);
+alter table endereco_historico enable row level security;
+
 create table if not exists oauth_states (
   state  text primary key,
   volta  text not null default '',       -- endereço da tela para voltar depois de autorizar
