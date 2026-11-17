@@ -1044,7 +1044,7 @@ function telaContar() {
   document.querySelectorAll('#cx,#un').forEach(i => i.oninput = upd);
   $('#ok').onclick = async () => {
     if (tot() === 0 && !(await confirmar({ titulo: 'Contou zero?', ok: 'Sim, contei zero', cancelar: 'Voltar e contar',
-      corpo: `<p class="note" style="margin:0">Você vai registrar que não há <b>nenhuma</b> unidade de ${esc(x.nome)}. Se o Bling tiver saldo, a diferença vai para ajuste ou aprovação.</p>` }))) return;
+      corpo: `<p class="note" style="margin:0">Você vai registrar que não há <b>nenhuma</b> unidade de ${esc(x.nome)}. Se o Bling tiver saldo, a diferença vai para aprovação.</p>` }))) return;
     const btn = $('#ok'); btn.disabled = true; btn.textContent = 'Conferindo com o Bling…';
     try {
       const r = await call('registrarContagem', { codigo: x.codigo, contado: tot(), obs: $('#obs').value });
@@ -1052,7 +1052,6 @@ function telaContar() {
       $('#resultado').innerHTML = `<div class="card ${d === 0 ? 'bom' : r.status === 'PENDENTE' ? 'alerta' : 'info'}">
         <h2 style="margin:0 0 6px">${d === 0 ? ic('check') + ' Bateu com o Bling' : r.status === 'PENDENTE' ? ic('clock') + ' Diferença enviada para aprovação' : ic('check') + ' Ajustado automaticamente'}</h2>
         <div class="kpis"><div><small>Bling</small><b>${r.saldoBling}</b></div><div><small>Contado</small><b>${r.contado}</b></div><div><small>Diferença</small><b class="${d < 0 ? 'err' : d > 0 ? 'ok' : ''}">${d > 0 ? '+' : ''}${d}</b></div></div>
-        ${d ? `<div class="note" style="margin-top:8px">${brl(Math.abs(r.valorDif))} ${d < 0 ? 'a menos' : 'a mais'}.</div>` : ''}
         <button class="btn sec" id="volta">Voltar para a lista</button></div>`;
       btn.style.display = 'none'; vibrate(80);
       $('#volta').onclick = () => { S.hist.pop(); S.tela = 'contagem'; render(); };
@@ -1820,7 +1819,7 @@ async function telaAprov() {
   $('#app').innerHTML = '<div class="card note">Carregando…</div>';
   let l; try { l = await call('pendentes'); } catch (e) { return mostrarErro($('#app'), e, telaAprov); }
   $('#app').innerHTML = l.length ? l.map(c => `<div class="card"><b>${esc(c.nome)}</b><div class="note">${esc(c.codigo)} · contado por ${esc(c.usuario)} · ${fdata(c.data)}</div>
-    <div class="kpis" style="margin-top:8px"><div><small>Bling</small><b>${c.saldoBling}</b></div><div><small>Contado</small><b>${c.contado}</b></div><div><small>Diferença</small><b class="${c.diferenca < 0 ? 'err' : 'ok'}">${c.diferenca > 0 ? '+' : ''}${c.diferenca}<br><small>${brl(c.valorDif)}</small></b></div></div>
+    <div class="kpis" style="margin-top:8px"><div><small>Bling</small><b>${c.saldoBling}</b></div><div><small>Contado</small><b>${c.contado}</b></div><div><small>Diferença</small><b class="${c.diferenca < 0 ? 'err' : 'ok'}">${c.diferenca > 0 ? '+' : ''}${c.diferenca}</b></div></div>
     <div class="row"><button class="btn" data-ap="${esc(c.id)}">Aprovar ajuste</button><button class="btn sec" data-rj="${esc(c.id)}">Recontar</button></div></div>`).join('')
     : `<div class="card note">${ic('check')} Nenhum ajuste esperando aprovação.</div>`;
   const decide = async (id, aprovar) => { try { busy($('#app'), true); await call('decidir', { id, aprovar }); toast(aprovar ? 'Ajuste lançado no Bling' : 'Marcado para recontar', 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov(); };
@@ -1829,7 +1828,7 @@ async function telaAprov() {
     const sim = await confirmar({ titulo: 'Lançar ajuste no Bling?', ok: `Lançar ${sinal}${d} un.`,
       corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(c.nome)}</b><br><span class="sku">${esc(c.codigo)}</span></dd>
         <dt>Saldo no Bling</dt><dd>${c.saldoBling}</dd><dt>Contado</dt><dd>${c.contado} <small class="note">por ${esc(c.usuario)}</small></dd>
-        <dt>Ajuste</dt><dd><b class="${d < 0 ? 'err' : 'ok'}">${sinal}${d} un.</b> · ${brl(c.valorDif)}</dd></dl>
+        <dt>Ajuste</dt><dd><b class="${d < 0 ? 'err' : 'ok'}">${sinal}${d} un.</b></dd></dl>
         <div class="atencao">${ic('alerta')}<span>O WMS lança só a diferença, sem apagar as vendas feitas depois da contagem.</span></div>` });
     if (sim) decide(b.dataset.ap, true);
   });
@@ -1889,12 +1888,10 @@ async function telaAdmin(aba) {
         };
       } else if (aba === 'regras') {
         box().innerHTML = `<h3>Contagem cíclica</h3>
-          <div class="campos3"><div><label>Produtos por dia</label><input id="pd" type="number" value="${c.porDia}"></div>
-          <div><label>Ajuste automático até (unidades)</label><input id="lu" type="number" value="${c.limiteUn}"></div>
-          <div><label>…e até (R$)</label><input id="lr" type="number" value="${c.limiteRs}"></div></div>
-          <div class="note" style="margin-top:6px">Diferença dentro dos dois limites é ajustada no Bling na hora. Acima disso, vai para Aprovações.</div>
+          <div class="campos3"><div><label for="pd">Produtos por dia</label><input id="pd" type="number" min="1" max="50" value="${c.porDia}"></div></div>
+          <div class="note" style="margin-top:6px">Toda diferença da contagem vai para <b>Aprovações</b>: o saldo do Bling só muda depois que um administrador aprova.</div>
           <button class="btn dark" id="salvar">Salvar regras</button>`;
-        $('#salvar').onclick = async () => { try { await call('salvarConfig', { porDia: $('#pd').value, limiteUn: $('#lu').value, limiteRs: $('#lr').value }); toast('Regras salvas', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
+        $('#salvar').onclick = async () => { try { await call('salvarConfig', { porDia: $('#pd').value }); toast('Regras salvas', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
       } else {
         box().innerHTML = `<h3>Extensão do Checkout</h3><div class="note">Cole estes dados na extensão (engrenagem › WMS) para o "Brinde colocado" dar baixa automática no Bling.</div>
           <label>URL do WMS</label><div class="code">${esc(c.urlApp)}</div><label>Token</label><div class="code">${esc(c.tokenExtensao)}</div>`;

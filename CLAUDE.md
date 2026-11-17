@@ -56,7 +56,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
    - São N produtos por dia (padrão 8). Vai primeiro quem está há mais tempo sem contar e, no empate, o de maior valor.
    - Só entram produtos com estoque próprio, **nunca kit virtual**, e **nunca produto sem SKU**.
    - A contagem é **cega**: o saldo do Bling só aparece depois de confirmar.
-   - Diferença de até 2 un. **e** até R$ 50 é ajustada automaticamente. Acima disso vai para **Aprovações**.
+   - **Toda** diferença (pequena ou grande) vai para **Aprovações**: nada é ajustado no Bling sem um admin aprovar (o ajuste automático foi retirado em 17/11/2026).
    - O ajuste lança **a diferença**, nunca o saldo absoluto, para não apagar vendas feitas no meio do caminho.
 6. **Produtos ligados ou desligados** (coluna `produtos.visivel`):
    - Só os ligados aparecem na busca e na contagem.

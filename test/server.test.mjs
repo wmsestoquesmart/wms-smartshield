@@ -131,9 +131,11 @@ await t('contagem do dia: só produtos com estoque próprio, nunca kit', async (
   assert.deepEqual(l.find(x => x.codigo === 'FPRCEL-HD').pack, { qtd: 50, kit: 'CXCELHD50' });
 });
 await t('contagem que bate', async () => { assert.equal(ok(await api('registrarContagem', { codigo: 'LIMPATELA250', contado: 125 }, op.sessao)).status, 'OK'); });
-await t('diferença pequena = ajuste automático no Bling', async () => {
+await t('diferença pequena também vai para aprovação (nada é ajustado sozinho)', async () => {
   const r = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: 17 }, op.sessao));
-  assert.equal(r.status, 'AJUSTADO AUTOMÁTICO'); assert.equal(r.diferenca, -1); assert.equal(B.saldo[3], 17);
+  assert.equal(r.status, 'PENDENTE'); assert.equal(r.diferenca, -1); assert.equal(B.saldo[3], 18, 'Bling não muda antes da aprovação');
+  const p = ok(await api('pendentes', {}, adm.sessao)); assert.equal(p.length, 1);
+  ok(await api('decidir', { id: p[0].id, aprovar: true }, adm.sessao)); assert.equal(B.saldo[3], 17);
 });
 await t('diferença grande = pendente; tela de aprovações abre; aprovação aplica a DIFERENÇA', async () => {
   const r = ok(await api('registrarContagem', { codigo: 'FPRCEL-HD', contado: 23400 }, op.sessao));

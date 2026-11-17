@@ -105,8 +105,6 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // ------------------------------------------------------------- configuração
   async function cfg() {
     return {
-      limiteUn: Number((await cfgGet('LIMITE_UN')) ?? 2),
-      limiteRs: Number((await cfgGet('LIMITE_RS')) ?? 50),
       porDia: Number((await cfgGet('CONTAGEM_DIA')) ?? 8),
       sepDias: Number((await cfgGet('SEP_DIAS')) ?? 3),
       sepDiasAndamento: Number((await cfgGet('SEP_DIAS_ANDAMENTO')) ?? 15),
@@ -131,8 +129,6 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     });
   }
   async function salvarConfig(d) {
-    if (d.limiteUn !== undefined) await cfgSet('LIMITE_UN', Math.max(0, Number(d.limiteUn) || 0));
-    if (d.limiteRs !== undefined) await cfgSet('LIMITE_RS', Math.max(0, Number(d.limiteRs) || 0));
     if (d.porDia !== undefined) await cfgSet('CONTAGEM_DIA', Math.min(50, Math.max(1, Number(d.porDia) || 8)));
     if (d.clientId) await cfgSet('BLING_CLIENT_ID', String(d.clientId).trim());
     if (d.clientSecret) await cfgSet('BLING_CLIENT_SECRET', String(d.clientSecret).trim());
@@ -918,13 +914,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (virtual(p)) erro('Kit: conte os componentes (filmes), não a caixa.');
     const saldo = (await saldoAgora(p.codigo)).fisico; // saldo lido na hora da contagem
     const dif = contado - saldo, valor = r2(dif * p.valor);
-    const c = await cfg();
-    const dentro = Math.abs(dif) <= c.limiteUn && Math.abs(valor) <= c.limiteRs;
-    const reg = { id: hoje() + '-' + uuid().replace(/-/g, ''), status: 'OK', decididoPor: '', decididoEm: null };
-    if (dif !== 0 && dentro) {
-      await ajustar(p, dif, 'WMS · Contagem · ' + u.nome + ' · ajuste automático (' + (dif > 0 ? '+' : '') + dif + ')', u.nome);
-      Object.assign(reg, { status: 'AJUSTADO AUTOMÁTICO', decididoPor: 'automático', decididoEm: agora() });
-    } else if (dif !== 0) reg.status = 'PENDENTE';
+    // Toda diferença, pequena ou grande, vai para Aprovações: nada é ajustado no Bling sem um admin confirmar
+    const reg = { id: hoje() + '-' + uuid().replace(/-/g, ''), status: dif !== 0 ? 'PENDENTE' : 'OK', decididoPor: '', decididoEm: null };
     await q(`insert into contagens(id,usuario,codigo,nome,saldo_bling,contado,diferenca,valor_dif,status,decidido_por,decidido_em,obs)
              values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [reg.id, u.nome, p.codigo, p.nome, saldo, contado, dif, valor, reg.status, reg.decididoPor, reg.decididoEm, d.obs || '']);
