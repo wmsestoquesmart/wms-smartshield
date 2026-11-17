@@ -401,8 +401,7 @@ await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entr
   let r = ok(await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 5 }, adm.sessao));
   assert.equal(r.diferenca, -3); assert.equal(B.saldo[3], s0 + 2); assert.equal(B.lancamentos.at(-1).operacao, 'S');
   assert.equal(B.lancamentos.at(-1).preco, 0); assert.equal(B.lancamentos.at(-1).custo, 0); // baixa vai com valor zerado
-  assert.ok(B.lancamentos.filter(l => l.operacao === 'S').every(l => l.preco === 0 && l.custo === 0), 'toda baixa (saída, brinde, contagem) vai com R$ 0,00');
-  assert.ok(B.lancamentos.filter(l => l.operacao === 'E').every(l => !('preco' in l)), 'entrada continua como antes');
+  assert.ok(B.lancamentos.every(l => l.preco === 0 && l.custo === 0), 'toda baixa e toda entrada (saída, brinde, contagem, entrada, acerto) vai com R$ 0,00');
   r = ok(await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 2 }, adm.sessao));
   assert.equal(r.diferenca, 0);
   // saldo mudou no meio (venda): recusa para não apagar a venda
@@ -412,7 +411,7 @@ await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entr
   B.saldo[3] = s0;
   // kit virtual: sem acerto; entrada cai nos componentes
   const sk = ok(await api('saldoProduto', { produtoId: kit }, adm.sessao));
-  assert.equal(sk.kit, true); assert.equal(sk.saldo, Math.floor(B.saldo[2] / 50)); assert.equal(sk.componentes[0].saldo, B.saldo[2]);
+  assert.equal(sk.kit, true); assert.equal(sk.saldo, Math.floor(B.saldo[2] / 50)); assert.equal(sk.componentes[0].saldo, B.saldo[2]); assert.equal(sk.componentes[0].id, '2');
   assert.match((await api('acertarSaldo', { produtoId: kit, saldo: 3 }, adm.sessao)).erro, /componentes/);
   const f0 = B.saldo[2];
   ok(await api('entrada', { produtoId: kit, quantidade: 2, motivo: 'Produção / montagem' }, adm.sessao));

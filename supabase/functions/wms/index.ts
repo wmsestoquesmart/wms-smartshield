@@ -486,7 +486,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const dep = await deposito(), ids = [];
     for (const a of alvos) {
       const corpo = { produto: { id: Number(a.p.id) }, deposito: { id: dep }, operacao, quantidade: a.q, observacoes: String(obs || '').slice(0, 250) };
-      if (operacao === 'S') { corpo.preco = 0; corpo.custo = 0; } // baixa sempre com valor zerado no Bling (não conta valor na saída)
+      corpo.preco = 0; corpo.custo = 0; // entrada e saída sempre com valor zerado no Bling (não contam valor)
       const r = await bling('post', '/estoques', corpo);
       ids.push(r.data && r.data.id);
     }
@@ -532,7 +532,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       // caixa de película: quantas caixas inteiras os componentes fecham (ex.: 600 filmes / 50 = 12 caixas)
       const cs = [];
       for (const c of p.componentes) { const x = comps.find(y => y.id === String(c.id)) || { id: String(c.id) };
-        cs.push({ codigo: x.codigo || '', nome: x.nome || String(c.id), q: Number(c.q), saldo: await saldoDe(x) }); }
+        cs.push({ id: String(c.id), codigo: x.codigo || '', nome: x.nome || String(c.id), q: Number(c.q), saldo: await saldoDe(x) }); }
       return { kit: true, saldo: Math.max(0, Math.min(...cs.map(c => c.q > 0 ? Math.floor(c.saldo / c.q) : Infinity))), componentes: cs };
     }
     return { kit: false, saldo: await saldoDe(p) };

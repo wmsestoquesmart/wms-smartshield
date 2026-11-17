@@ -95,6 +95,11 @@ async def main():
         await pg.click('[data-modo=acerto]'); await pg.fill('#novo', str(s0 - 1)); await expect(pg.locator('#dif')).to_contain_text('saída de 3')
         await pg.click('#acerta'); await expect(pg.locator('#conf')).to_contain_text('saída de 3'); await pg.click('#csim')
         await expect(pg.locator('.saldobox .saldo')).to_have_text(str(s0 - 1)); await shot(pg, '08b_acerto')
+        # caixa de película: vira o filme (estoque físico)
+        await pg.fill('#cod', 'CXCELHD50'); await pg.press('#cod', 'Enter')
+        await expect(pg.locator('.aviso-caixa')).to_contain_text('CXCELHD50'); await expect(pg.locator('#res .sel')).to_contain_text('FILME PARA RECORTE')
+        await pg.click('[data-modo=entrada]'); await pg.fill('#qtd', '100'); await pg.dispatch_event('#qtd', 'change'); await expect(pg.locator('#eqcx')).to_contain_text('2 caixa')
+        await shot(pg, '08c_caixa_vira_filme')
         # recarregar a página mantém a sessão
         await menu(pg, 'config'); await pg.click('[data-cx=azul]'); await pg.click('[data-cx=laranja]')
         await pg.click('#ttl'); assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'tocar fora não desfaz a cor'
