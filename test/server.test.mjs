@@ -435,6 +435,7 @@ await t('busca por palavras ignora hífen, acento e ordem; catálogo e resumo', 
   assert.ok(cat.some(p => p.codigo === 'CB-1-CC') && !cat.some(p => p.codigo === 'PLAQUINHA'), 'só os ligados'); assert.ok(!('valor' in cat[0]));
   const r = ok(await api('produtoResumo', { id: await pid('CB-1-CC') }, op.sessao));
   assert.equal(r.codigo, 'CB-1-CC'); assert.ok(Array.isArray(r.enderecos));
+  assert.deepEqual(ok(await api('produtoResumo', { id: await pid('CXCELHD50') }, op.sessao)).itens, [{ id: '2', q: 50 }], 'caixa diz qual é o filme dela (operador também)');
 });
 await t('sincronizar não apaga os endereços', async () => {
   let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));

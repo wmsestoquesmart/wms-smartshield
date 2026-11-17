@@ -665,6 +665,14 @@ async function telaHome() {
   call('minhasSaidas').then(h => put('dSai', h.slice(0, 6).map(linhaSaida).join('') || '<div class="note">Nenhuma saída registrada ainda.</div>')).catch(e => falha('dSai', e));
 }
 
+// Caixa de película (kit virtual de 1 componente): o estoque físico é o filme. Escolheu a caixa, o WMS usa o filme dela.
+async function filmeDaCaixa(p) {
+  if (!p || !p.kit || !p.itens || p.itens.length !== 1) return null;
+  const f = await call('produtoResumo', { id: p.itens[0].id });
+  return { prod: f, deCaixa: { codigo: p.codigo, nome: p.nome, q: p.itens[0].q } };
+}
+const eqCaixasTxt = (n, q) => { const c = n / q; return `${n} filme(s) = ${Number.isInteger(c) ? c : c.toFixed(1).replace('.', ',')} caixa(s) de ${q}`; };
+const avisoCaixa = (dc, oque) => `<div class="aviso-caixa">${ic('alerta')}<span>Você escolheu a caixa <b>${esc(dc.codigo)}</b>. Caixa é estoque virtual: ${oque} no <b>filme</b> (${dc.q} por caixa).</span></div>`;
 // Saldo do Bling (Entrada e saldo, Saída rápida). Caixa de película: em caixas, calculado pelos filmes.
 function saldoHtml(saldo, erro) {
   if (erro) return `<span class="err">${esc(erro)}</span>`;
@@ -727,7 +735,7 @@ function telaEstoque() {
   function draw() {
     $('#app').innerHTML = `<div class="card">${leitura.html}<div id="res" style="margin-top:10px">${
       prod ? `<div class="sel"><b>${esc(prod.nome)}</b><span class="sku">${esc(prod.codigo)}${prod.gtin ? ' · ' + esc(prod.gtin) : ''}</span>
-        ${deCaixa ? `<div class="aviso-caixa">${ic('alerta')}<span>Você escolheu a caixa <b>${esc(deCaixa.codigo)}</b>. Caixa é estoque virtual: a entrada e o acerto são feitos no <b>filme</b> (${deCaixa.q} por caixa).</span></div>` : ''}
+        ${deCaixa ? avisoCaixa(deCaixa, 'a entrada e o acerto são feitos') : ''}
         <div class="saldobox" id="saldobox">${saldoTxt()}</div>
         ${prod.enderecos && prod.enderecos.length ? `<div class="note" style="margin-top:6px">${endTxt(prod.enderecos)}</div>` : ''}</div>`
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')
@@ -944,11 +952,13 @@ const linhaSaida = m => `<div class="it"><span>${esc(m.quantidade)}× <b>${esc(m
 // ============================================================ saída rápida
 const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
 function telaSaida() {
-  let limHist = 15, prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [], saldo = null, saldoErro = '';
+  let limHist = 15, prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [], saldo = null, saldoErro = '', deCaixa = null;
   // O saldo do Bling aparece só para admin: a contagem do dia é cega, o operador não pode ver o saldo antes de contar.
   const verSaldo = !!(S.usuario && S.usuario.admin);
   async function selecionar(p) {
-    prod = p; qtd = 1; resultados = []; saldo = null; saldoErro = ''; lembrarProduto(p); draw();
+    let dc = null;
+    if (p.kit) { try { busy($('#res'), true); const f = await filmeDaCaixa(p); if (f) { lembrarProduto(p); p = f.prod; dc = f.deCaixa; } } catch (e) { return toast(e.message, 'bad'); } finally { busy($('#res'), false); } }
+    deCaixa = dc; prod = p; qtd = 1; resultados = []; saldo = null; saldoErro = ''; lembrarProduto(p); draw();
     if (!verSaldo) return;
     try { saldo = await call('saldoProduto', { produtoId: p.id }); } catch (e) { saldoErro = e.message; }
     const sb = $('#saldobox'); if (prod === p && sb) sb.innerHTML = saldoHtml(saldo, saldoErro);
@@ -965,10 +975,11 @@ function telaSaida() {
     $('#app').innerHTML = `<div class="card">${leitura.html}<div id="res" style="margin-top:10px">${
       prod ? `<div class="sel"><b>${esc(prod.nome)}</b><span class="sku">${esc(prod.codigo)}${prod.gtin ? ' · ' + esc(prod.gtin) : ''}</span>
         ${prod.kit ? `<div class="tag">Caixa (estoque virtual): a baixa sai dos filmes/componentes, na quantidade de cada caixa</div>` : ''}
+        ${deCaixa ? avisoCaixa(deCaixa, 'a baixa é feita') : ''}
         ${verSaldo ? `<div class="saldobox" id="saldobox">${saldoHtml(saldo, saldoErro)}</div>` : ''}${prod.pack ? `<div class="tag">Vem ${prod.pack.qtd} por caixa (${esc(prod.pack.kit)})</div>` : ''}
         ${prod.enderecos && prod.enderecos.length ? `<div class="note" style="margin-top:6px">${endTxt(prod.enderecos)}</div>` : ''}</div>`
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div></div>
-    ${prod ? `<div class="card"><h3>Quantidade</h3><div class="step"><button data-q="-1" aria-label="Menos">${ic('minus')}</button><input id="qtd" type="number" inputmode="numeric" value="${qtd}"><button data-q="1" aria-label="Mais">${ic('plus')}</button></div>
+    ${prod ? `<div class="card"><h3>Quantidade${deCaixa ? ' (filmes)' : ''}</h3><div class="step"><button data-q="-1" aria-label="Menos">${ic('minus')}</button><input id="qtd" type="number" inputmode="numeric" value="${qtd}"><button data-q="1" aria-label="Mais">${ic('plus')}</button></div>${deCaixa ? `<div class="note" id="eqcx" style="margin-top:6px">${eqCaixasTxt(qtd, deCaixa.q)}</div>` : ''}
       <h3 style="margin-top:14px">Motivo</h3><div class="chips">${MOTIVOS.map(m => `<button class="chip${m === motivo ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: demonstração para cliente X">
       <button class="btn bad" id="dar">Dar baixa de ${qtd} no Bling</button>
@@ -978,7 +989,7 @@ function telaSaida() {
     document.querySelectorAll('[data-i]').forEach(el => el.onclick = () => selecionar(resultados[+el.dataset.i]));
     if (prod) {
       const q = $('#qtd');
-      const poeQtd = v => { qtd = Math.max(1, v || 1); q.value = qtd; $('#dar').textContent = `Dar baixa de ${qtd} no Bling`; };
+      const poeQtd = v => { qtd = Math.max(1, v || 1); q.value = qtd; $('#dar').textContent = `Dar baixa de ${qtd} no Bling`; const e = $('#eqcx'); if (e) e.textContent = eqCaixasTxt(qtd, deCaixa.q); };
       document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => poeQtd((parseInt(q.value) || 1) + +b.dataset.q));
       q.onchange = () => poeQtd(parseInt(q.value));
       document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { motivo = b.dataset.m; store.set('wms_motivo', motivo);

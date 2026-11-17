@@ -272,7 +272,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   async function resumo(p) {
     return { id: p.id, codigo: p.codigo, nome: p.nome, gtin: p.gtin, valor: await valorDe(p), kit: virtual(p),
-      componentes: virtual(p) ? p.componentes.length : 0, pack: await packDe(p), enderecos: (await enderecosDe([p.id]))[p.id] || [] };
+      componentes: virtual(p) ? p.componentes.length : 0, itens: virtual(p) ? p.componentes.map(c => ({ id: String(c.id), q: Number(c.q) })) : [], pack: await packDe(p), enderecos: (await enderecosDe([p.id]))[p.id] || [] };
   }
   async function buscarProduto(termo) {
     const t = String(termo || '').trim(); if (!t) return [];

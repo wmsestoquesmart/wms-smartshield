@@ -83,6 +83,9 @@ async def main():
         await pg.click('[data-ap]'); await expect(pg.locator('#conf')).to_contain_text('Lançar ajuste'); await pg.click('#csim'); await expect(pg.locator('text=Nenhum ajuste esperando')).to_be_visible()
         await menu(pg, 'saida'); await expect(pg.locator('#hist .it').first).to_contain_text('Eduardo'); await shot(pg, '08_historico_saidas')  # admin vê de todos
         await expect(pg.locator('#histmais')).to_be_hidden()
+        await pg.fill('#cod', 'CXCELHD50'); await pg.press('#cod', 'Enter')  # caixa na saída também vira o filme
+        await expect(pg.locator('.aviso-caixa')).to_contain_text('a baixa'); await expect(pg.locator('#res .sel')).to_contain_text('FILME PARA RECORTE')
+        await pg.click('[data-q="1"]'); await expect(pg.locator('#eqcx')).to_contain_text('2 filme(s)')
         assert await pg.locator('[data-menu=rel]').count() == 0, 'relatório de perdas saiu do menu'
         # entrada e acerto de saldo (admin)
         await menu(pg, 'estoque'); await pg.fill('#cod', 'CB-1-CC'); await pg.press('#cod', 'Enter')
