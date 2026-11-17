@@ -314,7 +314,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // ------------------------------------------------------------- endereçamento (Fase 2)
   // Endereço = Rua, Lado (LA esquerda / LB direita), Profundidade, Nível. Forma oficial: R1-LA-P2-3.
   // O WMS guarda só ONDE o produto fica. A quantidade continua sendo a do Bling.
-  // Prateleira dividida: posição A (metade esquerda) ou B (metade direita) logo depois do nível: R3-LA-P2-2A.
+  // Prateleira dividida: posição A (1ª metade do caminho, mais perto da P1) ou B (a 2ª) logo depois do nível: R3-LA-P2-2A.
+  // No banco: metade 'E' = A e 'D' = B (de frente: no LA a A fica à esquerda; no LB, à direita).
   const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)\s*([AB])?$/i;
   const POS = { E: 'A', D: 'B' }, METADE = { A: 'E', B: 'D' };
   const comPosicao = (codigo, metade) => codigo + (POS[metade] || '');
