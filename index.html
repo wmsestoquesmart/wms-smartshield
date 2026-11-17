@@ -83,25 +83,24 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .meia{font-size:.85em;font-weight:600;margin-left:4px;opacity:.85;white-space:nowrap}
 .meti{width:1.15em;height:.85em;vertical-align:-.05em}
 .etq-txt .meti{width:3.2mm;height:2.3mm;vertical-align:-.2mm}
-/* etiquetas: folha 150 x 100 mm, 5 etiquetas de 150 x 20 mm (corte nas linhas tracejadas) */
-.folha{width:150mm;height:100mm;background:#fff;color:#000;display:flex;flex-direction:column;font-family:"DM Mono",ui-monospace,Consolas,monospace;overflow:hidden}
-.etq{height:20mm;flex:none;display:flex;align-items:center;gap:2.5mm;padding:0 3mm;box-sizing:border-box;border-top:.3mm dashed #888}
+/* etiquetas: folha 100 x 150 mm (em pé), 7 etiquetas de 100 x 21,4 mm (corte nas linhas tracejadas) */
+.folha{width:100mm;height:150mm;background:#fff;color:#000;display:flex;flex-direction:column;font-family:"DM Mono",ui-monospace,Consolas,monospace;overflow:hidden}
+.etq{height:calc(150mm / 7);flex:none;display:flex;align-items:center;gap:1.8mm;padding:0 2mm;box-sizing:border-box;border-top:.3mm dashed #888}
 .etq:first-child{border-top-color:transparent}
 .etq.vazia{visibility:hidden}
-.etq-id{width:13mm;display:flex;flex-direction:column;font:700 4.6mm/1.08 "Urbanist",Arial,sans-serif;letter-spacing:-.1mm}
-.etq-bar{display:flex;flex-direction:column;align-items:center;width:84mm;flex:none}
-.etq-bar svg{width:82.5mm;height:11.5mm;display:block}
-.etq-bar span{font:700 3.4mm/1 "DM Mono",ui-monospace,monospace;margin-top:.8mm;letter-spacing:.2mm}
-.etq-niv{width:13mm;flex:none;display:flex;flex-direction:column;align-items:center;border:.5mm solid #000;border-radius:1.5mm;padding:.6mm 0}
-.etq-niv svg{width:4.5mm;height:3.4mm}
-.etq-niv b{font:700 6.5mm/1 "Urbanist",Arial,sans-serif}
-.etq-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.8mm;font:600 2.5mm/1.2 "Urbanist",Arial,sans-serif}
-.etq-txt .m{display:block;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.etq-txt .m b{font-weight:800}
-.previa{width:100%;aspect-ratio:3/2;overflow:hidden;border-radius:var(--r-md);border:1px solid var(--line2);background:#fff;margin-top:12px}
+.etq-id{width:8.5mm;flex:none;display:flex;flex-direction:column;font:700 3.9mm/1.08 "Urbanist",Arial,sans-serif;letter-spacing:-.1mm}
+.etq-bar{display:flex;flex-direction:column;align-items:center;width:66mm;flex:none;min-width:0}
+.etq-bar>svg{width:66mm;height:10.5mm;display:block}
+.etq-bar>span:not(.etq-desc){font:700 3mm/1 "DM Mono",ui-monospace,monospace;margin-top:.6mm;letter-spacing:.2mm}
+.etq-desc{display:block;max-width:66mm;margin-top:.5mm;font:600 2.3mm/1.15 "Urbanist",Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.etq-desc b{font-weight:800}.etq-desc .meti{width:3mm;height:2.1mm;vertical-align:-.2mm}
+.etq-niv{width:12mm;flex:none;display:flex;flex-direction:column;align-items:center;border:.5mm solid #000;border-radius:1.5mm;padding:.5mm 0}
+.etq-niv svg{width:4mm;height:3mm}
+.etq-niv b{font:700 5.6mm/1 "Urbanist",Arial,sans-serif}
+.previa{width:min(100%,320px);aspect-ratio:2/3;margin-left:auto;margin-right:auto;overflow:hidden;border-radius:var(--r-md);border:1px solid var(--line2);background:#fff;margin-top:12px}
 .previa .folha{transform-origin:0 0}
 #impressao{display:none}
-@page{size:150mm 100mm;margin:0}
+@page{size:100mm 150mm;margin:0}
 @media print{
   html,body{background:#fff!important}body::before{display:none!important}
   body>*:not(#impressao){display:none!important}
@@ -755,16 +754,16 @@ function etiquetasDe(lista, todasAB = E.etqAB !== false) {
 function etiquetaHtml(e) {
   const m = String(e.codigo).match(END_RE), [rua, lado, prof, nivel] = m ? ['R' + +m[1], 'L' + m[2].toUpperCase(), 'P' + +m[3], m[4]] : ['', '', '', ''];
   const completo = e.codigo + (e.pos || '');
-  const txt = e.pos ? `<span class="m"><b>${metIc(e.pos === 'A' ? 'E' : 'D')} POSIÇÃO ${e.pos} · ${e.pos === 'A' ? 'ESQUERDA' : 'DIREITA'}</b></span>${e.produto ? `<span class="m">${esc(e.produto.nome)}</span>` : ''}`
-    : `<span>Rua ${+m[1]} · ${lado === 'LA' ? 'lado esquerdo' : 'lado direito'}</span><span>Prateleira ${+m[3]} · nível ${nivel}</span>`;
-  return `<div class="etq"><div class="etq-id"><b>${rua}</b><b>${lado}</b><b>${prof}</b></div><div class="etq-bar">${code128(completo)}<span>${esc(completo)}</span></div>
-    <div class="etq-niv"><svg viewBox="0 0 12 9"><path d="M6 0 12 9H0z" fill="#000"/></svg><b>${nivel}${e.pos || ''}</b></div><div class="etq-txt">${txt}</div></div>`;
+  const desc = e.pos ? `<b>${metIc(e.pos === 'A' ? 'E' : 'D')} ${e.pos} · ${e.pos === 'A' ? 'ESQUERDA' : 'DIREITA'}</b>${e.produto ? ' · ' + esc(e.produto.nome) : ''}`
+    : `Rua ${+m[1]} · ${lado === 'LA' ? 'lado esquerdo' : 'lado direito'} · prateleira ${+m[3]} · nível ${nivel}`;
+  return `<div class="etq"><div class="etq-id"><b>${rua}</b><b>${lado}</b><b>${prof}</b></div><div class="etq-bar">${code128(completo)}<span>${esc(completo)}</span><span class="etq-desc">${desc}</span></div>
+    <div class="etq-niv"><svg viewBox="0 0 12 9"><path d="M6 0 12 9H0z" fill="#000"/></svg><b>${nivel}${e.pos || ''}</b></div></div>`;
 }
 function folhasHtml(lista) {
   const out = [];
-  for (let i = 0; i < lista.length; i += 5) {
-    const f = lista.slice(i, i + 5);
-    out.push(`<div class="folha">${f.map(etiquetaHtml).join('')}${'<div class="etq vazia"></div>'.repeat(5 - f.length)}</div>`);
+  for (let i = 0; i < lista.length; i += 7) { // 7 etiquetas por folha (em pé)
+    const f = lista.slice(i, i + 7);
+    out.push(`<div class="folha">${f.map(etiquetaHtml).join('')}${'<div class="etq vazia"></div>'.repeat(7 - f.length)}</div>`);
   }
   return out.join('');
 }
@@ -1411,16 +1410,16 @@ async function endEtq(box) {
   let rua = E.etqRua || '', soCheios = !!E.etqCheios;
   const draw = () => {
     const l = todos.filter(e => (!rua || e.rua === +rua) && (!soCheios || e.produtos.length)), etqs = etiquetasDe(l);
-    const folhas = Math.ceil(etqs.length / 5);
+    const folhas = Math.ceil(etqs.length / 7);
     box.innerHTML = `<div class="card"><h3>Etiquetas dos endereços</h3>
-      <div class="note">Folha de 150 × 100 mm com 5 etiquetas. Corte nas linhas tracejadas e cole na viga da frente, logo abaixo dos produtos: a seta aponta para a prateleira.</div>
+      <div class="note">Folha de 100 × 150 mm (em pé) com 7 etiquetas. Corte nas linhas tracejadas e cole na viga da frente, logo abaixo dos produtos: a seta aponta para a prateleira.</div>
       <label>Rua</label><div class="chips"><button class="chip ${!rua ? 'on' : ''}" data-er="">Todas</button>${ruas.map(r => `<button class="chip ${+rua === r ? 'on' : ''}" data-er="${r}">Rua ${r}</button>`).join('')}</div>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="echeio" style="width:22px;height:22px;flex:none" ${soCheios ? 'checked' : ''}><span>Só endereços que já têm produto</span></label>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:6px"><input type="checkbox" id="eab" style="width:22px;height:22px;flex:none" ${E.etqAB !== false ? 'checked' : ''}><span>Imprimir A e B em todas (com um produto só, qualquer uma serve na separação)</span></label>
       <div class="note" style="margin-top:10px"><b>${etqs.length}</b> etiqueta(s) em <b>${folhas}</b> folha(s).${E.etqAB !== false ? ' Duas por localização: A (esquerda) e B (direita).' : ' Prateleira dividida sai com duas: A e B.'}</div>
       <button class="btn" id="eimp" ${l.length ? '' : 'disabled'}>Imprimir ${folhas} folha(s)</button>
-      <div class="note so-pc" style="margin-top:8px">Na janela de impressão: escolha a impressora térmica, tamanho 150 × 100 mm, margens "Nenhuma" e escala 100%.</div>
-      ${etqs.length ? `<label>Prévia da primeira folha</label><div class="previa" id="eprev">${folhasHtml(etqs.slice(0, 5))}</div>` : ''}</div>`;
+      <div class="note so-pc" style="margin-top:8px">Na janela de impressão: escolha a impressora térmica, tamanho 100 × 150 mm (retrato), margens "Nenhuma" e escala 100%.</div>
+      ${etqs.length ? `<label>Prévia da primeira folha</label><div class="previa" id="eprev">${folhasHtml(etqs.slice(0, 7))}</div>` : ''}</div>`;
     document.querySelectorAll('[data-er]').forEach(b => b.onclick = () => { rua = E.etqRua = b.dataset.er; draw(); });
     $('#echeio').onchange = e => { soCheios = E.etqCheios = e.target.checked; draw(); };
     $('#eab').onchange = e => { E.etqAB = e.target.checked; draw(); };
