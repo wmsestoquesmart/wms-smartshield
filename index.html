@@ -1718,8 +1718,8 @@ async function mapa3d(el, lista, aoTocar) {
   const THREE = await import('three');
   const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  // O LB de uma rua e o LA da rua seguinte são a mesma estante grande, de costas uma para a outra: PASSO sem folga.
-  // medidas reais (1 = 1 m): prateleira de 1,80 m de comprimento por 0,80 m de fundo; nível fixo de 0,50 m
+  // Medidas reais (1 = 1 m): prateleira de 1,80 m de comprimento por 0,80 m de fundo; nível fixo de 0,50 m.
+  // O LB de uma rua e o LA da rua seguinte são a mesma estante, de costas uma para a outra: PASSO sem folga.
   const BAIA = 1.8, FUNDO = 0.8, CORR = 1.6, NIVEL = 0.5, PASSO = FUNDO * 2 + CORR;
   const ruas = [...new Set(lista.map(e => e.rua))].sort((a, b) => a - b);
   const xRua = r => ruas.indexOf(r) * PASSO;
@@ -1729,130 +1729,182 @@ async function mapa3d(el, lista, aoTocar) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   el.prepend(renderer.domElement);
   const cena = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 600);
+  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 600);
   const ctl = new OrbitControls(cam, renderer.domElement);
-  ctl.maxPolarAngle = Math.PI / 2 - 0.06; ctl.minDistance = 2; ctl.maxDistance = 150; ctl.screenSpacePanning = false;
-  ctl.enableDamping = false;
-  const ceu = new THREE.HemisphereLight(0xffffff, 0x8a8a80, 1.25); cena.add(ceu);
-  const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
-  sol.shadow.bias = -0.0006; sol.shadow.radius = 3; cena.add(sol, sol.target);
+  ctl.maxPolarAngle = Math.PI / 2 - 0.08; ctl.minDistance = 1.5; ctl.maxDistance = 150; ctl.screenSpacePanning = false; ctl.enableDamping = false;
+  const ceu = new THREE.HemisphereLight(0xffffff, 0x8a8a80, 1.3); cena.add(ceu);
+  const sol = new THREE.DirectionalLight(0xffffff, 1.35); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+  sol.shadow.bias = -0.0005; sol.shadow.radius = 4; cena.add(sol, sol.target);
 
   const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: .8, metalness: 0 }, o));
-  const cubo = new THREE.BoxGeometry(1, 1, 1);
-  const bloco = (mat, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(cubo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; cena.add(m); return m; };
   const M = {
-    ocup: std({ roughness: .7 }), achado: std({ roughness: .5 }), apagado: std({ transparent: true, opacity: .16, depthWrite: false }),
-    vazio: new THREE.MeshBasicMaterial({ visible: false }), // prateleira vazia: não desenha caixa, mas o toque funciona
-    coluna: std({ roughness: .55, metalness: .35 }), viga: std({ roughness: .5, metalness: .3 }), deck: std({ roughness: .9 }),
-    chao: std({ roughness: .95 }), faixa: new THREE.MeshBasicMaterial(), sel: new THREE.LineBasicMaterial(),
+    ocup: std({ roughness: .65 }), achado: std({ roughness: .45 }), apagado: std({ transparent: true, opacity: .14, depthWrite: false }),
+    vazio: new THREE.MeshBasicMaterial({ visible: false }), // prateleira vazia: sem caixa, mas o toque funciona
+    coluna: std({ roughness: .5, metalness: .25 }), viga: std({ roughness: .45, metalness: .25 }), deck: std({ roughness: .9 }),
+    fantasma: std({ transparent: true, opacity: .1, depthWrite: false }), deckVidro: std({ roughness: .9, transparent: true, opacity: .22, depthWrite: false }), // estantes das outras ruas quando um endereço está em foco
+    chao: std({ roughness: .95 }), faixa: new THREE.MeshBasicMaterial(),
+    aresta: new THREE.LineBasicMaterial({ transparent: true, opacity: .28 }),
   };
-  // caixa de produto em cima da prateleira
-  // Prateleira com 2 produtos (ou com A/B marcado) vira duas meias caixas, com uma chapa no meio:
-  // A = 1ª metade do caminho (mais perto da P1), B = 2ª. A letra fica pintada na frente (lado do corredor).
-  const ALT = NIVEL * .6, cxG = new THREE.BoxGeometry(FUNDO * .78, ALT, BAIA * .8), meiaG = new THREE.BoxGeometry(FUNDO * .78, ALT, BAIA * .36);
-  const cxs = [], letras = [];
-  lista.forEach(e => {
-    const y = (e.nivel - 1) * NIVEL + .03 + ALT / 2, x = xLado(e.rua, e.lado), z0 = -(e.prof - 1) * BAIA, met = e.metades || '', n = Number(e.produtos) || 0;
-    if (!(n > 1 || met)) { const m = new THREE.Mesh(cxG, M.vazio); m.position.set(x, y, z0 - BAIA / 2); m.castShadow = true; m.userData = { ...e, tem: n > 0, chaves: [e.codigo] }; cena.add(m); cxs.push(m); return; }
-    [['A', 'E', .27], ['B', 'D', .73]].forEach(([pos, m1, k]) => {
-      const marcada = met.includes(m1), tem = marcada || (!marcada && n > met.length && n > 1); // sem A/B marcado, as duas acendem
-      const m = new THREE.Mesh(meiaG, M.vazio); m.position.set(x, y, z0 - BAIA * k); m.castShadow = true;
-      m.userData = { ...e, pos, tem, chaves: [e.codigo + pos] }; cena.add(m); cxs.push(m);
-      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-      // letra no topo da caixa (vazia: pintada no piso da prateleira), lida de quem entra pela P1
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(.36, .36), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
-      pl.position.set(x, tem ? y + ALT / 2 + .006 : (e.nivel - 1) * NIVEL + .03, z0 - BAIA * k); pl.rotation.x = -Math.PI / 2; pl.renderOrder = 2;
-      pl.userData = { cv, pos, tem, fraca: !marcada }; cena.add(pl); letras.push(pl);
-    });
-  });
+  const cubo = new THREE.BoxGeometry(1, 1, 1);
+  const estrut = []; let estante = '';
+  const bloco = (mat, x, y, z, sx, sy, sz, sombra) => { const m = new THREE.Mesh(cubo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = !!sombra; m.receiveShadow = true; cena.add(m);
+    estrut.push({ m, est: estante, mat }); return m; };
 
-  // estantes porta-palete: colunas nas pontas de cada prateleira, vigas na frente e atrás de cada nível, piso de chapa
+  // ---- estantes: colunas finas nas pontas de cada prateleira, uma viga só na frente (lado do corredor) de cada nível,
+  // e o piso de cada prateleira separado, para cada lugar aparecer como uma "casa" (vazia ou com caixa)
   const textos = [];
-  // texto pintado no chão (não fica por cima de nada e não embola)
-  function noChao(txt, x, z, larg, alto, cor) {
+  function noChao(txt, x, z, larg, alto, cor, peso) {
     const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * alto / larg);
-    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, alto), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.position.set(x, .012, z); m.renderOrder = 1; m.userData = { txt, c, cor }; cena.add(m); textos.push(m);
+    m.rotation.x = -Math.PI / 2; m.position.set(x, .012, z); m.renderOrder = 1; m.userData = { txt, c, cor, peso: peso || 700 }; cena.add(m); textos.push(m);
   }
-  let minZ = 0, maxAlt = 0;
+  let minZ = 0;
   ruas.forEach(r => {
     const er = lista.filter(e => e.rua === r);
     ['LA', 'LB'].forEach(lado => {
       const el2 = er.filter(e => e.lado === lado); if (!el2.length) return;
-      const np = Math.max(...el2.map(e => e.prof)), nn = Math.max(...el2.map(e => e.nivel)), comp = np * BAIA, x = xLado(r, lado), alt = nn * NIVEL + .12;
-      minZ = Math.min(minZ, -comp); maxAlt = Math.max(maxAlt, alt);
-      for (let p = 0; p <= np; p++) for (const dx of [-1, 1]) bloco(M.coluna, x + dx * (FUNDO / 2 - .03), alt / 2, -p * BAIA, .07, alt, .07);
+      const np = Math.max(...el2.map(e => e.prof)), nn = Math.max(...el2.map(e => e.nivel)), comp = np * BAIA, x = xLado(r, lado), alt = nn * NIVEL + .04;
+      const frente = lado === 'LA' ? 1 : -1; // +x no LA, -x no LB: o lado do corredor
+      estante = r + lado;
+      minZ = Math.min(minZ, -comp);
+      for (let p = 0; p <= np; p++) for (const dx of [-1, 1]) bloco(M.coluna, x + dx * (FUNDO / 2 - .02), alt / 2, -p * BAIA, .045, alt, .045);
       for (let n = 0; n < nn; n++) {
-        bloco(M.deck, x, n * NIVEL + .012, -comp / 2, FUNDO - .08, .02, comp);
-        for (const dx of [-1, 1]) bloco(M.viga, x + dx * (FUNDO / 2 - .03), n * NIVEL + .06, -comp / 2, .05, .1, comp);
+        for (let p = 1; p <= np; p++) bloco(M.deck, x, n * NIVEL + .015, -(p - .5) * BAIA, FUNDO - .05, .025, BAIA - .06);
+        for (const dx of [frente, -frente]) bloco(M.viga, x + dx * (FUNDO / 2 - .02), n * NIVEL + .01, -comp / 2, .035, dx === frente ? .06 : .04, comp);
       }
-      for (const dx of [-1, 1]) bloco(M.viga, x + dx * (FUNDO / 2 - .03), alt - .05, -comp / 2, .05, .1, comp);
-      noChao(lado, x, .45, .7, .35, 'mute');
+      for (const dx of [-1, 1]) bloco(M.viga, x + dx * (FUNDO / 2 - .02), alt - .025, -comp / 2, .035, .05, comp);
+      noChao(lado, x, .5, .6, .3, 'mute');
     });
     const np = Math.max(...er.map(e => e.prof)), comp = np * BAIA;
-    // faixas amarelas do corredor e o nome da rua pintado na entrada
-    for (const dx of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(.05, comp + .4), M.faixa); f.rotation.x = -Math.PI / 2; f.position.set(xRua(r) + dx * (CORR / 2 - .12), .01, -comp / 2 + .2); cena.add(f); }
-    noChao('RUA ' + r, xRua(r), 1.05, 1.5, .5, 'ink');
-    for (let p = 1; p <= np; p++) noChao('P' + p, xRua(r), -(p - .5) * BAIA, .6, .3, 'mute');
+    for (const dx of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(.04, comp + .5), M.faixa); f.rotation.x = -Math.PI / 2; f.position.set(xRua(r) + dx * (CORR / 2 - .1), .01, -comp / 2 + .25); cena.add(f); }
+    noChao('RUA ' + r, xRua(r), 1.35, 1.6, .55, 'ink', 800);
+    for (let p = 1; p <= np; p++) noChao('P' + p, xRua(r), -(p - .5) * BAIA, .5, .25, 'mute');
   });
+
+  // ---- caixas: ocupam a prateleira. Com 2 produtos (ou A/B marcado) viram duas meias caixas com um vão:
+  // A = 1ª metade do caminho (mais perto da P1), B = 2ª; a letra fica pintada em cima.
+  const ALT = NIVEL * .68, LARG = FUNDO * .8;
+  const cxG = new THREE.BoxGeometry(LARG, ALT, BAIA * .88), meiaG = new THREE.BoxGeometry(LARG, ALT, BAIA * .42);
+  const arestas = { inteira: new THREE.EdgesGeometry(cxG), meia: new THREE.EdgesGeometry(meiaG) };
+  const cxs = [], letras = [];
+  const caixa = (geo, ar, x, y, z, dados) => {
+    const m = new THREE.Mesh(geo, M.vazio); m.position.set(x, y, z); m.userData = dados; cena.add(m); cxs.push(m);
+    const l = new THREE.LineSegments(ar, M.aresta); l.visible = false; m.add(l); m.userData.linha = l; return m;
+  };
+  lista.forEach(e => {
+    const base = (e.nivel - 1) * NIVEL + .028, y = base + ALT / 2, x = xLado(e.rua, e.lado), z0 = -(e.prof - 1) * BAIA, met = e.metades || '', n = Number(e.produtos) || 0;
+    if (!(n > 1 || met)) return caixa(cxG, arestas.inteira, x, y, z0 - BAIA / 2, { ...e, tem: n > 0, chaves: [e.codigo] });
+    [['A', 'E', .26], ['B', 'D', .74]].forEach(([pos, m1, k]) => {
+      const marcada = met.includes(m1), tem = marcada || (n > met.length && n > 1); // sem A/B marcado, as duas acendem
+      caixa(meiaG, arestas.meia, x, y, z0 - BAIA * k, { ...e, pos, tem, chaves: [e.codigo + pos] });
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(.34, .34), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+      pl.position.set(x, tem ? base + ALT + .004 : base + .004, z0 - BAIA * k); pl.rotation.x = -Math.PI / 2; pl.renderOrder = 2;
+      pl.userData = { cv, pos, tem, fraca: !marcada }; cena.add(pl); letras.push(pl);
+    });
+  });
+
+  // ---- chão e sombra
   const larg = Math.max(0, (ruas.length - 1) * PASSO), fundoCena = -minZ;
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(larg + PASSO * 2 + 2, fundoCena + 5), M.chao);
-  chao.rotation.x = -Math.PI / 2; chao.position.set(larg / 2, 0, minZ / 2 + .8); chao.receiveShadow = true; cena.add(chao);
-  // sombra cobrindo o galpão inteiro
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), M.chao); // chão sem borda: some no fundo do quadro
+  chao.rotation.x = -Math.PI / 2; chao.position.set(larg / 2, 0, minZ / 2); chao.receiveShadow = true; cena.add(chao);
+  // área ocupada pelas estantes (para enquadrar o "Tudo")
+  const area = new THREE.Box3(new THREE.Vector3(-PASSO / 2, 0, minZ - .2), new THREE.Vector3(larg + PASSO / 2, NIVEL * 3, 1.7));
+  cena.fog = new THREE.Fog(0xffffff, 30, 90);
   { const t = Math.max(larg + PASSO * 2, fundoCena + 4) / 2 + 2, sc = sol.shadow.camera;
-    sol.target.position.set(larg / 2, 0, minZ / 2); sol.position.set(larg / 2 + 6, 14, minZ / 2 + 9);
+    sol.target.position.set(larg / 2, 0, minZ / 2); sol.position.set(larg / 2 + 5, 14, minZ / 2 + 8);
     sc.left = -t; sc.right = t; sc.top = t; sc.bottom = -t; sc.near = 1; sc.far = 60; sc.updateProjectionMatrix(); }
+
+  // ---- etiqueta flutuante com o código do endereço escolhido
+  const etqC = document.createElement('canvas'); etqC.width = 640; etqC.height = 160;
+  const etq = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(etqC), depthTest: false, transparent: true }));
+  etq.scale.set(1.2, .3, 1); etq.renderOrder = 10; etq.visible = false; cena.add(etq);
+  function mostrarEtq(m) {
+    if (!m) { etq.visible = false; return; }
+    const g = etqC.getContext('2d'), txt = m.userData.codigo + (m.userData.pos || ''), cor = M.achado.color.getStyle();
+    g.clearRect(0, 0, 640, 160); g.font = `700 76px ${css('--mono') || 'monospace'}`;
+    const w = Math.min(620, g.measureText(txt).width + 70), x0 = (640 - w) / 2;
+    g.fillStyle = cor; g.beginPath(); g.roundRect(x0, 14, w, 104, 26); g.fill();
+    g.beginPath(); g.moveTo(300, 116); g.lineTo(340, 116); g.lineTo(320, 146); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 320, 70);
+    etq.material.map.needsUpdate = true;
+    etq.position.copy(m.position).add(new THREE.Vector3(0, ALT / 2 + .3, 0)); etq.visible = true;
+  }
 
   function pintar() {
     const claro = temaAtual() === 'claro';
-    const ocup = claro ? '#84cc16' : '#c6f07a';
+    const ocup = claro ? '#84cc16' : '#b5e36a';
     const achado = claro ? '#1d6fe0' : '#4a9bff'; // destaque em azul: as estantes são laranja
     el.style.setProperty('--m3-ocup', ocup); (el.closest('.m3wrap') || el).style.setProperty('--m3-achado', achado);
     M.ocup.color.set(ocup); M.apagado.color.set(claro ? '#9a9a90' : '#6a6a62');
-    M.achado.color.set(achado); M.achado.emissive.set(achado); M.achado.emissiveIntensity = .35;
-    M.coluna.color.set(claro ? '#d9600f' : '#e8701f'); M.viga.color.set(claro ? '#f07a12' : '#ff8a24'); // estantes laranja, como as de verdade
-    M.deck.color.set(claro ? '#c4c4bc' : '#4a4a46'); M.chao.color.set(claro ? '#e6e6df' : '#232321');
-    M.faixa.color.set(claro ? '#e0a400' : '#c99a12'); M.sel.color.set(claro ? '#141414' : '#ffffff');
-    ceu.intensity = claro ? 1.35 : 1.05; ceu.groundColor.set(claro ? '#b8b8ae' : '#3a3a36');
-    textos.forEach(t => { const { c, txt, cor } = t.userData, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
-      g.fillStyle = css(cor === 'ink' ? '--ink' : '--mute'); g.font = `700 ${Math.round(c.height * .72)}px ${css('--font') || 'sans-serif'}`;
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, c.width / 2, c.height / 2 + 2); t.material.map.needsUpdate = true; });
+    M.achado.color.set(achado); M.achado.emissive.set(achado); M.achado.emissiveIntensity = .3;
+    M.coluna.color.set(claro ? '#e2701c' : '#f07f2a'); M.viga.color.set(claro ? '#f08a24' : '#ff9a3c'); // estantes laranja, como as de verdade
+    M.deck.color.set(claro ? '#d3d3cb' : '#3d3d39'); M.fantasma.color.set(claro ? '#b9b9b0' : '#55554f'); M.deckVidro.color.set(claro ? '#a9a9a0' : '#5a5a54');
+    const fundo = getComputedStyle(el).backgroundColor || (claro ? '#efefea' : '#232323'); // o chão tem a cor do quadro: sem "tapete"
+    M.chao.color.set(new THREE.Color().setStyle(fundo)); cena.fog.color.set(new THREE.Color().setStyle(fundo));
+    M.faixa.color.set(claro ? '#e6b000' : '#b08a12'); M.aresta.color.set(claro ? '#1c3a08' : '#0f0f0f');
+    ceu.intensity = claro ? 1.4 : 1.1; ceu.groundColor.set(claro ? '#b8b8ae' : '#3a3a36');
+    textos.forEach(t => { const { c, txt, cor, peso } = t.userData, g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+      g.fillStyle = css(cor === 'ink' ? '--ink' : '--mute'); g.globalAlpha = cor === 'ink' ? .85 : .7; g.font = `${peso} ${Math.round(c.height * .7)}px ${css('--font') || 'sans-serif'}`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, c.width / 2, c.height / 2 + 2); g.globalAlpha = 1; t.material.map.needsUpdate = true; });
     letras.forEach(t => { const { cv, pos, tem, fraca } = t.userData, g = cv.getContext('2d'); g.clearRect(0, 0, 128, 128);
-      g.fillStyle = tem ? (fraca ? 'rgba(20,20,20,.35)' : 'rgba(20,20,20,.88)') : css('--mute'); g.font = `800 100px ${css('--font') || 'sans-serif'}`;
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pos, 64, 72); t.material.map.needsUpdate = true; });
+      g.fillStyle = tem ? (fraca ? 'rgba(20,20,20,.35)' : 'rgba(20,20,20,.85)') : css('--mute'); g.font = `800 96px ${css('--font') || 'sans-serif'}`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pos, 64, 70); t.material.map.needsUpdate = true; });
+    if (sel) mostrarEtq(sel);
   }
-  let achados = null, sel = null;
-  const linhaInt = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(FUNDO * .86, ALT * 1.12, BAIA * .88)), M.sel);
-  const linhaMeia = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(FUNDO * .86, ALT * 1.12, BAIA * .42)), M.sel);
-  let linhaSel = linhaInt;
+
+  let achados = null, sel = null, cima = false;
   // o código com letra acha a metade; o código sem letra acha a prateleira inteira (as duas metades)
   const casa = (set, m) => m.userData.chaves.some(k => set.has(k)) || (m.userData.pos && set.has(m.userData.codigo));
   function cores() {
-    cxs.forEach(m => { const e = m.userData, achou = achados && casa(achados, m);
-      m.material = achou ? M.achado : achados ? (e.tem ? M.apagado : M.vazio) : e.tem ? M.ocup : M.vazio;
-      m.castShadow = m.material !== M.vazio && m.material !== M.apagado; });
-    if (sel) { sel.material = M.achado; sel.castShadow = true; } // o endereço escolhido fica azul (mesmo vazio, mostra o lugar)
+    cxs.forEach(m => { const e = m.userData, achou = (achados && casa(achados, m)) || m === sel;
+      m.material = achou ? M.achado : achados || sel ? (e.tem ? M.apagado : M.vazio) : e.tem ? M.ocup : M.vazio;
+      m.castShadow = m.material === M.ocup || m.material === M.achado; e.linha.visible = m.castShadow; });
+    // um endereço em foco: só a estante dele fica inteira; as outras quase somem e não tapam a vista
+    const est = sel ? sel.userData.rua + sel.userData.lado : null;
+    // vista de cima: pisos de vidro, para ver as caixas dos níveis de baixo
+    estrut.forEach(o => { o.m.material = est && o.est !== est ? M.fantasma : cima && o.mat === M.deck ? M.deckVidro : o.mat; });
+    mostrarEtq(sel);
   }
 
   const desenhar = () => renderer.render(cena, cam);
   function tamanho() { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); desenhar(); }
   let anim = 0;
-  function voar(alvo, posCam) {
+  function voar(alvo, posCam, ms = 600) {
     const a0 = ctl.target.clone(), c0 = cam.position.clone(), t0 = performance.now(); cancelAnimationFrame(anim);
-    const passo = t => { const k = Math.min(1, (t - t0) / 550), e = 1 - Math.pow(1 - k, 3);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1;
+    const passo = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
       ctl.target.lerpVectors(a0, alvo, e); cam.position.lerpVectors(c0, posCam, e); ctl.update(); desenhar(); if (k < 1) anim = requestAnimationFrame(passo); };
     anim = requestAnimationFrame(passo);
   }
-  function enquadrar(objs, deCima) {
-    if (objs.length === 1 && !deCima) { // um endereço só: a câmera fica no meio do corredor, um pouco acima, olhando para a prateleira
-      const o = objs[0], e = o.userData, alvo = o.position.clone();
-      return voar(alvo, new THREE.Vector3(xRua(e.rua) + (xRua(e.rua) - alvo.x) * .35, alvo.y + 2.6, alvo.z + 5));
+  // enquadra uma caixa delimitadora inteira na tela, na direção dada (preenche a tela sem cortar)
+  function posicaoPara(b, dir) {
+    const c = b.getCenter(new THREE.Vector3()), u = dir.clone().normalize();
+    const cantos = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) cantos.push(new THREE.Vector3(x, y, z));
+    const tmp = cam.clone(); let d = b.getSize(new THREE.Vector3()).length();
+    for (let i = 0; i < 6; i++) { // aproxima até os cantos encostarem nas bordas (com 6% de folga)
+      tmp.position.copy(c).addScaledVector(u, d); tmp.lookAt(c); tmp.updateMatrixWorld(); tmp.updateProjectionMatrix();
+      const ext = Math.max(...cantos.map(p => { const q = p.clone().project(tmp); return Math.max(Math.abs(q.x), Math.abs(q.y)); }));
+      d *= ext / .94;
     }
-    const b = new THREE.Box3(); objs.forEach(o => b.expandByObject(o));
-    const c = b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3()), d = Math.max(t.x / Math.min(cam.aspect, 1.3), t.z, 5) * (cam.aspect < 1 ? 1.2 : 1.3) + 3;
-    c.y = 0;
-    voar(c, deCima ? c.clone().add(new THREE.Vector3(0, d * 1.45, .01)) : c.clone().add(new THREE.Vector3(d * .42, d * .62, d * .92)));
+    return [c, c.clone().addScaledVector(u, d)];
+  }
+  const caixaDe = objs => { const b = new THREE.Box3(); objs.forEach(o => b.expandByObject(o)); return b; };
+  const tudo = () => area.clone();
+  function enquadrar(objs, deCima, instant) {
+    if (objs.length === 1 && !deCima) { // um endereço: a câmera fica do outro lado do corredor, um pouco acima, de frente para a prateleira
+      const o = objs[0], e = o.userData, alvo = o.position.clone(), s = Math.sign(xRua(e.rua) - alvo.x) || 1;
+      // câmera na altura da caixa: a viga de baixo fica embaixo e a de cima por cima, sem cortar a caixa
+      const k = cam.aspect < .9 ? 1.45 : 1;
+      return voar(alvo, new THREE.Vector3(alvo.x + s * 3.1 * k, alvo.y + .45, alvo.z + 2.3 * k));
+    }
+    const b = objs === cxs ? tudo() : caixaDe(objs);
+    if (objs !== cxs) b.expandByScalar(1.2);
+    // tela em pé (celular): olha mais de cima, para as ruas ocuparem a altura da tela
+    const dir = deCima ? new THREE.Vector3(0, 1, .02) : cam.aspect < .9 ? new THREE.Vector3(.18, 1.35, 1) : new THREE.Vector3(.55, .78, 1);
+    const [alvo, pos] = posicaoPara(b, dir);
+    alvo.y = 0; if (instant) { ctl.target.copy(alvo); cam.position.copy(pos); ctl.update(); desenhar(); } else voar(alvo, pos);
   }
 
   ctl.addEventListener('change', desenhar);
@@ -1869,22 +1921,18 @@ async function mapa3d(el, lista, aoTocar) {
   });
   const vigia = setInterval(() => { if (el.isConnected) return; clearInterval(vigia); ro.disconnect(); mo.disconnect(); cancelAnimationFrame(anim); ctl.dispose(); renderer.dispose(); }, 1500);
 
-  pintar(); cores(); tamanho();
-  { const b = new THREE.Box3(); cxs.forEach(o => b.expandByObject(o)); const c = b.getCenter(new THREE.Vector3()), t = b.getSize(new THREE.Vector3()), d = Math.max(t.x / Math.min(cam.aspect, 1.3), t.z, 5) * (cam.aspect < 1 ? 1.2 : 1.3) + 3;
-    c.y = 0; ctl.target.copy(c); cam.position.copy(c).add(new THREE.Vector3(d * .42, d * .62, d * .92)); ctl.update(); }
-  tamanho();
+  pintar(); cores(); tamanho(); enquadrar(cxs, false, true);
   return {
     // destaca os códigos; retorna se achou algum no mapa
     marcar(codigos, focar) {
       const set = new Set(codigos), alvo = cxs.filter(m => casa(set, m));
-      if (sel) sel.remove(linhaSel);
       achados = alvo.length && (focar || alvo.length > 1) ? set : null; sel = alvo.length === 1 ? alvo[0] : null; // dividida sem letra: as duas metades acendem
-      cores(); if (sel) { linhaSel = sel.userData.pos ? linhaMeia : linhaInt; sel.add(linhaSel); }
-      if (focar && alvo.length) enquadrar(alvo); else desenhar();
+      cores();
+      if (focar && alvo.length) { cima = false; cores(); enquadrar(alvo); } else desenhar();
       return alvo.length > 0;
     },
-    verTudo() { achados = null; if (sel) sel.remove(linhaSel); sel = null; cores(); enquadrar(cxs); },
-    deCima() { enquadrar(cxs, true); },
+    verTudo() { achados = null; sel = null; cima = false; cores(); enquadrar(cxs); },
+    deCima() { cima = true; cores(); enquadrar(cxs, true); },
   };
 }
 
