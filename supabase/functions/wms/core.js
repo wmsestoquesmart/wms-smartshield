@@ -525,7 +525,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const p = await produtoPorId(d.produtoId);
     if (virtual(p)) {
       const comps = await produtos('where id = any($1::text[])', [p.componentes.map(c => String(c.id))]);
-      return { kit: true, componentes: p.componentes.map(c => { const x = comps.find(y => y.id === String(c.id)) || {}; return { codigo: x.codigo || '', nome: x.nome || String(c.id), q: Number(c.q) }; }) };
+      // caixa de película: quantas caixas inteiras os componentes fecham (ex.: 600 filmes / 50 = 12 caixas)
+      const cs = [];
+      for (const c of p.componentes) { const x = comps.find(y => y.id === String(c.id)) || { id: String(c.id) };
+        cs.push({ codigo: x.codigo || '', nome: x.nome || String(c.id), q: Number(c.q), saldo: await saldoDe(x) }); }
+      return { kit: true, saldo: Math.max(0, Math.min(...cs.map(c => c.q > 0 ? Math.floor(c.saldo / c.q) : Infinity))), componentes: cs };
     }
     return { kit: false, saldo: await saldoDe(p) };
   }

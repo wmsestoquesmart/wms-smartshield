@@ -408,7 +408,8 @@ await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entr
   assert.match((await api('acertarSaldo', { produtoId: cb, saldo: '', saldoVisto: s0 + 1 }, adm.sessao)).erro, /saldo certo/);
   B.saldo[3] = s0;
   // kit virtual: sem acerto; entrada cai nos componentes
-  assert.equal(ok(await api('saldoProduto', { produtoId: kit }, adm.sessao)).kit, true);
+  const sk = ok(await api('saldoProduto', { produtoId: kit }, adm.sessao));
+  assert.equal(sk.kit, true); assert.equal(sk.saldo, Math.floor(B.saldo[2] / 50)); assert.equal(sk.componentes[0].saldo, B.saldo[2]);
   assert.match((await api('acertarSaldo', { produtoId: kit, saldo: 3 }, adm.sessao)).erro, /componentes/);
   const f0 = B.saldo[2];
   ok(await api('entrada', { produtoId: kit, quantidade: 2, motivo: 'Produção / montagem' }, adm.sessao));

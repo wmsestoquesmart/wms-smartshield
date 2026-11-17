@@ -85,7 +85,9 @@ async def main():
         # entrada e acerto de saldo (admin)
         await menu(pg, 'estoque'); await pg.fill('#cod', 'CB-1-CC'); await pg.press('#cod', 'Enter')
         await expect(pg.locator('.saldobox .saldo')).to_be_visible(); s0 = int(await pg.locator('.saldobox .saldo').inner_text())
-        await pg.click('[data-modo=entrada]'); await pg.click('[data-q="1"]'); await pg.click('[data-m="Devolução de cliente"]'); await pg.click('#lanca')
+        await pg.click('[data-modo=entrada]'); await pg.evaluate("document.querySelector('#cod').dataset.fica = '1'"); await pg.click('[data-q="1"]')
+        assert await pg.evaluate("document.querySelector('#cod').dataset.fica === '1'"), 'o + não redesenha a tela (não pisca)'
+        await pg.click('[data-q="-1"]'); await pg.click('[data-q="1"]'); await pg.click('[data-m="Devolução de cliente"]'); await pg.click('#lanca')
         await expect(pg.locator('#conf')).to_contain_text('+2'); await shot(pg, '08a_entrada_confirma'); await pg.click('#csim')
         await expect(pg.locator('.saldobox .saldo')).to_have_text(str(s0 + 2)); await expect(pg.locator('#hist .it').first).to_contain_text('+2')
         await pg.click('[data-modo=acerto]'); await pg.fill('#novo', str(s0 - 1)); await expect(pg.locator('#dif')).to_contain_text('saída de 3')
