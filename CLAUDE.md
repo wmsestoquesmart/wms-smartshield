@@ -74,7 +74,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
     - A contagem do dia segue a ordem do caminho: rua, profundidade, lado, nível. Produto sem endereço fica no fim.
 11. **Etiquetas e metade da prateleira:**
     - Etiqueta de 150 × 20 mm, 5 por folha de 150 × 100 mm (impressora térmica), código de barras **Code 128** com o código do endereço. A seta aponta para cima: a etiqueta fica na viga da frente, abaixo dos produtos.
-    - Dois produtos no mesmo endereço: coluna `produto_enderecos.metade` ('' inteira, 'E' = posição **A** esquerda, 'D' = posição **B** direita). O código ganha a letra depois do nível: `R3-LA-P2-2A`. Cada posição tem etiqueta própria, e a separação exige a etiqueta exata.
+    - Dois produtos no mesmo endereço: coluna `produto_enderecos.metade` ('' inteira, 'E' = posição **A** esquerda, 'D' = posição **B** direita). O código ganha a letra depois do nível: `R3-LA-P2-2A`. Cada posição tem etiqueta própria (por padrão as etiquetas saem A e B em **todas** as localizações). A separação exige a etiqueta exata só quando a prateleira tem 2 produtos; com 1 produto, vale qualquer etiqueta dela (sem letra, A ou B).
 12. **Separação:**
     - O WMS puxa do Bling os pedidos de venda nas situações marcadas em Administração › Separação (tabela `separacoes`). Kit virtual (ex.: caixa de película) é separado **inteiro** se o próprio kit tiver endereço; sem endereço próprio, vira os componentes. Pedido ainda não iniciado é recalculado ao abrir e ao atualizar.
     - Cada linha é separada bipando a **etiqueta de um endereço do produto** e confirmando a quantidade (não se bipa o produto; se bipar, ele é conferido). Prateleira dividida: a tela diz qual metade pegar. Produto sem endereço exige confirmar à mão.

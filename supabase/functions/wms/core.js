@@ -316,10 +316,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const ORDEM_END = 'e.rua, e.prof, e.lado, e.nivel'; // caminho: rua por rua, os dois lados em cada profundidade, de baixo para cima
   async function enderecosDe(ids) {
     const out = {}; if (!ids.length) return out;
-    const rs = await q(`select pe.produto_id, pe.endereco as codigo, pe.principal, pe.metade, pe.quantidade, e.rua, e.prof, e.lado, e.nivel
+    const rs = await q(`select pe.produto_id, pe.endereco as codigo, pe.principal, pe.metade, pe.quantidade, e.rua, e.prof, e.lado, e.nivel,
+                               (select count(*)::int from produto_enderecos x where x.endereco = pe.endereco) as no_endereco
                         from produto_enderecos pe join enderecos e on e.codigo = pe.endereco
                         where pe.produto_id = any($1::text[]) order by pe.principal desc, ${ORDEM_END}`, [ids.map(String)]);
-    rs.forEach(r => (out[r.produto_id] = out[r.produto_id] || []).push({ codigo: r.codigo, completo: comPosicao(r.codigo, r.metade), principal: r.principal, metade: r.metade || '',
+    rs.forEach(r => (out[r.produto_id] = out[r.produto_id] || []).push({ codigo: r.codigo, completo: comPosicao(r.codigo, r.metade), principal: r.principal, metade: r.metade || '', dividido: Number(r.no_endereco) > 1,
       quantidade: r.quantidade === null || r.quantidade === undefined ? null : Number(r.quantidade), rua: r.rua, prof: r.prof, lado: r.lado, nivel: r.nivel }));
     return out;
   }
@@ -659,8 +660,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         if (!e) erro('Bipe a etiqueta do endereço da prateleira.');
         onde = ends.find(x => x.codigo === e.codigo);
         if (!onde) erro(`${e.completo} não é o endereço de ${l.codigo}. Ele fica em ${ends.map(x => x.completo).join(', ')}.`);
-        if ((POS[onde.metade] || '') !== e.posicao) // prateleira dividida: tem que ser a etiqueta exata da posição
-          erro(onde.metade ? `Essa prateleira é dividida: bipe a etiqueta ${onde.completo} (posição ${POS[onde.metade]}).` : `${l.codigo} ocupa a prateleira inteira: bipe a etiqueta ${onde.codigo}.`);
+        // Prateleira com 2 produtos: tem que ser a etiqueta exata da posição. Com 1 produto só, vale qualquer
+        // etiqueta da prateleira (sem letra, A ou B): as etiquetas A e B podem ficar coladas em todo lugar.
+        if (onde.dividido && (POS[onde.metade] || '') !== e.posicao)
+          erro(onde.metade ? `Essa prateleira é dividida: bipe a etiqueta ${onde.completo} (posição ${POS[onde.metade]}).` : `Essa prateleira tem dois produtos: marque a posição A ou B de ${l.codigo} em Endereços.`);
       } else if (l.produtoId && !d.semEndereco) erro(`${l.codigo} ainda não tem endereço. Guarde ele numa prateleira em Endereços.`);
       // A separação confere a ETIQUETA do endereço. Se alguém bipar também o produto, ele é conferido.
       const t = String(d.produto || '').trim();
