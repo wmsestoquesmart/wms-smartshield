@@ -30,6 +30,15 @@ export async function fakeFetch(url, opt = {}) {
     if (atob(h.Authorization.slice(6)) !== 'CID:SEC') return R(401, { error: { description: 'credencial' } });
     return R(200, { access_token: 'AT' + B.calls, refresh_token: 'RT' + B.calls, expires_in: 21600 });
   }
+  // fora do Bling: arquivo da etiqueta e a planilha PEDIDOS (Apps Script)
+  if (url.startsWith('https://etq.example/')) return new Response(new Uint8Array([37, 80, 68, 70]), { status: 200, headers: { 'Content-Type': 'application/pdf' } });
+  if (url.startsWith('https://planilha.example/')) {
+    const u = new URL(url), nome = u.searchParams.get('nome'), acao = u.searchParams.get('action');
+    if (u.searchParams.get('token') !== 'TKP') return R(200, { ok: false, erro: 'Token inválido.' });
+    (B.planilha = B.planilha || []).push(acao + ':' + nome);
+    if (acao === 'lookup') return R(200, { ok: true, linhas: nome === 'Loja do João' ? [{ linha: 5, nome, brindes: '2x limpa telas', envio: 'SEDEX' }] : [] });
+    if (acao === 'done') return R(200, { ok: true, atualizadas: nome === 'Loja do João' ? [5] : [] });
+  }
   if (!(h.Authorization || '').startsWith('Bearer AT')) return R(401, { error: { description: 'token' } });
   const path = url.replace('https://api.bling.com.br/Api/v3', ''), m = (opt.method || 'GET').toLowerCase();
   if (m === 'get' && path.startsWith('/depositos')) return R(200, { data: [{ id: 8, padrao: false }, { id: 9, padrao: true }] });
@@ -46,6 +55,12 @@ export async function fakeFetch(url, opt = {}) {
     B.ultimaListaPedidos = path; (B.listasPedidos = B.listasPedidos || []).push(path);
     const sits = [...path.matchAll(/idsSituacoes\[\]=(\d+)/g)].map(x => +x[1]);
     return R(200, { data: Object.values(B.pedidos).filter(p => !sits.length || sits.includes(p.situacao.id)).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
+  }
+  if (m === 'patch' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)\/situacoes\/(\d+)$/))) { if (B.pedidos[mm[1]]) B.pedidos[mm[1]].situacao = { id: +mm[2] }; return new Response(null, { status: 204 }); }
+  if (m === 'get' && path.startsWith('/logisticas/etiquetas')) {
+    if (B.semEscopoLogistica) return R(403, { error: { description: 'insufficient_scope' } });
+    const id = (path.match(/idsVendas\[\]=(\d+)/) || [])[1];
+    return R(200, { data: [{ id: +id, link: 'https://etq.example/' + id + '.pdf', observacao: '' }] });
   }
   if (m === 'get' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)$/))) return B.pedidos[mm[1]] ? R(200, { data: B.pedidos[mm[1]] }) : R(404, { error: { description: 'pedido' } });
   if (m === 'get' && (mm = path.match(/^\/produtos\/(\d+)$/))) return R(200, { data: B.produtos[mm[1]] });

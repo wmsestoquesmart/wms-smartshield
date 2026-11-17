@@ -126,12 +126,18 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       produtos: (await q('select count(*)::int n from produtos'))[0].n,
       produtosVisiveis: (await q('select count(*)::int n from produtos where visivel'))[0].n,
       ultimaSync: (await cfgGet('ULTIMA_SYNC')) || '',
+      sitConferido: (await cfgGet('SIT_CONFERIDO')) || '',
+      planilhaUrl: (await cfgGet('PLANILHA_URL')) || '',
+      temPlanilhaToken: !!(await cfgGet('PLANILHA_TOKEN')),
     });
   }
   async function salvarConfig(d) {
     if (d.porDia !== undefined) await cfgSet('CONTAGEM_DIA', Math.min(50, Math.max(1, Number(d.porDia) || 8)));
     if (d.clientId) await cfgSet('BLING_CLIENT_ID', String(d.clientId).trim());
     if (d.clientSecret) await cfgSet('BLING_CLIENT_SECRET', String(d.clientSecret).trim());
+    if (d.sitConferido !== undefined) await cfgSet('SIT_CONFERIDO', /^\d*$/.test(String(d.sitConferido)) ? String(d.sitConferido) : '');
+    if (d.planilhaUrl !== undefined) await cfgSet('PLANILHA_URL', String(d.planilhaUrl).trim());
+    if (d.planilhaToken) await cfgSet('PLANILHA_TOKEN', String(d.planilhaToken).trim());
     return configPublica();
   }
 
@@ -779,8 +785,89 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       return { ...l, chave: chaveLinha(l), separado: li[chaveLinha(l)] || 0, enderecos: e, codigos: cods.get(l.produtoId) || [], _k: e[0] ? [0, e[0].rua, e[0].prof, e[0].lado, e[0].nivel, i] : [1, 0, 0, '', 0, i] }; });
     linhas.sort((a, b) => { for (let i = 0; i < 6; i++) if (a._k[i] !== b._k[i]) return a._k[i] < b._k[i] ? -1 : 1; return 0; }); // ordem do caminho
     linhas.forEach(l => delete l._k);
+    // conferência na bancada: cada item vendido com os códigos que valem para ele
+    // (caixa de película: a etiqueta da caixa é o código do filme que tem dentro)
+    const vend = lista(r.vendidos), pv = vend.length ? await produtos('where upper(replace(codigo,\' \',\'\')) = any($1::text[])', [vend.map(v => sku(v.codigo))]) : [];
+    const filmes = new Map((await produtos('where id = any($1::text[])', [pv.filter(p => virtual(p) && p.componentes.length === 1).map(p => String(p.componentes[0].id))])).map(p => [p.id, p]));
+    const confere = vend.map(v => { const p = pv.find(x => sku(x.codigo) === sku(v.codigo)), f = p && virtual(p) && p.componentes.length === 1 ? filmes.get(String(p.componentes[0].id)) : null;
+      return { ...v, produtoId: p ? p.id : '', codigos: [v.codigo, p && p.gtin, p && p.gtin_embalagem, f && f.codigo, f && f.gtin, f && f.gtin_embalagem].filter(Boolean) }; });
     return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status,
-      usuario: r.usuario, separadoEm: r.separado_em, linhas, vendidos: lista(r.vendidos) };
+      usuario: r.usuario, separadoEm: r.separado_em, conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, linhas, vendidos: vend, confere };
+  }
+  // ---- expedição pelo celular (substitui o Checkout do Bling)
+  // bipar o pedido: número do pedido, número da loja (marketplace) ou o id do Bling
+  async function acharPedido(d) {
+    const t = String(d.termo || '').trim().replace(/^#/, ''); if (!t) erro('Bipe ou digite o número do pedido.');
+    const r = (await q(`select pedido_id from separacoes where pedido_id=$1 or numero=$1 or (numero_loja <> '' and upper(numero_loja)=upper($1))
+                        order by (status = 'SEPARADO') limit 1`, [t]))[0];
+    if (!r) erro(`O pedido ${t} não está na lista de separação. Toque em "Atualizar do Bling" e confira se ele está numa situação "a separar".`);
+    return { id: r.pedido_id };
+  }
+  // planilha PEDIDOS (a mesma ponte que a extensão usa): brinde e forma de envio do cliente, e marcar PEDIDO PRONTO
+  async function planilha(acao, nome) {
+    const url = await cfgGet('PLANILHA_URL'), token = await cfgGet('PLANILHA_TOKEN');
+    if (!url || !token) return null;
+    const r = await fetch(url + (url.includes('?') ? '&' : '?') + new URLSearchParams({ action: acao, token, nome }).toString(), { redirect: 'follow' });
+    const j = await r.json().catch(() => ({ ok: false, erro: 'A planilha não respondeu.' }));
+    if (!j.ok) erro('Planilha: ' + (j.erro || 'erro'));
+    return j;
+  }
+  async function brindeDoPedido(d) {
+    const p = (await q('select cliente from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0]; if (!p) erro('Pedido não encontrado.');
+    let j; try { j = await planilha('lookup', p.cliente); } catch (e) { return { configurada: true, erro: e.message, brindes: '', envio: '' }; }
+    if (!j) return { configurada: false, brindes: '', envio: '' };
+    const l = j.linhas || [];
+    return { configurada: true, achou: l.length > 0, brindes: [...new Set(l.map(x => x.brindes).filter(Boolean))].join(', '), envio: [...new Set(l.map(x => x.envio).filter(Boolean))].join(', ') };
+  }
+  // Conferido na bancada: muda a situação no Bling, pede a etiqueta de envio e põe na fila da bancada,
+  // dá baixa no brinde e marca PEDIDO PRONTO na planilha. O que falhar vira aviso (o pedido continua conferido).
+  async function finalizarPedido(u, d) {
+    const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
+    const p = await tx(async qq => {
+      await travar(qq, 601);
+      let p = await montarPedido(d.pedidoId, qq);
+      if (p.status !== 'SEPARADO') {
+        const falta = p.linhas.filter(l => l.separado < l.qtd);
+        if (falta.length) erro(`Ainda falta separar: ${falta.map(l => l.codigo).join(', ')}.`);
+        await qq("update separacoes set status='SEPARADO', separado_em=now(), usuario=$2 where pedido_id=$1", [p.id, u.nome]);
+      }
+      const lidos = d.conferidos || {};
+      const falta = p.confere.filter(v => Number(lidos[v.codigo] || 0) < v.qtd);
+      if (falta.length) erro(`Confira todos os itens antes: falta ${falta.map(v => v.codigo).join(', ')}.`);
+      await qq('update separacoes set conferido_em=now(), conferido_por=$2 where pedido_id=$1', [p.id, u.nome]);
+      return montarPedido(p.id, qq);
+    });
+    const avisos = []; let etiqueta = false;
+    if (d.brinde && String(d.brinde).trim()) {
+      try { const b = await baixarBrinde({ pedido: p.numero, cliente: p.cliente, texto: d.brinde, usuario: u.nome });
+        if (b.semMapa && b.semMapa.length) avisos.push('Brinde sem SKU na aba Brindes (não baixou): ' + b.semMapa.join(', ')); }
+      catch (e) { avisos.push('Brinde não baixou: ' + e.message); }
+    }
+    const sit = await cfgGet('SIT_CONFERIDO');
+    if (sit) { try { await bling('patch', `/pedidos/vendas/${p.id}/situacoes/${sit}`); } catch (e) { avisos.push('Situação no Bling não mudou: ' + e.message); } }
+    try {
+      const r = ((await bling('get', `/logisticas/etiquetas?formato=PDF&idsVendas[]=${p.id}`)).data || [])[0];
+      if (r && r.link) {
+        await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, p.id, p.numero, p.cliente, r.link, u.nome]);
+        etiqueta = true; if (r.observacao) avisos.push('Bling: ' + r.observacao);
+      } else avisos.push('O Bling não devolveu etiqueta para este pedido' + (r && r.observacao ? ': ' + r.observacao : '. Ele tem logística/transportadora no Bling?'));
+    } catch (e) { avisos.push('Etiqueta: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '')); }
+    try { const j = await planilha('done', p.cliente); if (j && !(j.atualizadas || []).length) avisos.push('Planilha: nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.'); }
+    catch (e) { avisos.push(e.message); }
+    return { pedido: p, etiqueta, bancada, avisos };
+  }
+  // fila de impressão do PC da bancada
+  const filaImpressao = d => q(`select id, criado_em, numero, cliente, usuario, status, impresso_em from impressoes
+                                where bancada=$1 and (status='PENDENTE' or criado_em > now() - interval '12 hours') order by id desc limit 30`, [Number(d.bancada) || 1]);
+  async function arquivoEtiqueta(d) {
+    const r = (await q('select link from impressoes where id=$1', [Number(d.id)]))[0]; if (!r) erro('Etiqueta não encontrada.');
+    const f = await fetch(r.link); if (!f.ok) erro('Não foi possível baixar a etiqueta (' + f.status + '). O link do Bling pode ter vencido: confira o pedido de novo.');
+    const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+    return { tipo: f.headers.get('content-type') || 'application/pdf', base64: btoa(s) };
+  }
+  async function marcarImpressa(d) {
+    await q("update impressoes set status=$2, impresso_em=case when $2='IMPRESSA' then now() else null end where id=$1", [Number(d.id), d.reimprimir ? 'PENDENTE' : 'IMPRESSA']);
+    return { ok: true };
   }
   // Pedido que ainda não começou a ser separado: refaz as linhas com os endereços de agora
   // (ex.: a caixa de película ganhou endereço depois que o pedido veio do Bling).
@@ -915,7 +1002,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       for (const i of it.itens) {
         const prod = (await produtos('where upper(replace(codigo,\' \',\'\')) = $1 limit 1', [sku(i.codigo)]))[0];
         const vu = prod ? await valorDe(prod) : 0;
-        const m = { usuario: 'Checkout (extensão)', tipo: 'BRINDE', motivo: 'Brinde de pedido', codigo: i.codigo, nome: prod ? prod.nome : i.texto,
+        const m = { usuario: p.usuario || 'Checkout (extensão)', tipo: 'BRINDE', motivo: 'Brinde de pedido', codigo: i.codigo, nome: prod ? prod.nome : i.texto,
           quantidade: i.quantidade, valorUnit: vu, valorTotal: r2(vu * i.quantidade), pedido: p.pedido || '', obs: p.cliente || '', chave };
         try {
           if (!prod) erro('SKU ' + i.codigo + ' não existe nos produtos sincronizados.');
@@ -1055,6 +1142,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         abrirSeparacao: d => abrirSeparacao(u, d),
         separarLinha: d => separarLinha(u, d),
         concluirSeparacao: d => concluirSeparacao(u, d),
+        acharPedido: d => acharPedido(d),
+        brindeDoPedido: d => brindeDoPedido(d),
+        finalizarPedido: d => finalizarPedido(u, d),
+        filaImpressao: d => filaImpressao(d),
+        arquivoEtiqueta: d => arquivoEtiqueta(d),
+        marcarImpressa: d => marcarImpressa(d),
       };
       const admin = {
         pendentes: () => pendentes(),

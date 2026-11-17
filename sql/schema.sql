@@ -140,6 +140,25 @@ create index if not exists separacoes_numero on separacoes (numero);
 -- itens como foram vendidos (a caixa de película inteira, não os filmes): para escolher a caixa de envio
 alter table separacoes add column if not exists vendidos jsonb not null default '[]';
 
+-- Conferência na bancada (substitui o Checkout do Bling): quem conferiu e quando.
+alter table separacoes add column if not exists conferido_em  timestamptz;
+alter table separacoes add column if not exists conferido_por text not null default '';
+-- Fila de impressão das etiquetas de envio: o celular confere e a etiqueta sai no PC da bancada.
+create table if not exists impressoes (
+  id          bigserial primary key,
+  criado_em   timestamptz not null default now(),
+  bancada     int  not null default 1,
+  pedido_id   text not null,
+  numero      text not null default '',
+  cliente     text not null default '',
+  link        text not null,
+  usuario     text not null default '',
+  status      text not null default 'PENDENTE' check (status in ('PENDENTE','IMPRESSA')),
+  impresso_em timestamptz
+);
+create index if not exists impressoes_fila on impressoes (bancada, status, id);
+alter table impressoes enable row level security;
+
 -- Histórico de cada endereço: quem guardou, tirou, mudou quantidade/posição, separou (com o pedido) e quando.
 create table if not exists endereco_historico (
   id          bigserial primary key,

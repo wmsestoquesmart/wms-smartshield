@@ -82,6 +82,28 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .qtdend{display:inline-flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13px;font-weight:500;color:var(--mute)}
 .qtdend input{width:96px;min-height:40px;padding:8px 10px;font:500 15px var(--mono)}
 .meia{font-size:.85em;font-weight:600;margin-left:4px;opacity:.85;white-space:nowrap}
+.rota{position:relative;margin-top:4px}
+.rota svg{display:block;width:100%;height:auto;max-height:46vh}
+.rota .r-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin-top:6px}
+.rota .r-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.rota-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rota-cab b{font-size:15px}.rota-cab small{color:var(--mute);font-size:12px;white-space:nowrap}
+@keyframes rpulso{0%{r:13}50%{r:19}100%{r:13}}
+.rota .alvo-pulso{animation:rpulso 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.rota .alvo-pulso{animation:none}}
+.conf-it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.conf-it:last-child{border-bottom:0}
+.conf-it .cnt{flex:none;min-width:64px;text-align:center;font:700 20px/1 var(--mono);padding:10px 8px;border-radius:var(--r-md);background:var(--card2);border:1.5px solid var(--line)}
+.conf-it.ok .cnt{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+.conf-it .nm{flex:1;min-width:0}.conf-it .nm b{display:block;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.conf-it .nm small{color:var(--mute);font-size:12px}
+.conf-it .mao{flex:none}
+.brinde-box{margin-top:12px;padding:14px;border-radius:var(--r-md);border:2px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.brinde-box.ok{border-color:var(--acc-line);background:var(--acc2)}
+.brinde-box b{font-size:16px}
+.banc-fila .it{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.banc-fila .it:last-child{border-bottom:0}
+.banc-grande{font:700 44px/1 var(--font);text-align:center;margin:8px 0}
 .ind-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media (min-width:900px){.ind-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ind-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.ind-grade>.card{margin:0}}
 .ind-kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -649,14 +671,14 @@ function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela
 $('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
 function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar(); }
 
-const TITULOS = { home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido' };
+const TITULOS = { home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
 function render() {
   $('#app').classList.remove('loading'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
   $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
   $('#tit').hidden = ['home', 'login', 'setup'].includes(S.tela);
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
   pintarMenu();
-  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, indic: telaIndic, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, pedido: telaPedido };
+  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, indic: telaIndic, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, pedido: telaPedido, conferir: telaConferir, bancada: telaBancada };
   (telas[S.tela] || telaHome)();
 }
 
@@ -666,7 +688,7 @@ async function iniciar() {
   try {
     EST = await call('estado');
     if (!EST.temUsuarios) { S.tela = 'setup'; return render(); }
-    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = 'home'; return render(); } catch (e) {} }
+    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; return render(); } catch (e) {} }
     S.tela = 'login'; render();
   } catch (e) { $('#app').innerHTML = `<div class="card err">Não consegui carregar: ${esc(e.message)}</div>`; }
 }
@@ -708,7 +730,7 @@ function telaLogin() {
   };
   draw();
 }
-function entrou(r) { S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir('home', false); }
+function entrou(r) { S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
 
 // ============================================================ início
 async function telaHome() {
@@ -904,9 +926,14 @@ function telaConfig() {
     $('#app').innerHTML = `<div class="card"><h3>Tema</h3><div class="chips"><button class="chip ${t === 'claro' ? 'on' : ''}" data-tm="claro">${ic('sol')} Claro</button><button class="chip ${t === 'escuro' ? 'on' : ''}" data-tm="escuro">${ic('lua')} Escuro</button></div></div>
       <div class="card"><h3>Cor dos botões</h3><div class="cores">${CORES.map(([k, nome, bg, fg]) => `<button class="${k === c ? 'on' : ''}" data-cx="${k}" aria-pressed="${k === c}"><span class="bola" style="background:${bg};color:${fg}">${k === c ? ic('check') : ''}</span>${nome}</button>`).join('')}</div>
         <button class="btn" type="button" tabindex="-1">Exemplo de botão</button>
-        <div class="note" style="margin-top:10px">O tema e a cor valem só para este aparelho. Cada celular ou computador guarda a sua escolha.</div></div>`;
+        <div class="note" style="margin-top:10px">O tema e a cor valem só para este aparelho. Cada celular ou computador guarda a sua escolha.</div></div>
+      <div class="card"><h3>Bancada de expedição</h3><div class="note">Este celular confere na bancada escolhida, e a etiqueta sai no PC dela.</div>
+        <div class="chips" style="margin-top:8px">${[1, 2].map(n => `<button class="chip ${n === bancadaAtual() ? 'on' : ''}" data-bc="${n}">Bancada ${n}</button>`).join('')}</div>
+        <button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button></div>`;
     document.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { mudarTema(b.dataset.tm); draw(); });
     document.querySelectorAll('.cores [data-cx]').forEach(b => b.onclick = () => { mudarCor(b.dataset.cx); draw(); pintarMenu(); });
+    document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.bc); draw(); });
+    $('#modobanc').onclick = () => ir('bancada');
   };
   draw();
 }
@@ -1440,20 +1467,31 @@ async function telaSeparar(atualizar) {
   const st = p => p.status === 'SEPARADO' ? `<span class="st ok">${ic('check')} separado</span>` : p.status === 'SEPARANDO' ? `<span class="st and">${p.feitas}/${p.linhas} · ${esc(p.usuario)}</span>` : '<span class="st">a separar</span>';
   const abertos = r.pedidos.filter(p => p.status !== 'SEPARADO'), feitos = r.pedidos.filter(p => p.status === 'SEPARADO');
   const item = p => `<div class="ped" data-ped="${esc(p.id)}"><div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small></div>${st(p)}</div>`;
-  $('#app').innerHTML = `<div class="card"><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div>
+  $('#app').innerHTML = `<div class="card"><h3>Bipar o pedido</h3><div class="scan"><input id="pedq" placeholder="Número do pedido ou da loja (ex.: 1001, ML-77)" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="pedcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
+      <div class="note" style="margin-top:6px">Abre o pedido com a rota no mapa. Você está na <b>bancada ${bancadaAtual()}</b> (troque na tela de conferência).</div></div>
+    <div class="card"><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div>
       <button class="btn sec" id="satual">Atualizar do Bling</button>
       <div class="note" style="margin-top:8px">${r.ultimaSync ? 'Última atualização: ' + fdata(r.ultimaSync) : 'Ainda não atualizado. Toque em "Atualizar do Bling".'}${r.faltam ? ` · faltam ${r.faltam} pedido(s), toque de novo` : ''}</div></div>
     <div class="card list">${abertos.map(item).join('') || `<div class="note">${ic('check')} Nenhum pedido esperando separação.</div>`}</div>
     ${feitos.length ? `<h3 style="margin:18px 4px 8px">Separados nas últimas 24 h</h3><div class="card list">${feitos.map(item).join('')}</div>` : ''}`;
   $('#satual').onclick = () => telaSeparar(true);
+  const abrirPed = async termo => {
+    try { busy($('#app'), true); const { id } = await call('acharPedido', { termo }); SEP.pedido = await call('abrirSeparacao', { pedidoId: id }); await endsRota().catch(() => {}); SEP.atual = null; vibrate(60);
+      ir(SEP.pedido.status === 'SEPARADO' && !SEP.pedido.conferidoEm ? 'conferir' : 'pedido'); }
+    catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); } finally { busy($('#app'), false); }
+  };
+  const pq = $('#pedq'); pq.onkeydown = ev => { if (ev.key === 'Enter' && pq.value.trim()) { ev.preventDefault(); abrirPed(pq.value.trim()); } };
+  $('#pedcam').onclick = () => abrirCamera(code => abrirPed(code));
+  if (!('ontouchstart' in window)) setTimeout(() => pq.focus(), 60);
   document.querySelectorAll('[data-ped]').forEach(el => el.onclick = async () => {
-    try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); SEP.atual = null; ir('pedido'); }
+    try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); await endsRota().catch(() => {}); SEP.atual = null; ir('pedido'); }
     catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
   });
 }
 function telaPedido() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
-  const falta = P.linhas.filter(l => l.separado < l.qtd);
+  const ordem = rotaPedido(P).ordem; // linhas na ordem da rota (bancada → prateleiras → bancada)
+  const falta = ordem.filter(l => l.separado < l.qtd);
   if (!SEP.atual || !P.linhas.some(l => l.chave === SEP.atual && l.separado < l.qtd)) { SEP.atual = falta[0] ? falta[0].chave : null; SEP.passo = 'endereco'; SEP.endereco = ''; SEP.produto = ''; }
   const L = P.linhas.find(l => l.chave === SEP.atual), feito = P.status === 'SEPARADO';
   const semEnd = L && L.produtoId && !L.enderecos.length, foraWms = L && !L.produtoId;
@@ -1469,7 +1507,9 @@ function telaPedido() {
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
       ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}${cx.faltam.length ? `<small> · sem medida: ${cx.faltam.map(esc).join(', ')}</small>` : ''}</div>` : ''}</div>
       <span class="st ${feito ? 'ok' : 'and'}">${P.linhas.length - falta.length}/${P.linhas.length}</span></div></div>
-    ${feito ? `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Pedido separado</h2><div class="note">Por ${esc(P.usuario)} · ${fdata(P.separadoEm)}. A conferência no Checkout já está liberada.</div>
+    <div class="card"><div class="rota-cab"><b>${feito || !L ? `Volte para a bancada ${bancadaAtual()}` : 'Rota'}</b><small id="rotainfo"></small></div><div class="rota" id="rota"><div class="note">Carregando o mapa…</div></div></div>
+    ${feito ? `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Pedido separado</h2><div class="note">Por ${esc(P.usuario)} · ${fdata(P.separadoEm)}.${P.conferidoEm ? ` Conferido por ${esc(P.conferidoPor)} · ${fdata(P.conferidoEm)}.` : ''}</div>
+        ${P.conferidoEm ? '' : '<button class="btn" id="irconf">Conferir na bancada</button>'}
         ${S.usuario.admin ? '<button class="btn sec" id="reabre">Reabrir separação</button>' : ''}</div>`
     : L ? `<div class="alvo"><div class="note">Separe</div><div class="pede">${esc(L.nome)}</div><div class="sku note">${esc(L.codigo)}</div>
         <div class="row" style="margin-top:10px;align-items:flex-end"><div class="q">${L.qtd.toLocaleString('pt-BR')}</div></div>
@@ -1481,11 +1521,12 @@ function telaPedido() {
         ${SEP.passo === 'qtd' ? `<label>Quantidade separada</label><div class="step"><button data-sq="-1" aria-label="Menos">${ic('minus')}</button><input id="sqtd" type="number" inputmode="numeric" value="${L.qtd}"><button data-sq="1" aria-label="Mais">${ic('plus')}</button></div>
           <button class="btn" id="sok">Separei ${L.qtd.toLocaleString('pt-BR')}</button>` : ''}
         ${SEP.passo === 'qtd' && SEP.endereco ? '<button class="btn sec" id="svolta">Bipar a etiqueta de novo</button>' : ''}</div>`
-    : `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Tudo separado</h2><div class="note">Confira a caixa e conclua para liberar a conferência no Checkout.</div><button class="btn" id="sconc">Concluir separação</button></div>`}
+    : `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Tudo separado</h2><div class="note">Leve tudo para a <b>bancada ${bancadaAtual()}</b> pelo caminho do mapa e confira bipando os produtos.</div><button class="btn" id="sconc">Cheguei na bancada: conferir</button></div>`}
     <h3 style="margin:18px 4px 8px">Itens do pedido</h3>
-    <div class="card list">${P.linhas.map(l => { const ok = l.separado >= l.qtd;
+    <div class="card list">${ordem.map(l => { const ok = l.separado >= l.qtd;
       return `<div class="linha${l.chave === SEP.atual && !feito ? ' atual' : ''}" data-lin="${esc(l.chave)}"><span class="ck${ok ? ' f' : ''}">${ok ? ic('check') : ''}</span><div><b>${esc(l.codigo || l.nome)}</b> <small class="note">× ${l.qtd.toLocaleString('pt-BR')}</small><br><small class="note">${l.enderecos.length ? l.enderecos.map(e => esc(e.completo || e.codigo)).join(' · ') : 'sem endereço'}</small></div></div>`; }).join('')}</div>`;
   if (L && !feito && SEP.passo === 'endereco') leitura.bind();
+  desenharRota($('#rota'), P, L && !feito ? L.chave : null).then(r => { const i = $('#rotainfo'); if (i && r) i.textContent = r; });
   async function lido(t) {
     if (SEP.passo === 'endereco') {
       if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira.', 'bad'); }
@@ -1514,15 +1555,190 @@ function telaPedido() {
   on('spula', () => { SEP.endereco = ''; if (L.qtd === 1) return enviar(1); SEP.passo = 'qtd'; telaPedido(); });
   on('smao', () => enviar(L.qtd, { conferido: true, semEndereco: true }));
   on('sconc', async () => {
-    try { busy($('#app'), true); SEP.pedido = await call('concluirSeparacao', { pedidoId: P.id }); vibrate([60, 40, 60, 40, 60]); toast(`Pedido #${P.numero} separado`, 'ok'); }
+    try { busy($('#app'), true); SEP.pedido = await call('concluirSeparacao', { pedidoId: P.id }); vibrate([60, 40, 60, 40, 60]); return ir('conferir'); }
     catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
     telaPedido();
   });
+  on('irconf', () => ir('conferir'));
   on('reabre', async () => {
     if (!(await confirmar({ titulo: 'Reabrir a separação?', ok: 'Reabrir', corpo: `<p class="note" style="margin:0">O pedido #${esc(P.numero)} volta para "separando", com todos os itens desmarcados. A conferência no Checkout fica travada até separar de novo.</p>` }))) return;
     try { SEP.pedido = await call('reabrirSeparacao', { pedidoId: P.id }); SEP.atual = null; } catch (e) { toast(e.message, 'bad'); }
     telaPedido();
   });
+}
+
+// ============================================================ rota no mapa (bancada → prateleiras → bancada)
+// As bancadas ficam na entrada da Rua 3, uma de cada lado. O caminho anda pelo corredor da frente (P1),
+// entra em cada rua até a prateleira mais funda que precisa e volta. Escolhe o lado (esquerda/direita
+// da bancada) que dá o menor caminho. Medidas reais: prateleira 1,80 m, fundo 0,80 m, corredor 1,60 m.
+const bancadaAtual = () => Number(store.get('wms_bancada')) === 2 ? 2 : 1;
+const RT = { BAIA: 1.8, FUNDO: .8, CORR: 1.6, RUA_BANC: 3 };
+RT.PASSO = RT.FUNDO * 2 + RT.CORR;
+let ENDS_ROTA = null;
+async function endsRota() { if (!ENDS_ROTA) ENDS_ROTA = await call('enderecos'); return ENDS_ROTA; }
+function geoRota(ends) {
+  const ruas = [...new Set(ends.map(e => e.rua))].sort((a, b) => a - b);
+  const xr = r => { const i = ruas.indexOf(r); return (i < 0 ? ruas.length : i) * RT.PASSO; };
+  const rb = ruas.includes(RT.RUA_BANC) ? RT.RUA_BANC : ruas[Math.min(ruas.length - 1, 2)] || 1;
+  return { ruas, xr, bancX: b => xr(rb) + (b === 2 ? 1 : -1) * (RT.CORR / 2 + RT.FUNDO / 2), bancY: -1.3 };
+}
+function rotaPedido(P, ends) {
+  const g = geoRota(ends || ENDS_ROTA || []), b = bancadaAtual(), x0 = g.bancX(b);
+  const alvo = l => l.enderecos.find(e => e.principal) || l.enderecos[0];
+  const com = P.linhas.filter(l => l.produtoId && l.enderecos.length), sem = P.linhas.filter(l => !(l.produtoId && l.enderecos.length));
+  const porRua = {}; com.forEach(l => { const e = alvo(l); (porRua[e.rua] = porRua[e.rua] || []).push(l); });
+  const ruas = Object.keys(porRua).map(Number), fundo = r => Math.max(...porRua[r].map(l => alvo(l).prof)) * RT.BAIA - RT.BAIA / 2;
+  const esq = ruas.filter(r => g.xr(r) < x0).sort((a, c) => g.xr(c) - g.xr(a)), dir = ruas.filter(r => g.xr(r) >= x0).sort((a, c) => g.xr(a) - g.xr(c));
+  const custo = seq => { let x = x0, d = 0; seq.forEach(r => { d += Math.abs(g.xr(r) - x) + 2 * fundo(r); x = g.xr(r); }); return d + Math.abs(x - x0); };
+  const a1 = [...esq, ...dir], a2 = [...dir, ...esq], seq = custo(a1) <= custo(a2) ? a1 : a2;
+  const ordem = []; seq.forEach(r => porRua[r].sort((p, q) => { const a = alvo(p), c = alvo(q); return a.prof - c.prof || (a.lado < c.lado ? -1 : 1) || a.nivel - c.nivel; }).forEach(l => ordem.push(l)));
+  return { ordem: [...ordem, ...sem], seq, metros: Math.round(custo(seq) + 2 * Math.abs(g.bancY)), alvo, g };
+}
+async function desenharRota(box, P, atual) {
+  if (!box) return '';
+  let ends; try { ends = await endsRota(); } catch (e) { box.innerHTML = `<div class="note">Mapa indisponível: ${esc(e.message)}</div>`; return ''; }
+  if (!box.isConnected) return '';
+  if (!ends.length) { box.innerHTML = '<div class="note">Nenhum endereço criado ainda.</div>'; return ''; }
+  const R = rotaPedido(P, ends), g = R.g, b = bancadaAtual(), K = 26, pad = 18;
+  const lados = {}; ends.forEach(e => { const k = e.rua + e.lado; lados[k] = Math.max(lados[k] || 0, e.prof); });
+  const maxP = Math.max(...Object.values(lados)), W = (g.ruas.length - 1) * RT.PASSO + RT.PASSO, H = maxP * RT.BAIA + 2.6;
+  const X = x => pad + (x + RT.PASSO / 2) * K, Y = d => pad + (maxP * RT.BAIA - d) * K; // entrada embaixo, ruas para cima
+  const xLado = (r, lado) => g.xr(r) + (lado === 'LA' ? -1 : 1) * (RT.CORR / 2 + RT.FUNDO / 2);
+  const pt = l => { const e = R.alvo(l); return [g.xr(e.rua) + (e.lado === 'LA' ? -1 : 1) * (RT.CORR / 2 - .28), (e.prof - .5) * RT.BAIA]; };
+  // caminho: bancada → frente das ruas → fundo necessário → volta → … → bancada
+  const x0 = g.bancX(b), cam = [[x0, g.bancY], [x0, -.45]];
+  const fundo = r => Math.max(...R.ordem.filter(l => l.produtoId && l.enderecos.length && R.alvo(l).rua === r).map(l => (R.alvo(l).prof - .5) * RT.BAIA));
+  R.seq.forEach(r => { cam.push([g.xr(r), -.45], [g.xr(r), fundo(r)], [g.xr(r), -.45]); });
+  cam.push([x0, -.45], [x0, g.bancY]);
+  const path = cam.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ');
+  const voltar = !atual; const ac = 'var(--m3-achado,#1d6fe0)';
+  let svg = `<svg viewBox="0 0 ${(X(W - RT.PASSO / 2) + pad).toFixed(0)} ${(Y(-2.2) + pad).toFixed(0)}" role="img" aria-label="Mapa com a rota até os produtos">`;
+  // estantes
+  Object.entries(lados).forEach(([k, np]) => { const r = +k.slice(0, -2), lado = k.slice(-2), xc = xLado(r, lado);
+    svg += `<rect x="${X(xc - RT.FUNDO / 2)}" y="${Y(np * RT.BAIA)}" width="${RT.FUNDO * K}" height="${np * RT.BAIA * K}" rx="3" fill="var(--card2)" stroke="#e2701c" stroke-width="1.5"/>`;
+    for (let p = 1; p < np; p++) svg += `<line x1="${X(xc - RT.FUNDO / 2)}" x2="${X(xc + RT.FUNDO / 2)}" y1="${Y(p * RT.BAIA)}" y2="${Y(p * RT.BAIA)}" stroke="#e2701c" stroke-opacity=".45"/>`; });
+  g.ruas.forEach(r => { svg += `<text x="${X(g.xr(r))}" y="${Y(-1.05)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mute)">RUA ${r}</text>`; });
+  // bancadas
+  [1, 2].forEach(n => { const bx = g.bancX(n); svg += `<rect x="${X(bx) - 17}" y="${Y(g.bancY) - 9}" width="34" height="18" rx="4" fill="${n === b ? 'var(--ink)' : 'var(--card2)'}" stroke="var(--line2)"/><text x="${X(bx)}" y="${Y(g.bancY) + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="${n === b ? 'var(--bg)' : 'var(--mute)'}">B${n}</text>`; });
+  // caminho
+  svg += `<path d="${path}" fill="none" stroke="${ac}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${voltar ? '0' : '7 6'}" opacity="${voltar ? 1 : .75}"/>`;
+  // paradas numeradas
+  const paradas = R.ordem.filter(l => l.produtoId && l.enderecos.length); const vistos = {};
+  paradas.forEach((l, i) => { const [x, d] = pt(l), k = x.toFixed(2) + d, n = (vistos[k] = (vistos[k] || 0) + 1) - 1, ok = l.separado >= l.qtd, at = l.chave === atual;
+    const cx = X(x) + n * 9, cy = Y(d) - n * 9;
+    svg += at ? `<circle class="alvo-pulso" cx="${cx}" cy="${cy}" r="15" fill="${ac}" opacity=".25"/>` : '';
+    svg += `<circle cx="${cx}" cy="${cy}" r="${at ? 11 : 9}" fill="${ok ? 'var(--acc)' : at ? ac : 'var(--card)'}" stroke="${ok ? 'transparent' : at ? '#fff' : 'var(--ink)'}" stroke-width="1.6"/>
+      <text x="${cx}" y="${cy + 3.6}" text-anchor="middle" font-size="${at ? 11 : 10}" font-weight="700" fill="${ok ? 'var(--acc-ink)' : at ? '#fff' : 'var(--ink)'}">${ok ? '✓' : i + 1}</text>`; });
+  svg += '</svg>';
+  const faltam = paradas.filter(l => l.separado < l.qtd).length, sem = R.ordem.length - paradas.length;
+  box.innerHTML = svg + `<div class="r-leg"><span><i style="background:${ac}"></i>próximo</span><span><i style="background:var(--acc)"></i>separado</span><span><i style="border:1.5px solid var(--ink)"></i>a pegar</span>${sem ? `<span>${sem} item(ns) sem endereço (fora do mapa)</span>` : ''}</div>`;
+  return voltar ? 'tudo separado: volte pela linha azul' : `${faltam} parada(s) · cerca de ${R.metros} m`;
+}
+
+// ============================================================ conferência na bancada (substitui o Checkout do Bling)
+// Bipa cada produto do pedido (a caixa de película aceita o código do filme), confirma o brinde da planilha,
+// e ao concluir: situação no Bling, etiqueta de envio na impressora da bancada e PEDIDO PRONTO na planilha.
+const CONF = { id: null, lidos: {}, brinde: null, brindeOk: false, fim: null };
+async function telaConferir() {
+  const P = SEP.pedido; if (!P) return ir('separar', false);
+  if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, fim: null });
+  if (CONF.brinde === null) { CONF.brinde = { carregando: true }; call('brindeDoPedido', { pedidoId: P.id }).then(b => { CONF.brinde = b; if (S.tela === 'conferir' && !CONF.fim) telaConferir(); }).catch(e => { CONF.brinde = { erro: e.message }; }); }
+  const b = bancadaAtual(), itens = P.confere || [], br = CONF.brinde || {};
+  const feito = v => Number(CONF.lidos[v.codigo] || 0) >= v.qtd, tudo = itens.length && itens.every(feito);
+  const temBrinde = br.brindes, podeFim = tudo && (!temBrinde || CONF.brindeOk);
+  const cx = caixaDoPedido(P.vendidos);
+  if (CONF.fim) {
+    const f = CONF.fim;
+    $('#app').innerHTML = `<div class="card ${f.etiqueta ? 'bom' : 'alerta'}"><h2 style="margin:0 0 6px">${ic(f.etiqueta ? 'check' : 'alerta')} Pedido #${esc(P.numero)} conferido</h2>
+        <div class="note">${f.etiqueta ? `A etiqueta foi para a impressora da <b>bancada ${f.bancada}</b>.` : 'A etiqueta não saiu: veja o aviso abaixo e imprima pelo Bling.'}</div>
+        ${f.avisos.length ? `<div class="atencao">${ic('alerta')}<span>${f.avisos.map(esc).join('<br>')}</span></div>` : ''}
+        <button class="btn" id="prox">Próximo pedido</button></div>`;
+    $('#prox').onclick = () => { S.hist = []; ir('separar', false); };
+    return;
+  }
+  const leitura = `<div class="scan"><input id="cfq" placeholder="Bipe cada produto do pedido" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="cfcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`;
+  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}${br.envio ? ' · ' + esc(br.envio) : ''}</div>
+        ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}</div>` : ''}</div>
+        <span class="st ${tudo ? 'ok' : 'and'}">${itens.filter(feito).length}/${itens.length}</span></div>
+      <div class="chips" style="margin-top:10px" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="chip ${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">Bancada ${n}</button>`).join('')}</div></div>
+    <div class="card"><h3>Bipe os produtos</h3>${leitura}
+      <div class="list" style="margin-top:6px">${itens.map(v => { const n = Number(CONF.lidos[v.codigo] || 0);
+        return `<div class="conf-it${feito(v) ? ' ok' : ''}"><span class="cnt">${n}/${v.qtd}</span><span class="nm"><b>${esc(v.nome || v.codigo)}</b><small>${esc(v.codigo)}</small></span>
+          ${feito(v) ? '' : `<button class="chip mao" data-mao="${esc(v.codigo)}" title="Sem código de barras? Confirme à mão">à mão</button>`}</div>`; }).join('')}</div></div>
+    ${br.carregando ? '<div class="card note">Procurando brinde na planilha…</div>' : temBrinde ? `<div class="brinde-box${CONF.brindeOk ? ' ok' : ''}"><div class="note">Brinde da planilha</div><b>${esc(br.brindes)}</b>
+        <button class="btn ${CONF.brindeOk ? 'sec' : ''}" id="bok" style="margin-top:10px">${CONF.brindeOk ? ic('check') + ' Brinde colocado' : 'Coloquei o brinde'}</button></div>`
+      : br.erro ? `<div class="card alerta note">${ic('alerta')} Não consegui ler a planilha: ${esc(br.erro)}</div>` : br.configurada === false ? '' : '<div class="card note">Sem brinde para este cliente na planilha.</div>'}
+    <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'} style="margin-top:12px">${podeFim ? `Concluir e imprimir na bancada ${b}` : !tudo ? 'Bipe todos os produtos para concluir' : 'Confirme o brinde para concluir'}</button>`;
+  const q = $('#cfq');
+  const lido = t => {
+    const c = String(t || '').trim(); if (!c) return; const k = c.replace(/\s+/g, '').toUpperCase();
+    const bate = itens.filter(v => v.codigos.some(x => String(x).replace(/\s+/g, '').toUpperCase() === k));
+    if (!bate.length) { vibrate([200, 80, 200]); return toast('Esse produto não é deste pedido. Confira!', 'bad'); }
+    const v = bate.find(x => !feito(x)); if (!v) { vibrate([200, 80, 200]); return toast(`Já conferiu todas as ${bate[0].qtd} unidade(s) de ${bate[0].codigo}.`, 'bad'); }
+    CONF.lidos[v.codigo] = Number(CONF.lidos[v.codigo] || 0) + 1; vibrate(feito(v) ? [60, 40, 60] : 50); telaConferir();
+  };
+  q.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const v = q.value; q.value = ''; lido(v); } };
+  setTimeout(() => { const i = $('#cfq'); if (i) i.focus({ preventScroll: true }); }, 60);
+  $('#cfcam').onclick = () => abrirCamera(code => lido(code));
+  document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaConferir(); });
+  document.querySelectorAll('[data-mao]').forEach(x => x.onclick = async () => {
+    const v = itens.find(y => y.codigo === x.dataset.mao);
+    if (!(await confirmar({ titulo: 'Conferir à mão?', ok: `Conferi ${v.qtd - Number(CONF.lidos[v.codigo] || 0)}`, corpo: `<p class="note" style="margin:0">Use só quando o produto não tem código de barras. Confira com atenção: <b>${esc(v.nome || v.codigo)}</b> × ${v.qtd}.</p>` }))) return;
+    CONF.lidos[v.codigo] = v.qtd; telaConferir();
+  });
+  const bok = $('#bok'); if (bok) bok.onclick = () => { CONF.brindeOk = !CONF.brindeOk; telaConferir(); };
+  $('#cfim').onclick = async () => {
+    if (!podeFim) return;
+    try { busy($('#app'), true);
+      CONF.fim = await call('finalizarPedido', { pedidoId: P.id, bancada: b, conferidos: CONF.lidos, brinde: temBrinde && CONF.brindeOk ? br.brindes : '' });
+      SEP.pedido = CONF.fim.pedido; vibrate([60, 40, 60, 40, 60]); }
+    catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); } finally { busy($('#app'), false); }
+    telaConferir();
+  };
+}
+
+// ============================================================ bancada: o PC imprime as etiquetas que o celular mandar
+let BANC_TIMER = 0; const BANC_FEITAS = new Set();
+async function imprimirPdf(base64, tipo) {
+  const bin = atob(base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u8], { type: tipo || 'application/pdf' }));
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; fr.src = url;
+  document.body.appendChild(fr);
+  await new Promise(r => { fr.onload = r; setTimeout(r, 4000); });
+  await new Promise(r => setTimeout(r, 400));
+  try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.open(url, '_blank'); }
+  setTimeout(() => { fr.remove(); URL.revokeObjectURL(url); }, 60000);
+}
+function telaBancada() {
+  clearTimeout(BANC_TIMER);
+  const b = bancadaAtual(); let fila = [];
+  const atalho = `"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --kiosk-printing ${location.origin}${location.pathname}#bancada`;
+  const draw = (estado) => {
+    if (S.tela !== 'bancada') return;
+    $('#app').innerHTML = `<div class="card"><div class="chips" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="chip ${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">Bancada ${n}</button>`).join('')}</div>
+        <div class="banc-grande">${ic('caixa')} Bancada ${b}</div><div class="note" style="text-align:center">${esc(estado || 'Esperando etiquetas… deixe esta tela aberta neste computador.')}</div></div>
+      <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)}<br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)} · ${x.status === 'IMPRESSA' ? 'impressa ' + fdata(x.impresso_em) : 'na fila'}</small></span>
+          <button class="chip" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || '<div class="note">Nenhuma etiqueta ainda.</div>'}</div></div>
+      <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com esta opção (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão):</div>
+        <div class="code" style="margin-top:8px;user-select:all">${esc(atalho)}</div>
+        <div class="note" style="margin-top:8px">Clique com o botão direito na área de trabalho › Novo › Atalho, cole o texto acima e dê o nome "WMS Bancada ${b}". Feche todas as janelas do Chrome antes de abrir por ele.</div></details>`;
+    document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaBancada(); });
+    document.querySelectorAll('[data-rei]').forEach(x => x.onclick = async () => { try { await call('marcarImpressa', { id: +x.dataset.rei, reimprimir: true }); BANC_FEITAS.delete(+x.dataset.rei); toast('Vai imprimir de novo', 'ok'); ciclo(); } catch (e) { toast(e.message, 'bad'); } });
+  };
+  const ciclo = async () => {
+    clearTimeout(BANC_TIMER); if (S.tela !== 'bancada') return;
+    try {
+      fila = await call('filaImpressao', { bancada: b });
+      for (const x of fila.filter(y => y.status === 'PENDENTE' && !BANC_FEITAS.has(y.id)).reverse()) {
+        BANC_FEITAS.add(x.id); draw(`Imprimindo o pedido #${x.numero}…`);
+        try { const a = await call('arquivoEtiqueta', { id: x.id }); await imprimirPdf(a.base64, a.tipo); await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.impresso_em = new Date().toISOString(); }
+        catch (e) { BANC_FEITAS.delete(x.id); toast(`Pedido #${x.numero}: ${e.message}`, 'bad'); }
+      }
+      draw();
+    } catch (e) { draw('Sem conexão com o WMS: tentando de novo…'); }
+    BANC_TIMER = setTimeout(ciclo, 3000);
+  };
+  draw(); ciclo();
 }
 
 // ============================================================ endereços (Fase 2)
@@ -2206,8 +2422,18 @@ async function telaAdmin(aba) {
           <label>Situações em andamento (ex.: Em separação): pedidos dos últimos quantos dias</label><input id="sdiasand" type="number" inputmode="numeric" min="1" max="120" value="${diasAnd}" style="max-width:140px">
           <label>Situações finalizadas (Atendido, Verificado…): pedidos dos últimos quantos dias</label><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${dias}" style="max-width:140px">
           <div class="note">Evita trazer pedidos antigos esquecidos nessas situações no Bling.</div>
-          <button class="btn" id="ssalva">Salvar</button>`;
+          <button class="btn" id="ssalva">Salvar</button>
+          <h3 style="margin-top:22px">Conferência na bancada (celular)</h3>
+          <label>Depois de conferido, o pedido vai para a situação</label>
+          <select id="sconf"><option value="">Não mudar a situação no Bling</option>${ss.map(x => `<option value="${esc(x.id)}" ${String(cf.sitConferido) === String(x.id) ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
+          <div class="note">Precisa do escopo "Pedidos de Venda" com alteração de situação, e do escopo "Logísticas" para a etiqueta, no app do Bling (depois reconecte).</div>
+          <label>Planilha PEDIDOS: URL do script (a mesma da extensão)</label><input id="purl" value="${esc(cf.planilhaUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec">
+          <label>Token da planilha ${cf.temPlanilhaToken ? '(já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off">
+          <div class="note">Com a planilha, a conferência mostra o brinde do cliente e marca PEDIDO PRONTO ao concluir.</div>
+          <button class="btn sec" id="csalva">Salvar conferência</button>`;
         document.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => { const x = ss.find(y => y.id === b.dataset.sit); x.escolhida = !x.escolhida; draw(); });
+        $('#csalva').onclick = async () => { try { const n = await call('salvarConfig', { sitConferido: $('#sconf').value, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value });
+          Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken }); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         $('#ssalva').onclick = async () => { try { dias = +$('#sdias').value || 3; diasAnd = +$('#sdiasand').value || 15; ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias, diasAndamento: diasAnd }); toast('Situações salvas', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
       };
       box().classList.remove('note'); draw();

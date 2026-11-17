@@ -84,7 +84,14 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
     - **Entrada** soma no Bling (`POST /estoques` operação E), com motivo (compra, devolução, produção, outro com observação). Kit virtual entra nos componentes × quantidade.
     - **Acertar saldo**: a pessoa informa o total certo e o WMS lança **só a diferença**. Se o saldo do Bling mudou desde que a tela mostrou (venda no meio), recusa e pede para conferir. Kit virtual não tem acerto (acerta os componentes).
     - Fica em `movimentos` com tipo `ENTRADA` ou `ACERTO`, fora do histórico de saídas. Não mexe na quantidade do endereço (essa fica em Endereços › Onde fica).
-14. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
+14. **Expedição pelo celular (substitui o Checkout do Bling):**
+    - Separação › "Bipar o pedido" (número do pedido ou da loja) abre o pedido com a **rota no mapa**: sai da bancada (entrada da Rua 3, bancada 1 à esquerda e 2 à direita), entra em cada rua até a prateleira mais funda e volta; escolhe o lado com menor caminho.
+    - Tudo separado → "Cheguei na bancada: conferir": bipa cada produto (a caixa de película aceita o código do filme), confirma o brinde da planilha e conclui.
+    - Concluir: muda a situação no Bling (Administração › Separação, `SIT_CONFERIDO`), pede a etiqueta (`GET /logisticas/etiquetas?formato=PDF&idsVendas[]=`) e põe na fila `impressoes` da bancada, baixa o brinde e marca PEDIDO PRONTO na planilha (`PLANILHA_URL`/`PLANILHA_TOKEN`). O que falhar vira aviso; o pedido fica conferido.
+    - O PC da bancada fica na tela **Bancada** (`#bancada`), que imprime a fila a cada 3 s. Para imprimir sem janela, o Chrome abre com `--kiosk-printing` (impressora padrão = térmica).
+    - Precisa no app do Bling: escopo **Logísticas** (etiqueta) e alteração de situação de **Pedidos de Venda**.
+15. **Histórico por endereço** (`endereco_historico`): guardar, tirar, quantidade, posição, principal, separação (com o pedido), saldo zerado e criar/excluir endereço. **Indicadores** (admin): separação por dia e por pessoa, tempo médio, acurácia das contagens, curva ABC com endereço, saídas por motivo e ocupação.
+16. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 
 ## Como testar (sempre antes de publicar)
 

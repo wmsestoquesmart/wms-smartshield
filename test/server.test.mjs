@@ -454,6 +454,35 @@ await t('API pública do banco fica fechada (RLS ligado em todas as tabelas)', a
   const semRls = await sql`select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity`;
   assert.deepEqual(semRls, []);
 });
+await t('expedição no celular: bipar o pedido, brinde da planilha, conferir, etiqueta na bancada e situação no Bling', async () => {
+  ok(await api('salvarConfig', { sitConferido: '9', planilhaUrl: 'https://planilha.example/exec', planilhaToken: 'TKP' }, adm.sessao));
+  assert.equal(ok(await api('acharPedido', { termo: '1001' }, op.sessao)).id, '501');
+  assert.equal(ok(await api('acharPedido', { termo: 'ml-77' }, op.sessao)).id, '501', 'número da loja, sem diferenciar maiúscula');
+  assert.match((await api('acharPedido', { termo: '9999' }, op.sessao)).erro, /não está na lista/);
+  const br = ok(await api('brindeDoPedido', { pedidoId: '501' }, op.sessao));
+  assert.equal(br.brindes, '2x limpa telas'); assert.equal(br.envio, 'SEDEX');
+  // pedido 504 (já separado): 2 caixas; a etiqueta da caixa é o código do filme
+  const p = ok(await api('abrirSeparacao', { pedidoId: '504' }, op.sessao));
+  const cx = p.confere.find(v => v.codigo === 'CXCELHD50');
+  assert.ok(cx.codigos.includes('FPRCEL-HD') && cx.codigos.includes('7898996378868'), 'o código do filme vale para a caixa');
+  assert.match((await api('finalizarPedido', { pedidoId: '504', conferidos: { CXCELHD50: 1 } }, op.sessao)).erro, /Confira todos/);
+  const f = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 2, conferidos: { CXCELHD50: 2 } }, op.sessao));
+  assert.equal(f.etiqueta, true); assert.equal(f.bancada, 2); assert.ok(f.pedido.conferidoEm);
+  assert.equal(B.pedidos[504].situacao.id, 9, 'situação "conferido" lançada no Bling');
+  assert.ok(f.avisos.some(a => /Planilha/.test(a)), 'avisa quando a planilha não tem a linha');
+  const fila = ok(await api('filaImpressao', { bancada: 2 }, op.sessao));
+  assert.equal(fila[0].status, 'PENDENTE'); assert.equal(fila[0].numero, '1004');
+  assert.equal(ok(await api('filaImpressao', { bancada: 1 }, op.sessao)).filter(x => x.numero === '1004').length, 0, 'só na bancada escolhida');
+  const arq = ok(await api('arquivoEtiqueta', { id: fila[0].id }, op.sessao));
+  assert.equal(arq.base64, 'JVBERg=='); assert.equal(arq.tipo, 'application/pdf');
+  ok(await api('marcarImpressa', { id: fila[0].id }, op.sessao));
+  assert.equal(ok(await api('filaImpressao', { bancada: 2 }, op.sessao))[0].status, 'IMPRESSA');
+  // sem escopo de logística: confere mesmo assim e explica o que fazer
+  B.semEscopoLogistica = true;
+  const g = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));
+  B.semEscopoLogistica = false;
+  assert.equal(g.etiqueta, false); assert.ok(g.avisos.some(a => /Logísticas/.test(a)));
+});
 await t('indicadores: separação, contagens, ABC e endereços', async () => {
   const r = ok(await api('indicadores', { dias: 30 }, adm.sessao));
   assert.equal(r.dias, 30); assert.ok(r.separacao.pedidos >= 1, 'conta os pedidos separados');
