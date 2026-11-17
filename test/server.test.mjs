@@ -421,6 +421,7 @@ await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entr
   B.saldo[2] = f0;
   const h = ok(await api('ultimosEstoque', {}, adm.sessao));
   assert.deepEqual(h.slice(0, 3).map(m => m.tipo), ['ENTRADA', 'ACERTO', 'ENTRADA']);
+  assert.ok(ok(await api('ultimosEstoque', { soEntradas: true, limite: 6 }, adm.sessao)).every(m => m.tipo === 'ENTRADA'), 'Início mostra só as entradas');
   assert.ok(!ok(await api('minhasSaidas', { limite: 100 }, adm.sessao)).some(m => /Acerto|Compra|Produção/.test(m.motivo)), 'entrada/acerto não entram no histórico de saídas');
 });
 await t('busca por palavras ignora hífen, acento e ordem; catálogo e resumo', async () => {

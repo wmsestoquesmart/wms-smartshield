@@ -569,8 +569,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (mov.status !== 'OK') erro(mov.erro);
     return { ok: true, codigo: p.codigo, diferenca: dif, saldo: novo };
   }
-  const ultimosEstoque = () => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs from movimentos
-                                  where tipo in ('ENTRADA','ACERTO') order by id desc limit 10`);
+  const ultimosEstoque = (d = {}) => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs from movimentos
+                                  where tipo = any($1::text[]) order by id desc limit $2`,
+                                  [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(50, Math.max(1, Number(d.limite) || 10))]);
 
   // Histórico de saídas (saída rápida e brinde do Checkout). Admin vê as de todos; operador, só as suas.
   const minhasSaidas = (u, d = {}) => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, pedido from movimentos
@@ -998,7 +999,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         saldoProduto: d => saldoProduto(d),
         entrada: d => entrada(u, d),
         acertarSaldo: d => acertarSaldo(u, d),
-        ultimosEstoque: () => ultimosEstoque(),
+        ultimosEstoque: d => ultimosEstoque(d),
       };
       if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };
       if (admin[acao]) { if (!u.admin) return { ok: false, erro: 'Só administradores.' }; return { ok: true, r: await admin[acao](dados) }; }

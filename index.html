@@ -143,10 +143,6 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
   /* Início: painel em 4 colunas */
   body.com-lateral .dash{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
   body.com-lateral .dash .larga{grid-column:span 2}
-  body.com-lateral .dash>.card:nth-child(5):last-child{grid-column:1/-1}
-  body.com-lateral .dash>.card:nth-child(5):last-child .list{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}
-  body.com-lateral .dash>.card:nth-child(5):last-child .list .it{border-bottom:1px solid var(--line)}
-  body.com-lateral .dash>.card:nth-child(5):last-child .btn{width:auto;display:inline-block;min-width:260px;padding-inline:32px}
   body.com-lateral .ola{margin-bottom:4px}body.com-lateral .ola h2{font-size:30px}
   /* Contagem, Separação, Saída rápida: resumo à esquerda (fica parado), lista à direita */
   body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida],[data-tela=estoque]){grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
@@ -224,6 +220,7 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .ola{margin:4px 2px 14px}.ola h2{margin:0;font-size:24px;font-weight:600;letter-spacing:-.02em}
 .dash{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dash>.card{margin:0}.dash .larga{grid-column:1/-1}
+.dash>.card.lista{display:flex;flex-direction:column}.dash>.card.lista .list{flex:1}.dash>.card.lista .btn{margin-top:auto}.dash>.card.lista .list+.btn{margin-top:12px}
 .ad2 h3.nu{margin-top:16px}
 .dc{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color var(--m-out) ease,transform var(--m-out) ease}
 .dc{position:relative}.dc .ir{position:absolute;top:14px;right:12px;color:var(--mute)}.dc h3{padding-right:24px}
@@ -636,7 +633,8 @@ async function telaHome() {
     ${u.admin ? `<button class="card dc larga" data-go="aprov">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><small class="note">ajustes esperando você</small></button>
 ` : ''}
     <button class="card dc larga" data-go="end">${ir_}<h3>Endereços ocupados</h3><span class="num" id="dEnd">…</span><small class="note" id="dEnd2">&nbsp;</small></button>
-    <div class="card larga"><h3>${u.admin ? 'Últimas saídas' : 'Suas últimas saídas'}</h3><div class="list" id="dSai"><div class="note">Carregando…</div></div><button class="btn" data-go="saida">Nova saída rápida</button></div>
+    <div class="card larga lista"><h3>${u.admin ? 'Últimas saídas' : 'Suas últimas saídas'}</h3><div class="list" id="dSai"><div class="note">Carregando…</div></div><button class="btn" data-go="saida">Nova saída rápida</button></div>
+    ${u.admin ? `<div class="card larga lista"><h3>Últimas entradas</h3><div class="list" id="dEnt"><div class="note">Carregando…</div></div><button class="btn" data-go="estoque">Nova entrada</button></div>` : ''}
   </div>`;
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ir(b.dataset.go));
   const put = (id, h) => { const el = $('#' + id); if (el) el.innerHTML = h; };
@@ -662,6 +660,7 @@ async function telaHome() {
     put('dEnd', l.length ? `${oc}<span class="note"> / ${l.length}</span>` : '0');
     put('dEnd2', !l.length ? 'Nenhum endereço criado ainda.' : sem.length ? `${sem.length} produto(s) ligados ainda sem endereço.` : `${ic('check')} Todos os produtos ligados têm endereço.`);
   }).catch(e => falha('dEnd', e));
+  if (u.admin) call('ultimosEstoque', { soEntradas: true, limite: 6 }).then(h => put('dEnt', h.map(linhaEntrada).join('') || '<div class="note">Nenhuma entrada registrada ainda.</div>')).catch(e => falha('dEnt', e));
   call('minhasSaidas').then(h => put('dSai', h.slice(0, 6).map(linhaSaida).join('') || '<div class="note">Nenhuma saída registrada ainda.</div>')).catch(e => falha('dSai', e));
 }
 
@@ -803,7 +802,7 @@ function telaEstoque() {
   async function historico() {
     try {
       const h = await call('ultimosEstoque'); const el = $('#hist'); if (!el) return;
-      el.innerHTML = h.length ? h.map(m => { const q = Number(m.quantidade); return `<div class="it"><span><b class="${q < 0 ? 'err' : 'ok'}">${q > 0 ? '+' : ''}${q}</b> ${esc(m.codigo)}<br><small class="note">${esc(m.motivo)}${m.obs ? ' · ' + esc(m.obs) : ''} · ${esc(m.usuario)} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`; }).join('') : '<div class="note">Nenhuma ainda.</div>';
+      el.innerHTML = h.length ? h.map(linhaEntrada).join('') : '<div class="note">Nenhuma ainda.</div>';
     } catch (e) {}
   }
   draw();
@@ -949,6 +948,8 @@ function carregarScript(src) { return new Promise((ok, fail) => { if (document.q
 
 // Uma linha do histórico de saídas: quantidade, produto, motivo, quem (admin vê de todos) e quando
 const linhaSaida = m => `<div class="it"><span>${esc(m.quantidade)}× <b>${esc(m.codigo)}</b> <small class="note">${esc(m.nome || '')}</small><br><small class="note">${m.tipo === 'BRINDE' ? 'Brinde do Checkout' + (m.pedido ? ' · pedido ' + esc(m.pedido) : '') : esc(m.motivo)}${m.obs ? ' · ' + esc(m.obs) : ''}${S.usuario && S.usuario.admin ? ' · ' + esc(m.usuario) : ''} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`;
+// Uma linha do histórico de entradas e acertos (Início e Entrada e saldo)
+const linhaEntrada = m => { const q = Number(m.quantidade); return `<div class="it"><span><b class="${q < 0 ? 'err' : 'ok'}">${q > 0 ? '+' : ''}${q}</b> <b>${esc(m.codigo)}</b> <small class="note">${esc(m.nome || '')}</small><br><small class="note">${esc(m.motivo)}${m.obs ? ' · ' + esc(m.obs) : ''} · ${esc(m.usuario)} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`; };
 // ============================================================ saída rápida
 const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
 function telaSaida() {

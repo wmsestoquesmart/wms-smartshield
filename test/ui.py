@@ -107,6 +107,7 @@ async def main():
         await menu(pg, 'config'); await pg.click('[data-cx=azul]'); await pg.click('[data-cx=laranja]')
         await pg.click('#ttl'); assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'tocar fora não desfaz a cor'
         await pg.click('#marca'); await expect(pg.locator('#dCont')).to_be_visible()
+        await expect(pg.locator('#dEnt')).to_contain_text('CB-1-CC'); await expect(pg.locator('[data-go=estoque]')).to_be_visible()  # Início: últimas entradas
         assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja'
         await pg.reload(); await expect(pg.locator('#dApr')).to_be_visible()
         assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'a cor escolhida fica salva'
