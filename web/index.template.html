@@ -1103,7 +1103,7 @@ async function endMapa(box) {
     <div id="m3info" class="m3info"><div class="note m3dica">Toque numa prateleira ou procure um produto para ver o que tem nela.</div></div></div>
     <div class="note" style="margin-top:8px">Arraste para girar, use dois dedos (ou a rodinha do mouse) para aproximar e mover.</div></div>`;
   const corpo = !l.length ? `<div class="card note">Nenhum endereço criado ainda.${S.usuario.admin ? '' : ' Peça para um administrador criar.'}</div>` : E.vista === 'lista' ? lista : tres;
-  box.innerHTML = (E.vista === 'lista' || !l.length ? gen : '') + vista + corpo + (E.vista !== 'lista' && l.length ? gen : '');
+  box.innerHTML = vista + corpo + gen; // a troca 3D/Lista fica sempre em cima
   document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => { E.vista = b.dataset.vista; endMapa(box); });
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => abrirEnd('onde', { endereco: b.dataset.e, conteudo: null, produto: null, resultados: [] }));
   if (l.length && E.vista !== 'lista') montar3d(l);
