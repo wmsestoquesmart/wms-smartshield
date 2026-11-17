@@ -362,7 +362,9 @@ td input{padding:8px;font-size:15px;min-height:44px}
 .aviso-caixa{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:var(--r-md);background:color-mix(in srgb,var(--warn) 12%,transparent);font-size:14px;line-height:1.4}
 .aviso-caixa .i{width:18px;height:18px;flex:none;color:var(--warn);margin-top:1px}
 .sel .aviso-caixa span{display:block;font:inherit;font-family:var(--font);font-size:14px;color:var(--ink);margin:0;letter-spacing:0}.sel .aviso-caixa b{display:inline;font:inherit;font-weight:700;margin:0}
-.saldobox{margin-top:8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.saldobox .saldo{font:700 26px/1 var(--mono)}.m3info:has(.m3dica){display:none}
+.saldobox{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.saldobox .rot{font-size:14px;color:var(--mute);line-height:1}
+.saldobox .saldo{font-family:var(--font);font-size:28px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em;color:var(--ink)}.m3info:has(.m3dica){display:none}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px;align-items:end}
 .m3d{position:relative;height:min(62vh,520px);border-radius:var(--r-lg);overflow:hidden;background:var(--card2);border:1px solid var(--line);touch-action:none}
 .m3d canvas{display:block;width:100%;height:100%}
@@ -663,6 +665,14 @@ async function telaHome() {
   call('minhasSaidas').then(h => put('dSai', h.slice(0, 6).map(linhaSaida).join('') || '<div class="note">Nenhuma saída registrada ainda.</div>')).catch(e => falha('dSai', e));
 }
 
+// Saldo do Bling (Entrada e saldo, Saída rápida). Caixa de película: em caixas, calculado pelos filmes.
+function saldoHtml(saldo, erro) {
+  if (erro) return `<span class="err">${esc(erro)}</span>`;
+  if (!saldo) return '<span class="note">Lendo o saldo no Bling…</span>';
+  const n = saldo.saldo;
+  return `<span class="rot">Saldo no Bling agora</span><span class="saldo">${n.toLocaleString('pt-BR')}</span><span class="rot">${saldo.kit ? (n === 1 ? 'caixa' : 'caixas') : 'un.'}</span>`
+    + (saldo.kit ? `<div class="note" style="flex-basis:100%">Calculado pelos componentes: ${saldo.componentes.map(c => `${esc(c.codigo || c.nome)} ${c.saldo.toLocaleString('pt-BR')} (${c.q} por caixa)`).join(', ')}.</div>` : '');
+}
 // ============================================================ entrada e acerto de saldo (admin)
 // Entrada: soma no Bling (compra, devolução...). Acertar saldo: informa o total certo e o WMS lança só a diferença.
 const MOTIVOS_ENTRADA = ['Compra / chegada de fornecedor', 'Devolução de cliente', 'Produção / montagem', 'Outro'];
@@ -694,10 +704,7 @@ function telaEstoque() {
   }
   const un = n => prod && prod.kit ? (n === 1 ? 'caixa' : 'caixas') : 'un.';
   const eqCaixas = n => { const c = n / deCaixa.q; return `${n} filme(s) = ${Number.isInteger(c) ? c : c.toFixed(1).replace('.', ',')} caixa(s) de ${deCaixa.q}`; };
-  const saldoTxt = () => !prod ? '' : saldoErro ? `<span class="err">${esc(saldoErro)}</span>`
-    : !saldo ? '<span class="note">Lendo o saldo no Bling…</span>'
-    : `<span class="note">Saldo no Bling agora</span><b class="saldo">${saldo.saldo}</b>${saldo.kit ? `<span class="note">${un(saldo.saldo)}</span>` : ''}`
-      + (saldo.kit ? `<div class="note" style="flex-basis:100%">Calculado pelos componentes: ${saldo.componentes.map(c => `${esc(c.codigo || c.nome)} ${c.saldo} (${c.q} por caixa)`).join(', ')}.</div>` : '');
+  const saldoTxt = () => !prod ? '' : saldoHtml(saldo, saldoErro);
   function form() {
     if (!prod) return '';
     const kit = prod.kit, acerto = modo === 'acerto' && !kit;
@@ -776,7 +783,7 @@ function telaEstoque() {
         if (!d) return toast('O saldo já está certo no Bling', 'ok');
         const sim = await confirmar({ titulo: 'Acertar o saldo no Bling?', perigo: d < 0, ok: d > 0 ? `Lançar +${d}` : `Lançar ${d}`,
           corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(prod.nome)}</b><br><span class="sku">${esc(prod.codigo)}</span></dd>
-            <dt>Saldo</dt><dd>${saldo.saldo} → <b>${total}</b></dd><dt>Lançamento</dt><dd><b class="${d < 0 ? 'err' : 'ok'}">${d > 0 ? 'entrada de ' + d : 'saída de ' + -d}</b> · ${brl(Math.abs(d) * (prod.valor || 0))}</dd></dl>
+            <dt>Saldo</dt><dd>${saldo.saldo} → <b>${total}</b></dd><dt>Lançamento</dt><dd><b class="${d < 0 ? 'err' : 'ok'}">${d > 0 ? 'entrada de ' + d : 'saída de ' + -d}</b></dd></dl>
             <div class="atencao">${ic('alerta')}<span>O WMS lança só a diferença. Se o saldo do Bling mudar antes de confirmar (uma venda), ele não lança e pede para conferir de novo.</span></div>` });
         if (!sim) return;
         const btn = $('#acerta'); btn.disabled = true; btn.textContent = 'Lançando no Bling…';
@@ -937,32 +944,41 @@ const linhaSaida = m => `<div class="it"><span>${esc(m.quantidade)}× <b>${esc(m
 // ============================================================ saída rápida
 const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
 function telaSaida() {
-  let limHist = 15, prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [];
-  const leitura = campoLeitura(buscar, null, p => { prod = p; qtd = 1; resultados = []; draw(); });
+  let limHist = 15, prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [], saldo = null, saldoErro = '';
+  // O saldo do Bling aparece só para admin: a contagem do dia é cega, o operador não pode ver o saldo antes de contar.
+  const verSaldo = !!(S.usuario && S.usuario.admin);
+  async function selecionar(p) {
+    prod = p; qtd = 1; resultados = []; saldo = null; saldoErro = ''; lembrarProduto(p); draw();
+    if (!verSaldo) return;
+    try { saldo = await call('saldoProduto', { produtoId: p.id }); } catch (e) { saldoErro = e.message; }
+    const sb = $('#saldobox'); if (prod === p && sb) sb.innerHTML = saldoHtml(saldo, saldoErro);
+  }
+  const leitura = campoLeitura(buscar, null, selecionar);
   async function buscar(t) {
     try { busy($('#res'), true); resultados = await call('buscarProduto', { termo: t }); }
     catch (e) { return toast(e.message, 'bad'); } finally { busy($('#res'), false); }
-    if (resultados.length === 1) { prod = resultados[0]; qtd = 1; vibrate(60); lembrarProduto(prod); }
-    else { prod = null; if (!resultados.length) toast('Nada encontrado para "' + t + '"', 'bad'); }
+    if (resultados.length === 1) { vibrate(60); return selecionar(resultados[0]); }
+    prod = null; if (!resultados.length) toast('Nada encontrado para "' + t + '"', 'bad');
     draw();
   }
   function draw() {
     $('#app').innerHTML = `<div class="card">${leitura.html}<div id="res" style="margin-top:10px">${
       prod ? `<div class="sel"><b>${esc(prod.nome)}</b><span class="sku">${esc(prod.codigo)}${prod.gtin ? ' · ' + esc(prod.gtin) : ''}</span>
-        ${prod.kit ? `<div class="tag">Caixa (estoque virtual): a baixa sai dos filmes/componentes, na quantidade de cada caixa</div>` : ''}${prod.pack ? `<div class="tag">Vem ${prod.pack.qtd} por caixa (${esc(prod.pack.kit)})</div>` : ''}
+        ${prod.kit ? `<div class="tag">Caixa (estoque virtual): a baixa sai dos filmes/componentes, na quantidade de cada caixa</div>` : ''}
+        ${verSaldo ? `<div class="saldobox" id="saldobox">${saldoHtml(saldo, saldoErro)}</div>` : ''}${prod.pack ? `<div class="tag">Vem ${prod.pack.qtd} por caixa (${esc(prod.pack.kit)})</div>` : ''}
         ${prod.enderecos && prod.enderecos.length ? `<div class="note" style="margin-top:6px">${endTxt(prod.enderecos)}</div>` : ''}</div>`
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div></div>
     ${prod ? `<div class="card"><h3>Quantidade</h3><div class="step"><button data-q="-1" aria-label="Menos">${ic('minus')}</button><input id="qtd" type="number" inputmode="numeric" value="${qtd}"><button data-q="1" aria-label="Mais">${ic('plus')}</button></div>
       <h3 style="margin-top:14px">Motivo</h3><div class="chips">${MOTIVOS.map(m => `<button class="chip${m === motivo ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: demonstração para cliente X">
       <button class="btn bad" id="dar">Dar baixa de ${qtd} no Bling</button>
-      <div class="note" id="sval" style="margin-top:8px">Valor: ${brl(prod.valor * qtd)}</div></div>` : ''}
+</div>` : ''}
     <div class="card"><h3>${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3>${S.usuario.admin ? '<div class="note">Saída rápida e brinde do Checkout, de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
     leitura.bind();
-    document.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { prod = resultados[+el.dataset.i]; qtd = 1; lembrarProduto(prod); draw(); });
+    document.querySelectorAll('[data-i]').forEach(el => el.onclick = () => selecionar(resultados[+el.dataset.i]));
     if (prod) {
       const q = $('#qtd');
-      const poeQtd = v => { qtd = Math.max(1, v || 1); q.value = qtd; $('#dar').textContent = `Dar baixa de ${qtd} no Bling`; $('#sval').textContent = 'Valor: ' + brl(prod.valor * qtd); };
+      const poeQtd = v => { qtd = Math.max(1, v || 1); q.value = qtd; $('#dar').textContent = `Dar baixa de ${qtd} no Bling`; };
       document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => poeQtd((parseInt(q.value) || 1) + +b.dataset.q));
       q.onchange = () => poeQtd(parseInt(q.value));
       document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { motivo = b.dataset.m; store.set('wms_motivo', motivo);
@@ -975,7 +991,7 @@ function telaSaida() {
         const sim = await confirmar({ titulo: 'Dar baixa no Bling?', perigo: true, ok: `Dar baixa de ${qtd}`,
           corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(prod.nome)}</b><br><span class="sku">${esc(prod.codigo)}</span></dd>
             <dt>Quantidade</dt><dd>${qtd}${prod.kit ? ` <small class="note">(caixa: sai dos filmes)</small>` : ''}</dd>
-            <dt>Motivo</dt><dd>${esc(motivo)}${obs ? `<br><small class="note">${esc(obs)}</small>` : ''}</dd><dt>Valor</dt><dd>${brl(prod.valor * qtd)}</dd></dl>
+            <dt>Motivo</dt><dd>${esc(motivo)}${obs ? `<br><small class="note">${esc(obs)}</small>` : ''}</dd></dl>
             <div class="atencao">${ic('alerta')}<span>Só lance aqui o que sai <b>sem</b> nota fiscal ou pedido no Bling. Se o item já está numa NF ou pedido, a baixa sai em dobro.</span></div>` });
         if (!sim) return;
         const btn = $('#dar'); btn.disabled = true; btn.textContent = 'Lançando no Bling…';
