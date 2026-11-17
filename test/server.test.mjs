@@ -420,6 +420,19 @@ await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entr
   const rel = ok(await api('relatorio', { dias: 1 }, adm.sessao));
   assert.ok(!rel.porMotivo.some(m => /Acerto|Compra|Produção/.test(m.nome)));
 });
+await t('busca por palavras ignora hífen, acento e ordem; catálogo e resumo', async () => {
+  const nomes = async termo => ok(await api('buscarProduto', { termo }, op.sessao)).map(p => p.codigo);
+  assert.deepEqual(await nomes('filme transparente'), ['FPRCEL-HD']);           // "FILME PARA RECORTE - CELULAR TIPO:TRANSPARENTE"
+  assert.deepEqual(await nomes('celular - tipo transparente'), ['FPRCEL-HD']);
+  assert.deepEqual(await nomes('transparente recorte'), ['FPRCEL-HD']);          // ordem não importa
+  assert.deepEqual(await nomes('cb1cc'), ['CB-1-CC']);                           // SKU sem os hífens
+  assert.deepEqual(await nomes('cabo usb c'), ['CB-1-CC']);                      // "CABO USB-C 60W"
+  assert.deepEqual(await nomes('pelicula xyz'), []);
+  const cat = ok(await api('catalogo', {}, op.sessao));
+  assert.ok(cat.some(p => p.codigo === 'CB-1-CC') && !cat.some(p => p.codigo === 'PLAQUINHA'), 'só os ligados'); assert.ok(!('valor' in cat[0]));
+  const r = ok(await api('produtoResumo', { id: await pid('CB-1-CC') }, op.sessao));
+  assert.equal(r.codigo, 'CB-1-CC'); assert.ok(Array.isArray(r.enderecos));
+});
 await t('sincronizar não apaga os endereços', async () => {
   let r = ok(await api('sincronizar', {}, adm.sessao)); while (!r.fim) r = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
   assert.equal((await sql`select count(*)::int n from produto_enderecos`)[0].n, 2);

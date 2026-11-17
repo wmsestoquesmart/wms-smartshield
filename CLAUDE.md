@@ -91,7 +91,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
 ```bash
 # Postgres local na porta 5433 (usuário postgres, sem senha)
 cd test && npm i
-node server.test.mjs            # 47 testes: servidor + banco + Bling simulado
+node server.test.mjs            # 48 testes: servidor + banco + Bling simulado
 node devserver.mjs &            # tela + API local em http://localhost:8787
 python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas em test/shots/
 ```

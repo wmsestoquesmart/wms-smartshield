@@ -286,11 +286,25 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     let ps = await produtos(`where ${ativos} and (upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2)) limit 5`, [sku(t), t]);
     if (!ps.length) {
       const todos = await produtos(`where ${ativos}`);
-      const s = sku(t), n = norm(t);
-      ps = todos.filter(p => sku(p.codigo).includes(s) || norm(p.nome).includes(n)).slice(0, 12);
+      ps = todos.map(p => [p, pontuar(p, t)]).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1] || a[0].nome.localeCompare(b[0].nome)).slice(0, 12).map(x => x[0]);
     }
     return Promise.all(ps.map(resumo));
   }
+  // Busca por palavras: ignora acento, maiúscula, hífen, barra e pontuação ("uv privacidade" acha "UV - PRIVACIDADE").
+  // Cada palavra digitada tem que aparecer no SKU, no nome ou no GTIN (em qualquer ordem). Retorna -1 se não casa.
+  const palavras = s => norm(s).replace(/[^A-Z0-9]+/g, ' ').trim();
+  function pontuar(p, termo) {
+    const ts = palavras(termo).split(' ').filter(Boolean); if (!ts.length) return -1;
+    const hay = palavras(p.codigo + ' ' + p.nome + ' ' + (p.gtin || '')), junto = hay.replace(/ /g, ''), ws = hay.split(' ');
+    let sc = 0;
+    for (const x of ts) { if (ws.some(w => w.startsWith(x))) sc += 2; else if (junto.includes(x)) sc += 1; else return -1; }
+    const cod = palavras(p.codigo).replace(/ /g, ''), tj = ts.join('');
+    if (cod && cod === tj) sc += 20; else if (cod && cod.startsWith(tj)) sc += 6;
+    if (palavras(p.nome).startsWith(ts.join(' '))) sc += 4;
+    return sc;
+  }
+  // Lista leve dos produtos ligados: a tela filtra enquanto a pessoa digita, sem esperar o servidor
+  const catalogo = () => q(`select id, codigo, nome, gtin from produtos where visivel and situacao not in ('I','E') order by nome`);
 
   // Admin escolhe quais produtos do Bling aparecem no WMS (busca da saída e contagem)
   const produtosAdmin = () => q(`select id, codigo, nome, gtin, visivel,
@@ -966,6 +980,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const acoes = {
         eu: () => u,
         buscarProduto: d => buscarProduto(d.termo),
+        catalogo: () => catalogo(),
+        produtoResumo: async d => resumo(await produtoPorId(d.id)),
         saida: d => saida(u, d),
         minhasSaidas: () => minhasSaidas(u),
         contagemDoDia: () => contagemDoDia(),

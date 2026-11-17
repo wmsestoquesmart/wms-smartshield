@@ -63,6 +63,12 @@ async def main():
         await expect(pg.locator('#conf')).to_contain_text('sem nota fiscal'); await shot(pg, '05a_confirma_saida'); await pg.click('#csim')
         await expect(pg.locator('#toast')).to_contain_text('Baixa de 2×')
         await expect(pg.locator('#hist .it').first).to_contain_text('CB-1-CC'); await shot(pg, '05_saida_hist')
+        # pesquisa: recentes ao tocar no campo vazio; resultados enquanto digita (sem Enter), ignorando hífen
+        await pg.click('#cod'); await expect(pg.locator('.sug')).to_contain_text('Pesquisas recentes'); await expect(pg.locator('.sug .o').first).to_contain_text('CABO USB-C')
+        await shot(pg, '05b_recentes')
+        await pg.fill('#cod', ''); await pg.type('#cod', 'usb c cabo'); await expect(pg.locator('.sug .o').first).to_contain_text('CABO USB-C'); await shot(pg, '05c_digitando')
+        await pg.locator('.sug .o').first.click(); await expect(pg.locator('#res .sel')).to_contain_text('CABO USB-C')
+        await pg.fill('#cod', 'xyzxyz'); await expect(pg.locator('.sug')).to_contain_text('Nenhum produto')
         await menu(pg, 'contagem'); await expect(pg.locator('[data-c]').first).to_be_visible()
         idx = await pg.evaluate("LISTA.findIndex(x=>x.codigo==='FPRCEL-HD')")
         await pg.click(f'[data-c="{idx}"]'); await pg.click('#ok'); await expect(pg.locator('#conf')).to_contain_text('Contou zero')
