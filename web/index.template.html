@@ -351,6 +351,9 @@ input::placeholder{color:var(--placeholder)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc-text);outline-offset:1px;border-color:var(--acc-text)}
 input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+/* "mostrar mais": área de toque de 44 px sem mudar o desenho (padding compensado pela margem) */
+summary{cursor:pointer;padding:12px 0;margin:-12px 0;border-radius:8px;touch-action:manipulation}
+details[open]>summary{margin-bottom:-4px}
 .btn{display:block;width:100%;border:0;border-radius:var(--r-md);padding:14px;min-height:52px;font:inherit;font-weight:600;font-size:16px;background:var(--acc);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-border);cursor:pointer;margin-top:12px;text-align:center;text-decoration:none;transition:transform var(--m-out) ease,filter var(--m-out) ease,background var(--m-out) ease}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.sec{background:var(--card2);color:var(--ink);border:1px solid var(--line2)}
@@ -521,7 +524,8 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .anel b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 20px/1 var(--mono);letter-spacing:-.03em}
 .anel b small{font-size:12px;color:var(--mute);margin-left:1px}
 .anelbox>div:last-child{min-width:0}.anelbox h3{margin-bottom:4px}
-@media (prefers-reduced-motion:reduce){*{transition-duration:0s!important}.btn:active,.tile:active,.chip:active,.pinpad button:active{transform:none}}
+/* movimento reduzido: sem deslocamento nem escala, mas a troca de estado (cor, opacidade) continua visível, curtinha */
+@media (prefers-reduced-motion:reduce){*{transition-duration:.12s!important;transition-property:color,background-color,border-color,opacity,outline-color!important;scroll-behavior:auto!important}.btn:active,.tile:active,.chip:active,.pinpad button:active{transform:none}}
 </style>
 </head>
 <body>
@@ -717,7 +721,7 @@ async function iniciar() {
 }
 function telaSetup() {
   $('#app').innerHTML = `<div class="card"><h2>${ic('ola')} Bem-vindo</h2><p class="note">Crie o primeiro administrador. Ele cadastra os outros usuários depois.</p>
-    <label>Seu nome</label><input id="nome" autocomplete="name"><label>PIN (4 a 6 números)</label><input id="pin" type="password" inputmode="numeric" maxlength="6">
+    <label for="nome">Seu nome</label><input id="nome" autocomplete="name"><label for="pin">PIN (4 a 6 números)</label><input id="pin" type="password" inputmode="numeric" maxlength="6">
     <button class="btn" id="go">Criar e entrar</button></div>`;
   $('#go').onclick = async () => {
     try { busy($('#app'), true); const r = await call('primeiroAdmin', { nome: $('#nome').value, pin: $('#pin').value }); entrou(r); }
@@ -1215,11 +1219,11 @@ function telaContar() {
   const p = x.pack;
   $('#app').innerHTML = `<div class="card"><b style="font-size:17px">${esc(x.nome)}</b><div class="sku note">${esc(x.codigo)}</div>
     ${x.enderecos && x.enderecos.length ? `<div style="margin-top:8px">${endTxt(x.enderecos)}${x.enderecos.length > 1 ? '<div class="note">Conte o que está em <b>todos</b> esses endereços e some.</div>' : ''}</div>` : ''}</div>
-    <div class="card">${p ? `<label>Caixas fechadas (${p.qtd} un. cada)</label><div class="step"><button data-a="cx" data-d="-1" aria-label="Menos">${ic('minus')}</button><input id="cx" type="number" inputmode="numeric" value="0"><button data-a="cx" data-d="1" aria-label="Mais">${ic('plus')}</button></div>
-      <label>Unidades avulsas</label>` : '<label>Quantidade contada (unidades)</label>'}
+    <div class="card">${p ? `<label for="cx">Caixas fechadas (${p.qtd} un. cada)</label><div class="step"><button data-a="cx" data-d="-1" aria-label="Menos">${ic('minus')}</button><input id="cx" type="number" inputmode="numeric" value="0"><button data-a="cx" data-d="1" aria-label="Mais">${ic('plus')}</button></div>
+      <label for="un">Unidades avulsas</label>` : '<label for="un">Quantidade contada (unidades)</label>'}
       <div class="step"><button data-a="un" data-d="-1" aria-label="Menos">${ic('minus')}</button><input id="un" type="number" inputmode="numeric" value="0"><button data-a="un" data-d="1" aria-label="Mais">${ic('plus')}</button></div>
       <div class="big" id="tot">0</div><div class="note" style="text-align:center">total em unidades</div>
-      <label>Observação (opcional)</label><input id="obs">
+      <label for="obs">Observação (opcional)</label><input id="obs">
       <button class="btn" id="ok">Confirmar contagem</button></div><div id="resultado"></div>`;
   const tot = () => (p ? (parseInt($('#cx').value) || 0) * p.qtd : 0) + (parseInt($('#un').value) || 0);
   const upd = () => { $('#tot').textContent = tot().toLocaleString('pt-BR'); };
@@ -1453,7 +1457,7 @@ function telaPedido() {
         ${SEP.passo === 'endereco' ? `<div style="margin-top:12px">${leitura.html}</div>` : ''}
         ${SEP.passo === 'semend' ? '<button class="btn" id="spula">Peguei, confirmar a quantidade</button>' : ''}
         ${SEP.passo === 'mao' ? `<button class="btn" id="smao">Conferi ${L.qtd} à mão</button>` : ''}
-        ${SEP.passo === 'qtd' ? `<label>Quantidade separada</label><div class="step"><button data-sq="-1" aria-label="Menos">${ic('minus')}</button><input id="sqtd" type="number" inputmode="numeric" value="${L.qtd}"><button data-sq="1" aria-label="Mais">${ic('plus')}</button></div>
+        ${SEP.passo === 'qtd' ? `<label for="sqtd">Quantidade separada</label><div class="step"><button data-sq="-1" aria-label="Menos">${ic('minus')}</button><input id="sqtd" type="number" inputmode="numeric" value="${L.qtd}"><button data-sq="1" aria-label="Mais">${ic('plus')}</button></div>
           <button class="btn" id="sok">Separei ${L.qtd.toLocaleString('pt-BR')}</button>` : ''}
         ${SEP.passo === 'qtd' && SEP.endereco ? '<button class="btn sec" id="svolta">Bipar a etiqueta de novo</button>' : ''}</div>`
     : `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Tudo separado</h2><div class="note">Leve tudo para a <b>bancada ${bancadaAtual()}</b> pelo caminho do mapa e confira bipando os produtos.</div><button class="btn" id="sconc">Cheguei na bancada: conferir</button></div>`}
@@ -1852,7 +1856,7 @@ async function endOnde(box) {
       h += `<div class="card"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div>
         <div class="list" style="margin-top:8px">${l.map(e => `<div class="it"><span><span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span> <small class="note">${e.principal ? 'principal' : 'reserva'}</small></span>
           <span class="chips" style="flex:none">${e.principal ? '' : `<button class="chip" data-pri="${esc(e.codigo)}">tornar principal</button>`}<button class="chip" data-tirap="${esc(e.codigo)}">tirar</button></span></div>`).join('')}</div>
-        ${l.length ? `<label>Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn dark" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div>` : formGuardar()}
+        ${l.length ? `<label for="novo">Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn dark" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div>` : formGuardar()}
         <button class="btn sec" id="histp">Histórico deste produto nos endereços</button><div id="histboxp"></div></div>`;
     }
     box.innerHTML = h; leitura.bind();
@@ -2440,16 +2444,16 @@ async function telaAdmin(aba) {
           <div class="note">Marque as situações dos pedidos de venda do Bling que significam "pronto para separar". O WMS puxa só esses pedidos. Quando o pedido sai dessas situações sem ter sido separado (cancelado, por exemplo), ele sai da lista.</div>
           <div class="chips" style="margin-top:12px">${ss.map(x => `<button class="chip ${x.escolhida ? 'on' : ''}" data-sit="${esc(x.id)}" aria-pressed="${x.escolhida}">${x.cor ? `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${esc(x.cor)};margin-right:6px"></span>` : ''}${esc(x.nome)}</button>`).join('')}</div>
           ${ss.some(x => x.semNome) ? '<div class="note" style="margin-top:8px">Situações criadas por vocês no Bling aparecem pelo número, porque o app só tem permissão de ler pedidos.</div>' : ''}
-          <label>Situações em andamento (ex.: Em separação): pedidos dos últimos quantos dias</label><input id="sdiasand" type="number" inputmode="numeric" min="1" max="120" value="${diasAnd}" style="max-width:140px">
-          <label>Situações finalizadas (Atendido, Verificado…): pedidos dos últimos quantos dias</label><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${dias}" style="max-width:140px">
+          <label for="sdiasand">Situações em andamento (ex.: Em separação): pedidos dos últimos quantos dias</label><input id="sdiasand" type="number" inputmode="numeric" min="1" max="120" value="${diasAnd}" style="max-width:140px">
+          <label for="sdias">Situações finalizadas (Atendido, Verificado…): pedidos dos últimos quantos dias</label><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${dias}" style="max-width:140px">
           <div class="note">Evita trazer pedidos antigos esquecidos nessas situações no Bling.</div>
           <button class="btn" id="ssalva">Salvar</button>
           <h3 style="margin-top:22px">Conferência na bancada (celular)</h3>
-          <label>Depois de conferido, o pedido vai para a situação</label>
+          <label for="sconf">Depois de conferido, o pedido vai para a situação</label>
           <select id="sconf"><option value="">Não mudar a situação no Bling</option>${ss.map(x => `<option value="${esc(x.id)}" ${String(cf.sitConferido) === String(x.id) ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
           <div class="note">Precisa do escopo "Pedidos de Venda" com alteração de situação, e do escopo "Logísticas" para a etiqueta, no app do Bling (depois reconecte).</div>
-          <label>Planilha PEDIDOS: URL do script (a mesma da extensão)</label><input id="purl" value="${esc(cf.planilhaUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec">
-          <label>Token da planilha ${cf.temPlanilhaToken ? '(já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off">
+          <label for="purl">Planilha PEDIDOS: URL do script (a mesma da extensão)</label><input id="purl" value="${esc(cf.planilhaUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec">
+          <label for="ptok">Token da planilha ${cf.temPlanilhaToken ? '(já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off">
           <div class="note">Com a planilha, a conferência mostra o brinde do cliente e marca PEDIDO PRONTO ao concluir.</div>
           <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px"><input type="checkbox" id="cdanfe" style="width:22px;height:22px;flex:none" ${cf.imprimirDanfe !== false ? 'checked' : ''}><span>Imprimir também a <b>DANFE simplificada</b> (etiqueta 10 × 15 cm) depois da etiqueta de envio</span></label>
           <div class="note">A DANFE é montada do XML da nota autorizada. Precisa do escopo "Notas Fiscais" no app do Bling.</div>
@@ -2466,25 +2470,25 @@ async function telaAdmin(aba) {
         box().innerHTML = `<div class="ad2"><section><h3>Conexão com o Bling</h3>
           <div class="${c.blingConectado ? 'ok' : 'pend'}" style="font-weight:700">${c.blingConectado ? ic('check') + ' Conectado' : ic('ponto') + ' Não conectado'}</div>
           <label>Link de redirecionamento (cole no app do Bling)</label><div class="code">${esc(c.urlApp)}</div>
-          <label>Client ID</label><input id="cid" value="${esc(c.clientId)}">
-          <label>Client Secret ${c.temSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="csec" type="password">
+          <label for="cid">Client ID</label><input id="cid" value="${esc(c.clientId)}">
+          <label for="csec">Client Secret ${c.temSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="csec" type="password">
           <button class="btn dark" id="salvar">Salvar credenciais</button>
           <button class="btn" id="conectar" ${c.clientId && c.temSecret ? '' : 'disabled'}>${c.blingConectado ? 'Reconectar ao Bling' : 'Conectar ao Bling'}</button>
           </section><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
           <section><h3>Melhor Envio</h3>
           <div class="${c.meConectado ? 'ok' : 'pend'}" style="font-weight:700">${c.meConectado ? ic('check') + ' Conectado' : ic('ponto') + ' Não conectado'}</div>
           <div class="note">Para os pedidos enviados pelo Melhor Envio, a etiqueta de transporte sai de lá (achada pela chave da nota fiscal).</div>
-          <label>E-mail de contato técnico (o Melhor Envio exige)</label><input id="mmail" type="email" value="${esc(c.meEmail)}">
+          <label for="mmail">E-mail de contato técnico (o Melhor Envio exige)</label><input id="mmail" type="email" value="${esc(c.meEmail)}">
           <h4 style="margin:14px 0 4px">Jeito simples: token pessoal</h4>
           <div class="note">No Melhor Envio: Integrações › Permissões de acesso › <b>Gerar novo token</b>, marque <b>orders-read</b>, <b>shipping-generate</b> e <b>shipping-print</b>, e cole o token aqui.${c.meTokenPessoal ? ' <b>Token salvo.</b> Cole outro só para trocar.' : ''}</div>
-          <label>Token pessoal do Melhor Envio</label><textarea id="mtok" rows="3" autocomplete="off" spellcheck="false" placeholder="eyJ0eXAiOiJKV1Qi…"></textarea>
+          <label for="mtok">Token pessoal do Melhor Envio</label><textarea id="mtok" rows="3" autocomplete="off" spellcheck="false" placeholder="eyJ0eXAiOiJKV1Qi…"></textarea>
           <button class="btn dark" id="mtoksalva">Salvar token</button>
           ${c.meConectado ? '<button class="btn sec" id="mdesc">Desconectar o Melhor Envio</button>' : ''}
           <details style="margin-top:12px"><summary><b>Ou: conectar por aplicativo</b></summary>
           <div class="note" style="margin-top:6px">Aplicativo criado em Integrações › Área Dev., com as permissões <b>orders-read</b>, <b>shipping-generate</b> e <b>shipping-print</b>.</div>
           <label>Callback / link de redirecionamento (cole no app do Melhor Envio)</label><div class="code">${esc(c.urlApp)}</div>
-          <label>Client ID do Melhor Envio</label><input id="mcid" value="${esc(c.meClientId)}">
-          <label>Secret do Melhor Envio ${c.meTemSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="mcsec" type="password" autocomplete="off">
+          <label for="mcid">Client ID do Melhor Envio</label><input id="mcid" value="${esc(c.meClientId)}">
+          <label for="mcsec">Secret do Melhor Envio ${c.meTemSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="mcsec" type="password" autocomplete="off">
           <button class="btn dark" id="msalvar">Salvar aplicativo</button>
           <button class="btn" id="mconectar" ${c.meClientId && c.meTemSecret && c.meEmail ? '' : 'disabled'}>${c.meConectado && !c.meTokenPessoal ? 'Reconectar ao Melhor Envio' : 'Conectar ao Melhor Envio'}</button></details>
           </section><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
@@ -2558,12 +2562,12 @@ async function telaAdmin(aba) {
       const draw = l => {
         box().innerHTML = `<div class="ad2"><section><h3>Usuários</h3><table>${l.map(u => `<tr><td><b>${esc(u.nome)}</b><br><small class="note">${u.admin ? 'admin' : 'operador'} · ${u.ativo ? 'ativo' : 'desativado'}</small></td>
           <td style="text-align:right"><div class="chips" style="justify-content:flex-end"><button class="chip" data-pin="${u.id}">PIN</button><button class="chip" data-adm="${u.id}" data-v="${u.admin ? 0 : 1}">${u.admin ? 'tirar admin' : 'tornar admin'}</button><button class="chip" data-at="${u.id}" data-v="${u.ativo ? 0 : 1}">${u.ativo ? 'desativar' : 'ativar'}</button></div></td></tr>`).join('')}</table><div id="pinbox"></div></section>
-          <section><h3 class="nu">Novo usuário</h3><label>Nome</label><input id="nn"><label>PIN inicial (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6"><label><input type="checkbox" id="na" style="width:auto"> administrador</label>
+          <section><h3 class="nu">Novo usuário</h3><label for="nn">Nome</label><input id="nn"><label for="np">PIN inicial (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6"><label><input type="checkbox" id="na" style="width:auto"> administrador</label>
           <button class="btn dark" id="add">Adicionar</button></section></div>`;
         const salva = async d => { try { draw(await call('salvarUsuario', d)); toast('Salvo', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
         document.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => {
           const u = l.find(x => x.id === b.dataset.pin);
-          $('#pinbox').innerHTML = `<div class="card info" style="margin-top:12px"><label>Novo PIN de ${esc(u.nome)} (4 a 6 números)</label><input id="pinnovo" inputmode="numeric" maxlength="6"><button class="btn dark" id="pinok">Salvar PIN</button></div>`;
+          $('#pinbox').innerHTML = `<div class="card info" style="margin-top:12px"><label for="pinnovo">Novo PIN de ${esc(u.nome)} (4 a 6 números)</label><input id="pinnovo" inputmode="numeric" maxlength="6"><button class="btn dark" id="pinok">Salvar PIN</button></div>`;
           $('#pinnovo').focus(); $('#pinok').onclick = () => salva({ id: u.id, pin: $('#pinnovo').value });
         });
         document.querySelectorAll('[data-adm]').forEach(b => b.onclick = () => salva({ id: b.dataset.adm, admin: b.dataset.v === '1' }));
