@@ -1647,12 +1647,43 @@ async function imprimirPdf(base64, tipo) {
   try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.open(url, '_blank'); }
   setTimeout(() => { fr.remove(); URL.revokeObjectURL(url); }, 60000);
 }
+// Etiqueta em PDF -> imagem 10 x 15 cm. Alguns PDFs (ex.: Melhor Envio) vêm numa folha A4 com a etiqueta num canto:
+// abre o PDF aqui mesmo, recorta só o que está impresso e ajusta na etiqueta da térmica (gira se estiver deitada).
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function etiquetaPdfHtml(base64) {
+  await carregarScript(PDFJS + 'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+  const bin = atob(base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const pdf = await window.pdfjsLib.getDocument({ data: u8 }).promise, imgs = [];
+  for (let n = 1; n <= Math.min(pdf.numPages, 6); n++) {
+    const pg = await pdf.getPage(n), v1 = pg.getViewport({ scale: 1 });
+    const cmW = v1.width / 72 * 2.54, cmH = v1.height / 72 * 2.54, grande = Math.max(cmW, cmH) > 16.5 || Math.min(cmW, cmH) > 11.5;
+    const esc = Math.min(4, 2400 / Math.max(v1.width, v1.height) * (grande ? 2 : 1)), vp = pg.getViewport({ scale: esc });
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    await pg.render({ canvasContext: g, viewport: vp }).promise;
+    let x0 = 0, y0 = 0, x1 = cv.width, y1 = cv.height;
+    if (grande) { // recorta o que está impresso
+      const d = g.getImageData(0, 0, cv.width, cv.height).data; x0 = cv.width; y0 = cv.height; x1 = 0; y1 = 0;
+      for (let y = 0; y < cv.height; y += 2) for (let x = 0; x < cv.width; x += 2) { const i = (y * cv.width + x) * 4; if (d[i] + d[i + 1] + d[i + 2] < 600) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+      if (x1 <= x0 || y1 <= y0) continue; // página em branco
+      const m = Math.round(cv.width * .006); x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(cv.width, x1 + m); y1 = Math.min(cv.height, y1 + m);
+    }
+    let w = x1 - x0, h = y1 - y0, out = document.createElement('canvas');
+    if (w > h * 1.1) { out.width = h; out.height = w; const o = out.getContext('2d'); o.translate(h, 0); o.rotate(Math.PI / 2); o.drawImage(cv, x0, y0, w, h, 0, 0, w, h); } // deitada: gira
+    else { out.width = w; out.height = h; out.getContext('2d').drawImage(cv, x0, y0, w, h, 0, 0, w, h); }
+    imgs.push(out.toDataURL('image/png'));
+  }
+  if (!imgs.length) throw new Error('PDF sem conteúdo');
+  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:100mm 150mm;margin:0}html,body{margin:0;background:#fff}
+    .p{width:100mm;height:150mm;display:flex;align-items:center;justify-content:center;padding:2mm;box-sizing:border-box;page-break-after:always;break-after:page}.p:last-child{page-break-after:auto;break-after:auto}
+    .p img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:crisp-edges}</style></head><body>${imgs.map(u => `<div class="p"><img src="${u}"></div>`).join('')}</body></html>`;
+}
 async function imprimirHtml(html) {
   const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
   document.body.appendChild(fr); fr.srcdoc = html;
   await new Promise(r => { fr.onload = r; setTimeout(r, 3000); });
   await new Promise(r => setTimeout(r, 300));
-  try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Não consegui imprimir a DANFE: ' + e.message, 'bad'); }
+  try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Não consegui imprimir: ' + e.message, 'bad'); }
   setTimeout(() => fr.remove(), 60000);
 }
 function telaBancada() {
@@ -1677,7 +1708,8 @@ function telaBancada() {
       fila = await call('filaImpressao', { bancada: b });
       for (const x of fila.filter(y => y.status === 'PENDENTE' && !BANC_FEITAS.has(y.id)).reverse()) {
         BANC_FEITAS.add(x.id); draw(`Imprimindo ${x.tipo === 'DANFE' ? 'a DANFE' : 'a etiqueta'} do pedido #${x.numero}…`);
-        try { const a = await call('arquivoEtiqueta', { id: x.id }); if (a.tipo === 'danfe') await imprimirHtml(danfeHtml(a.dados)); else await imprimirPdf(a.base64, a.tipo); await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.impresso_em = new Date().toISOString(); }
+        try { const a = await call('arquivoEtiqueta', { id: x.id }); if (a.tipo === 'danfe') await imprimirHtml(danfeHtml(a.dados));
+          else { let html = null; try { html = await etiquetaPdfHtml(a.base64); } catch (e) { html = null; } if (html) await imprimirHtml(html); else await imprimirPdf(a.base64, a.tipo); } await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.impresso_em = new Date().toISOString(); }
         catch (e) { BANC_FEITAS.delete(x.id); toast(`Pedido #${x.numero}: ${e.message}`, 'bad'); }
       }
       draw();
