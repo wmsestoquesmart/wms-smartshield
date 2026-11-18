@@ -294,6 +294,8 @@ await t('separação: admin escolhe as situações; puxa só os pedidos delas e 
   ok(await api('salvarSituacoes', { ids: ['6'] }, adm.sessao));
   const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao));
   assert.equal(p.status, 'SEPARANDO');
+  assert.equal(p.transportadora, 'Correios · SEDEX', 'transportadora e serviço do Bling');
+  assert.equal(l.pedidos.find(x => x.id === '502').transportadora, '', 'sem transporte no Bling e sem planilha: vazio');
   assert.deepEqual(p.linhas.map(x => [x.codigo, x.qtd]), [['CB-1-CC', 2], ['FPRCEL-HD', 50]], 'caixa de 50 vira 50 filmes; ordem do caminho');
   assert.deepEqual(p.vendidos.map(x => [x.codigo, x.qtd]), [['CXCELHD50', 1], ['CB-1-CC', 2]], 'guarda os itens como vendidos (para a caixa de envio)');
 });

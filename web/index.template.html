@@ -179,12 +179,14 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 /* separação */
 .ped{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .ped:last-child{border-bottom:0}.ped>div{flex:1;min-width:0}.ped b{font-size:16px}
-.ped .sel{width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);display:grid;place-items:center;flex:none;color:var(--acc-ink)}
+.ped .sel{box-sizing:border-box;width:28px;height:28px;padding:0;border-radius:8px;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--acc-ink)}
 .ped.on .sel{background:var(--acc);border-color:var(--acc)}.banc-esc{margin-top:12px}.banc-esc .note{margin-bottom:6px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;border:2px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:16px;cursor:pointer;touch-action:manipulation}
 .seg button svg{width:20px;height:20px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.ped .sel svg{width:16px;height:16px;display:block;margin:0}
+.transp{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:13px;font-weight:600;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.transp svg{width:15px;height:15px;flex:none}
+.ped .sel svg.i{width:16px;height:16px;display:block;margin:0;position:static;top:auto;vertical-align:0}
 .lote-bar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;margin-top:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .por{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.por span{font-size:13px;padding:3px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
 .por span.f{background:var(--acc);color:var(--acc-ink);border-color:transparent}
@@ -539,6 +541,7 @@ const ICONES = {
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   minus: '<path d="M5 12h14"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  caminhao: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   'map-pin': '<path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
@@ -1321,13 +1324,15 @@ async function telaSeparar(atualizar) {
   const abertos = r.pedidos.filter(p => p.status !== 'SEPARADO'), feitos = r.pedidos.filter(p => p.status === 'SEPARADO');
   if (SEP.escolher && !SEP.sel) SEP.sel = new Set(abertos.filter(p => p.status === 'ABERTO' || p.usuario === S.usuario.nome).map(p => p.id));
   const marcado = p => SEP.escolher && SEP.sel.has(p.id);
-  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small></div>${st(p)}</div>`;
+  const porTransp = Object.entries(abertos.reduce((a, p) => { a[p.transportadora || ''] = (a[p.transportadora || ''] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
+  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small>${p.transportadora ? `<br><span class="transp">${ic('caminhao')} ${esc(p.transportadora)}</span>` : ''}</div>${st(p)}</div>`;
   $('#app').innerHTML = `<div class="card"><h3>Bipar o pedido</h3><div class="scan"><input id="pedq" placeholder="Número do pedido ou da loja (ex.: 1001, ML-77)" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="pedcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
       <div class="note" style="margin-top:6px">Abre o pedido com a rota no mapa. Você está na <b>bancada ${bancadaAtual()}</b> (troque na tela de conferência).</div></div>
     <div class="card"><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div>
       <button class="btn sec" id="satual">Atualizar do Bling</button>
       <div class="note" style="margin-top:8px">${r.ultimaSync ? 'Última atualização: ' + fdata(r.ultimaSync) : 'Ainda não atualizado. Toque em "Atualizar do Bling".'}${r.faltam ? ` · faltam ${r.faltam} pedido(s), toque de novo` : ''}</div></div>
     ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
+        ${porTransp.length > 1 || (porTransp.length === 1 && porTransp[0][0]) ? `<div class="note" style="margin-top:10px">Só de uma transportadora:</div><div class="chips" style="margin-top:6px">${porTransp.map(([t, n]) => `<button class="chip" data-transp="${esc(t)}">${ic('caminhao')} ${esc(t || 'Sem transportadora')} · ${n}</button>`).join('')}</div>` : ''}
         <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
       : `<button class="btn sec" id="lote" style="margin-bottom:12px">${ic('caixa')} Pegar os produtos de vários pedidos numa viagem só</button>`) : ''}
     <div class="card list">${abertos.map(item).join('') || `<div class="note">${ic('check')} Nenhum pedido esperando separação.</div>`}</div>
@@ -1347,6 +1352,7 @@ async function telaSeparar(atualizar) {
   on('lsair', () => { SEP.escolher = false; SEP.sel = null; telaSeparar('cache'); });
   on('ltodos', () => { abertos.forEach(p => SEP.sel.add(p.id)); telaSeparar('cache'); });
   on('lnenhum', () => { SEP.sel.clear(); telaSeparar('cache'); });
+  document.querySelectorAll('[data-transp]').forEach(b => b.onclick = () => { SEP.sel = new Set(abertos.filter(p => (p.transportadora || '') === b.dataset.transp).map(p => p.id)); telaSeparar('cache'); });
   on('lfaz', async () => {
     const ids = abertos.filter(p => SEP.sel.has(p.id)).map(p => p.id); if (!ids.length) return;
     try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: ids }); await endsRota().catch(() => {}); SEP.atual = null; SEP.escolher = false; SEP.sel = null; vibrate(60); ir('pedido'); }
@@ -1376,7 +1382,7 @@ function telaPedido() {
   const cx = caixaDoPedido(P.vendidos);
   const porTxt = l => P.lote ? `<div class="por">${l.por.map(x => `<span class="${x.separado >= x.qtd ? 'f' : ''}">#${esc(x.numero)} × ${x.qtd.toLocaleString('pt-BR')}</span>`).join('')}</div>` : '';
   const montar = P.lote ? P.pedidos.map(x => { const c = caixaDoPedido(x.vendidos);
-    return `<div class="monta"><div><b>#${esc(x.numero)}</b><div class="note">${esc(x.cliente)}</div>
+    return `<div class="monta"><div><b>#${esc(x.numero)}</b><div class="note">${esc(x.cliente)}</div>${x.transportadora ? `<span class="transp">${ic('caminhao')} ${esc(x.transportadora)}</span>` : ''}
       <div style="margin-top:4px;font-size:14px">${x.vendidos.map(v => `${esc(v.codigo)} × ${v.qtd.toLocaleString('pt-BR')}`).join(' · ')}</div>
       ${c && c.ok ? `<div><span class="caixa">${ic('caixa')} Caixa <b>${esc(c.id)}</b></span></div>` : ''}</div>
       ${x.conferidoEm ? `<span class="st ok">${ic('check')} conferido</span>` : x.status === 'SEPARADO' ? `<button class="btn" data-confl="${esc(x.id)}">Conferir</button>` : '<span class="st">falta separar</span>'}</div>`; }).join('') : '';
@@ -1552,7 +1558,7 @@ async function telaConferir() {
     return;
   }
   const leitura = `<div class="scan"><input id="cfq" placeholder="Bipe cada produto do pedido" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="cfcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`;
-  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}${br.envio ? ' · ' + esc(br.envio) : ''}</div>
+  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>${P.transportadora || br.envio ? `<span class="transp">${ic('caminhao')} ${esc(P.transportadora || br.envio)}</span>` : ''}
         ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}</div>` : ''}</div>
         <span class="st ${tudo ? 'ok' : 'and'}">${itens.filter(feito).length}/${itens.length}</span></div>
 </div>

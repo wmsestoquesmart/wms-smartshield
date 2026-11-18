@@ -13,15 +13,15 @@ export const B = {
   semPermissaoPedidos: false, semPermissaoSituacoes: false,
   // pedidos de venda: situação 6 = Em aberto, 15 = Em andamento, 9 = Atendido
   pedidos: {
-    501: { id: 501, numero: 1001, numeroLoja: 'ML-77', data: '2026-11-16', contato: { nome: 'Loja do João' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    501: { id: 501, numero: 1001, numeroLoja: 'ML-77', data: '2026-11-16', contato: { nome: 'Loja do João' }, situacao: { id: 6 }, notaFiscal: { id: 9001 }, transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 1, servico: 'SEDEX' }] },
       itens: [{ codigo: 'CXCELHD50', descricao: 'CAIXA DE PELÍCULA 50UN', quantidade: 1, produto: { id: 1 } }, { codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }] },
     502: { id: 502, numero: 1002, numeroLoja: '', data: '2026-11-16', contato: { nome: 'Cell Center' }, situacao: { id: 6 },
       itens: [{ codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] },
     504: { id: 504, numero: 1004, numeroLoja: '', data: '2026-11-16', contato: { nome: 'Kit guardado' }, situacao: { id: 0 }, notaFiscal: { id: 9001 },
       itens: [{ codigo: 'CXCELHD50', descricao: 'CAIXA DE PELÍCULA 50UN', quantidade: 2, produto: { id: 1 } }] },
-    507: { id: 507, numero: 1007, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote A' }, situacao: { id: 15 },
+    507: { id: 507, numero: 1007, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote A' }, situacao: { id: 15 }, transporte: { contato: { nome: 'Jadlog' } },
       itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] },
-    508: { id: 508, numero: 1008, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote B' }, situacao: { id: 15 },
+    508: { id: 508, numero: 1008, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote B' }, situacao: { id: 15 }, transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 2, servico: 'SEDEX' }] },
       itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 3, produto: { id: 3 } }, { codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] },
     503: { id: 503, numero: 1003, numeroLoja: '', data: '2026-11-15', contato: { nome: 'Já atendido' }, situacao: { id: 9 }, itens: [] },
   },

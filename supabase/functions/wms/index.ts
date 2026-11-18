@@ -729,6 +729,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   function vendidosDoPedido(det) {
     return (det.itens || []).filter(it => Number(it.quantidade) > 0).map(it => ({ codigo: String(it.codigo || ''), nome: String(it.descricao || ''), qtd: Number(it.quantidade) }));
   }
+  // Transportadora do pedido: a do Bling (transportador e serviço de envio); sem ela, a FORMA DE ENVIO da planilha.
+  async function transporteDe(det) {
+    const t = det.transporte || {}, nome = String((t.contato && t.contato.nome) || (t.etiqueta && t.etiqueta.nome) || '').trim();
+    const serv = [...new Set((t.volumes || []).map(v => String(v.servico || '').trim()).filter(x => x && !/^\d+$/.test(x)))].join(', ');
+    let r = [nome, serv && serv.toUpperCase() !== nome.toUpperCase() ? serv : ''].filter(Boolean).join(' · ');
+    if (!r) { try { const j = await planilha('lookup', String((det.contato && det.contato.nome) || ''));
+      r = j ? [...new Set((j.linhas || []).map(x => String(x.envio || '').trim()).filter(Boolean))].join(' / ') : ''; } catch (e) { /* planilha fora: fica sem */ } }
+    return r;
+  }
   async function sincronizarPedidos() {
     const sits = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]');
     if (!sits.length) erro('Um administrador precisa escolher em Administração › Separação quais situações do Bling são "a separar".');
@@ -749,15 +758,16 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
           if (lst.length < 100) break;
         }
       }
-      const ja = new Set((await q("select pedido_id from separacoes where pedido_id = any($1::text[]) and vendidos <> '[]'::jsonb", [vistos])).map(r => r.pedido_id));
+      // já completo (itens + transportadora): não busca de novo. Pedido antigo sem transportadora: busca para completar.
+      const ja = new Set((await q("select pedido_id from separacoes where pedido_id = any($1::text[]) and vendidos <> '[]'::jsonb and transportadora is not null", [vistos])).map(r => r.pedido_id));
       let faltam = 0;
       for (const id of vistos.filter(x => !ja.has(x))) {
         if (Date.now() - inicio > 22000) { faltam++; continue; } // limite de tempo da função: o resto vem na próxima atualização
         const det = (await bling('get', '/pedidos/vendas/' + id)).data; if (!det) continue;
-        await q(`insert into separacoes(pedido_id,numero,numero_loja,cliente,data,itens,vendidos) values($1,$2,$3,$4,$5,$6::text::jsonb,$7::text::jsonb)
-                 on conflict (pedido_id) do update set vendidos = excluded.vendidos`, // pedido antigo sem "vendidos": completa
+        await q(`insert into separacoes(pedido_id,numero,numero_loja,cliente,data,itens,vendidos,transportadora) values($1,$2,$3,$4,$5,$6::text::jsonb,$7::text::jsonb,$8)
+                 on conflict (pedido_id) do update set vendidos = excluded.vendidos, transportadora = excluded.transportadora`, // pedido antigo: completa
           [id, String(det.numero || ''), String(det.numeroLoja || ''), String((det.contato && det.contato.nome) || ''), det.data || null,
-           JSON.stringify(await linhasDoPedido(det)), JSON.stringify(vendidosDoPedido(det))]);
+           JSON.stringify(await linhasDoPedido(det)), JSON.stringify(vendidosDoPedido(det)), await transporteDe(det)]);
       }
       for (const r of await q("select * from separacoes where status <> 'SEPARADO'")) await refazerLinhas(r);
       // saiu das situações "a separar" sem ter sido separado (cancelado, mudou de situação...): sai da lista
@@ -775,7 +785,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, pedidos: rs.map(r => {
       const it = lista(r.itens), li = objeto(r.lidos);
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
-        separadoEm: r.separado_em, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
+        transportadora: r.transportadora || '', separadoEm: r.separado_em, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
         vendidos: lista(r.vendidos) };
     }) };
   }
@@ -795,7 +805,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const filmes = new Map((await produtos('where id = any($1::text[])', [pv.filter(p => virtual(p) && p.componentes.length === 1).map(p => String(p.componentes[0].id))])).map(p => [p.id, p]));
     const confere = vend.map(v => { const p = pv.find(x => sku(x.codigo) === sku(v.codigo)), f = p && virtual(p) && p.componentes.length === 1 ? filmes.get(String(p.componentes[0].id)) : null;
       return { ...v, produtoId: p ? p.id : '', codigos: [v.codigo, p && p.gtin, p && p.gtin_embalagem, f && f.codigo, f && f.gtin, f && f.gtin_embalagem].filter(Boolean) }; });
-    return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status,
+    return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, transportadora: r.transportadora || '',
       usuario: r.usuario, separadoEm: r.separado_em, conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, linhas, vendidos: vend, confere };
   }
   // ---- expedição pelo celular (substitui o Checkout do Bling)
@@ -1016,7 +1026,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const separado = peds.every(p => p.status === 'SEPARADO');
     return { lote: true, id: 'LOTE', ids, numero: `${peds.length} pedidos`, cliente: peds.map(p => p.cliente).filter(Boolean).join(', '),
       status: separado ? 'SEPARADO' : 'SEPARANDO', usuario: peds.map(p => p.usuario).find(Boolean) || '', separadoEm: peds.map(p => p.separadoEm).filter(Boolean).sort().pop() || null,
-      linhas, vendidos: [], pedidos: peds.map(p => ({ id: p.id, numero: p.numero, numeroLoja: p.numeroLoja, cliente: p.cliente, status: p.status,
+      linhas, vendidos: [], pedidos: peds.map(p => ({ id: p.id, numero: p.numero, numeroLoja: p.numeroLoja, cliente: p.cliente, status: p.status, transportadora: p.transportadora,
         conferidoEm: p.conferidoEm, conferidoPor: p.conferidoPor, vendidos: p.vendidos })) };
   }
   async function abrirLote(u, d) {
