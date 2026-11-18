@@ -46,8 +46,8 @@ export async function fakeFetch(url, opt = {}) {
     const u = new URL(url), mt = (opt.method || 'GET').toUpperCase(); (B.me = B.me || []).push(mt + ' ' + u.pathname + u.search);
     if (u.pathname === '/oauth/token') { const b = JSON.parse(opt.body); if (b.client_id !== 'MECID' || b.client_secret !== 'MESEC') return R(401, { message: 'Client invalid' });
       if (!(h['User-Agent'] || '').includes('@')) return R(400, { message: 'User-Agent sem e-mail' });
-      return R(200, { access_token: 'MEAT', refresh_token: 'MERT', expires_in: 2592000 }); }
-    if (h.Authorization !== 'Bearer MEAT') return R(401, { message: 'Unauthenticated.' });
+      return R(200, { access_token: 'MEAT-0123456789abcdef', refresh_token: 'MERT', expires_in: 2592000 }); }
+    if (h.Authorization !== 'Bearer MEAT-0123456789abcdef') return R(401, { message: 'Unauthenticated.' });
     if (u.pathname === '/api/v2/me/orders/search') return R(200, u.searchParams.get('q') === '12345678909' ? [
       { id: 'me-0001', status: 'canceled', invoice: { key: CHAVE } },
       { id: 'me-0002', status: 'released', generated_at: B.meGerado ? '2026-11-18 10:00:00' : null, tracking: 'ME123BR', invoice: { key: CHAVE }, service: { name: '.Package', company: { name: 'Jadlog' } } },

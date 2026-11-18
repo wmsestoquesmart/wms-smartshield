@@ -558,6 +558,16 @@ await t('Melhor Envio: conecta pelo app, acha a etiqueta pela chave da nota, ger
   await sql`update config set valor='OUTRO' where chave='ME_ACCESS'`; await sql`update config set valor='0' where chave='ME_EXPIRA'`; await sql`update config set valor='X' where chave='ME_CLIENT_SECRET'`;
   const g = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));
   assert.equal(g.origem, 'Bling'); assert.ok(g.avisos.some(a => /^Melhor Envio:/.test(a)));
+  // token pessoal colado no WMS (sem o app)
+  await sql`delete from config where chave like 'ME_%'`;
+  ok(await api('salvarConfig', { meEmail: 'ti@exemplo.com', meToken: 'Bearer MEAT-0123456789abcdef' }, adm.sessao));
+  const cf = ok(await api('config', {}, adm.sessao)); assert.equal(cf.meConectado, true); assert.equal(cf.meTokenPessoal, true);
+  B.me = []; const h = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));
+  assert.match(h.origem, /Melhor Envio/); assert.ok(!B.me.some(x => x.includes('oauth')), 'token pessoal não renova');
+  ok(await api('salvarConfig', { meToken: 'TOKEN-ERRADO-0123456789' }, adm.sessao));
+  const i = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));
+  assert.ok(i.avisos.some(a => /venceu ou foi revogado/.test(a))); assert.equal(i.origem, 'Bling');
+  ok(await api('salvarConfig', { meDesconectar: true }, adm.sessao)); assert.equal(ok(await api('config', {}, adm.sessao)).meConectado, false);
   await sql`delete from config where chave like 'ME_%'`;
 });
 await t('indicadores: separação, contagens, ABC e endereços', async () => {

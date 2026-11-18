@@ -134,7 +134,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       temPlanilhaToken: !!(await cfgGet('PLANILHA_TOKEN')),
       imprimirDanfe: (await cfgGet('IMPRIMIR_DANFE')) !== '0',
       meClientId: (await cfgGet('ME_CLIENT_ID')) || '', meTemSecret: !!(await cfgGet('ME_CLIENT_SECRET')), meEmail: (await cfgGet('ME_EMAIL')) || '',
-      meConectado: !!(await cfgGet('ME_REFRESH')),
+      meConectado: !!(await cfgGet('ME_REFRESH')), meTokenPessoal: (await cfgGet('ME_REFRESH')) === 'PESSOAL',
     });
   }
   async function salvarConfig(d) {
@@ -147,6 +147,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.imprimirDanfe !== undefined) await cfgSet('IMPRIMIR_DANFE', d.imprimirDanfe ? '1' : '0');
     if (d.meClientId !== undefined) await cfgSet('ME_CLIENT_ID', String(d.meClientId).trim());
     if (d.meClientSecret) await cfgSet('ME_CLIENT_SECRET', String(d.meClientSecret).trim());
+    // token pessoal (Melhor Envio › Integrações › Permissões de acesso › Gerar novo token): não renova, vale até a data que o painel mostrar
+    if (d.meToken) { const t = String(d.meToken).trim().replace(/^Bearer\s+/i, ''); if (t.length < 20) erro('Token do Melhor Envio inválido.');
+      await cfgSet('ME_ACCESS', t); await cfgSet('ME_REFRESH', 'PESSOAL'); await cfgSet('ME_EXPIRA', Date.now() + 3650 * 86400000); }
+    if (d.meDesconectar) for (const k of ['ME_ACCESS', 'ME_REFRESH', 'ME_EXPIRA']) await cfgSet(k, '');
     if (d.meEmail !== undefined) { const em = String(d.meEmail).trim(); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) erro('E-mail inválido.'); await cfgSet('ME_EMAIL', em); }
     return configPublica();
   }
@@ -191,8 +195,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return body.access_token;
   }
   async function meToken() {
-    if (!(await cfgGet('ME_REFRESH'))) erro('Melhor Envio não conectado.');
+    const rf = await cfgGet('ME_REFRESH'); if (!rf) erro('Melhor Envio não conectado.');
     const exp = Number((await cfgGet('ME_EXPIRA')) || 0), at = await cfgGet('ME_ACCESS');
+    if (rf === 'PESSOAL') return at;
     if (Date.now() < exp && at) return at;
     return tx(async qq => {
       await travar(qq, 202);
@@ -204,6 +209,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const opt = { method: metodo.toUpperCase(), headers: { Authorization: 'Bearer ' + (await meToken()), Accept: 'application/json', 'User-Agent': await meAgente() } };
     if (corpo) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(corpo); }
     const r = await fetch(ME_URL + '/api/v2/me' + caminho, opt), txt = await r.text();
+    if (r.status === 401 && (await cfgGet('ME_REFRESH')) === 'PESSOAL') erro('o token do Melhor Envio venceu ou foi revogado. Gere outro no painel e cole em Administração › Bling.');
     if (r.status === 401 && tentativa < 1) { await cfgSet('ME_EXPIRA', 0); return me(metodo, caminho, corpo, 1); }
     if (r.status === 429 && tentativa < 3) { await sleep(1200 * (tentativa + 1)); return me(metodo, caminho, corpo, tentativa + 1); }
     let body = txt; try { body = txt ? JSON.parse(txt) : {}; } catch (e) { /* texto puro (ex.: link) */ }
