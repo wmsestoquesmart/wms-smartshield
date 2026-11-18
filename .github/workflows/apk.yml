@@ -43,12 +43,7 @@ jobs:
         run: |
           npx cap add android
           # ícone: fundo liso + o logo com margem (o Android corta as bordas do ícone adaptável)
-          mkdir -p assets
-          convert -size 1024x1024 xc:'#0f0f0f' assets/icon-background.png
-          convert ../icon-512.png -resize 600x600 -background none -gravity center -extent 1024x1024 assets/icon-foreground.png
-          convert -size 1024x1024 xc:'#0f0f0f' ../icon-512.png -resize 1024x1024 -gravity center -composite assets/icon-only.png
-          convert -size 2732x2732 xc:'#0f0f0f' \( ../icon-512.png -resize 640x640 \) -gravity center -composite assets/splash.png
-          cp assets/splash.png assets/splash-dark.png
+          node icones.mjs
           npx capacitor-assets generate --android
           # câmera (ler etiquetas e produtos)
           M=android/app/src/main/AndroidManifest.xml
