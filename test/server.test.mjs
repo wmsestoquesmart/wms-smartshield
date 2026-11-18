@@ -477,6 +477,11 @@ await t('expedição no celular: bipar o pedido, brinde da planilha, conferir, e
   assert.equal(arq.base64, 'JVBERg=='); assert.equal(arq.tipo, 'application/pdf');
   ok(await api('marcarImpressa', { id: fila[0].id }, op.sessao));
   assert.equal(ok(await api('filaImpressao', { bancada: 2 }, op.sessao))[0].status, 'IMPRESSA');
+  // mandar para a outra bancada: volta para a fila, agora na bancada 1
+  assert.equal(ok(await api('reimprimirEtiqueta', { pedidoId: '504', bancada: 1 }, op.sessao)).bancada, 1);
+  const f1 = ok(await api('filaImpressao', { bancada: 1 }, op.sessao)).find(x => x.numero === '1004');
+  assert.equal(f1.status, 'PENDENTE');
+  assert.match((await api('reimprimirEtiqueta', { pedidoId: '502', bancada: 2 }, op.sessao)).erro, /não tem etiqueta/);
   // sem escopo de logística: confere mesmo assim e explica o que fazer
   B.semEscopoLogistica = true;
   const g = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));

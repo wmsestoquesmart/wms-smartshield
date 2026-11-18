@@ -865,6 +865,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return { tipo: f.headers.get('content-type') || 'application/pdf', base64: btoa(s) };
   }
+  // manda a etiqueta do pedido (a última) para a bancada escolhida e imprime de novo
+  async function reimprimirEtiqueta(d) {
+    const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
+    const r = await q(`update impressoes set bancada=$2, status='PENDENTE', impresso_em=null
+                       where id = (select max(id) from impressoes where pedido_id=$1) returning id`, [String(d.pedidoId), bancada]);
+    if (!r.length) erro('Este pedido não tem etiqueta do Bling para imprimir. Imprima pelo Bling.');
+    return { ok: true, bancada };
+  }
   async function marcarImpressa(d) {
     await q("update impressoes set status=$2, impresso_em=case when $2='IMPRESSA' then now() else null end where id=$1", [Number(d.id), d.reimprimir ? 'PENDENTE' : 'IMPRESSA']);
     return { ok: true };
@@ -1213,6 +1221,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         filaImpressao: d => filaImpressao(d),
         arquivoEtiqueta: d => arquivoEtiqueta(d),
         marcarImpressa: d => marcarImpressa(d),
+        reimprimirEtiqueta: d => reimprimirEtiqueta(d),
       };
       const admin = {
         pendentes: () => pendentes(),
