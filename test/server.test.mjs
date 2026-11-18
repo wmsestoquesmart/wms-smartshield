@@ -533,6 +533,33 @@ await t('separação em lote: soma os pedidos, divide a quantidade e cada pedido
   assert.ok(f.pedido.conferidoEm); assert.ok(f.avisos.some(a => /não tem nota fiscal/.test(a)), 'pedido sem nota: avisa e confere mesmo assim');
   assert.match((await api('abrirLote', { pedidoIds: [] }, op.sessao)).erro, /pelo menos um/);
 });
+await t('Melhor Envio: conecta pelo app, acha a etiqueta pela chave da nota, gera e imprime na bancada', async () => {
+  assert.match((await api('urlMe', {}, adm.sessao)).erro, /Client ID/);
+  ok(await api('salvarConfig', { meClientId: 'MECID', meClientSecret: 'MESEC' }, adm.sessao));
+  assert.match((await api('urlMe', {}, adm.sessao)).erro, /e-mail/);
+  assert.match((await api('salvarConfig', { meEmail: 'sem arroba' }, adm.sessao)).erro, /inválido/);
+  ok(await api('salvarConfig', { meEmail: 'ti@exemplo.com' }, adm.sessao));
+  const url = new URL(ok(await api('urlMe', { volta: 'https://wms.example/' }, adm.sessao)));
+  assert.equal(url.origin + url.pathname, 'https://melhorenvio.com.br/oauth/authorize');
+  assert.equal(url.searchParams.get('scope'), 'orders-read shipping-generate shipping-print');
+  assert.equal(url.searchParams.get('redirect_uri'), 'https://x.supabase.co/functions/v1/wms');
+  const volta = await http('GET', '?code=C1&state=' + url.searchParams.get('state'));
+  assert.equal(volta.status, 302); assert.match(volta.headers.get('Location'), /me=ok/);
+  assert.equal(ok(await api('config', {}, adm.sessao)).meConectado, true);
+  // pedido 504: a nota tem etiqueta no Melhor Envio (comprada, ainda não gerada)
+  const f = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 2, conferidos: { CXCELHD50: 2 } }, op.sessao));
+  assert.equal(f.etiqueta, true); assert.match(f.origem, /Melhor Envio · Jadlog .Package/); assert.equal(f.danfe, true);
+  assert.ok(B.me.includes('POST /api/v2/me/shipment/generate'), 'gera a etiqueta comprada antes de imprimir');
+  const fila = ok(await api('filaImpressao', { bancada: 2 }, op.sessao)).filter(x => x.numero === '1004' && x.status === 'PENDENTE');
+  assert.deepEqual(fila.map(x => x.tipo), ['DANFE', 'ETIQUETA'], 'etiqueta primeiro, DANFE depois (fila vem do mais novo)');
+  const arq = ok(await api('arquivoEtiqueta', { id: fila[1].id }, op.sessao));
+  assert.equal(arq.base64, Buffer.from([37, 80, 68, 70, 77, 69]).toString('base64'), 'PDF da etiqueta do Melhor Envio');
+  // a mesma nota com o Melhor Envio fora do ar: avisa e usa a etiqueta do Bling
+  await sql`update config set valor='OUTRO' where chave='ME_ACCESS'`; await sql`update config set valor='0' where chave='ME_EXPIRA'`; await sql`update config set valor='X' where chave='ME_CLIENT_SECRET'`;
+  const g = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));
+  assert.equal(g.origem, 'Bling'); assert.ok(g.avisos.some(a => /^Melhor Envio:/.test(a)));
+  await sql`delete from config where chave like 'ME_%'`;
+});
 await t('indicadores: separação, contagens, ABC e endereços', async () => {
   const r = ok(await api('indicadores', { dias: 30 }, adm.sessao));
   assert.equal(r.dias, 30); assert.ok(r.separacao.pedidos >= 1, 'conta os pedidos separados');

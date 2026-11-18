@@ -35,10 +35,26 @@ const R = (status, body) => new Response(JSON.stringify(body), { status, headers
 export async function fakeFetch(url, opt = {}) {
   B.calls++;
   const h = opt.headers || {};
-  if (url.endsWith('/oauth/token')) {
+  if (url.includes('bling.com.br') && url.endsWith('/oauth/token')) {
     if (!(h.Authorization || '').startsWith('Basic ')) return R(401, { error: { description: 'sem basic' } });
     if (atob(h.Authorization.slice(6)) !== 'CID:SEC') return R(401, { error: { description: 'credencial' } });
     return R(200, { access_token: 'AT' + B.calls, refresh_token: 'RT' + B.calls, expires_in: 21600 });
+  }
+  // Melhor Envio (simulado): pedido 504 (nota CHAVE, destinatário CPF 12345678909) tem etiqueta comprada e não gerada
+  if (url.startsWith('https://melhorenvio.com.br/') || url.startsWith('https://me-s3.example/')) {
+    if (url.startsWith('https://me-s3.example/')) return new Response(new Uint8Array([37, 80, 68, 70, 77, 69]), { status: 200, headers: { 'Content-Type': 'application/pdf' } });
+    const u = new URL(url), mt = (opt.method || 'GET').toUpperCase(); (B.me = B.me || []).push(mt + ' ' + u.pathname + u.search);
+    if (u.pathname === '/oauth/token') { const b = JSON.parse(opt.body); if (b.client_id !== 'MECID' || b.client_secret !== 'MESEC') return R(401, { message: 'Client invalid' });
+      if (!(h['User-Agent'] || '').includes('@')) return R(400, { message: 'User-Agent sem e-mail' });
+      return R(200, { access_token: 'MEAT', refresh_token: 'MERT', expires_in: 2592000 }); }
+    if (h.Authorization !== 'Bearer MEAT') return R(401, { message: 'Unauthenticated.' });
+    if (u.pathname === '/api/v2/me/orders/search') return R(200, u.searchParams.get('q') === '12345678909' ? [
+      { id: 'me-0001', status: 'canceled', invoice: { key: CHAVE } },
+      { id: 'me-0002', status: 'released', generated_at: B.meGerado ? '2026-11-18 10:00:00' : null, tracking: 'ME123BR', invoice: { key: CHAVE }, service: { name: '.Package', company: { name: 'Jadlog' } } },
+      { id: 'me-0003', status: 'released', generated_at: '2026-11-18 10:00:00', invoice: { key: '0'.repeat(44) } }] : []);
+    if (u.pathname === '/api/v2/me/shipment/generate' && mt === 'POST') { B.meGerado = true; return R(200, { 'me-0002': { status: true, message: 'Envio gerado com sucesso' } }); }
+    if (u.pathname === '/api/v2/me/imprimir/pdf/me-0002') return B.meGerado ? R(200, ['https:\/\/me-s3.example\/etq-me-0002.pdf']) : R(422, { message: 'Etiqueta não gerada' });
+    return R(404, { message: 'rota ' + u.pathname });
   }
   // fora do Bling: arquivo da etiqueta e a planilha PEDIDOS (Apps Script)
   if (url.startsWith('https://etq.example/')) return new Response(new Uint8Array([37, 80, 68, 70]), { status: 200, headers: { 'Content-Type': 'application/pdf' } });

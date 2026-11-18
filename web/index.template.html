@@ -1581,7 +1581,7 @@ async function telaConferir() {
   if (CONF.fim) {
     const f = CONF.fim;
     $('#app').innerHTML = `<div class="card ${f.etiqueta ? 'bom' : 'alerta'}"><h2 style="margin:0 0 6px">${ic(f.etiqueta ? 'check' : 'alerta')} Pedido #${esc(P.numero)} conferido</h2>
-        <div class="note">${f.etiqueta ? `A etiqueta${f.danfe ? ' e a DANFE simplificada foram' : ' foi'} para a impressora da <b>bancada ${f.bancada}</b>.` : f.danfe ? `A DANFE simplificada foi para a <b>bancada ${f.bancada}</b>, mas a etiqueta de envio não saiu: veja o aviso abaixo.` : 'A etiqueta não saiu: veja o aviso abaixo e imprima pelo Bling.'}</div>
+        <div class="note">${f.etiqueta ? `A etiqueta${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e a DANFE simplificada foram' : ' foi'} para a impressora da <b>bancada ${f.bancada}</b>.` : f.danfe ? `A DANFE simplificada foi para a <b>bancada ${f.bancada}</b>, mas a etiqueta de envio não saiu: veja o aviso abaixo.` : 'A etiqueta não saiu: veja o aviso abaixo e imprima pelo Bling.'}</div>
         ${f.avisos.length ? `<div class="atencao">${ic('alerta')}<span>${f.avisos.map(esc).join('<br>')}</span></div>` : ''}
         ${f.etiqueta || f.danfe ? `<div class="row" style="gap:8px;margin-top:12px"><button class="btn sec" id="outrab" style="margin:0">Mandar para a bancada ${f.bancada === 1 ? 2 : 1}</button><button class="btn sec" id="denovo" style="margin:0">Imprimir de novo</button></div>` : ''}
         <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : 'Próximo pedido'}</button></div>`;
@@ -2396,9 +2396,24 @@ async function telaAdmin(aba) {
           <button class="btn dark" id="salvar">Salvar credenciais</button>
           <button class="btn" id="conectar" ${c.clientId && c.temSecret ? '' : 'disabled'}>${c.blingConectado ? 'Reconectar ao Bling' : 'Conectar ao Bling'}</button>
           </section><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+          <section><h3>Melhor Envio</h3>
+          <div class="${c.meConectado ? 'ok' : 'pend'}" style="font-weight:700">${c.meConectado ? ic('check') + ' Conectado' : ic('ponto') + ' Não conectado'}</div>
+          <div class="note">Para os pedidos enviados pelo Melhor Envio, a etiqueta de transporte sai de lá (achada pela chave da nota fiscal). Crie um aplicativo no Melhor Envio em Integrações › Área Dev. com as permissões <b>orders-read</b>, <b>shipping-generate</b> e <b>shipping-print</b>.</div>
+          <label>Callback / link de redirecionamento (cole no app do Melhor Envio)</label><div class="code">${esc(c.urlApp)}</div>
+          <label>Client ID do Melhor Envio</label><input id="mcid" value="${esc(c.meClientId)}">
+          <label>Secret do Melhor Envio ${c.meTemSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="mcsec" type="password" autocomplete="off">
+          <label>E-mail de contato técnico (o Melhor Envio exige)</label><input id="mmail" type="email" value="${esc(c.meEmail)}">
+          <button class="btn dark" id="msalvar">Salvar Melhor Envio</button>
+          <button class="btn" id="mconectar" ${c.meClientId && c.meTemSecret && c.meEmail ? '' : 'disabled'}>${c.meConectado ? 'Reconectar ao Melhor Envio' : 'Conectar ao Melhor Envio'}</button>
+          </section><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
           <section><h3>Produtos</h3><div class="note">${c.produtos} produtos na cópia local, <b>${c.produtosVisiveis} ligados no WMS</b> (escolha em Administração › Produtos)${c.ultimaSync ? ' · última sincronização ' + fdata(c.ultimaSync) : ''}. Sincronize sempre que cadastrar produto novo ou mudar GTIN.</div>
           <button class="btn sec" id="sync" ${c.blingConectado ? '' : 'disabled'}>Sincronizar produtos agora</button></section></div>`;
         $('#salvar').onclick = async () => { try { await call('salvarConfig', { clientId: $('#cid').value, clientSecret: $('#csec').value }); toast('Salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
+        $('#msalvar').onclick = async () => { try { await call('salvarConfig', { meClientId: $('#mcid').value, meClientSecret: $('#mcsec').value, meEmail: $('#mmail').value }); toast('Melhor Envio salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
+        $('#mconectar').onclick = async () => {
+          try { const url = await call('urlMe', { volta: location.origin + location.pathname }); $('#mconectar').insertAdjacentHTML('afterend', `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir o Melhor Envio para autorizar ${ic('chevron-right')}</a><div class="note">Depois de autorizar, o Melhor Envio traz você de volta para cá.</div>`); }
+          catch (e) { toast(e.message, 'bad'); }
+        };
         $('#conectar').onclick = async () => {
           try { const url = await call('urlBling', { volta: location.origin + location.pathname }); (box().querySelector('section') || box()).insertAdjacentHTML('beforeend', `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir o Bling para autorizar ${ic('chevron-right')}</a><div class="note">Depois de autorizar, o Bling traz você de volta para cá.</div>`); }
           catch (e) { toast(e.message, 'bad'); }
@@ -2488,6 +2503,10 @@ async function telaAdmin(aba) {
 // volta da autorização do Bling (?bling=ok | ?bling=erro&msg=...)
 (function () {
   const p = new URLSearchParams(location.search);
+  if (p.has('me')) {
+    setTimeout(() => p.get('me') === 'ok' ? toast('Melhor Envio conectado. As etiquetas de lá já saem na bancada.', 'ok') : toast('Melhor Envio não conectou: ' + (p.get('msg') || ''), 'bad'), 400);
+    history.replaceState(null, '', location.pathname); store.set('wms_admin_aba', 'bling');
+  }
   if (p.has('bling')) {
     setTimeout(() => p.get('bling') === 'ok' ? toast('Bling conectado. Agora sincronize os produtos.', 'ok') : toast('Bling não conectou: ' + (p.get('msg') || ''), 'bad'), 400);
     history.replaceState(null, '', location.pathname);

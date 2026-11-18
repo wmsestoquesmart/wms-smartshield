@@ -6,6 +6,7 @@
 
 export const BLING_API = 'https://api.bling.com.br/Api/v3';
 export const BLING_OAUTH = 'https://www.bling.com.br/Api/v3/oauth';
+export const ME_URL = 'https://melhorenvio.com.br';
 export const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
 export const MOTIVOS_ENTRADA = ['Compra / chegada de fornecedor', 'Devolução de cliente', 'Produção / montagem', 'Outro'];
 const SESSAO_H = 6;
@@ -130,6 +131,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       planilhaUrl: (await cfgGet('PLANILHA_URL')) || '',
       temPlanilhaToken: !!(await cfgGet('PLANILHA_TOKEN')),
       imprimirDanfe: (await cfgGet('IMPRIMIR_DANFE')) !== '0',
+      meClientId: (await cfgGet('ME_CLIENT_ID')) || '', meTemSecret: !!(await cfgGet('ME_CLIENT_SECRET')), meEmail: (await cfgGet('ME_EMAIL')) || '',
+      meConectado: !!(await cfgGet('ME_REFRESH')),
     });
   }
   async function salvarConfig(d) {
@@ -140,6 +143,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.planilhaUrl !== undefined) await cfgSet('PLANILHA_URL', String(d.planilhaUrl).trim());
     if (d.planilhaToken) await cfgSet('PLANILHA_TOKEN', String(d.planilhaToken).trim());
     if (d.imprimirDanfe !== undefined) await cfgSet('IMPRIMIR_DANFE', d.imprimirDanfe ? '1' : '0');
+    if (d.meClientId !== undefined) await cfgSet('ME_CLIENT_ID', String(d.meClientId).trim());
+    if (d.meClientSecret) await cfgSet('ME_CLIENT_SECRET', String(d.meClientSecret).trim());
+    if (d.meEmail !== undefined) { const em = String(d.meEmail).trim(); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) erro('E-mail inválido.'); await cfgSet('ME_EMAIL', em); }
     return configPublica();
   }
 
@@ -152,6 +158,71 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await q('insert into oauth_states(state, volta) values($1,$2)', [state, volta]);
     await q("delete from oauth_states where criado < now() - interval '1 day'");
     return BLING_OAUTH + '/authorize?response_type=code&client_id=' + encodeURIComponent(id) + '&state=' + state;
+  }
+  // ------------------------------------------------------------- Melhor Envio: OAuth (aplicativo da conta) e chamadas
+  // Token vale 30 dias e o refresh 45: renova sozinho. O Melhor Envio exige User-Agent com nome do app e e-mail de contato.
+  const ME_ESCOPOS = 'orders-read shipping-generate shipping-print';
+  async function urlAutorizacaoMe(d) {
+    const id = await cfgGet('ME_CLIENT_ID');
+    if (!id || !(await cfgGet('ME_CLIENT_SECRET'))) erro('Preencha o Client ID e o Secret do Melhor Envio primeiro.');
+    if (!(await cfgGet('ME_EMAIL'))) erro('Preencha o e-mail de contato (o Melhor Envio exige).');
+    const state = 'me' + uuid().replace(/-/g, '');
+    const volta = /^(https:\/\/|http:\/\/localhost[:/])[^\s"'<>]*$/.test(String(d && d.volta || '')) ? d.volta : '';
+    await q('insert into oauth_states(state, volta) values($1,$2)', [state, volta]);
+    return ME_URL + '/oauth/authorize?' + new URLSearchParams({ client_id: id, redirect_uri: urlFuncao, response_type: 'code', state, scope: ME_ESCOPOS }).toString();
+  }
+  async function meCallback(code, state) {
+    const ok = await q("delete from oauth_states where state=$1 and criado > now() - interval '15 minutes' returning volta", [state]);
+    if (!ok.length) return { volta: '', me: 'erro', msg: 'Link expirado. Clique em "Conectar ao Melhor Envio" de novo.' };
+    try { await meTokenRequest({ grant_type: 'authorization_code', code, redirect_uri: urlFuncao }); return { volta: ok[0].volta || '', me: 'ok', msg: '' }; }
+    catch (e) { return { volta: ok[0].volta || '', me: 'erro', msg: String(e.message || e) }; }
+  }
+  const meAgente = async qq => `WMS Smart Shield (${(await cfgGet('ME_EMAIL', qq)) || 'sem e-mail'})`;
+  async function meTokenRequest(form, qq = q) {
+    const r = await fetch(ME_URL + '/oauth/token', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': await meAgente(qq) },
+      body: JSON.stringify({ ...form, client_id: await cfgGet('ME_CLIENT_ID', qq), client_secret: await cfgGet('ME_CLIENT_SECRET', qq) }) });
+    const body = await r.json().catch(() => ({}));
+    if (r.status >= 300 || !body.access_token) erro('Melhor Envio recusou a autorização: ' + (body.message || body.error_description || body.error || r.status));
+    await cfgSet('ME_ACCESS', body.access_token, qq);
+    if (body.refresh_token) await cfgSet('ME_REFRESH', body.refresh_token, qq);
+    await cfgSet('ME_EXPIRA', Date.now() + (Number(body.expires_in || 2592000) - 3600) * 1000, qq);
+    return body.access_token;
+  }
+  async function meToken() {
+    if (!(await cfgGet('ME_REFRESH'))) erro('Melhor Envio não conectado.');
+    const exp = Number((await cfgGet('ME_EXPIRA')) || 0), at = await cfgGet('ME_ACCESS');
+    if (Date.now() < exp && at) return at;
+    return tx(async qq => {
+      await travar(qq, 202);
+      if (Date.now() < Number((await cfgGet('ME_EXPIRA', qq)) || 0)) return cfgGet('ME_ACCESS', qq);
+      return meTokenRequest({ grant_type: 'refresh_token', refresh_token: await cfgGet('ME_REFRESH', qq) }, qq);
+    });
+  }
+  async function me(metodo, caminho, corpo, tentativa = 0) {
+    const opt = { method: metodo.toUpperCase(), headers: { Authorization: 'Bearer ' + (await meToken()), Accept: 'application/json', 'User-Agent': await meAgente() } };
+    if (corpo) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(corpo); }
+    const r = await fetch(ME_URL + '/api/v2/me' + caminho, opt), txt = await r.text();
+    if (r.status === 401 && tentativa < 1) { await cfgSet('ME_EXPIRA', 0); return me(metodo, caminho, corpo, 1); }
+    if (r.status === 429 && tentativa < 3) { await sleep(1200 * (tentativa + 1)); return me(metodo, caminho, corpo, tentativa + 1); }
+    let body = txt; try { body = txt ? JSON.parse(txt) : {}; } catch (e) { /* texto puro (ex.: link) */ }
+    if (r.status >= 300) erro((body && (body.message || body.error)) || ('erro ' + r.status));
+    return body;
+  }
+  // Etiqueta do Melhor Envio deste pedido: busca pelo CPF/CNPJ do destinatário da nota e confere pela chave da NF-e.
+  async function etiquetaMe(nf) {
+    const doc = String(nf.dest && nf.dest.doc || '').replace(/\D/g, ''); if (!doc) return null;
+    let l = await me('get', '/orders/search?q=' + doc); l = Array.isArray(l) ? l : (l && l.data) || [];
+    const daNota = l.filter(o => String((o.invoice && o.invoice.key) || '').replace(/\D/g, '') === nf.chave);
+    const o = daNota.find(o => o.status === 'released') || daNota.find(o => o.status === 'posted');
+    if (!o) {
+      if (daNota.some(o => o.status === 'pending')) erro('a etiqueta deste pedido ainda não foi paga no Melhor Envio.');
+      return null; // não é envio do Melhor Envio (ou a nota não foi informada lá)
+    }
+    if (!o.generated_at) { // comprada mas não gerada: gera (é o mesmo que clicar em "Gerar" no painel)
+      const g = await me('post', '/shipment/generate', { orders: [o.id] }), x = g && g[o.id];
+      if (x && x.status === false) erro('o Melhor Envio não gerou a etiqueta: ' + (x.message || ''));
+    }
+    return { id: o.id, servico: [o.service && o.service.company && o.service.company.name, o.service && o.service.name].filter(Boolean).join(' '), rastreio: o.tracking || '' };
   }
   // O Supabase não serve página HTML pelas funções: o retorno do Bling volta para a tela do WMS com o resultado na URL
   async function blingCallback(code, state) {
@@ -855,19 +926,31 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         if (b.semMapa && b.semMapa.length) avisos.push('Brinde sem SKU na aba Brindes (não baixou): ' + b.semMapa.join(', ')); }
       catch (e) { avisos.push('Brinde não baixou: ' + e.message); }
     }
+    // nota fiscal do pedido (DANFE simplificada e busca da etiqueta no Melhor Envio)
+    const comDanfe = (await cfgGet('IMPRIMIR_DANFE')) !== '0', comMe = !!(await cfgGet('ME_REFRESH'));
+    let nf = null, nfErro = null;
+    if (comDanfe || comMe) { try { nf = await danfeDoPedido(p.id); } catch (e) { nfErro = e; } }
     const sit = await cfgGet('SIT_CONFERIDO');
     if (sit) { try { await bling('patch', `/pedidos/vendas/${p.id}/situacoes/${sit}`); } catch (e) { avisos.push('Situação no Bling não mudou: ' + e.message); } }
-    try {
+    let origem = '';
+    if (comMe && nf) {
+      try { const m = await etiquetaMe(nf);
+        if (m) { await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, p.id, p.numero, p.cliente, 'melhorenvio:' + m.id, u.nome]);
+          etiqueta = true; origem = 'Melhor Envio' + (m.servico ? ' · ' + m.servico : ''); } }
+      catch (e) { avisos.push('Melhor Envio: ' + e.message); }
+    }
+    if (!etiqueta) try {
       const r = ((await bling('get', `/logisticas/etiquetas?formato=PDF&idsVendas[]=${p.id}`)).data || [])[0];
       if (r && r.link) {
         await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, p.id, p.numero, p.cliente, r.link, u.nome]);
-        etiqueta = true; if (r.observacao) avisos.push('Bling: ' + r.observacao);
-      } else avisos.push('O Bling não devolveu etiqueta para este pedido' + (r && r.observacao ? ': ' + r.observacao : '. Ele tem logística/transportadora no Bling?'));
+        etiqueta = true; origem = 'Bling'; if (r.observacao) avisos.push('Bling: ' + r.observacao);
+      } else avisos.push('Nem o Bling nem o Melhor Envio têm etiqueta para este pedido' + (r && r.observacao ? ': ' + r.observacao : '.'));
     } catch (e) { avisos.push('Etiqueta: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '')); }
     let danfe = false;
-    if ((await cfgGet('IMPRIMIR_DANFE')) !== '0') {
+    if (comDanfe) {
       try {
-        const dados = await danfeDoPedido(p.id);
+        if (!nf) throw nfErro || new Error('nota não encontrada');
+        const dados = nf;
         await q("insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario,tipo,dados) values($1,$2,$3,$4,'',$5,'DANFE',$6::text::jsonb)",
           [bancada, p.id, p.numero, p.cliente, u.nome, JSON.stringify(dados)]);
         danfe = true;
@@ -875,7 +958,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
     try { const j = await planilha('done', p.cliente); if (j && !(j.atualizadas || []).length) avisos.push('Planilha: nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.'); }
     catch (e) { avisos.push(e.message); }
-    return { pedido: p, etiqueta, danfe, bancada, avisos };
+    return { pedido: p, etiqueta, origem, danfe, bancada, avisos };
   }
   // ---- DANFE simplificada (etiqueta): o Bling não gera pela API; o WMS monta a partir do XML da nota autorizada
   async function gunzip64(b64) {
@@ -914,7 +997,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function arquivoEtiqueta(d) {
     const r = (await q('select link, tipo, dados from impressoes where id=$1', [Number(d.id)]))[0]; if (!r) erro('Etiqueta não encontrada.');
     if (r.tipo === 'DANFE') return { tipo: 'danfe', dados: r.dados };
-    const f = await fetch(r.link); if (!f.ok) erro('Não foi possível baixar a etiqueta (' + f.status + '). O link do Bling pode ter vencido: confira o pedido de novo.');
+    let link = r.link;
+    if (link.startsWith('melhorenvio:')) { // o link do PDF do Melhor Envio vence: pede um novo a cada impressão
+      const x = await me('get', '/imprimir/pdf/' + encodeURIComponent(link.slice(12)));
+      const m = (typeof x === 'string' ? x : JSON.stringify(x)).replace(/\\\//g, '/').match(/https?:\/\/[^"\s}]+/);
+      link = m ? m[0] : '';
+      if (!link) erro('O Melhor Envio não devolveu o PDF da etiqueta.');
+    }
+    const f = await fetch(link); if (!f.ok) erro('Não foi possível baixar a etiqueta (' + f.status + '). O link do Bling pode ter vencido: confira o pedido de novo.');
     const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return { tipo: f.headers.get('content-type') || 'application/pdf', base64: btoa(s) };
   }
@@ -1288,6 +1378,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         marcarProdutos: d => marcarProdutos(d),
         salvarConfig: d => salvarConfig(d),
         urlBling: d => urlAutorizacaoBling(d),
+        urlMe: d => urlAutorizacaoMe(d),
         sincronizar: d => sincronizar(d),
         gerarEnderecos: d => gerarEnderecos(u, d),
         excluirEndereco: d => excluirEndereco(u, d),
@@ -1310,7 +1401,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
   }
 
-  return { api, apiExterna, blingCallback, interpretarBrinde, lerEndereco };
+  return { api, apiExterna, blingCallback, meCallback, interpretarBrinde, lerEndereco };
 }
 
 // ------------------------------------------------------------- HTTP (mesmo para Deno e Node)
@@ -1324,6 +1415,11 @@ export async function tratar(wms, req) {
     return json(await wms.api(b.acao, b.dados, b.sessao));
   }
   const p = Object.fromEntries(url.searchParams);
+  if (p.code && p.state && p.state.startsWith('me')) {
+    const r = await wms.meCallback(p.code, p.state);
+    if (r.volta) { const v = new URL(r.volta); v.searchParams.set('me', r.me); if (r.msg) v.searchParams.set('msg', r.msg.slice(0, 300)); return new Response(null, { status: 302, headers: { Location: v.toString() } }); }
+    return json({ ok: r.me === 'ok', erro: r.msg || undefined });
+  }
   if (p.code && p.state) {
     const r = await wms.blingCallback(p.code, p.state);
     if (r.volta) {
