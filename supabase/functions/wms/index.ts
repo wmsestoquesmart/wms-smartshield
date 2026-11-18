@@ -1715,6 +1715,8 @@ export async function tratar(wms, req) {
     }
     return json({ ok: r.bling === 'ok', erro: r.msg || undefined, mensagem: r.bling === 'ok' ? 'Bling conectado. Volte ao WMS e sincronize os produtos.' : undefined });
   }
+  // botão "Baixar o app" de dentro do app: o app abre este endereço no Chrome do celular, que segue para o APK e baixa
+  if (p.baixar === 'apk') return new Response(null, { status: 302, headers: { Location: 'https://wms-smartshield.vercel.app/WMS-Smart-Shield.apk' } });
   if (p.action) return json(await wms.apiExterna(p));
   return json({ ok: true, app: 'wms-smart-shield' });
 }
