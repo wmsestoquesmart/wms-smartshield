@@ -22,6 +22,7 @@ Smart Shield vende, para lojistas de celular, máquinas de corte de película e 
 | `sql/schema.sql` | Banco (idempotente, pode rodar de novo) | Supabase Postgres |
 | `test/` | Testes: servidor com Postgres de verdade e Bling simulado; tela com Playwright | local |
 | `extensao/` | Extensão do Chrome "Calculadora de caixa" v2.6.1 (detalhes abaixo) | Chrome do PC da expedição |
+| `app/` + `.github/workflows/apk.yml` | App Android (Capacitor) que abre a tela da Vercel. O GitHub Actions monta, assina (chave no cache do Actions ou nos segredos `ANDROID_KEYSTORE`/`ANDROID_KEYSTORE_PASSWORD`) e publica em Releases a cada push em `app/` | celulares |
 | `legado/apps-script-fase1/` | WMS antigo (Google Apps Script + planilha). **Substituído**, só para referência | — |
 | `legado/planilha-pedidos/` | Apps Script da planilha PEDIDOS, que a extensão usa (lookup e marcar PEDIDO PRONTO) | Google |
 
@@ -147,7 +148,8 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
 - [x] **Fase 2, endereçamento:** feito na branch `fase2-enderecamento` (tabelas `enderecos` e `produto_enderecos`, tela 📍 Endereços).
 - [ ] Endereçamento: criar as ruas no Mapa, guardar os produtos, marcar as metades e imprimir as etiquetas (Endereços › Etiquetas).
 - [x] **Fase 2:** separação em lote (18/11/2026).
-- [ ] **APK** (Capacitor por GitHub Actions) sobre a tela da Vercel.
+- [x] **APK** (18/11/2026): `app/` (Capacitor 7, abre a tela da Vercel) + `.github/workflows/apk.yml`. Baixar em GitHub › Releases (WMS-Smart-Shield.apk). Ainda não testado num celular.
+- [x] Recebimento pela nota do fornecedor e aviso de pedido atrasado (18/11/2026).
 
 ## Segurança (regras do projeto)
 
