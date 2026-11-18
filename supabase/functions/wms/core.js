@@ -998,14 +998,19 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return lerNfe(xml);
   }
   // fila de impressão do PC da bancada
-  const filaImpressao = d => q(`select id, criado_em, numero, cliente, usuario, status, impresso_em, tipo from impressoes
+  const filaImpressao = d => q(`select id, criado_em, numero, cliente, usuario, status, impresso_em, tipo, erro, tentativas from impressoes
                                 where bancada=$1 and (status='PENDENTE' or criado_em > now() - interval '12 hours') order by id desc limit 30`, [Number(d.bancada) || 1]);
   async function arquivoEtiqueta(d) {
     const r = (await q('select link, tipo, dados from impressoes where id=$1', [Number(d.id)]))[0]; if (!r) erro('Etiqueta não encontrada.');
     if (r.tipo === 'DANFE') return { tipo: 'danfe', dados: r.dados };
     let link = r.link;
     if (link.startsWith('melhorenvio:')) { // o link do PDF do Melhor Envio vence: pede um novo a cada impressão
-      const x = await me('get', '/imprimir/pdf/' + encodeURIComponent(link.slice(12)));
+      // a resposta pode ser o próprio PDF ou um link para ele
+      const rr = await fetch(ME_URL + '/api/v2/me/imprimir/pdf/' + encodeURIComponent(link.slice(12)), { headers: { Authorization: 'Bearer ' + (await meToken()), Accept: 'application/json', 'User-Agent': await meAgente() } });
+      if (rr.status >= 300) { const t = await rr.text(); let m = t; try { m = JSON.parse(t).message || t; } catch (e) { /* texto */ } erro('Melhor Envio não devolveu a etiqueta (' + rr.status + '): ' + String(m).slice(0, 200)); }
+      const ct = rr.headers.get('content-type') || '';
+      if (/pdf|octet-stream/i.test(ct)) { const b = new Uint8Array(await rr.arrayBuffer()); let s2 = ''; for (let i = 0; i < b.length; i += 32768) s2 += String.fromCharCode(...b.subarray(i, i + 32768)); return { tipo: 'application/pdf', base64: btoa(s2) }; }
+      let x = await rr.text(); try { x = JSON.parse(x); } catch (e) { /* texto puro */ }
       const m = (typeof x === 'string' ? x : JSON.stringify(x)).replace(/\\\//g, '/').match(/https?:\/\/[^"\s}]+/);
       link = m ? m[0] : '';
       if (!link) erro('O Melhor Envio não devolveu o PDF da etiqueta.');
@@ -1017,13 +1022,18 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // manda a etiqueta do pedido (a última) para a bancada escolhida e imprime de novo
   async function reimprimirEtiqueta(d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
-    const r = await q(`update impressoes set bancada=$2, status='PENDENTE', impresso_em=null
+    const r = await q(`update impressoes set bancada=$2, status='PENDENTE', impresso_em=null, tentativas=0, erro=''
                        where id in (select max(id) from impressoes where pedido_id=$1 group by tipo) returning id`, [String(d.pedidoId), bancada]);
     if (!r.length) erro('Este pedido não tem etiqueta do Bling para imprimir. Imprima pelo Bling.');
     return { ok: true, bancada };
   }
+  // a bancada avisa quando não conseguiu imprimir: guarda o motivo (aparece na tela Bancada); depois de 3 falhas ela para de tentar
+  async function falhaImpressao(d) {
+    await q("update impressoes set tentativas=tentativas+1, erro=$2 where id=$1 and status='PENDENTE'", [Number(d.id), String(d.erro || 'erro').slice(0, 300)]);
+    return { ok: true };
+  }
   async function marcarImpressa(d) {
-    await q("update impressoes set status=$2, impresso_em=case when $2='IMPRESSA' then now() else null end where id=$1", [Number(d.id), d.reimprimir ? 'PENDENTE' : 'IMPRESSA']);
+    await q("update impressoes set status=$2, impresso_em=case when $2='IMPRESSA' then now() else null end, tentativas=0, erro='' where id=$1", [Number(d.id), d.reimprimir ? 'PENDENTE' : 'IMPRESSA']);
     return { ok: true };
   }
   // Pedido que ainda não começou a ser separado: refaz as linhas com os endereços de agora
@@ -1370,6 +1380,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         filaImpressao: d => filaImpressao(d),
         arquivoEtiqueta: d => arquivoEtiqueta(d),
         marcarImpressa: d => marcarImpressa(d),
+        falhaImpressao: d => falhaImpressao(d),
         reimprimirEtiqueta: d => reimprimirEtiqueta(d),
       };
       const admin = {

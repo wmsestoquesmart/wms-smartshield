@@ -1828,7 +1828,9 @@ async function telaConferir() {
 }
 
 // ============================================================ bancada: o PC imprime as etiquetas que o celular mandar
-let BANC_TIMER = 0; const BANC_FEITAS = new Set();
+let BANC_TIMER = 0, BANC_RODANDO = false;
+// tempo máximo de cada impressão: se travar, desiste desta e segue a fila
+const comPrazo = (p, ms, msg) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error(msg)), ms))]);
 async function imprimirPdf(base64, tipo) {
   const bin = atob(base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const url = URL.createObjectURL(new Blob([u8], { type: tipo || 'application/pdf' }));
@@ -1886,26 +1888,38 @@ function telaBancada() {
     if (S.tela !== 'bancada') return;
     $('#app').innerHTML = `<div class="card"><div class="chips" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="chip ${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">Bancada ${n}</button>`).join('')}</div>
         <div class="banc-grande">${ic('caixa')} Bancada ${b}</div><div class="note" style="text-align:center">${esc(estado || 'Esperando etiquetas… deixe esta tela aberta neste computador.')}</div></div>
-      <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)} · ${x.status === 'IMPRESSA' ? 'impressa ' + fdata(x.impresso_em) : 'na fila'}</small></span>
+      <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.erro ? '' : ' · na fila'}</small>${x.status !== 'IMPRESSA' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
           <button class="chip" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || '<div class="note">Nenhuma etiqueta ainda.</div>'}</div></div>
       <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com esta opção (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão):</div>
         <div class="code" style="margin-top:8px;user-select:all">${esc(atalho)}</div>
         <div class="note" style="margin-top:8px">Clique com o botão direito na área de trabalho › Novo › Atalho, cole o texto acima e dê o nome "WMS Bancada ${b}". Feche todas as janelas do Chrome antes de abrir por ele.</div></details>`;
     document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaBancada(); });
-    document.querySelectorAll('[data-rei]').forEach(x => x.onclick = async () => { try { await call('marcarImpressa', { id: +x.dataset.rei, reimprimir: true }); BANC_FEITAS.delete(+x.dataset.rei); toast('Vai imprimir de novo', 'ok'); ciclo(); } catch (e) { toast(e.message, 'bad'); } });
+    document.querySelectorAll('[data-rei]').forEach(x => x.onclick = async () => { try { await call('marcarImpressa', { id: +x.dataset.rei, reimprimir: true }); toast('Vai imprimir de novo', 'ok'); ciclo(); } catch (e) { toast(e.message, 'bad'); } });
   };
+  // Uma passada na fila, uma impressão por vez (etiqueta antes da DANFE). Uma que falha ou trava não segura as outras.
   const ciclo = async () => {
     clearTimeout(BANC_TIMER); if (S.tela !== 'bancada') return;
+    if (BANC_RODANDO) { BANC_TIMER = setTimeout(ciclo, 3000); return; }
+    BANC_RODANDO = true;
     try {
       fila = await call('filaImpressao', { bancada: b });
-      for (const x of fila.filter(y => y.status === 'PENDENTE' && !BANC_FEITAS.has(y.id)).reverse()) {
-        BANC_FEITAS.add(x.id); draw(`Imprimindo ${x.tipo === 'DANFE' ? 'a DANFE' : 'a etiqueta'} do pedido #${x.numero}…`);
-        try { const a = await call('arquivoEtiqueta', { id: x.id }); if (a.tipo === 'danfe') await imprimirHtml(danfeHtml(a.dados));
-          else { let html = null; try { html = await etiquetaPdfHtml(a.base64); } catch (e) { html = null; } if (html) await imprimirHtml(html); else await imprimirPdf(a.base64, a.tipo); } await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.impresso_em = new Date().toISOString(); }
-        catch (e) { BANC_FEITAS.delete(x.id); toast(`Pedido #${x.numero}: ${e.message}`, 'bad'); }
+      for (const x of fila.filter(y => y.status === 'PENDENTE' && (y.tentativas || 0) < 3).reverse()) {
+        if (S.tela !== 'bancada') break;
+        draw(`Imprimindo ${x.tipo === 'DANFE' ? 'a DANFE' : 'a etiqueta'} do pedido #${x.numero}…`);
+        try {
+          const a = await comPrazo(call('arquivoEtiqueta', { id: x.id }), 30000, 'demorou demais para baixar o arquivo');
+          if (a.tipo === 'danfe') await comPrazo(imprimirHtml(danfeHtml(a.dados)), 20000, 'a impressão travou');
+          else { let html = null; try { html = await comPrazo(etiquetaPdfHtml(a.base64), 20000, 'PDF demorou'); } catch (e) { html = null; }
+            await comPrazo(html ? imprimirHtml(html) : imprimirPdf(a.base64, a.tipo), 20000, 'a impressão travou'); }
+          await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.impresso_em = new Date().toISOString(); x.erro = '';
+        } catch (e) {
+          x.erro = e.message; x.tentativas = (x.tentativas || 0) + 1; toast(`Pedido #${x.numero}: ${e.message}`, 'bad');
+          call('falhaImpressao', { id: x.id, erro: e.message }).catch(() => {});
+        }
       }
       draw();
     } catch (e) { draw('Sem conexão com o WMS: tentando de novo…'); }
+    finally { BANC_RODANDO = false; }
     BANC_TIMER = setTimeout(ciclo, 3000);
   };
   draw(); ciclo();

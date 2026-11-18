@@ -162,6 +162,9 @@ create index if not exists impressoes_fila on impressoes (bancada, status, id);
 -- o que imprimir: a etiqueta de envio (PDF do Bling, em "link") ou a DANFE simplificada (montada do XML da nota, em "dados")
 alter table impressoes add column if not exists tipo  text  not null default 'ETIQUETA';
 alter table impressoes add column if not exists dados jsonb;
+-- a bancada registra o motivo quando não consegue imprimir (e para depois de 3 tentativas, até pedirem de novo)
+alter table impressoes add column if not exists erro       text not null default '';
+alter table impressoes add column if not exists tentativas int  not null default 0;
 alter table impressoes enable row level security;
 
 -- Histórico de cada endereço: quem guardou, tirou, mudou quantidade/posição, separou (com o pedido) e quando.

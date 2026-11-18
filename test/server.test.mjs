@@ -484,8 +484,12 @@ await t('expedição no celular: bipar o pedido, brinde da planilha, conferir, e
   assert.equal(ok(await api('filaImpressao', { bancada: 1 }, op.sessao)).filter(x => x.numero === '1004').length, 0, 'só na bancada escolhida');
   const arq = ok(await api('arquivoEtiqueta', { id: fila[0].id }, op.sessao));
   assert.equal(arq.base64, 'JVBERg=='); assert.equal(arq.tipo, 'application/pdf');
+  ok(await api('falhaImpressao', { id: fila[0].id, erro: 'impressora sem papel' }, op.sessao));
+  let fx = ok(await api('filaImpressao', { bancada: 2 }, op.sessao)).find(x => x.id === fila[0].id);
+  assert.equal(fx.tentativas, 1); assert.equal(fx.erro, 'impressora sem papel');
   ok(await api('marcarImpressa', { id: fila[0].id }, op.sessao));
   assert.equal(ok(await api('filaImpressao', { bancada: 2 }, op.sessao))[0].status, 'IMPRESSA');
+  fx = ok(await api('filaImpressao', { bancada: 2 }, op.sessao)).find(x => x.id === fila[0].id); assert.equal(fx.tentativas, 0); assert.equal(fx.erro, '');
   // mandar para a outra bancada: volta para a fila, agora na bancada 1
   assert.equal(ok(await api('reimprimirEtiqueta', { pedidoId: '504', bancada: 1 }, op.sessao)).bancada, 1);
   const f1 = ok(await api('filaImpressao', { bancada: 1 }, op.sessao)).find(x => x.numero === '1004');
