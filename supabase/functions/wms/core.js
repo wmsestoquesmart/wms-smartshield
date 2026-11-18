@@ -998,7 +998,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return lerNfe(xml);
   }
   // fila de impressão do PC da bancada
-  const filaImpressao = d => q(`select id, criado_em, numero, cliente, usuario, status, impresso_em, tipo, erro, tentativas from impressoes
+  const filaImpressao = d => q(`select id, pedido_id, criado_em, numero, cliente, usuario, status, impresso_em, tipo, erro, tentativas from impressoes
                                 where bancada=$1 and (status='PENDENTE' or criado_em > now() - interval '12 hours') order by id desc limit 30`, [Number(d.bancada) || 1]);
   async function arquivoEtiqueta(d) {
     const r = (await q('select link, tipo, dados from impressoes where id=$1', [Number(d.id)]))[0]; if (!r) erro('Etiqueta não encontrada.');

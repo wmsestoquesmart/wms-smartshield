@@ -1110,7 +1110,12 @@ async function abrirCamera(onCode) {
     fechar(); toast('Câmera indisponível aqui. Use o leitor ou digite o código.', 'bad');
   }
 }
-function carregarScript(src) { return new Promise((ok, fail) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }); }
+// carrega um script uma vez só; quem pedir enquanto ainda está baixando espera o mesmo download (antes recebia "pronto" na hora)
+const SCRIPTS = {};
+function carregarScript(src) {
+  if (!SCRIPTS[src]) SCRIPTS[src] = new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = e => { delete SCRIPTS[src]; s.remove(); fail(new Error('não carregou ' + src)); }; document.head.appendChild(s); });
+  return SCRIPTS[src];
+}
 
 // Uma linha do histórico de saídas: quantidade, produto, motivo, quem (admin vê de todos) e quando
 const linhaSaida = m => `<div class="it"><span>${esc(m.quantidade)}× <b>${esc(m.codigo)}</b> <small class="note">${esc(m.nome || '')}</small><br><small class="note">${m.tipo === 'BRINDE' ? 'Brinde do Checkout' + (m.pedido ? ' · pedido ' + esc(m.pedido) : '') : esc(m.motivo)}${m.obs ? ' · ' + esc(m.obs) : ''}${S.usuario && S.usuario.admin ? ' · ' + esc(m.usuario) : ''} · ${fdata(m.data)}</small></span><b class="${m.status === 'OK' ? 'ok' : 'err'}" title="${esc(m.erro || '')}">${m.status === 'OK' ? ic('check') : ic('x') + ' erro'}</b></div>`;
@@ -1258,18 +1263,12 @@ function code128c(digs) {
   return `<svg viewBox="0 0 ${x + Q} 40" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><rect width="${x + Q}" height="40" fill="#fff"/><g fill="#000">${rects}</g></svg>`;
 }
 // DANFE Simplificado - Etiqueta (100 x 150 mm), montado do XML da nota autorizada.
-function danfeHtml(n) {
+function danfePagina(n) {
   const doc = s => { s = String(s || '').replace(/\D/g, ''); return s.length === 14 ? s.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : s.length === 11 ? s.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : s; };
   const dt = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/); return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ` ${m[4]}:${m[5]}` : ''}` : ''; };
   const ch = String(n.chave).replace(/(\d{4})(?=\d)/g, '$1 '), cep = String(n.dest.cep || '').replace(/^(\d{5})(\d{3})$/, '$1-$2');
   const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>DANFE ${esc(n.numero)}</title><style>
-    @page{size:100mm 150mm;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#000}
-    body{width:100mm;height:150mm;padding:4mm;font:9pt/1.25 Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:2mm}
-    .t{text-align:center;font-weight:700;font-size:11pt;border:.4mm solid #000;padding:1.5mm}.b{border:.3mm solid #000;padding:1.6mm 2mm}
-    .l{font-size:7pt;text-transform:uppercase;color:#000}.v{font-weight:700}.bar svg{display:block;width:100%;height:15mm}
-    .ch{font:700 8.4pt/1.2 "Courier New",monospace;text-align:center;letter-spacing:.2px;margin-top:1mm}
-    .g{display:grid;grid-template-columns:1fr 1fr;gap:1mm 3mm}.big{font-size:12pt;font-weight:700}</style></head><body>
+  return `<div class="danfe">
     <div class="t">DANFE SIMPLIFICADO - ETIQUETA</div>
     <div class="b"><div class="l">Chave de acesso</div><div class="bar">${code128c(n.chave)}</div><div class="ch">${ch}</div></div>
     <div class="b g"><div><div class="l">Protocolo de autorização</div><div class="v">${esc(n.protocolo)}</div></div><div><div class="l">Data da autorização</div><div class="v">${dt(n.autorizacao)}</div></div>
@@ -1278,8 +1277,23 @@ function danfeHtml(n) {
     <div class="b"><div class="l">Emitente</div><div class="v">${esc(n.emit.nome)}</div><div>CNPJ/CPF ${doc(n.emit.doc)} · IE ${esc(n.emit.ie || 'ISENTO')} · UF ${esc(n.emit.uf)}</div></div>
     <div class="b"><div class="l">Destinatário</div><div class="v">${esc(n.dest.nome)}</div><div>CNPJ/CPF ${doc(n.dest.doc)}${n.dest.ie ? ' · IE ' + esc(n.dest.ie) : ''} · UF ${esc(n.dest.uf)}</div>
       ${n.dest.end ? `<div>${esc(n.dest.end)}${n.dest.bairro ? ' · ' + esc(n.dest.bairro) : ''}</div><div>${esc(n.dest.mun)}/${esc(n.dest.uf)}${cep ? ' · CEP ' + cep : ''}</div>` : ''}</div>
-  </body></html>`;
+  </div>`;
 }
+// Folhas 10 x 15 cm (etiquetas em imagem e DANFEs) num documento só: um trabalho de impressão por pedido.
+// Dois trabalhos seguidos (etiqueta e logo depois a DANFE) fazem o Chrome descartar o segundo.
+function folhas10x15(imgs, danfes) {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>
+    @page{size:100mm 150mm;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#000}
+    .p,.danfe{width:100mm;height:150mm;overflow:hidden;page-break-after:always;break-after:page}.p:last-child,.danfe:last-child{page-break-after:auto;break-after:auto}
+    .p{display:flex;align-items:center;justify-content:center;padding:2mm}.p img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:crisp-edges}
+    .danfe{padding:4mm;font:9pt/1.25 Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:2mm}
+    .danfe .t{text-align:center;font-weight:700;font-size:11pt;border:.4mm solid #000;padding:1.5mm}.danfe .b{border:.3mm solid #000;padding:1.6mm 2mm}
+    .danfe .l{font-size:7pt;text-transform:uppercase;color:#000}.danfe .v{font-weight:700}.danfe .bar svg{display:block;width:100%;height:15mm}
+    .danfe .ch{font:700 8.4pt/1.2 "Courier New",monospace;text-align:center;letter-spacing:.2px;margin-top:1mm}
+    .danfe .g{display:grid;grid-template-columns:1fr 1fr;gap:1mm 3mm}.danfe .big{font-size:12pt;font-weight:700}</style></head><body>
+    ${imgs.map(u => `<div class="p"><img src="${u}"></div>`).join('')}${danfes.join('')}</body></html>`;
+}
+const danfeHtml = n => folhas10x15([], [danfePagina(n)]);
 // Posição A = a PRIMEIRA metade do caminho (mais perto da P1); B = a segunda. De frente para a prateleira:
 // no LA a A fica à esquerda; no LB a A fica à direita. metFisica devolve 'E'/'D' = lado de quem olha.
 const ehLB = c => { const m = String(c || '').toUpperCase().match(/^R\d+\W*L([AB])/); return !!m && m[1] === 'B'; };
@@ -1639,20 +1653,10 @@ async function telaConferir() {
 let BANC_TIMER = 0, BANC_RODANDO = false;
 // tempo máximo de cada impressão: se travar, desiste desta e segue a fila
 const comPrazo = (p, ms, msg) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error(msg)), ms))]);
-async function imprimirPdf(base64, tipo) {
-  const bin = atob(base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([u8], { type: tipo || 'application/pdf' }));
-  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; fr.src = url;
-  document.body.appendChild(fr);
-  await new Promise(r => { fr.onload = r; setTimeout(r, 4000); });
-  await new Promise(r => setTimeout(r, 400));
-  try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.open(url, '_blank'); }
-  setTimeout(() => { fr.remove(); URL.revokeObjectURL(url); }, 60000);
-}
 // Etiqueta em PDF -> imagem 10 x 15 cm. Alguns PDFs (ex.: Melhor Envio) vêm numa folha A4 com a etiqueta num canto:
 // abre o PDF aqui mesmo, recorta só o que está impresso e ajusta na etiqueta da térmica (gira se estiver deitada).
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-async function etiquetaPdfHtml(base64) {
+async function etiquetaPdfImgs(base64) {
   await carregarScript(PDFJS + 'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
   const bin = atob(base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const pdf = await window.pdfjsLib.getDocument({ data: u8 }).promise, imgs = [];
@@ -1676,9 +1680,17 @@ async function etiquetaPdfHtml(base64) {
     imgs.push(out.toDataURL('image/png'));
   }
   if (!imgs.length) throw new Error('PDF sem conteúdo');
-  return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:100mm 150mm;margin:0}html,body{margin:0;background:#fff}
-    .p{width:100mm;height:150mm;display:flex;align-items:center;justify-content:center;padding:2mm;box-sizing:border-box;page-break-after:always;break-after:page}.p:last-child{page-break-after:auto;break-after:auto}
-    .p img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:crisp-edges}</style></head><body>${imgs.map(u => `<div class="p"><img src="${u}"></div>`).join('')}</body></html>`;
+  return imgs;
+}
+async function imprimirPdf(base64, tipo) {
+  const bin = atob(base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u8], { type: tipo || 'application/pdf' }));
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; fr.src = url;
+  document.body.appendChild(fr);
+  await new Promise(r => { fr.onload = r; setTimeout(r, 4000); });
+  await new Promise(r => setTimeout(r, 400));
+  try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.open(url, '_blank'); }
+  setTimeout(() => { fr.remove(); URL.revokeObjectURL(url); }, 60000);
 }
 async function imprimirHtml(html) {
   const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
@@ -1704,32 +1716,49 @@ function telaBancada() {
     document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaBancada(); });
     document.querySelectorAll('[data-rei]').forEach(x => x.onclick = async () => { try { await call('marcarImpressa', { id: +x.dataset.rei, reimprimir: true }); toast('Vai imprimir de novo', 'ok'); ciclo(); } catch (e) { toast(e.message, 'bad'); } });
   };
-  // Uma passada na fila, uma impressão por vez (etiqueta antes da DANFE). Uma que falha ou trava não segura as outras.
+  // Uma passada na fila. Tudo o que é do mesmo pedido (etiqueta + DANFE) sai num trabalho de impressão só,
+  // e entre um pedido e outro espera a impressora receber. Uma que falha ou trava não segura as outras.
   const ciclo = async () => {
     clearTimeout(BANC_TIMER); if (S.tela !== 'bancada') return;
     if (BANC_RODANDO) { BANC_TIMER = setTimeout(ciclo, 3000); return; }
     BANC_RODANDO = true;
     try {
       fila = await call('filaImpressao', { bancada: b });
-      for (const x of fila.filter(y => y.status === 'PENDENTE' && (y.tentativas || 0) < 3).reverse()) {
+      const pend = fila.filter(y => y.status === 'PENDENTE' && (y.tentativas || 0) < 3).sort((x, y) => Number(x.id) - Number(y.id)), grupos = [];
+      for (const x of pend) { const g = grupos.find(g => g.pedido === x.pedido_id); if (g) g.itens.push(x); else grupos.push({ pedido: x.pedido_id, itens: [x] }); }
+      for (const g of grupos) {
         if (S.tela !== 'bancada') break;
-        draw(`Imprimindo ${x.tipo === 'DANFE' ? 'a DANFE' : 'a etiqueta'} do pedido #${x.numero}…`);
-        try {
-          const a = await comPrazo(call('arquivoEtiqueta', { id: x.id }), 30000, 'demorou demais para baixar o arquivo');
-          if (a.tipo === 'danfe') await comPrazo(imprimirHtml(danfeHtml(a.dados)), 20000, 'a impressão travou');
-          else { let html = null; try { html = await comPrazo(etiquetaPdfHtml(a.base64), 20000, 'PDF demorou'); } catch (e) { html = null; }
-            await comPrazo(html ? imprimirHtml(html) : imprimirPdf(a.base64, a.tipo), 20000, 'a impressão travou'); }
-          await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.impresso_em = new Date().toISOString(); x.erro = '';
-        } catch (e) {
-          x.erro = e.message; x.tentativas = (x.tentativas || 0) + 1; toast(`Pedido #${x.numero}: ${e.message}`, 'bad');
-          call('falhaImpressao', { id: x.id, erro: e.message }).catch(() => {});
+        const num = g.itens[0].numero, falhou = (x, e) => { x.erro = e.message; x.tentativas = (x.tentativas || 0) + 1; toast(`Pedido #${num}: ${e.message}`, 'bad'); call('falhaImpressao', { id: x.id, erro: e.message }).catch(() => {}); };
+        draw(`Imprimindo o pedido #${num}…`);
+        const imgs = [], danfes = [], ok = [];
+        for (const x of g.itens.sort((p, q) => (p.tipo === 'DANFE') - (q.tipo === 'DANFE') || Number(p.id) - Number(q.id))) { // etiqueta antes da DANFE
+          try {
+            const a = await comPrazo(call('arquivoEtiqueta', { id: x.id }), 30000, 'demorou demais para baixar o arquivo');
+            if (a.tipo === 'danfe') danfes.push(danfePagina(a.dados));
+            else {
+              let im = null; try { im = await comPrazo(etiquetaPdfImgs(a.base64), 45000, 'PDF demorou'); } catch (e) { im = null; }
+              if (im) imgs.push(...im);
+              else { // não deu para abrir o PDF aqui: manda o PDF como veio, num trabalho separado, e espera a impressora
+                await comPrazo(imprimirPdf(a.base64, a.tipo), 20000, 'a impressão travou'); await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.erro = '';
+                await new Promise(r => setTimeout(r, 4000)); continue; }
+            }
+            ok.push(x);
+          } catch (e) { falhou(x, e); }
         }
+        if (!ok.length) continue;
+        try {
+          await comPrazo(imprimirHtml(folhas10x15(imgs, danfes)), 20000, 'a impressão travou');
+          for (const x of ok) { await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.impresso_em = new Date().toISOString(); x.erro = ''; }
+        } catch (e) { ok.forEach(x => falhou(x, e)); }
+        await new Promise(r => setTimeout(r, 4000)); // deixa a impressora receber antes do próximo pedido
       }
       draw();
     } catch (e) { draw('Sem conexão com o WMS: tentando de novo…'); }
     finally { BANC_RODANDO = false; }
     BANC_TIMER = setTimeout(ciclo, 3000);
   };
+  // já carrega o leitor de PDF ao abrir a tela (na primeira etiqueta ele ainda estava baixando)
+  carregarScript(PDFJS + 'pdf.min.js').then(() => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; }).catch(() => {});
   draw(); ciclo();
 }
 
