@@ -1007,6 +1007,8 @@ function telaConfig() {
       <div class="card"><h3>Bancada de expedição</h3><div class="note">Este celular confere na bancada escolhida, e a etiqueta sai no PC dela.</div>
         <div class="chips" style="margin-top:8px">${[1, 2].map(n => `<button class="chip ${n === bancadaAtual() ? 'on' : ''}" data-bc="${n}">Bancada ${n}</button>`).join('')}</div>
         <button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button></div>
+      <div class="card"><h3>App Android</h3><div class="note">Instale o WMS como app no celular (abre direto, com a câmera liberada). Na primeira vez o Android pede para permitir "instalar apps desconhecidos".</div>
+        <a class="btn sec" href="WMS-Smart-Shield.apk" download style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ic('entrada')} Baixar o app (APK)</a></div>
       <div class="card"><h3>Aviso de pedido atrasado</h3><div class="note">O aviso sempre aparece dentro do WMS. Para receber também como notificação do aparelho (com o WMS em segundo plano), permita aqui.</div>
         ${!('Notification' in window) ? '<div class="note" style="margin-top:8px">Este aparelho não aceita notificação de página: o aviso aparece só dentro do WMS.</div>'
           : Notification.permission === 'granted' ? `<div class="ok" style="margin-top:8px;font-weight:700">${ic('check')} Notificações permitidas neste aparelho</div>`

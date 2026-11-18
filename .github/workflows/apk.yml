@@ -85,6 +85,18 @@ jobs:
           name: WMS-Smart-Shield-apk
           path: app/WMS-Smart-Shield.apk
 
+      # O repositório é privado: o link do Releases dá 404 sem login. O APK vai também para o site do WMS
+      # (https://wms-smartshield.vercel.app/WMS-Smart-Shield.apk), que baixa sem login.
+      - name: Publicar no site do WMS
+        run: |
+          cp app/WMS-Smart-Shield.apk WMS-Smart-Shield.apk
+          git config user.name "wmsestoquesmart"
+          git config user.email "wmsestoquesmart@gmail.com"
+          git add WMS-Smart-Shield.apk
+          git commit -m "App Android 1.${{ github.run_number }} no site do WMS (download sem login)" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main
+
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
