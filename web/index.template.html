@@ -421,6 +421,12 @@ td input{padding:8px;font-size:15px;min-height:44px}
 #cam.on{display:flex}
 #cam video,#cam #reader{flex:1;width:100%;object-fit:cover}
 #cam .bar{padding:14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;color:#fff}
+#cam .camctl{display:flex;gap:10px;align-items:center;padding:10px 14px 0;color:#fff;flex-wrap:wrap}#cam .camctl:empty{display:none}
+#cam .camctl button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation}
+#cam .camctl button.on{background:#ffd43b;color:#111;border-color:#ffd43b}#cam .camctl button svg{width:20px;height:20px}
+#cam .camctl .zoom{display:flex;align-items:center;gap:8px;flex:1;min-width:160px;font-weight:700;font-size:15px;color:#fff;margin:0;text-transform:none;letter-spacing:0}#cam .camctl input[type=range]{flex:1;accent-color:#ffd43b;height:28px}
+#cam .foco{position:absolute;width:70px;height:70px;margin:-35px 0 0 -35px;border:2px solid #ffd43b;border-radius:12px;pointer-events:none;animation:foco .7s ease-out forwards}
+@keyframes foco{from{transform:scale(1.4);opacity:1}to{transform:scale(1);opacity:0}}
 #cam .frame{position:absolute;left:10%;right:10%;top:38%;height:22%;border:3px solid var(--acc);border-radius:14px;pointer-events:none}
 .loading{opacity:.6;pointer-events:none}
 .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
@@ -526,7 +532,8 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 <nav id="barra" aria-label="Atalhos" hidden></nav>
 <div id="toast"></div>
 <div id="cam"><div id="camview" style="flex:1;position:relative;overflow:hidden"></div>
-  <div class="bar"><span style="flex:1">Aponte para o código de barras</span><button class="btn sec" style="width:auto;margin:0;padding:12px 18px" id="camclose">Fechar</button></div></div>
+  <div class="camctl" id="camctl"></div>
+  <div class="bar"><span style="flex:1">Aponte para o código de barras. Toque na imagem para focar.</span><button class="btn sec" style="width:auto;margin:0;padding:12px 18px" id="camclose">Fechar</button></div></div>
 
 <script>
 // ============================================================ infraestrutura
@@ -542,6 +549,8 @@ const ICONES = {
   minus: '<path d="M5 12h14"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   caminhao: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  flash: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  foco: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
   'map-pin': '<path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
@@ -1045,20 +1054,46 @@ function campoLeitura(onCode, placeholder, onPick, opts) {
   };
 }
 let camStop = null;
+// Lanterna (flash), foco e zoom da câmera, quando o celular deixa (Android/Chrome). No iPhone o navegador não libera a lanterna.
+function controlesCamera(track, view) {
+  const ctl = $('#camctl'); ctl.innerHTML = ''; if (!track) return;
+  const cap = track.getCapabilities ? track.getCapabilities() : {}, aplicar = c => track.applyConstraints({ advanced: [c] }).catch(() => {});
+  if ((cap.focusMode || []).includes('continuous')) aplicar({ focusMode: 'continuous' });
+  let luz = store.get('wms_flash') === '1', html = '';
+  if (cap.torch) html += `<button type="button" id="camluz" class="${luz ? 'on' : ''}" aria-pressed="${luz}">${ic('flash')} Lanterna</button>`;
+  const podeFocar = (cap.focusMode || []).some(m => m === 'single-shot' || m === 'continuous' || m === 'manual');
+  if (podeFocar) html += `<button type="button" id="camfoco">${ic('foco')} Focar</button>`;
+  if (cap.zoom && cap.zoom.max > cap.zoom.min) html += `<label class="zoom">Zoom <input type="range" id="camzoom" min="${cap.zoom.min}" max="${Math.min(cap.zoom.max, 8)}" step="${cap.zoom.step || .1}" value="${Math.min(Math.max(Number(store.get('wms_zoom')) || cap.zoom.min, cap.zoom.min), Math.min(cap.zoom.max, 8))}" aria-label="Zoom"></label>`;
+  ctl.innerHTML = html;
+  if (cap.torch && luz) aplicar({ torch: true });
+  const bl = $('#camluz'); if (bl) bl.onclick = () => { luz = !luz; store.set('wms_flash', luz ? '1' : '0'); aplicar({ torch: luz }); bl.classList.toggle('on', luz); bl.setAttribute('aria-pressed', luz); };
+  const z = $('#camzoom'); if (z) { aplicar({ zoom: +z.value }); z.oninput = () => { aplicar({ zoom: +z.value }); store.set('wms_zoom', z.value); }; }
+  // focar: faz a câmera procurar o foco de novo (no ponto tocado, se o celular deixar) e volta ao foco contínuo
+  const focar = async (x, y) => {
+    const c = { focusMode: (cap.focusMode || []).includes('single-shot') ? 'single-shot' : 'continuous' };
+    if (x !== undefined && cap.pointsOfInterest !== undefined) c.pointsOfInterest = [{ x, y }];
+    await track.applyConstraints({ advanced: [{ focusMode: 'manual' }] }).catch(() => {});
+    await aplicar(c); if (c.focusMode === 'single-shot') setTimeout(() => aplicar({ focusMode: 'continuous' }), 1200);
+  };
+  const bf = $('#camfoco'); if (bf) bf.onclick = () => { focar(); vibrate(30); };
+  view.onclick = ev => { if (!podeFocar) return; const r = view.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+    const f = document.createElement('div'); f.className = 'foco'; f.style.left = (ev.clientX - r.left) + 'px'; f.style.top = (ev.clientY - r.top) + 'px'; view.appendChild(f); setTimeout(() => f.remove(), 800);
+    focar(x, y); };
+}
 async function abrirCamera(onCode) {
   const box = $('#cam'), view = $('#camview');
   box.classList.add('on'); view.innerHTML = '';
   let done = false;
   const fim = code => { if (done) return; done = true; fechar(); vibrate(80); onCode(code); };
-  const fechar = () => { box.classList.remove('on'); if (camStop) { try { camStop(); } catch (e) {} camStop = null; } view.innerHTML = ''; };
+  const fechar = () => { box.classList.remove('on'); if (camStop) { try { camStop(); } catch (e) {} camStop = null; } view.innerHTML = ''; view.onclick = null; $('#camctl').innerHTML = ''; };
   $('#camclose').onclick = fechar;
   try {
     if ('BarcodeDetector' in window) {
       const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code', 'itf'] });
       const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.muted = true; view.appendChild(v);
       view.insertAdjacentHTML('beforeend', '<div class="frame"></div>');
-      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
-      v.srcObject = st; await v.play();
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      v.srcObject = st; await v.play(); controlesCamera(st.getVideoTracks()[0], view);
       let on = true; camStop = () => { on = false; st.getTracks().forEach(t => t.stop()); };
       const loop = async () => { if (!on) return; try { const r = await det.detect(v); if (r.length) return fim(r[0].rawValue); } catch (e) {} requestAnimationFrame(loop); };
       loop();
@@ -1069,6 +1104,7 @@ async function abrirCamera(onCode) {
       const h = new Html5Qrcode('reader');
       await h.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 280, height: 140 } }, txt => fim(txt));
       camStop = () => h.stop().catch(() => {});
+      const hv = view.querySelector('video'); controlesCamera(hv && hv.srcObject && hv.srcObject.getVideoTracks ? hv.srcObject.getVideoTracks()[0] : null, view);
     }
   } catch (e) {
     fechar(); toast('Câmera indisponível aqui. Use o leitor ou digite o código.', 'bad');
