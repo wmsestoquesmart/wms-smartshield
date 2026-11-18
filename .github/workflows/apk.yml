@@ -41,13 +41,16 @@ jobs:
       - name: Projeto Android
         working-directory: app
         run: |
+          # notificação de pedido novo: só com o google-services.json do Firebase (sem ele, o plugin derrubaria o app)
+          [ -f google-services.json ] || npm uninstall @capacitor/push-notifications --no-audit --no-fund
           npx cap add android
+          if [ -f google-services.json ]; then cp google-services.json android/app/google-services.json; fi
           # ícone: fundo liso + o logo com margem (o Android corta as bordas do ícone adaptável)
           node icones.mjs
           npx capacitor-assets generate --android
-          # câmera (ler etiquetas e produtos)
+          # câmera (ler etiquetas e produtos) e notificações (Android 13+)
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' $M
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' $M
           grep -q 'android.permission.CAMERA' $M
           npx cap sync android
 

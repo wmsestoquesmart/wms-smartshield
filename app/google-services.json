@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "267780454977",
+    "project_id": "wms-smart-shield",
+    "storage_bucket": "wms-smart-shield.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:267780454977:android:e3693a1c93eec84723a4c0",
+        "android_client_info": {
+          "package_name": "br.com.smartshield.wms"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA3djrRmZNyJiNsnlxlDHTw2SFNrApEsY0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

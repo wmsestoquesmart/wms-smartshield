@@ -3,3 +3,5 @@ android/
 assets/
 *.keystore
 *.apk
+# chave de servidor do Firebase: nunca no repositório (vai colada no WMS)
+*firebase-adminsdk*.json
