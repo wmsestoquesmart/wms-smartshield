@@ -147,6 +147,8 @@ alter table separacoes add column if not exists conferido_por text not null defa
 alter table separacoes add column if not exists transportadora text;
 -- saiu das situações "a separar" no Bling (já foi tratado por lá, ex.: Checkout): não conta como atrasado
 alter table separacoes add column if not exists fora_da_lista boolean not null default false;
+-- já mandou a notificação de "pedido novo" (busca automática)
+alter table separacoes add column if not exists avisado boolean not null default false;
 -- Fila de impressão das etiquetas de envio: o celular confere e a etiqueta sai no PC da bancada.
 create table if not exists impressoes (
   id          bigserial primary key,
@@ -235,3 +237,13 @@ create table if not exists fornecedor_itens (
 );
 alter table recebimentos     enable row level security;
 alter table fornecedor_itens enable row level security;
+
+-- Celulares com o app (token do Firebase Cloud Messaging) que recebem o aviso de pedido novo
+create table if not exists dispositivos (
+  token     text primary key,
+  usuario   text not null default '',
+  aparelho  text not null default '',
+  criado_em timestamptz not null default now(),
+  visto_em  timestamptz not null default now()
+);
+alter table dispositivos enable row level security;

@@ -629,6 +629,45 @@ await t('recebimento pela nota do fornecedor: liga, confere bipando, guarda no e
   assert.equal(ok(await api('recebimentos', {}, op.sessao)).length, 2);
   ok(await api('excluirRecebimento', { id: r2.id }, adm.sessao));
 });
+await t('busca automática (cron) e aviso de pedido novo no celular pelo Firebase', async () => {
+  const cron = async tok => (await (await http('GET', `?action=cron&token=${tok}`)).json());
+  assert.equal((await cron('errado')).ok, false, 'sem o token certo não roda');
+  ok(await api('config', {}, adm.sessao)); // garante o token do cron
+  await sql`insert into config(chave, valor) values('CRON_TOKEN', 'TOKEN-DO-CRON-0123456789') on conflict (chave) do update set valor=excluded.valor`;
+  // celulares: registra pelo app; sem Firebase configurado a busca roda e só marca como avisado
+  assert.match((await api('registrarDispositivo', { token: 'curto' }, op.sessao)).erro, /inválido/);
+  ok(await api('registrarDispositivo', { token: 'TOKEN-CELULAR-1-abcdefghijkl', aparelho: 'Android' }, op.sessao));
+  ok(await api('registrarDispositivo', { token: 'MORTO-CELULAR-2-abcdefghijkl' }, adm.sessao));
+  ok(await api('salvarSituacoes', { ids: ['6'] }, adm.sessao));
+  await sql`update separacoes set avisado=true`;
+  await sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`;
+  // conta de serviço de teste (chave RSA gerada aqui)
+  const { generateKeyPairSync, createPublicKey } = await import('node:crypto');
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const pem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+  B.fcmPublica = await crypto.subtle.importKey('spki', createPublicKey(privateKey).export({ type: 'spki', format: 'der' }), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  assert.match((await api('salvarConfig', { fcmConta: '{"type":"user"}' }, adm.sessao)).erro, /não é de uma conta de serviço/);
+  const cf = ok(await api('salvarConfig', { fcmConta: JSON.stringify({ type: 'service_account', project_id: 'wms-smart', client_email: 'fcm@wms-smart.iam.gserviceaccount.com', private_key: pem, token_uri: 'https://oauth2.googleapis.com/token' }) }, adm.sessao));
+  assert.equal(cf.fcmProjeto, 'wms-smart'); assert.equal(cf.celulares, 2); assert.ok(!JSON.stringify(cf).includes('PRIVATE KEY'), 'a chave não volta para a tela');
+  // pedido novo no Bling: a busca automática acha e avisa uma vez só
+  await sql`delete from separacoes where pedido_id='502'`; B.pedidos[502].situacao.id = 6; // volta para "Em aberto" no Bling
+  B.fcm = [];
+  const r = await cron('TOKEN-DO-CRON-0123456789');
+  assert.equal(r.ok, true); assert.equal(r.avisos, 1, 'avisou o pedido novo: ' + JSON.stringify(r));
+  assert.equal(B.fcm.length, 1); const m = B.fcm[0];
+  assert.equal(m.projeto, 'wms-smart'); assert.equal(m.token, 'TOKEN-CELULAR-1-abcdefghijkl');
+  assert.match(m.notification.title, /Pedido novo #1002/); assert.match(m.notification.body, /Cell Center/);
+  assert.equal(m.data.tela, 'separar'); assert.equal(m.android.notification.channel_id, 'pedidos');
+  assert.equal((await sql`select count(*)::int n from dispositivos where token like 'MORTO%'`)[0].n, 0, 'celular que desinstalou sai da lista');
+  const r2 = await cron('TOKEN-DO-CRON-0123456789');
+  assert.equal(r2.avisos, 0, 'não avisa de novo'); assert.equal(B.fcm.length, 1);
+  assert.match(r2.pulou || '', /menos de 1 min/, 'acabou de buscar: não chama o Bling de novo');
+  // teste pela Administração
+  const tt = ok(await api('testarNotificacao', {}, adm.sessao)); assert.equal(tt.enviados, 1);
+  assert.match((await api('testarNotificacao', {}, op.sessao)).erro, /administradores/);
+  ok(await api('salvarConfig', { fcmDesligar: true }, adm.sessao));
+  assert.equal(ok(await api('config', {}, adm.sessao)).fcmProjeto, '');
+});
 await t('indicadores: separação, contagens, ABC e endereços', async () => {
   const r = ok(await api('indicadores', { dias: 30 }, adm.sessao));
   assert.equal(r.dias, 30); assert.ok(r.separacao.pedidos >= 1, 'conta os pedidos separados');

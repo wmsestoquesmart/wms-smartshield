@@ -136,6 +136,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       imprimirDanfe: (await cfgGet('IMPRIMIR_DANFE')) !== '0',
       meClientId: (await cfgGet('ME_CLIENT_ID')) || '', meTemSecret: !!(await cfgGet('ME_CLIENT_SECRET')), meEmail: (await cfgGet('ME_EMAIL')) || '',
       meConectado: !!(await cfgGet('ME_REFRESH')), meTokenPessoal: (await cfgGet('ME_REFRESH')) === 'PESSOAL',
+      fcmProjeto: await (async () => { try { return JSON.parse((await cfgGet('FCM_CONTA')) || '{}').project_id || ''; } catch (e) { return ''; } })(),
+      celulares: (await q('select count(*)::int n from dispositivos'))[0].n,
+      ultimaBuscaPedidos: (await cfgGet('SEP_SYNC')) || '',
     });
   }
   async function salvarConfig(d) {
@@ -152,6 +155,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.meToken) { const t = String(d.meToken).trim().replace(/^Bearer\s+/i, ''); if (t.length < 20) erro('Token do Melhor Envio inválido.');
       await cfgSet('ME_ACCESS', t); await cfgSet('ME_REFRESH', 'PESSOAL'); await cfgSet('ME_EXPIRA', Date.now() + 3650 * 86400000); }
     if (d.meDesconectar) for (const k of ['ME_ACCESS', 'ME_REFRESH', 'ME_EXPIRA']) await cfgSet(k, '');
+    // Firebase: o JSON da conta de serviço (Configurações do projeto › Contas de serviço › Gerar nova chave privada)
+    if (d.fcmConta) { let c; try { c = JSON.parse(String(d.fcmConta)); } catch (e) { erro('Cole o conteúdo inteiro do arquivo .json da conta de serviço.'); }
+      if (!c || c.type !== 'service_account' || !c.client_email || !c.private_key || !c.project_id) erro('Esse JSON não é de uma conta de serviço do Firebase.');
+      await cfgSet('FCM_CONTA', JSON.stringify(c)); await cfgSet('FCM_ACCESS', ''); await cfgSet('FCM_EXPIRA', '0'); }
+    if (d.fcmDesligar) for (const k of ['FCM_CONTA', 'FCM_ACCESS', 'FCM_EXPIRA']) await cfgSet(k, '');
     if (d.meEmail !== undefined) { const em = String(d.meEmail).trim(); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) erro('E-mail inválido.'); await cfgSet('ME_EMAIL', em); }
     return configPublica();
   }
@@ -1022,6 +1030,88 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (!xml) erro('não consegui baixar o XML da nota no Bling.');
     return lerNfe(xml);
   }
+  // ---- busca automática dos pedidos e aviso no celular (Firebase Cloud Messaging)
+  // O Supabase (pg_cron) chama GET ?action=cron&token=CRON_TOKEN a cada 2 min. Pedido novo na lista vira
+  // notificação em todos os celulares com o app (tabela dispositivos). A conta de serviço do Firebase
+  // (JSON colado pelo admin) fica só em config FCM_CONTA.
+  async function tokenCron() {
+    let t = await cfgGet('CRON_TOKEN');
+    if (!t) { t = uuid().replace(/-/g, '') + uuid().replace(/-/g, ''); await cfgSet('CRON_TOKEN', t); }
+    return t;
+  }
+  async function cron() {
+    if (!(await cfgGet('BLING_REFRESH'))) return { ok: true, pulou: 'Bling não conectado' };
+    if (!JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]').length) return { ok: true, pulou: 'situações da separação não escolhidas' };
+    // alguém acabou de atualizar (ou o agendamento anterior ainda roda): não repete
+    const ult = Date.parse((await cfgGet('SEP_SYNC')) || '') || 0;
+    if (agora().getTime() - ult < 60000) return { ok: true, pulou: 'atualizado há menos de 1 min', avisos: await avisarNovos() };
+    const s = await sincronizarPedidos();
+    return { ok: true, faltam: s.faltam, avisos: await avisarNovos() };
+  }
+  // pedido que entrou na lista e ainda não foi avisado: manda a notificação (agrupa se forem muitos)
+  async function avisarNovos() {
+    const novos = await q("select pedido_id, numero, numero_loja, cliente, transportadora, itens from separacoes where not avisado and status <> 'SEPARADO' order by numero");
+    if (!novos.length) return 0;
+    await q('update separacoes set avisado=true where pedido_id = any($1::text[])', [novos.map(r => r.pedido_id)]);
+    if (!(await cfgGet('FCM_CONTA'))) return 0;
+    const msg = novos.length === 1
+      ? { titulo: `Pedido novo #${novos[0].numero}`, texto: [novos[0].cliente, novos[0].transportadora, `${lista(novos[0].itens).length} item(ns)`].filter(Boolean).join(' · '), pedidoId: novos[0].pedido_id }
+      : { titulo: `${novos.length} pedidos novos para separar`, texto: novos.slice(0, 5).map(r => `#${r.numero} ${r.cliente}`).join(' · ') + (novos.length > 5 ? ' …' : ''), pedidoId: '' };
+    const r = await notificarTodos(msg);
+    return r.enviados;
+  }
+  // ---- Firebase: token de acesso pela conta de serviço (JWT assinado RS256) e envio para cada celular
+  const b64url = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64urlTxt = s => b64url(new TextEncoder().encode(s));
+  async function contaFcm() {
+    const t = await cfgGet('FCM_CONTA'); if (!t) erro('Firebase ainda não configurado (Administração › Separação › Notificações).');
+    return JSON.parse(t);
+  }
+  async function tokenFcm() {
+    const exp = Number(await cfgGet('FCM_EXPIRA')) || 0, tok = await cfgGet('FCM_ACCESS');
+    if (tok && exp - 60000 > agora().getTime()) return tok;
+    const c = await contaFcm(), ag = Math.floor(agora().getTime() / 1000);
+    const corpo = b64urlTxt(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64urlTxt(JSON.stringify({
+      iss: c.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: c.token_uri || 'https://oauth2.googleapis.com/token', iat: ag, exp: ag + 3600 }));
+    const der = Uint8Array.from(atob(String(c.private_key).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), ch => ch.charCodeAt(0));
+    const chave = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+    const jwt = corpo + '.' + b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', chave, new TextEncoder().encode(corpo)));
+    const r = await fetch(c.token_uri || 'https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + jwt });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) erro('Firebase recusou a conta de serviço: ' + (j.error_description || j.error || r.status));
+    await cfgSet('FCM_ACCESS', j.access_token); await cfgSet('FCM_EXPIRA', String(agora().getTime() + (Number(j.expires_in) || 3600) * 1000));
+    return j.access_token;
+  }
+  async function notificarTodos(m) {
+    const c = await contaFcm(), tok = await tokenFcm(), devs = await q('select token from dispositivos');
+    let enviados = 0; const erros = [];
+    for (const d of devs) {
+      const r = await fetch(`https://fcm.googleapis.com/v1/projects/${c.project_id}/messages:send`, { method: 'POST',
+        headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { token: d.token, notification: { title: m.titulo, body: m.texto },
+          data: { tela: 'separar', pedidoId: String(m.pedidoId || '') },
+          android: { priority: 'high', notification: { channel_id: 'pedidos', sound: 'default', default_vibrate_timings: true } } } }) });
+      if (r.ok) { enviados++; continue; }
+      const j = await r.json().catch(() => ({})), st = (j.error && j.error.status) || '';
+      // celular que desinstalou o app ou trocou de token: sai da lista
+      if (r.status === 404 || st === 'NOT_FOUND' || st === 'UNREGISTERED' || /registration token/i.test((j.error && j.error.message) || '')) await q('delete from dispositivos where token=$1', [d.token]);
+      else erros.push((j.error && j.error.message) || String(r.status));
+    }
+    return { enviados, celulares: devs.length, erros };
+  }
+  async function registrarDispositivo(u, d) {
+    const t = String(d.token || '').trim(); if (t.length < 20 || t.length > 4096) erro('Token do aparelho inválido.');
+    await q(`insert into dispositivos(token, usuario, aparelho) values($1,$2,$3) on conflict (token) do update set usuario=excluded.usuario, aparelho=excluded.aparelho, visto_em=now()`,
+      [t, u.nome, String(d.aparelho || '').slice(0, 80)]);
+    return { ok: true };
+  }
+  async function testarNotificacao(u) {
+    const r = await notificarTodos({ titulo: 'Teste do WMS', texto: `Notificação de teste mandada por ${u.nome}. Os pedidos novos chegam assim.`, pedidoId: '' });
+    if (!r.celulares) erro('Nenhum celular com o app registrado ainda. Abra o app WMS no celular e permita as notificações.');
+    if (!r.enviados) erro('Não chegou em nenhum celular: ' + (r.erros[0] || 'os celulares saíram da lista (app desinstalado?)'));
+    return r;
+  }
   // ---- recebimento conferido pela nota do fornecedor (XML da NF-e)
   // 1) lê o XML e liga cada item a um produto (pelo que o WMS já aprendeu deste fornecedor, pelo código de barras ou pelo SKU);
   // 2) a pessoa bipa o que chegou (falta/sobra aparecem); 3) guarda no endereço sugerido; 4) o admin dá entrada no Bling do que foi contado.
@@ -1367,6 +1457,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // ------------------------------------------------------------- brinde vindo da extensão do Checkout
   async function apiExterna(p) {
     try {
+      if (p.action === 'cron') { if (!p.token || p.token !== (await tokenCron())) return { ok: false, erro: 'Token inválido.' }; return await cron(); }
       if (!p.token || p.token !== (await tokenExtensao())) return { ok: false, erro: 'Token inválido.' };
       if (p.action === 'ping') return { ok: true, app: 'wms' };
       if (p.action === 'brinde') return await baixarBrinde(p);
@@ -1536,6 +1627,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         metadeEndereco: d => metadeEndereco(u, d),
         atrasados: () => atrasados(),
         recebimentos: () => listarRecebimentos(),
+        registrarDispositivo: d => registrarDispositivo(u, d),
         novoRecebimento: d => novoRecebimento(u, d),
         abrirRecebimento: d => montarRecebimento(d.id),
         ligarItem: d => ligarItem(u, d),
@@ -1584,6 +1676,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         ultimosEstoque: d => ultimosEstoque(d),
         indicadores: d => indicadores(d),
         concluirRecebimento: d => concluirRecebimento(u, d),
+        testarNotificacao: () => testarNotificacao(u),
         excluirRecebimento: d => excluirRecebimento(d),
       };
       if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };

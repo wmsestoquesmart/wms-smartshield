@@ -733,7 +733,7 @@ async function iniciar() {
   try {
     EST = await call('estado');
     if (!EST.temUsuarios) { S.tela = 'setup'; return render(); }
-    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; setTimeout(vigiarAtrasos, 4000); return render(); } catch (e) {} }
+    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); return render(); } catch (e) {} }
     S.tela = 'login'; render();
   } catch (e) { $('#app').innerHTML = `<div class="card err">Não consegui carregar: ${esc(e.message)}</div>`; }
 }
@@ -806,7 +806,23 @@ function telaHomeAtraso() {
   const el = $('#dSep2'), n = (S.atrasados || []).length; if (!el || !n) return;
   if (!$('#dAtr')) el.insertAdjacentHTML('afterend', `<small class="err" id="dAtr" style="display:block;font-weight:600">${ic('alerta')} ${n} atrasado${n > 1 ? 's' : ''}</small>`);
 }
-function entrou(r) { setTimeout(vigiarAtrasos, 4000); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
+// ---- App Android: notificação de pedido novo (Firebase). Registra o celular no WMS e, ao tocar na notificação, abre a Separação.
+let PUSH_OK = false;
+async function registrarPush() {
+  const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+  if (!P || PUSH_OK || !S.usuario) return; PUSH_OK = true;
+  try {
+    await P.createChannel({ id: 'pedidos', name: 'Pedidos novos', description: 'Aviso quando chega pedido para separar', importance: 5, visibility: 1, vibration: true }).catch(() => {});
+    P.addListener('registration', t => call('registrarDispositivo', { token: t.value, aparelho: navigator.userAgent.match(/Android[^;)]*/)?.[0] || 'Android' }).catch(() => {}));
+    P.addListener('registrationError', e => console.warn('push', e));
+    P.addListener('pushNotificationActionPerformed', a => { const d = (a.notification && a.notification.data) || {}; if (S.usuario) { S.hist = []; ir(d.tela || 'separar', false); } });
+    // com o app aberto, o Android não mostra a notificação: avisa na tela
+    P.addListener('pushNotificationReceived', n => { toast(n.title + (n.body ? ' · ' + n.body : ''), 'ok'); vibrate([200, 100, 200]); if (S.tela === 'separar') telaSeparar(); });
+    let st = await P.checkPermissions(); if (st.receive === 'prompt' || st.receive === 'prompt-with-rationale') st = await P.requestPermissions();
+    if (st.receive === 'granted') await P.register();
+  } catch (e) { PUSH_OK = false; console.warn('push', e); }
+}
+function entrou(r) { setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
 
 // ============================================================ início
 async function telaHome() {
@@ -2638,8 +2654,21 @@ async function telaAdmin(aba) {
           <div class="note">Com a planilha, a conferência mostra o brinde do cliente e marca PEDIDO PRONTO ao concluir.</div>
           <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px"><input type="checkbox" id="cdanfe" style="width:22px;height:22px;flex:none" ${cf.imprimirDanfe !== false ? 'checked' : ''}><span>Imprimir também a <b>DANFE simplificada</b> (etiqueta 10 × 15 cm) depois da etiqueta de envio</span></label>
           <div class="note">A DANFE é montada do XML da nota autorizada. Precisa do escopo "Notas Fiscais" no app do Bling.</div>
-          <button class="btn sec" id="csalva">Salvar conferência</button>`;
+          <button class="btn sec" id="csalva">Salvar conferência</button>
+          <h3 style="margin-top:22px">Pedidos novos: busca automática e aviso no celular</h3>
+          <div class="note">O WMS busca os pedidos no Bling sozinho a cada 2 minutos${cf.ultimaBuscaPedidos ? ` (última busca: <b>${fdata(cf.ultimaBuscaPedidos)}</b>)` : ''}. Quando chega pedido novo, os celulares com o app WMS recebem uma notificação, mesmo com o app fechado.</div>
+          <div class="${cf.fcmProjeto ? 'ok' : 'pend'}" style="font-weight:700;margin-top:8px">${cf.fcmProjeto ? `${ic('check')} Firebase ligado (${esc(cf.fcmProjeto)}) · ${cf.celulares} celular(es) registrado(s)` : ic('ponto') + ' Firebase ainda não configurado'}</div>
+          <label for="fcmconta">Conta de serviço do Firebase (conteúdo do arquivo .json) ${cf.fcmProjeto ? '(já salva: cole só para trocar)' : ''}</label>
+          <textarea id="fcmconta" rows="3" autocomplete="off" spellcheck="false" placeholder='{ "type": "service_account", ... }'></textarea>
+          <div class="note">No Firebase: engrenagem › Configurações do projeto › Contas de serviço › Gerar nova chave privada. Abra o arquivo baixado, copie tudo e cole aqui.</div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sec" id="fcmsalva" style="width:auto">Salvar</button>
+            ${cf.fcmProjeto ? `<button class="btn sec" id="fcmteste" style="width:auto">Mandar notificação de teste</button><button class="chip" id="fcmdesl">Desligar</button>` : ''}</div>`;
         document.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => { const x = ss.find(y => y.id === b.dataset.sit); x.escolhida = !x.escolhida; draw(); });
+        $('#fcmsalva').onclick = async () => { const v = $('#fcmconta').value.trim(); if (!v) return toast('Cole o conteúdo do arquivo .json', 'bad');
+          try { Object.assign(cf, await call('salvarConfig', { fcmConta: v })); toast('Firebase ligado', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+        const ft = $('#fcmteste'); if (ft) ft.onclick = async () => { try { const r = await call('testarNotificacao'); toast(`Notificação mandada para ${r.enviados} celular(es)`, 'ok'); } catch (e) { toast(e.message, 'bad'); } };
+        const fd = $('#fcmdesl'); if (fd) fd.onclick = async () => { if (!(await confirmar({ titulo: 'Desligar o aviso no celular?', ok: 'Desligar', corpo: '<p class="note" style="margin:0">Os pedidos continuam sendo buscados, mas os celulares param de receber a notificação.</p>' }))) return;
+          try { Object.assign(cf, await call('salvarConfig', { fcmDesligar: true })); draw(); } catch (e) { toast(e.message, 'bad'); } };
         $('#csalva').onclick = async () => { try { const n = await call('salvarConfig', { sitConferido: $('#sconf').value, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, imprimirDanfe: $('#cdanfe').checked });
           Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, imprimirDanfe: n.imprimirDanfe }); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         $('#ssalva').onclick = async () => { try { dias = +$('#sdias').value || 3; diasAnd = +$('#sdiasand').value || 15; cf.atrasoHoras = +$('#satraso').value || 24; ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias, diasAndamento: diasAnd, atrasoHoras: cf.atrasoHoras }); toast('Situações salvas', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };

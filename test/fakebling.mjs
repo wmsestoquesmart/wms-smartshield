@@ -40,6 +40,23 @@ export async function fakeFetch(url, opt = {}) {
     if (atob(h.Authorization.slice(6)) !== 'CID:SEC') return R(401, { error: { description: 'credencial' } });
     return R(200, { access_token: 'AT' + B.calls, refresh_token: 'RT' + B.calls, expires_in: 21600 });
   }
+  // Firebase (simulado): confere a assinatura do JWT com a chave pública da conta de teste e guarda as mensagens
+  if (url === 'https://oauth2.googleapis.com/token') {
+    const jwt = new URLSearchParams(opt.body).get('assertion') || '', [c, p, sg] = jwt.split('.');
+    const bin = x => Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+    const ok = B.fcmPublica && await crypto.subtle.verify('RSASSA-PKCS1-v1_5', B.fcmPublica, bin(sg), new TextEncoder().encode(c + '.' + p));
+    const claims = JSON.parse(new TextDecoder().decode(bin(p)));
+    if (!ok || claims.scope !== 'https://www.googleapis.com/auth/firebase.messaging') return R(400, { error: 'invalid_grant', error_description: 'Invalid JWT Signature.' });
+    B.fcmTokens = (B.fcmTokens || 0) + 1;
+    return R(200, { access_token: 'FCM-AT-' + B.fcmTokens, expires_in: 3599 });
+  }
+  if (url.startsWith('https://fcm.googleapis.com/v1/projects/')) {
+    if (!(h.Authorization || '').startsWith('Bearer FCM-AT-')) return R(401, { error: { status: 'UNAUTHENTICATED' } });
+    const m = JSON.parse(opt.body).message;
+    if (m.token.startsWith('MORTO')) return R(404, { error: { code: 404, status: 'NOT_FOUND', message: 'Requested entity was not found.' } });
+    (B.fcm = B.fcm || []).push({ projeto: url.split('/')[5], ...m });
+    return R(200, { name: 'projects/x/messages/1' });
+  }
   // Melhor Envio (simulado): pedido 504 (nota CHAVE, destinatário CPF 12345678909) tem etiqueta comprada e não gerada
   if (url.startsWith('https://melhorenvio.com.br/') || url.startsWith('https://me-s3.example/')) {
     if (url.startsWith('https://me-s3.example/')) return new Response(new Uint8Array([37, 80, 68, 70, 77, 69]), { status: 200, headers: { 'Content-Type': 'application/pdf' } });
