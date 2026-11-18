@@ -1,0 +1,14 @@
+{
+  "appId": "br.com.smartshield.wms",
+  "appName": "WMS Smart Shield",
+  "webDir": "www",
+  "server": {
+    "url": "https://wms-smartshield.vercel.app",
+    "androidScheme": "https",
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0f0f0f"
+  }
+}

@@ -1,0 +1,100 @@
+# Monta o APK do WMS (Capacitor) e publica em Releases. O app abre a tela da Vercel:
+# melhoria na tela não precisa de APK novo. Roda quando muda algo em app/ ou aqui, ou pelo botão "Run workflow".
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # A mesma chave em todas as versões: a atualização instala por cima. Com os segredos
+      # ANDROID_KEYSTORE (base64) e ANDROID_KEYSTORE_PASSWORD no GitHub, usa eles; sem, guarda a chave no cache.
+      - name: Chave de assinatura (cache)
+        uses: actions/cache@v4
+        with:
+          path: app/wms.keystore
+          key: wms-apk-keystore-v1
+
+      - name: Dependências
+        working-directory: app
+        run: npm install --no-audit --no-fund
+
+      - name: Projeto Android
+        working-directory: app
+        run: |
+          npx cap add android
+          mkdir -p assets
+          cp ../icon-512.png assets/icon-only.png
+          cp ../icon-512.png assets/icon-foreground.png
+          cp ../icon-512.png assets/splash.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#0f0f0f' --splashBackgroundColor '#0f0f0f' || echo "ícone: ficou o padrão"
+          # câmera (ler etiquetas e produtos)
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' $M
+          grep -q 'android.permission.CAMERA' $M
+          npx cap sync android
+
+      - name: Versão
+        working-directory: app/android/app
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" build.gradle
+          grep -E 'versionCode|versionName' build.gradle
+
+      - name: Compilar
+        working-directory: app/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Assinar
+        working-directory: app
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > wms.keystore; PASS="$KS_PASS"
+          else
+            PASS=wms-smart-shield
+            [ -f wms.keystore ] || keytool -genkeypair -keystore wms.keystore -alias wms -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=WMS Smart Shield, O=Smart Shield, C=BR"
+          fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk alinhado.apk
+          "$BT/apksigner" sign --ks wms.keystore --ks-key-alias wms --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out WMS-Smart-Shield.apk alinhado.apk
+          "$BT/apksigner" verify --print-certs WMS-Smart-Shield.apk | head -3
+          ls -la WMS-Smart-Shield.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WMS-Smart-Shield-apk
+          path: app/WMS-Smart-Shield.apk
+
+      - name: Publicar em Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-1.${{ github.run_number }}
+          name: App Android 1.${{ github.run_number }}
+          make_latest: true
+          files: app/WMS-Smart-Shield.apk
+          body: |
+            App Android do WMS Smart Shield. Baixe o WMS-Smart-Shield.apk no celular e abra para instalar
+            (o Android pede para permitir "instalar apps desconhecidos" na primeira vez).
+            O app abre a tela do WMS: as melhorias da tela chegam sozinhas, sem instalar de novo.

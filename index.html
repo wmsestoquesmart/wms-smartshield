@@ -706,6 +706,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharMenu()
 
 function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela); S.tela = tela; render(); window.scrollTo(0, 0); }
 $('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
+// App Android (APK): o botão voltar do celular fecha o aviso aberto, volta uma tela ou, no Início, minimiza o app
+try {
+  const AppNativo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (AppNativo) AppNativo.addListener('backButton', () => {
+    const d = document.querySelector('dialog[open]'); if (d) { const c = d.querySelector('#cnao'); if (c) c.click(); else d.close(); return; }
+    if (S.hist.length && !['home', 'login', 'setup'].includes(S.tela)) $('#back').click(); else AppNativo.minimizeApp();
+  });
+} catch (e) { /* navegador comum */ }
 function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar(); }
 
 const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
