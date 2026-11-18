@@ -148,7 +148,7 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
 - [x] **Fase 2, endereçamento:** feito na branch `fase2-enderecamento` (tabelas `enderecos` e `produto_enderecos`, tela 📍 Endereços).
 - [ ] Endereçamento: criar as ruas no Mapa, guardar os produtos, marcar as metades e imprimir as etiquetas (Endereços › Etiquetas).
 - [x] **Fase 2:** separação em lote (18/11/2026).
-- [x] **APK** (18/11/2026): `app/` (Capacitor 7, abre a tela da Vercel) + `.github/workflows/apk.yml`. Baixar em GitHub › Releases (WMS-Smart-Shield.apk). Ainda não testado num celular.
+- [x] **APK** (18/11/2026): `app/` (Capacitor 7, abre a tela da Vercel) + `.github/workflows/apk.yml`. Baixar em https://wms-smartshield.vercel.app/WMS-Smart-Shield.apk (sem login; o workflow põe o APK na raiz do site a cada versão) ou em WMS › Configurações › Baixar o app. O Releases do GitHub só abre logado, porque o repositório é privado. Ainda não testado num celular.
 - [x] Recebimento pela nota do fornecedor e aviso de pedido atrasado (18/11/2026).
 
 ## Segurança (regras do projeto)
