@@ -1,6 +1,6 @@
 {
   "appId": "br.com.smartshield.wms",
-  "appName": "WMS Smart Shield",
+  "appName": "WMS",
   "webDir": "www",
   "server": {
     "url": "https://wms-smartshield.vercel.app",

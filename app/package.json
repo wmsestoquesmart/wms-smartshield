@@ -4,9 +4,11 @@
   "version": "1.0.0",
   "description": "App Android do WMS Smart Shield: abre a tela da Vercel (as melhorias chegam sem reinstalar).",
   "dependencies": {
+    "@capacitor-community/file-opener": "^7.0.1",
     "@capacitor/android": "^7.0.0",
     "@capacitor/app": "^7.0.0",
     "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.1.9",
     "@capacitor/push-notifications": "^7.0.0"
   },
   "devDependencies": {

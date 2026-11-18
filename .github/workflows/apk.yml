@@ -50,7 +50,7 @@ jobs:
           npx capacitor-assets generate --android
           # câmera (ler etiquetas e produtos) e notificações (Android 13+)
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' $M
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' $M
           grep -q 'android.permission.CAMERA' $M
           npx cap sync android
 
@@ -93,9 +93,11 @@ jobs:
       - name: Publicar no site do WMS
         run: |
           cp app/WMS-Smart-Shield.apk WMS-Smart-Shield.apk
+          # o app compara esta versão com a dele e oferece a atualização (baixa e instala sem sair do app)
+          echo '{"versao": ${{ github.run_number }}, "nome": "1.${{ github.run_number }}"}' > versao-app.json
           git config user.name "wmsestoquesmart"
           git config user.email "wmsestoquesmart@gmail.com"
-          git add WMS-Smart-Shield.apk
+          git add WMS-Smart-Shield.apk versao-app.json
           git commit -m "App Android 1.${{ github.run_number }} no site do WMS (download sem login)" || exit 0
           git pull --rebase origin main
           git push origin HEAD:main

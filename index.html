@@ -351,6 +351,7 @@ input::placeholder{color:var(--placeholder)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc-text);outline-offset:1px;border-color:var(--acc-text)}
 input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+.barra-prog{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}.barra-prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .rits{padding:0 16px}.rit{padding:14px 0;border-bottom:1px solid var(--line)}.rit:last-child{border-bottom:0}.rit.ign{opacity:.7}
 .rtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.rtop b{font-size:16px}
 .rconta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}.rconta .step{max-width:220px;margin:0}
@@ -733,7 +734,7 @@ async function iniciar() {
   try {
     EST = await call('estado');
     if (!EST.temUsuarios) { S.tela = 'setup'; return render(); }
-    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); return render(); } catch (e) {} }
+    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); return render(); } catch (e) {} }
     S.tela = 'login'; render();
   } catch (e) { $('#app').innerHTML = `<div class="card err">Não consegui carregar: ${esc(e.message)}</div>`; }
 }
@@ -822,7 +823,41 @@ async function registrarPush() {
     if (st.receive === 'granted') await P.register();
   } catch (e) { PUSH_OK = false; console.warn('push', e); }
 }
-function entrou(r) { setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
+// ---- App Android: atualização sem sair do app. Ao abrir, compara a versão instalada com versao-app.json (publicado
+// pelo GitHub junto com o APK); se tiver nova, oferece, baixa e abre a instalação. App antigo (sem os plugins) abre no Chrome.
+let ATUALIZ_VISTO = false;
+async function verificarAtualizacao() {
+  const C = window.Capacitor && window.Capacitor.Plugins, App = C && C.App;
+  if (!App || ATUALIZ_VISTO || document.querySelector('dialog[open]')) return; ATUALIZ_VISTO = true;
+  try {
+    const info = await App.getInfo(), r = await fetch('versao-app.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return; const v = await r.json(), tenho = Number(info.build) || 0;
+    if (!(Number(v.versao) > tenho)) return;
+    const adiado = Number(store.get('wms_atualiz_depois') || 0); if (adiado > Date.now()) return;
+    if (!(await confirmar({ titulo: 'Atualização do app', ok: 'Atualizar agora', cancelar: 'Depois',
+      corpo: `<p class="note" style="margin:0">Tem uma versão nova do app WMS (<b>${esc(v.nome || v.versao)}</b>; a deste celular é ${esc(info.version || String(tenho))}). Ela baixa aqui mesmo e o Android pede para instalar por cima. Nada se perde.</p>` }))) {
+      store.set('wms_atualiz_depois', String(Date.now() + 6 * 3600000)); return; // pergunta de novo em 6 h
+    }
+    await baixarAtualizacao(C);
+  } catch (e) { console.warn('atualização', e); }
+}
+async function baixarAtualizacao(C) {
+  const FS = C.Filesystem, FO = C.FileOpener, url = new URL('WMS-Smart-Shield.apk', location.href).href;
+  if (!FS || !FO) { location.href = API + (API.includes('?') ? '&' : '?') + 'baixar=apk'; return; } // app antigo: baixa pelo Chrome
+  let d = $('#atualiz'); if (!d) { d = document.createElement('dialog'); d.id = 'atualiz'; document.body.appendChild(d); }
+  d.innerHTML = `<h2>Baixando a atualização…</h2><div class="barra-prog"><i id="atprog"></i></div><p class="note" id="attxt" style="margin:8px 0 0">0%</p>`;
+  d.oncancel = e => e.preventDefault(); d.showModal();
+  let ouvinte = null;
+  try {
+    ouvinte = await FS.addListener('progress', p => { const pc = p.contentLength ? Math.round(p.bytes / p.contentLength * 100) : 0; const b = $('#atprog'); if (b) b.style.width = pc + '%'; const t = $('#attxt'); if (t) t.textContent = pc + '%'; });
+    const r = await FS.downloadFile({ url, path: 'WMS-atualizacao.apk', directory: 'CACHE', progress: true });
+    d.close();
+    await FO.open({ filePath: r.path, contentType: 'application/vnd.android.package-archive', openWithDefault: true });
+  } catch (e) {
+    d.close(); toast('Não consegui baixar a atualização: ' + (e.message || e), 'bad');
+  } finally { if (ouvinte) ouvinte.remove(); }
+}
+function entrou(r) { setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
 
 // ============================================================ início
 async function telaHome() {
@@ -1024,7 +1059,7 @@ function telaConfig() {
         <div class="chips" style="margin-top:8px">${[1, 2].map(n => `<button class="chip ${n === bancadaAtual() ? 'on' : ''}" data-bc="${n}">Bancada ${n}</button>`).join('')}</div>
         <button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button></div>
       <div class="card"><h3>App Android</h3><div class="note">Instale o WMS como app no celular (abre direto, com a câmera liberada). Na primeira vez o Android pede para permitir "instalar apps desconhecidos".</div>
-        <a class="btn sec" href="${window.Capacitor ? API + (API.includes('?') ? '&' : '?') + 'baixar=apk' : 'WMS-Smart-Shield.apk'}" ${window.Capacitor ? '' : 'download'} style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ic('entrada')} Baixar o app (APK)</a></div>
+        <a class="btn sec" id="baixaapp" href="${window.Capacitor ? API + (API.includes('?') ? '&' : '?') + 'baixar=apk' : 'WMS-Smart-Shield.apk'}" ${window.Capacitor ? '' : 'download'} style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ic('entrada')} Baixar o app (APK)</a></div>
       <div class="card"><h3>Aviso de pedido atrasado</h3><div class="note">O aviso sempre aparece dentro do WMS. Para receber também como notificação do aparelho (com o WMS em segundo plano), permita aqui.</div>
         ${!('Notification' in window) ? '<div class="note" style="margin-top:8px">Este aparelho não aceita notificação de página: o aviso aparece só dentro do WMS.</div>'
           : Notification.permission === 'granted' ? `<div class="ok" style="margin-top:8px;font-weight:700">${ic('check')} Notificações permitidas neste aparelho</div>`
@@ -1034,6 +1069,8 @@ function telaConfig() {
     document.querySelectorAll('.cores [data-cx]').forEach(b => b.onclick = () => { mudarCor(b.dataset.cx); draw(); pintarMenu(); });
     document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.bc); draw(); });
     $('#modobanc').onclick = () => ir('bancada');
+    const ba = $('#baixaapp'), CP = window.Capacitor && window.Capacitor.Plugins;
+    if (ba && CP && CP.Filesystem && CP.FileOpener) ba.onclick = e => { e.preventDefault(); baixarAtualizacao(CP); }; // no app: baixa e instala sem sair
     const nb = $('#notif'); if (nb) nb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} draw(); };
   };
   draw();
