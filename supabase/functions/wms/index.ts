@@ -887,14 +887,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return montarPedido(d.pedidoId);
   }
   // Uma linha: confere a etiqueta do endereço e o produto bipado; só então grava a quantidade separada.
-  async function separarLinha(u, d) {
-    return tx(async qq => {
-      await travar(qq, 601);
-      const r = (await qq('select * from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0];
-      if (!r) erro('Esse pedido não está na lista de separação.');
-      if (r.status === 'SEPARADO') erro('Este pedido já foi separado.');
-      const it = lista(r.itens), li = objeto(r.lidos), l = it.find(x => chaveLinha(x) === d.chave);
-      if (!l) erro('Item não encontrado no pedido.');
+  // Confere a etiqueta do endereço e (se bipado) o produto de uma linha. Devolve o endereço de onde sai.
+  async function validarLinha(l, d) {
       const ends = l.produtoId ? (await enderecosDe([l.produtoId]))[l.produtoId] || [] : [];
       let onde = null;
       if (ends.length) {
@@ -920,27 +914,96 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
           erro(outro ? `Esse é o ${outro.codigo}. O pedido pede ${l.codigo}${meu && meu.metade ? `, que fica na posição ${meu.completo}` : ''}.` : `Esse código não é do ${l.codigo}. Confira o produto.`);
         }
       } else if (!l.produtoId && !d.conferido) erro('Confira esse item à mão e confirme.');
+      return onde;
+  }
+  // desconta do endereço o que saiu dele; zerou, o endereço fica livre (devolve o endereço liberado)
+  async function descontarEndereco(qq, u, l, onde, saiu, ped) {
+    if (!onde || onde.quantidade === null || !saiu) return null;
+    const resta = Math.max(0, onde.quantidade - saiu);
+    await qq('update produto_enderecos set quantidade=$3 where produto_id=$1 and endereco=$2', [l.produtoId, onde.codigo, resta]);
+    const pl = { id: l.produtoId, codigo: l.codigo, nome: l.nome };
+    await logEnd(qq, u, 'SEPAROU', onde.codigo, pl, { antes: onde.quantidade, depois: resta, obs: ped });
+    if (resta > 0) return null;
+    await logEnd(qq, u, 'TIROU', onde.codigo, pl, { antes: 0, depois: 0, obs: 'acabou na separação (' + ped + ')' });
+    const del = await qq('delete from produto_enderecos where produto_id=$1 and endereco=$2 returning principal', [l.produtoId, onde.codigo]);
+    if (del.length && del[0].principal) await qq(`update produto_enderecos set principal=true where produto_id=$1 and endereco = (
+        select pe.endereco from produto_enderecos pe join enderecos e on e.codigo=pe.endereco where pe.produto_id=$1 order by ${ORDEM_END} limit 1)`, [l.produtoId]);
+    return onde.completo;
+  }
+  async function separarLinha(u, d) {
+    return tx(async qq => {
+      await travar(qq, 601);
+      const r = (await qq('select * from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0];
+      if (!r) erro('Esse pedido não está na lista de separação.');
+      if (r.status === 'SEPARADO') erro('Este pedido já foi separado.');
+      const it = lista(r.itens), li = objeto(r.lidos), l = it.find(x => chaveLinha(x) === d.chave);
+      if (!l) erro('Item não encontrado no pedido.');
+      const onde = await validarLinha(l, d);
       const qtd = Number(d.qtd);
       if (!(qtd >= 0 && qtd <= l.qtd)) erro(`Quantidade precisa ser de 0 a ${l.qtd}.`);
       const antes = Number(li[chaveLinha(l)] || 0);
       li[chaveLinha(l)] = qtd;
       await qq('update separacoes set lidos=$2::text::jsonb, usuario=$3, status=$4 where pedido_id=$1', [r.pedido_id, JSON.stringify(li), u.nome, 'SEPARANDO']);
-      // desconta do endereço o que saiu dele; zerou, o endereço fica livre
-      let liberado = null;
-      if (onde && onde.quantidade !== null && qtd !== antes) {
-        const resta = Math.max(0, onde.quantidade - (qtd - antes));
-        await qq('update produto_enderecos set quantidade=$3 where produto_id=$1 and endereco=$2', [l.produtoId, onde.codigo, resta]);
-        const pl = { id: l.produtoId, codigo: l.codigo, nome: l.nome }, ped = 'pedido ' + (r.numero || r.pedido_id);
-        await logEnd(qq, u, 'SEPAROU', onde.codigo, pl, { antes: onde.quantidade, depois: resta, obs: ped });
-        if (resta === 0) {
-          await logEnd(qq, u, 'TIROU', onde.codigo, pl, { antes: 0, depois: 0, obs: 'acabou na separação (' + ped + ')' });
-          const del = await qq('delete from produto_enderecos where produto_id=$1 and endereco=$2 returning principal', [l.produtoId, onde.codigo]);
-          if (del.length && del[0].principal) await qq(`update produto_enderecos set principal=true where produto_id=$1 and endereco = (
-              select pe.endereco from produto_enderecos pe join enderecos e on e.codigo=pe.endereco where pe.produto_id=$1 order by ${ORDEM_END} limit 1)`, [l.produtoId]);
-          liberado = onde.completo;
-        }
-      }
+      const liberado = await descontarEndereco(qq, u, l, onde, qtd - antes, 'pedido ' + (r.numero || r.pedido_id));
       return { ...(await montarPedido(r.pedido_id, qq)), liberado };
+    });
+  }
+  // ---- separação em lote: vários pedidos numa viagem só. As linhas iguais (mesmo produto) viram uma só,
+  // com a soma; ao confirmar, a quantidade é dividida entre os pedidos na ordem da lista. Na bancada,
+  // cada pedido é conferido sozinho (bipa os produtos dele) e sai com a sua etiqueta.
+  const idsLote = d => { const l = [...new Set((d.pedidoIds || []).map(String).filter(Boolean))]; if (!l.length) erro('Escolha pelo menos um pedido.'); if (l.length > 40) erro('No máximo 40 pedidos por lote.'); return l; };
+  async function montarLote(ids, qq = q) {
+    const peds = []; for (const id of ids) peds.push(await montarPedido(id, qq));
+    const m = new Map();
+    for (const p of peds) for (const l of p.linhas) {
+      const a = m.get(l.chave) || { ...l, qtd: 0, separado: 0, por: [] };
+      a.qtd += l.qtd; a.separado += l.separado; a.por.push({ id: p.id, numero: p.numero, cliente: p.cliente, qtd: l.qtd, separado: l.separado }); m.set(l.chave, a);
+    }
+    const linhas = [...m.values()].map(l => ({ ...l, qtd: Math.round(l.qtd * 1000) / 1000, separado: Math.round(l.separado * 1000) / 1000 }));
+    const k = l => { const e = l.enderecos[0]; return e ? [0, e.rua, e.prof, e.lado, e.nivel] : [1, 0, 0, '', 0]; };
+    linhas.sort((a, b) => { const x = k(a), y = k(b); for (let i = 0; i < 5; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; });
+    const separado = peds.every(p => p.status === 'SEPARADO');
+    return { lote: true, id: 'LOTE', ids, numero: `${peds.length} pedidos`, cliente: peds.map(p => p.cliente).filter(Boolean).join(', '),
+      status: separado ? 'SEPARADO' : 'SEPARANDO', usuario: peds.map(p => p.usuario).find(Boolean) || '', separadoEm: peds.map(p => p.separadoEm).filter(Boolean).sort().pop() || null,
+      linhas, vendidos: [], pedidos: peds.map(p => ({ id: p.id, numero: p.numero, numeroLoja: p.numeroLoja, cliente: p.cliente, status: p.status,
+        conferidoEm: p.conferidoEm, conferidoPor: p.conferidoPor, vendidos: p.vendidos })) };
+  }
+  async function abrirLote(u, d) {
+    const ids = idsLote(d);
+    for (const id of ids) {
+      const r = (await q('select * from separacoes where pedido_id=$1', [id]))[0]; if (!r) erro(`O pedido ${id} saiu da lista de separação. Atualize a lista.`);
+      await refazerLinhas(r);
+      await q("update separacoes set status='SEPARANDO', usuario=$2, iniciado_em=now() where pedido_id=$1 and status='ABERTO'", [id, u.nome]);
+    }
+    return montarLote(ids);
+  }
+  async function separarLote(u, d) {
+    const ids = idsLote(d);
+    return tx(async qq => {
+      await travar(qq, 601);
+      const rs = (await qq('select * from separacoes where pedido_id = any($1::text[])', [ids])).sort((a, b) => ids.indexOf(a.pedido_id) - ids.indexOf(b.pedido_id));
+      const comLinha = rs.map(r => ({ r, li: objeto(r.lidos), l: lista(r.itens).find(x => chaveLinha(x) === d.chave) })).filter(x => x.l);
+      if (!comLinha.length) erro('Item não encontrado nos pedidos do lote.');
+      const onde = await validarLinha(comLinha[0].l, d);
+      const abertos = comLinha.filter(x => x.r.status !== 'SEPARADO');
+      const fixo = comLinha.filter(x => x.r.status === 'SEPARADO').reduce((s, x) => s + Number(x.li[d.chave] || 0), 0);
+      const total = comLinha.reduce((s, x) => s + x.l.qtd, 0), qtd = Number(d.qtd);
+      if (!(qtd >= fixo && qtd <= total + 1e-9)) erro(`Quantidade precisa ser de ${fixo} a ${total}.`);
+      // divide entre os pedidos ainda não separados, na ordem do lote
+      let resto = qtd - fixo, saiu = 0; const mexidos = [], peds = [];
+      for (const x of abertos) {
+        const novo = Math.min(x.l.qtd, Math.max(0, Math.round(resto * 1000) / 1000)); resto -= novo;
+        const antes = Number(x.li[d.chave] || 0); if (novo === antes) continue;
+        x.li[d.chave] = novo; saiu += novo - antes; mexidos.push(x.r.pedido_id); peds.push(x.r.numero || x.r.pedido_id);
+        await qq('update separacoes set lidos=$2::text::jsonb, usuario=$3, status=$4 where pedido_id=$1', [x.r.pedido_id, JSON.stringify(x.li), u.nome, 'SEPARANDO']);
+      }
+      const liberado = await descontarEndereco(qq, u, comLinha[0].l, onde, saiu, 'lote: pedido(s) ' + peds.join(', '));
+      // pedido com tudo separado já fica SEPARADO (libera a conferência)
+      for (const id of mexidos) {
+        const p = await montarPedido(id, qq);
+        if (p.status !== 'SEPARADO' && p.linhas.every(l => l.separado >= l.qtd)) await qq("update separacoes set status='SEPARADO', separado_em=now(), usuario=$2 where pedido_id=$1", [id, u.nome]);
+      }
+      return { ...(await montarLote(ids, qq)), liberado };
     });
   }
   async function concluirSeparacao(u, d) {
@@ -1144,6 +1207,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         abrirSeparacao: d => abrirSeparacao(u, d),
         separarLinha: d => separarLinha(u, d),
         concluirSeparacao: d => concluirSeparacao(u, d),
+        abrirLote: d => abrirLote(u, d),
+        separarLote: d => separarLote(u, d),
         acharPedido: d => acharPedido(d),
         brindeDoPedido: d => brindeDoPedido(d),
         finalizarPedido: d => finalizarPedido(u, d),

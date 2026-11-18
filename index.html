@@ -179,6 +179,13 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 /* separação */
 .ped{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .ped:last-child{border-bottom:0}.ped>div{flex:1;min-width:0}.ped b{font-size:16px}
+.ped .sel{width:26px;height:26px;border-radius:8px;border:2px solid var(--line2);display:grid;place-items:center;flex:none;color:var(--acc-ink)}
+.ped.on .sel{background:var(--acc);border-color:var(--acc)}.ped .sel svg{width:16px;height:16px;display:block;margin:0}
+.lote-bar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;margin-top:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.por{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.por span{font-size:13px;padding:3px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.por span.f{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+.monta{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.monta:last-child{border-bottom:0}
+.monta>div{flex:1;min-width:0}.monta .btn{width:auto;margin:0;padding:10px 16px;flex:none}
 .row>.st,.st{flex:none;font:600 12px var(--font);padding:5px 10px;border-radius:999px;background:var(--card2);color:var(--mute);white-space:nowrap}
 .st.and{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}.st.ok{background:var(--acc2);color:var(--acc-text)}
 .passo{display:flex;gap:6px;margin:12px 0 10px}.passo i{flex:1;height:5px;border-radius:9px;background:var(--line2)}.passo i.f{background:var(--acc-text)}
@@ -1460,31 +1467,50 @@ const caixaTxt = v => { const c = caixaDoPedido(v); return c ? ` · caixa <b>${e
 // ============================================================ separação de pedidos
 // Lista: pedidos do Bling nas situações "a separar". Pedido: uma linha por vez, na ordem do caminho.
 // Cada linha: 1) bipar a etiqueta do endereço  2) bipar o produto  3) confirmar a quantidade.
-const SEP = { pedido: null, atual: null, passo: 'endereco', endereco: '', produto: '' };
+const SEP = { pedido: null, atual: null, passo: 'endereco', endereco: '', produto: '', lote: null, escolher: false, sel: null };
 async function telaSeparar(atualizar) {
-  $('#app').innerHTML = '<div class="card note">Carregando…</div>';
-  let r; try { r = await call('separacao', { atualizar: !!atualizar }); } catch (e) { return mostrarErro($('#app'), e, () => telaSeparar(atualizar)); }
+  let r;
+  if (atualizar === 'cache' && SEP.cache) r = SEP.cache;
+  else { $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+    try { r = SEP.cache = await call('separacao', { atualizar: !!atualizar }); } catch (e) { return mostrarErro($('#app'), e, () => telaSeparar(atualizar)); } }
   const st = p => p.status === 'SEPARADO' ? `<span class="st ok">${ic('check')} separado</span>` : p.status === 'SEPARANDO' ? `<span class="st and">${p.feitas}/${p.linhas} · ${esc(p.usuario)}</span>` : '<span class="st">a separar</span>';
   const abertos = r.pedidos.filter(p => p.status !== 'SEPARADO'), feitos = r.pedidos.filter(p => p.status === 'SEPARADO');
-  const item = p => `<div class="ped" data-ped="${esc(p.id)}"><div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small></div>${st(p)}</div>`;
+  if (SEP.escolher && !SEP.sel) SEP.sel = new Set(abertos.filter(p => p.status === 'ABERTO' || p.usuario === S.usuario.nome).map(p => p.id));
+  const marcado = p => SEP.escolher && SEP.sel.has(p.id);
+  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small></div>${st(p)}</div>`;
   $('#app').innerHTML = `<div class="card"><h3>Bipar o pedido</h3><div class="scan"><input id="pedq" placeholder="Número do pedido ou da loja (ex.: 1001, ML-77)" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="pedcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
       <div class="note" style="margin-top:6px">Abre o pedido com a rota no mapa. Você está na <b>bancada ${bancadaAtual()}</b> (troque na tela de conferência).</div></div>
     <div class="card"><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div>
       <button class="btn sec" id="satual">Atualizar do Bling</button>
       <div class="note" style="margin-top:8px">${r.ultimaSync ? 'Última atualização: ' + fdata(r.ultimaSync) : 'Ainda não atualizado. Toque em "Atualizar do Bling".'}${r.faltam ? ` · faltam ${r.faltam} pedido(s), toque de novo` : ''}</div></div>
+    ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
+        <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
+      : `<button class="btn sec" id="lote" style="margin-bottom:12px">${ic('caixa')} Pegar os produtos de vários pedidos numa viagem só</button>`) : ''}
     <div class="card list">${abertos.map(item).join('') || `<div class="note">${ic('check')} Nenhum pedido esperando separação.</div>`}</div>
+    ${SEP.escolher ? `<button class="btn lote-bar" id="lfaz" ${SEP.sel.size ? '' : 'disabled'}>${SEP.sel.size ? `Separar ${SEP.sel.size} pedido(s) juntos` : 'Escolha os pedidos'}</button>` : ''}
     ${feitos.length ? `<h3 style="margin:18px 4px 8px">Separados nas últimas 24 h</h3><div class="card list">${feitos.map(item).join('')}</div>` : ''}`;
   $('#satual').onclick = () => telaSeparar(true);
   const abrirPed = async termo => {
-    try { busy($('#app'), true); const { id } = await call('acharPedido', { termo }); SEP.pedido = await call('abrirSeparacao', { pedidoId: id }); await endsRota().catch(() => {}); SEP.atual = null; vibrate(60);
+    try { busy($('#app'), true); const { id } = await call('acharPedido', { termo }); SEP.lote = null; SEP.pedido = await call('abrirSeparacao', { pedidoId: id }); await endsRota().catch(() => {}); SEP.atual = null; vibrate(60);
       ir(SEP.pedido.status === 'SEPARADO' && !SEP.pedido.conferidoEm ? 'conferir' : 'pedido'); }
     catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); } finally { busy($('#app'), false); }
   };
   const pq = $('#pedq'); pq.onkeydown = ev => { if (ev.key === 'Enter' && pq.value.trim()) { ev.preventDefault(); abrirPed(pq.value.trim()); } };
   $('#pedcam').onclick = () => abrirCamera(code => abrirPed(code));
   if (!('ontouchstart' in window)) setTimeout(() => pq.focus(), 60);
+  const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
+  on('lote', () => { SEP.escolher = true; SEP.sel = null; telaSeparar('cache'); });
+  on('lsair', () => { SEP.escolher = false; SEP.sel = null; telaSeparar('cache'); });
+  on('ltodos', () => { abertos.forEach(p => SEP.sel.add(p.id)); telaSeparar('cache'); });
+  on('lnenhum', () => { SEP.sel.clear(); telaSeparar('cache'); });
+  on('lfaz', async () => {
+    const ids = abertos.filter(p => SEP.sel.has(p.id)).map(p => p.id); if (!ids.length) return;
+    try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: ids }); await endsRota().catch(() => {}); SEP.atual = null; SEP.escolher = false; SEP.sel = null; vibrate(60); ir('pedido'); }
+    catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+  });
   document.querySelectorAll('[data-ped]').forEach(el => el.onclick = async () => {
-    try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); await endsRota().catch(() => {}); SEP.atual = null; ir('pedido'); }
+    if (SEP.escolher) { const id = el.dataset.ped; if (!abertos.some(p => p.id === id)) return; SEP.sel.has(id) ? SEP.sel.delete(id) : SEP.sel.add(id); return telaSeparar('cache'); }
+    try { busy($('#app'), true); SEP.lote = null; SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); await endsRota().catch(() => {}); SEP.atual = null; ir('pedido'); }
     catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
   });
 }
@@ -1502,13 +1528,22 @@ function telaPedido() {
   const msg = !L ? '' : SEP.passo === 'endereco' ? `<b>1.</b> Vá até ${L.enderecos.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.dividido ? e.completo : e.codigo)}</span>${qtdTxt(e.quantidade)}`).join(' ou ')} e bipe a etiqueta.`
     : SEP.passo === 'semend' ? `${ic('alerta')} ${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e depois guarde numa prateleira.`
     : SEP.passo === 'mao' ? `${ic('alerta')} Este item não está no WMS (sem cadastro sincronizado). Confira à mão.`
-    : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${L.qtd.toLocaleString('pt-BR')}</b>${meiaAqui ? ` da posição <b>${POSICAO[meiaAqui]}</b> (${POSICAO[meiaAqui] === 'A' ? '1ª' : '2ª'} metade do caminho, à ${ladoTxt(SEP.endereco, POSICAO[meiaAqui])})` : ''} e confirme.`;
+    : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${L.qtd.toLocaleString('pt-BR')}</b>${P.lote ? ` (${L.por.map(x => `${x.qtd.toLocaleString('pt-BR')} do #${esc(x.numero)}`).join(', ')})` : ''}${meiaAqui ? ` da posição <b>${POSICAO[meiaAqui]}</b> (${POSICAO[meiaAqui] === 'A' ? '1ª' : '2ª'} metade do caminho, à ${ladoTxt(SEP.endereco, POSICAO[meiaAqui])})` : ''} e confirme.`;
   const cx = caixaDoPedido(P.vendidos);
-  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
+  const porTxt = l => P.lote ? `<div class="por">${l.por.map(x => `<span class="${x.separado >= x.qtd ? 'f' : ''}">#${esc(x.numero)} × ${x.qtd.toLocaleString('pt-BR')}</span>`).join('')}</div>` : '';
+  const montar = P.lote ? P.pedidos.map(x => { const c = caixaDoPedido(x.vendidos);
+    return `<div class="monta"><div><b>#${esc(x.numero)}</b><div class="note">${esc(x.cliente)}</div>
+      <div style="margin-top:4px;font-size:14px">${x.vendidos.map(v => `${esc(v.codigo)} × ${v.qtd.toLocaleString('pt-BR')}`).join(' · ')}</div>
+      ${c && c.ok ? `<div><span class="caixa">${ic('caixa')} Caixa <b>${esc(c.id)}</b></span></div>` : ''}</div>
+      ${x.conferidoEm ? `<span class="st ok">${ic('check')} conferido</span>` : x.status === 'SEPARADO' ? `<button class="btn" data-confl="${esc(x.id)}">Conferir</button>` : '<span class="st">falta separar</span>'}</div>`; }).join('') : '';
+  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${P.lote ? 'Lote · ' + esc(P.numero) : '#' + esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
       ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}${cx.faltam.length ? `<small> · sem medida: ${cx.faltam.map(esc).join(', ')}</small>` : ''}</div>` : ''}</div>
       <span class="st ${feito ? 'ok' : 'and'}">${P.linhas.length - falta.length}/${P.linhas.length}</span></div></div>
     <div class="card"><div class="rota-cab"><b>${feito || !L ? `Volte para a bancada ${bancadaAtual()}` : 'Rota'}</b><small id="rotainfo"></small></div><div class="rota" id="rota"><div class="note">Carregando o mapa…</div></div></div>
-    ${feito ? `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Pedido separado</h2><div class="note">Por ${esc(P.usuario)} · ${fdata(P.separadoEm)}.${P.conferidoEm ? ` Conferido por ${esc(P.conferidoPor)} · ${fdata(P.conferidoEm)}.` : ''}</div>
+    ${feito && P.lote ? `<div class="card ${P.pedidos.every(x => x.conferidoEm) ? 'bom' : ''}"><h2 style="margin:0 0 6px">${P.pedidos.every(x => x.conferidoEm) ? ic('check') + ' Lote concluído' : 'Na bancada: monte cada pedido'}</h2>
+        <div class="note">Separe os produtos em uma caixa para cada pedido, como na lista, e toque em <b>Conferir</b> para bipar os produtos dele e imprimir a etiqueta.</div>
+        <div class="list" style="margin-top:6px">${montar}</div></div>`
+    : feito ? `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Pedido separado</h2><div class="note">Por ${esc(P.usuario)} · ${fdata(P.separadoEm)}.${P.conferidoEm ? ` Conferido por ${esc(P.conferidoPor)} · ${fdata(P.conferidoEm)}.` : ''}</div>
         ${P.conferidoEm ? '' : '<button class="btn" id="irconf">Conferir na bancada</button>'}
         ${S.usuario.admin ? '<button class="btn sec" id="reabre">Reabrir separação</button>' : ''}</div>`
     : L ? `<div class="alvo"><div class="note">Separe</div><div class="pede">${esc(L.nome)}</div><div class="sku note">${esc(L.codigo)}</div>
@@ -1522,9 +1557,9 @@ function telaPedido() {
           <button class="btn" id="sok">Separei ${L.qtd.toLocaleString('pt-BR')}</button>` : ''}
         ${SEP.passo === 'qtd' && SEP.endereco ? '<button class="btn sec" id="svolta">Bipar a etiqueta de novo</button>' : ''}</div>`
     : `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Tudo separado</h2><div class="note">Leve tudo para a <b>bancada ${bancadaAtual()}</b> pelo caminho do mapa e confira bipando os produtos.</div><button class="btn" id="sconc">Cheguei na bancada: conferir</button></div>`}
-    <h3 style="margin:18px 4px 8px">Itens do pedido</h3>
+    <h3 style="margin:18px 4px 8px">${P.lote ? 'Produtos do lote' : 'Itens do pedido'}</h3>
     <div class="card list">${ordem.map(l => { const ok = l.separado >= l.qtd;
-      return `<div class="linha${l.chave === SEP.atual && !feito ? ' atual' : ''}" data-lin="${esc(l.chave)}"><span class="ck${ok ? ' f' : ''}">${ok ? ic('check') : ''}</span><div><b>${esc(l.codigo || l.nome)}</b> <small class="note">× ${l.qtd.toLocaleString('pt-BR')}</small><br><small class="note">${l.enderecos.length ? l.enderecos.map(e => esc(e.completo || e.codigo)).join(' · ') : 'sem endereço'}</small></div></div>`; }).join('')}</div>`;
+      return `<div class="linha${l.chave === SEP.atual && !feito ? ' atual' : ''}" data-lin="${esc(l.chave)}"><span class="ck${ok ? ' f' : ''}">${ok ? ic('check') : ''}</span><div><b>${esc(l.codigo || l.nome)}</b> <small class="note">× ${l.qtd.toLocaleString('pt-BR')}</small><br><small class="note">${l.enderecos.length ? l.enderecos.map(e => esc(e.completo || e.codigo)).join(' · ') : 'sem endereço'}</small>${porTxt(l)}</div></div>`; }).join('')}</div>`;
   if (L && !feito && SEP.passo === 'endereco') leitura.bind();
   desenharRota($('#rota'), P, L && !feito ? L.chave : null).then(r => { const i = $('#rotainfo'); if (i && r) i.textContent = r; });
   async function lido(t) {
@@ -1541,7 +1576,8 @@ function telaPedido() {
   async function enviar(qtd, extra) {
     try {
       busy($('#app'), true);
-      SEP.pedido = await call('separarLinha', { pedidoId: P.id, chave: L.chave, endereco: SEP.endereco, qtd, semEndereco: !SEP.endereco, ...extra });
+      const dados = { chave: L.chave, endereco: SEP.endereco, qtd, semEndereco: !SEP.endereco, ...extra };
+      SEP.pedido = P.lote ? (SEP.lote = await call('separarLote', { pedidoIds: P.ids, ...dados })) : await call('separarLinha', { pedidoId: P.id, ...dados });
       vibrate([60, 40, 60]); toast(SEP.pedido.liberado ? `${L.codigo} separado. ${SEP.pedido.liberado} acabou e ficou livre` : `${L.codigo} separado`, 'ok'); SEP.atual = null;
     } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); if (/endereço|etiqueta/i.test(e.message)) SEP.passo = 'endereco'; }
     finally { busy($('#app'), false); }
@@ -1554,7 +1590,12 @@ function telaPedido() {
   on('svolta', () => { SEP.passo = 'endereco'; SEP.endereco = ''; SEP.produto = ''; telaPedido(); });
   on('spula', () => { SEP.endereco = ''; if (L.qtd === 1) return enviar(1); SEP.passo = 'qtd'; telaPedido(); });
   on('smao', () => enviar(L.qtd, { conferido: true, semEndereco: true }));
+  document.querySelectorAll('[data-confl]').forEach(b => b.onclick = async () => {
+    try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: b.dataset.confl }); ir('conferir'); }
+    catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+  });
   on('sconc', async () => {
+    if (P.lote) { try { SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: P.ids }); } catch (e) { toast(e.message, 'bad'); } return telaPedido(); }
     try { busy($('#app'), true); SEP.pedido = await call('concluirSeparacao', { pedidoId: P.id }); vibrate([60, 40, 60, 40, 60]); return ir('conferir'); }
     catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
     telaPedido();
@@ -1652,8 +1693,10 @@ async function telaConferir() {
     $('#app').innerHTML = `<div class="card ${f.etiqueta ? 'bom' : 'alerta'}"><h2 style="margin:0 0 6px">${ic(f.etiqueta ? 'check' : 'alerta')} Pedido #${esc(P.numero)} conferido</h2>
         <div class="note">${f.etiqueta ? `A etiqueta foi para a impressora da <b>bancada ${f.bancada}</b>.` : 'A etiqueta não saiu: veja o aviso abaixo e imprima pelo Bling.'}</div>
         ${f.avisos.length ? `<div class="atencao">${ic('alerta')}<span>${f.avisos.map(esc).join('<br>')}</span></div>` : ''}
-        <button class="btn" id="prox">Próximo pedido</button></div>`;
-    $('#prox').onclick = () => { S.hist = []; ir('separar', false); };
+        <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : 'Próximo pedido'}</button></div>`;
+    $('#prox').onclick = async () => {
+      if (SEP.lote) { try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: SEP.lote.ids }); S.hist = []; return ir('pedido', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
+      S.hist = []; ir('separar', false); };
     return;
   }
   const leitura = `<div class="scan"><input id="cfq" placeholder="Bipe cada produto do pedido" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="cfcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`;

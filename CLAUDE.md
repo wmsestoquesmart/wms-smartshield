@@ -79,6 +79,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
     - O WMS puxa do Bling os pedidos de venda nas situações marcadas em Administração › Separação (tabela `separacoes`). Kit virtual (ex.: caixa de película) é separado **inteiro** se o próprio kit tiver endereço; sem endereço próprio, vira os componentes. Pedido ainda não iniciado é recalculado ao abrir e ao atualizar.
     - Cada linha é separada bipando a **etiqueta de um endereço do produto** e confirmando a quantidade (não se bipa o produto; se bipar, ele é conferido). Prateleira dividida: a tela diz qual metade pegar. Produto sem endereço exige confirmar à mão.
     - No Checkout, o aviso de pedido não separado tem "Fechar e sair do pedido": fecha o aviso e recarrega o Checkout vazio (não libera a conferência).
+    - **Lote (uma viagem só):** em Separação, "Pegar os produtos de vários pedidos numa viagem só" escolhe os pedidos; o mesmo produto vira uma linha com a soma (mostra quanto é de cada pedido) e a rota passa uma vez em cada prateleira. Ao confirmar, a quantidade é dividida na ordem dos pedidos e o endereço é descontado uma vez. Pedido completo já vira SEPARADO. Na bancada, "monte cada pedido": cada um é conferido sozinho e sai com a sua etiqueta.
     - O pedido só vira SEPARADO com todas as linhas completas. A extensão consulta `GET ?action=separacao&token=&pedido=&pedidoId=` e **trava a conferência no Checkout** até estar separado. WMS fora do ar não trava (só avisa).
 13. **Entrada e saldo** (menu "Entrada e saldo", só admin):
     - **Entrada** soma no Bling (`POST /estoques` operação E), com motivo (compra, devolução, produção, outro com observação). Kit virtual entra nos componentes × quantidade.
@@ -136,7 +137,7 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
 - [ ] Peso da UVMAQUINA na extensão (sem peso).
 - [x] **Fase 2, endereçamento:** feito na branch `fase2-enderecamento` (tabelas `enderecos` e `produto_enderecos`, tela 📍 Endereços).
 - [ ] Endereçamento: criar as ruas no Mapa, guardar os produtos, marcar as metades e imprimir as etiquetas (Endereços › Etiquetas).
-- [ ] **Fase 2:** separação em lote.
+- [x] **Fase 2:** separação em lote (18/11/2026).
 - [ ] **APK** (Capacitor por GitHub Actions) sobre a tela da Vercel.
 
 ## Segurança (regras do projeto)

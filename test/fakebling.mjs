@@ -18,6 +18,10 @@ export const B = {
       itens: [{ codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] },
     504: { id: 504, numero: 1004, numeroLoja: '', data: '2026-11-16', contato: { nome: 'Kit guardado' }, situacao: { id: 0 },
       itens: [{ codigo: 'CXCELHD50', descricao: 'CAIXA DE PELÍCULA 50UN', quantidade: 2, produto: { id: 1 } }] },
+    507: { id: 507, numero: 1007, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote A' }, situacao: { id: 15 },
+      itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] },
+    508: { id: 508, numero: 1008, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote B' }, situacao: { id: 15 },
+      itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 3, produto: { id: 3 } }, { codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] },
     503: { id: 503, numero: 1003, numeroLoja: '', data: '2026-11-15', contato: { nome: 'Já atendido' }, situacao: { id: 9 }, itens: [] },
   },
 };

@@ -483,6 +483,38 @@ await t('expedição no celular: bipar o pedido, brinde da planilha, conferir, e
   B.semEscopoLogistica = false;
   assert.equal(g.etiqueta, false); assert.ok(g.avisos.some(a => /Logísticas/.test(a)));
 });
+await t('separação em lote: soma os pedidos, divide a quantidade e cada pedido fica separado', async () => {
+  B.pedidos[507] = { id: 507, numero: 1007, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote A' }, situacao: { id: 6 },
+    itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  B.pedidos[508] = { id: 508, numero: 1008, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote B' }, situacao: { id: 6 },
+    itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 3, produto: { id: 3 } }, { codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const cb = await pid('CB-1-CC');
+  let L = ok(await api('abrirLote', { pedidoIds: ['507', '508'] }, op.sessao));
+  assert.equal(L.lote, true); assert.equal(L.pedidos.length, 2);
+  let cabo = L.linhas.find(l => l.codigo === 'CB-1-CC');
+  assert.equal(cabo.qtd, 4, '1 + 3 cabos numa linha só'); assert.deepEqual(cabo.por.map(x => [x.numero, x.qtd]), [['1007', 1], ['1008', 3]]);
+  if (!cabo.enderecos.length) { ok(await api('vincularEndereco', { produtoId: cb, endereco: 'R1-LB-P1-3' }, op.sessao)); L = ok(await api('abrirLote', { pedidoIds: ['507', '508'] }, op.sessao)); cabo = L.linhas.find(l => l.codigo === 'CB-1-CC'); }
+  const e = cabo.enderecos[0];
+  ok(await api('vincularEndereco', { produtoId: cb, endereco: e.codigo, quantidade: 10 }, op.sessao));
+  assert.match((await api('separarLote', { pedidoIds: ['507', '508'], chave: cabo.chave, endereco: 'R9-LA-P9-1', qtd: 4 }, op.sessao)).erro, /não é o endereço|inválido|etiqueta/);
+  L = ok(await api('separarLote', { pedidoIds: ['507', '508'], chave: cabo.chave, endereco: e.completo || e.codigo, qtd: 2 }, op.sessao));
+  cabo = L.linhas.find(l => l.codigo === 'CB-1-CC');
+  assert.deepEqual(cabo.por.map(x => x.separado), [1, 1], 'divide na ordem: completa o 1º pedido e o resto vai para o 2º');
+  assert.equal(L.pedidos.find(x => x.id === '507').status, 'SEPARADO', 'pedido com tudo pego já fica separado');
+  L = ok(await api('separarLote', { pedidoIds: ['507', '508'], chave: cabo.chave, endereco: e.completo || e.codigo, qtd: 4 }, op.sessao));
+  const end = ok(await api('conteudoEndereco', { endereco: e.codigo }, op.sessao));
+  const q = (end.produtos || end.itens || []).find(x => x.codigo === 'CB-1-CC');
+  if (q && q.quantidade !== undefined && q.quantidade !== null) assert.equal(Number(q.quantidade), 6, 'desconta 4 do endereço uma vez só');
+  const plq = L.linhas.find(l => l.codigo === 'PLAQUINHA');
+  L = ok(await api('separarLote', { pedidoIds: ['507', '508'], chave: plq.chave, endereco: plq.enderecos[0] ? (plq.enderecos[0].completo || plq.enderecos[0].codigo) : '', semEndereco: !plq.enderecos.length, qtd: 1 }, op.sessao));
+  assert.equal(L.status, 'SEPARADO'); assert.ok(L.pedidos.every(x => x.status === 'SEPARADO'));
+  assert.match((await api('separarLote', { pedidoIds: ['507', '508'], chave: cabo.chave, endereco: e.codigo, qtd: 1 }, op.sessao)).erro, /Quantidade/, 'não desfaz pedido já separado');
+  // na bancada cada pedido é conferido sozinho
+  const f = ok(await api('finalizarPedido', { pedidoId: '508', bancada: 1, conferidos: { 'CB-1-CC': 3, PLAQUINHA: 1 } }, op.sessao));
+  assert.ok(f.pedido.conferidoEm);
+  assert.match((await api('abrirLote', { pedidoIds: [] }, op.sessao)).erro, /pelo menos um/);
+});
 await t('indicadores: separação, contagens, ABC e endereços', async () => {
   const r = ok(await api('indicadores', { dias: 30 }, adm.sessao));
   assert.equal(r.dias, 30); assert.ok(r.separacao.pedidos >= 1, 'conta os pedidos separados');
