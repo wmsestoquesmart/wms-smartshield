@@ -842,7 +842,7 @@ async function verificarAtualizacao() {
   } catch (e) { console.warn('atualização', e); }
 }
 async function baixarAtualizacao(C) {
-  const FS = C.Filesystem, FO = C.FileOpener, url = new URL('WMS-Smart-Shield.apk', location.href).href;
+  const FS = C.Filesystem, FO = C.FileOpener, url = new URL('WMS-Smart-Shield.apk?v=' + Date.now(), location.href).href;
   if (!FS || !FO) { location.href = API + (API.includes('?') ? '&' : '?') + 'baixar=apk'; return; } // app antigo: baixa pelo Chrome
   let d = $('#atualiz'); if (!d) { d = document.createElement('dialog'); d.id = 'atualiz'; document.body.appendChild(d); }
   d.innerHTML = `<h2>Baixando a atualização…</h2><div class="barra-prog"><i id="atprog"></i></div><p class="note" id="attxt" style="margin:8px 0 0">0%</p>`;
