@@ -2074,9 +2074,9 @@ async function montar3d(l) {
   };
   const saiu = () => { if (!document.fullscreenElement && wrap.classList.contains('cheia')) cheia(false); };
   document.addEventListener('fullscreenchange', saiu);
-  const esc = ev => { if (!wrap.isConnected) { document.removeEventListener('keydown', esc); document.removeEventListener('fullscreenchange', saiu); document.body.classList.remove('m3-cheia'); return; }
+  const teclaEsc = ev => { if (!wrap.isConnected) { document.removeEventListener('keydown', teclaEsc); document.removeEventListener('fullscreenchange', saiu); document.body.classList.remove('m3-cheia'); return; }
     if (ev.key === 'Escape' && wrap.classList.contains('cheia')) { cheia(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
-  document.addEventListener('keydown', esc);
+  document.addEventListener('keydown', teclaEsc);
 }
 
 async function mapa3d(el, lista, aoTocar) {
