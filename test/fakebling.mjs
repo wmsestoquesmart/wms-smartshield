@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 // ----------------------------------------------------------------- Bling falso
 export const B = {
   produtos: {
@@ -12,11 +13,11 @@ export const B = {
   semPermissaoPedidos: false, semPermissaoSituacoes: false,
   // pedidos de venda: situação 6 = Em aberto, 15 = Em andamento, 9 = Atendido
   pedidos: {
-    501: { id: 501, numero: 1001, numeroLoja: 'ML-77', data: '2026-11-16', contato: { nome: 'Loja do João' }, situacao: { id: 6 },
+    501: { id: 501, numero: 1001, numeroLoja: 'ML-77', data: '2026-11-16', contato: { nome: 'Loja do João' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
       itens: [{ codigo: 'CXCELHD50', descricao: 'CAIXA DE PELÍCULA 50UN', quantidade: 1, produto: { id: 1 } }, { codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }] },
     502: { id: 502, numero: 1002, numeroLoja: '', data: '2026-11-16', contato: { nome: 'Cell Center' }, situacao: { id: 6 },
       itens: [{ codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] },
-    504: { id: 504, numero: 1004, numeroLoja: '', data: '2026-11-16', contato: { nome: 'Kit guardado' }, situacao: { id: 0 },
+    504: { id: 504, numero: 1004, numeroLoja: '', data: '2026-11-16', contato: { nome: 'Kit guardado' }, situacao: { id: 0 }, notaFiscal: { id: 9001 },
       itens: [{ codigo: 'CXCELHD50', descricao: 'CAIXA DE PELÍCULA 50UN', quantidade: 2, produto: { id: 1 } }] },
     507: { id: 507, numero: 1007, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote A' }, situacao: { id: 15 },
       itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] },
@@ -25,6 +26,11 @@ export const B = {
     503: { id: 503, numero: 1003, numeroLoja: '', data: '2026-11-15', contato: { nome: 'Já atendido' }, situacao: { id: 9 }, itens: [] },
   },
 };
+const CHAVE = '35261112345678000199550010000001231000001230';
+const XML_NFE = `<?xml version="1.0" encoding="UTF-8"?><nfeProc><NFe><infNFe Id="NFe${CHAVE}" versao="4.00"><ide><serie>1</serie><nNF>123</nNF><dhEmi>2026-11-18T09:10:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+<emit><CNPJ>12345678000199</CNPJ><xNome>SMART SHIELD COMERCIO LTDA</xNome><enderEmit><xLgr>Rua Exemplo</xLgr><nro>10</nro><xMun>SAO PAULO</xMun><UF>SP</UF></enderEmit><IE>123456789110</IE></emit>
+<dest><CPF>12345678909</CPF><xNome>Loja do Jo&#227;o &amp; Cia</xNome><enderDest><xLgr>Av. Brasil</xLgr><nro>500</nro><xBairro>Centro</xBairro><xMun>CAMPINAS</xMun><UF>SP</UF><CEP>13010000</CEP></enderDest></dest>
+<total><ICMSTot><vNF>189.90</vNF></ICMSTot></total></infNFe></NFe><protNFe><infProt><dhRecbto>2026-11-18T09:11:02-03:00</dhRecbto><nProt>135260000123456</nProt></infProt></protNFe></nfeProc>`;
 const R = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 export async function fakeFetch(url, opt = {}) {
   B.calls++;
@@ -66,6 +72,10 @@ export async function fakeFetch(url, opt = {}) {
     const id = (path.match(/idsVendas\[\]=(\d+)/) || [])[1];
     return R(200, { data: [{ id: +id, link: 'https://etq.example/' + id + '.pdf', observacao: '' }] });
   }
+  // nota fiscal do pedido (para a DANFE simplificada): pedido 501 e 504 têm a nota 9001, autorizada
+  if (m === 'get' && (path.startsWith('/nfe/') ) && B.semEscopoNfe) return R(403, { error: { description: 'insufficient_scope' } });
+  if (m === 'get' && path === '/nfe/9001') return R(200, { data: { id: 9001, numero: '000123', situacao: 5, chaveAcesso: CHAVE, xml: '' } });
+  if (m === 'get' && path.startsWith('/nfe/documento/' + CHAVE)) return R(200, { data: [{ nome: 'nfe.xml', conteudo: gzipSync(Buffer.from(XML_NFE)).toString('base64') }] });
   if (m === 'get' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)$/))) return B.pedidos[mm[1]] ? R(200, { data: B.pedidos[mm[1]] }) : R(404, { error: { description: 'pedido' } });
   if (m === 'get' && (mm = path.match(/^\/produtos\/(\d+)$/))) return R(200, { data: B.produtos[mm[1]] });
   if (m === 'get' && path.startsWith('/estoques/saldos')) {

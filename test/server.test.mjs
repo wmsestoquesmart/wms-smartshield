@@ -470,7 +470,14 @@ await t('expedição no celular: bipar o pedido, brinde da planilha, conferir, e
   assert.equal(f.etiqueta, true); assert.equal(f.bancada, 2); assert.ok(f.pedido.conferidoEm);
   assert.equal(B.pedidos[504].situacao.id, 9, 'situação "conferido" lançada no Bling');
   assert.ok(f.avisos.some(a => /Planilha/.test(a)), 'avisa quando a planilha não tem a linha');
+  assert.equal(f.danfe, true, 'DANFE simplificada também vai para a fila');
   const fila = ok(await api('filaImpressao', { bancada: 2 }, op.sessao));
+  assert.deepEqual(fila.filter(x => x.numero === '1004').map(x => x.tipo).sort(), ['DANFE', 'ETIQUETA']);
+  const fd = fila.find(x => x.tipo === 'DANFE'), dn = ok(await api('arquivoEtiqueta', { id: fd.id }, op.sessao));
+  assert.equal(dn.tipo, 'danfe'); assert.equal(dn.dados.chave, '35261112345678000199550010000001231000001230');
+  assert.equal(dn.dados.protocolo, '135260000123456'); assert.equal(dn.dados.valor, 189.9); assert.equal(dn.dados.dest.doc, '12345678909'); assert.equal(dn.dados.emit.uf, 'SP'); assert.equal(dn.dados.dest.nome, 'Loja do João & Cia');
+  ok(await api('marcarImpressa', { id: fd.id }, op.sessao));
+  fila.splice(0, fila.length, ...fila.filter(x => x.tipo === 'ETIQUETA'));
   assert.equal(fila[0].status, 'PENDENTE'); assert.equal(fila[0].numero, '1004');
   assert.equal(ok(await api('filaImpressao', { bancada: 1 }, op.sessao)).filter(x => x.numero === '1004').length, 0, 'só na bancada escolhida');
   const arq = ok(await api('arquivoEtiqueta', { id: fila[0].id }, op.sessao));
@@ -487,6 +494,10 @@ await t('expedição no celular: bipar o pedido, brinde da planilha, conferir, e
   const g = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));
   B.semEscopoLogistica = false;
   assert.equal(g.etiqueta, false); assert.ok(g.avisos.some(a => /Logísticas/.test(a)));
+  B.semEscopoNfe = true;
+  const h = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));
+  B.semEscopoNfe = false;
+  assert.equal(h.danfe, false); assert.ok(h.avisos.some(a => /Notas Fiscais/.test(a)), 'avisa para ligar o escopo de notas');
 });
 await t('separação em lote: soma os pedidos, divide a quantidade e cada pedido fica separado', async () => {
   B.pedidos[507] = { id: 507, numero: 1007, numeroLoja: '', data: '2026-11-17', contato: { nome: 'Lote A' }, situacao: { id: 6 },
@@ -517,7 +528,7 @@ await t('separação em lote: soma os pedidos, divide a quantidade e cada pedido
   assert.match((await api('separarLote', { pedidoIds: ['507', '508'], chave: cabo.chave, endereco: e.codigo, qtd: 1 }, op.sessao)).erro, /Quantidade/, 'não desfaz pedido já separado');
   // na bancada cada pedido é conferido sozinho
   const f = ok(await api('finalizarPedido', { pedidoId: '508', bancada: 1, conferidos: { 'CB-1-CC': 3, PLAQUINHA: 1 } }, op.sessao));
-  assert.ok(f.pedido.conferidoEm);
+  assert.ok(f.pedido.conferidoEm); assert.ok(f.avisos.some(a => /não tem nota fiscal/.test(a)), 'pedido sem nota: avisa e confere mesmo assim');
   assert.match((await api('abrirLote', { pedidoIds: [] }, op.sessao)).erro, /pelo menos um/);
 });
 await t('indicadores: separação, contagens, ABC e endereços', async () => {

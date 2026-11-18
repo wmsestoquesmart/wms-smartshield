@@ -1209,6 +1209,38 @@ function code128(txt) {
   for (const v of vals) [...C128[v]].forEach((w, i) => { w = +w; if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="40"/>`; x += w; });
   return `<svg viewBox="0 0 ${x + Q} 40" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><rect width="${x + Q}" height="40" fill="#fff"/><g fill="#000">${rects}</g></svg>`;
 }
+// Code 128 conjunto C (só números, 2 dígitos por barra): a chave de 44 dígitos fica curta e legível na térmica.
+function code128c(digs) {
+  const d = String(digs).replace(/\D/g, ''); if (d.length % 2) throw new Error('Código C precisa de número par de dígitos');
+  const vals = [105]; for (let i = 0; i < d.length; i += 2) vals.push(+d.slice(i, i + 2));
+  vals.push(vals.reduce((s, v, i) => s + v * (i || 1), 0) % 103, 106);
+  const Q = 10; let x = Q, rects = '';
+  for (const v of vals) [...C128[v]].forEach((w, i) => { w = +w; if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="40"/>`; x += w; });
+  return `<svg viewBox="0 0 ${x + Q} 40" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><rect width="${x + Q}" height="40" fill="#fff"/><g fill="#000">${rects}</g></svg>`;
+}
+// DANFE Simplificado - Etiqueta (100 x 150 mm), montado do XML da nota autorizada.
+function danfeHtml(n) {
+  const doc = s => { s = String(s || '').replace(/\D/g, ''); return s.length === 14 ? s.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : s.length === 11 ? s.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : s; };
+  const dt = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/); return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ` ${m[4]}:${m[5]}` : ''}` : ''; };
+  const ch = String(n.chave).replace(/(\d{4})(?=\d)/g, '$1 '), cep = String(n.dest.cep || '').replace(/^(\d{5})(\d{3})$/, '$1-$2');
+  const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>DANFE ${esc(n.numero)}</title><style>
+    @page{size:100mm 150mm;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#000}
+    body{width:100mm;height:150mm;padding:4mm;font:9pt/1.25 Arial,Helvetica,sans-serif;display:flex;flex-direction:column;gap:2mm}
+    .t{text-align:center;font-weight:700;font-size:11pt;border:.4mm solid #000;padding:1.5mm}.b{border:.3mm solid #000;padding:1.6mm 2mm}
+    .l{font-size:7pt;text-transform:uppercase;color:#000}.v{font-weight:700}.bar svg{display:block;width:100%;height:15mm}
+    .ch{font:700 8.4pt/1.2 "Courier New",monospace;text-align:center;letter-spacing:.2px;margin-top:1mm}
+    .g{display:grid;grid-template-columns:1fr 1fr;gap:1mm 3mm}.big{font-size:12pt;font-weight:700}</style></head><body>
+    <div class="t">DANFE SIMPLIFICADO - ETIQUETA</div>
+    <div class="b"><div class="l">Chave de acesso</div><div class="bar">${code128c(n.chave)}</div><div class="ch">${ch}</div></div>
+    <div class="b g"><div><div class="l">Protocolo de autorização</div><div class="v">${esc(n.protocolo)}</div></div><div><div class="l">Data da autorização</div><div class="v">${dt(n.autorizacao)}</div></div>
+      <div><div class="l">Tipo</div><div class="v">${n.tipo === 'ENTRADA' ? '0 - ENTRADA' : '1 - SAÍDA'}</div></div><div><div class="l">Número / Série</div><div class="v">${esc(n.numero)} / ${esc(n.serie)}</div></div>
+      <div><div class="l">Data de emissão</div><div class="v">${dt(n.emissao)}</div></div><div><div class="l">Valor total da nota</div><div class="big">${brl(n.valor)}</div></div></div>
+    <div class="b"><div class="l">Emitente</div><div class="v">${esc(n.emit.nome)}</div><div>CNPJ/CPF ${doc(n.emit.doc)} · IE ${esc(n.emit.ie || 'ISENTO')} · UF ${esc(n.emit.uf)}</div></div>
+    <div class="b"><div class="l">Destinatário</div><div class="v">${esc(n.dest.nome)}</div><div>CNPJ/CPF ${doc(n.dest.doc)}${n.dest.ie ? ' · IE ' + esc(n.dest.ie) : ''} · UF ${esc(n.dest.uf)}</div>
+      ${n.dest.end ? `<div>${esc(n.dest.end)}${n.dest.bairro ? ' · ' + esc(n.dest.bairro) : ''}</div><div>${esc(n.dest.mun)}/${esc(n.dest.uf)}${cep ? ' · CEP ' + cep : ''}</div>` : ''}</div>
+  </body></html>`;
+}
 // Posição A = a PRIMEIRA metade do caminho (mais perto da P1); B = a segunda. De frente para a prateleira:
 // no LA a A fica à esquerda; no LB a A fica à direita. metFisica devolve 'E'/'D' = lado de quem olha.
 const ehLB = c => { const m = String(c || '').toUpperCase().match(/^R\d+\W*L([AB])/); return !!m && m[1] === 'B'; };
@@ -1507,9 +1539,9 @@ async function telaConferir() {
   if (CONF.fim) {
     const f = CONF.fim;
     $('#app').innerHTML = `<div class="card ${f.etiqueta ? 'bom' : 'alerta'}"><h2 style="margin:0 0 6px">${ic(f.etiqueta ? 'check' : 'alerta')} Pedido #${esc(P.numero)} conferido</h2>
-        <div class="note">${f.etiqueta ? `A etiqueta foi para a impressora da <b>bancada ${f.bancada}</b>.` : 'A etiqueta não saiu: veja o aviso abaixo e imprima pelo Bling.'}</div>
+        <div class="note">${f.etiqueta ? `A etiqueta${f.danfe ? ' e a DANFE simplificada foram' : ' foi'} para a impressora da <b>bancada ${f.bancada}</b>.` : f.danfe ? `A DANFE simplificada foi para a <b>bancada ${f.bancada}</b>, mas a etiqueta de envio não saiu: veja o aviso abaixo.` : 'A etiqueta não saiu: veja o aviso abaixo e imprima pelo Bling.'}</div>
         ${f.avisos.length ? `<div class="atencao">${ic('alerta')}<span>${f.avisos.map(esc).join('<br>')}</span></div>` : ''}
-        ${f.etiqueta ? `<div class="row" style="gap:8px;margin-top:12px"><button class="btn sec" id="outrab" style="margin:0">Mandar para a bancada ${f.bancada === 1 ? 2 : 1}</button><button class="btn sec" id="denovo" style="margin:0">Imprimir de novo</button></div>` : ''}
+        ${f.etiqueta || f.danfe ? `<div class="row" style="gap:8px;margin-top:12px"><button class="btn sec" id="outrab" style="margin:0">Mandar para a bancada ${f.bancada === 1 ? 2 : 1}</button><button class="btn sec" id="denovo" style="margin:0">Imprimir de novo</button></div>` : ''}
         <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : 'Próximo pedido'}</button></div>`;
     $('#prox').onclick = async () => {
       if (SEP.lote) { try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: SEP.lote.ids }); S.hist = []; return ir('pedido', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
@@ -1573,6 +1605,14 @@ async function imprimirPdf(base64, tipo) {
   try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.open(url, '_blank'); }
   setTimeout(() => { fr.remove(); URL.revokeObjectURL(url); }, 60000);
 }
+async function imprimirHtml(html) {
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+  document.body.appendChild(fr); fr.srcdoc = html;
+  await new Promise(r => { fr.onload = r; setTimeout(r, 3000); });
+  await new Promise(r => setTimeout(r, 300));
+  try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Não consegui imprimir a DANFE: ' + e.message, 'bad'); }
+  setTimeout(() => fr.remove(), 60000);
+}
 function telaBancada() {
   clearTimeout(BANC_TIMER);
   const b = bancadaAtual(); let fila = [];
@@ -1581,7 +1621,7 @@ function telaBancada() {
     if (S.tela !== 'bancada') return;
     $('#app').innerHTML = `<div class="card"><div class="chips" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="chip ${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">Bancada ${n}</button>`).join('')}</div>
         <div class="banc-grande">${ic('caixa')} Bancada ${b}</div><div class="note" style="text-align:center">${esc(estado || 'Esperando etiquetas… deixe esta tela aberta neste computador.')}</div></div>
-      <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)}<br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)} · ${x.status === 'IMPRESSA' ? 'impressa ' + fdata(x.impresso_em) : 'na fila'}</small></span>
+      <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)} · ${x.status === 'IMPRESSA' ? 'impressa ' + fdata(x.impresso_em) : 'na fila'}</small></span>
           <button class="chip" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || '<div class="note">Nenhuma etiqueta ainda.</div>'}</div></div>
       <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com esta opção (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão):</div>
         <div class="code" style="margin-top:8px;user-select:all">${esc(atalho)}</div>
@@ -1594,8 +1634,8 @@ function telaBancada() {
     try {
       fila = await call('filaImpressao', { bancada: b });
       for (const x of fila.filter(y => y.status === 'PENDENTE' && !BANC_FEITAS.has(y.id)).reverse()) {
-        BANC_FEITAS.add(x.id); draw(`Imprimindo o pedido #${x.numero}…`);
-        try { const a = await call('arquivoEtiqueta', { id: x.id }); await imprimirPdf(a.base64, a.tipo); await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.impresso_em = new Date().toISOString(); }
+        BANC_FEITAS.add(x.id); draw(`Imprimindo ${x.tipo === 'DANFE' ? 'a DANFE' : 'a etiqueta'} do pedido #${x.numero}…`);
+        try { const a = await call('arquivoEtiqueta', { id: x.id }); if (a.tipo === 'danfe') await imprimirHtml(danfeHtml(a.dados)); else await imprimirPdf(a.base64, a.tipo); await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.impresso_em = new Date().toISOString(); }
         catch (e) { BANC_FEITAS.delete(x.id); toast(`Pedido #${x.numero}: ${e.message}`, 'bad'); }
       }
       draw();
@@ -2294,10 +2334,12 @@ async function telaAdmin(aba) {
           <label>Planilha PEDIDOS: URL do script (a mesma da extensão)</label><input id="purl" value="${esc(cf.planilhaUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec">
           <label>Token da planilha ${cf.temPlanilhaToken ? '(já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off">
           <div class="note">Com a planilha, a conferência mostra o brinde do cliente e marca PEDIDO PRONTO ao concluir.</div>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px"><input type="checkbox" id="cdanfe" style="width:22px;height:22px;flex:none" ${cf.imprimirDanfe !== false ? 'checked' : ''}><span>Imprimir também a <b>DANFE simplificada</b> (etiqueta 10 × 15 cm) depois da etiqueta de envio</span></label>
+          <div class="note">A DANFE é montada do XML da nota autorizada. Precisa do escopo "Notas Fiscais" no app do Bling.</div>
           <button class="btn sec" id="csalva">Salvar conferência</button>`;
         document.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => { const x = ss.find(y => y.id === b.dataset.sit); x.escolhida = !x.escolhida; draw(); });
-        $('#csalva').onclick = async () => { try { const n = await call('salvarConfig', { sitConferido: $('#sconf').value, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value });
-          Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken }); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+        $('#csalva').onclick = async () => { try { const n = await call('salvarConfig', { sitConferido: $('#sconf').value, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, imprimirDanfe: $('#cdanfe').checked });
+          Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, imprimirDanfe: n.imprimirDanfe }); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         $('#ssalva').onclick = async () => { try { dias = +$('#sdias').value || 3; diasAnd = +$('#sdiasand').value || 15; ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias, diasAndamento: diasAnd }); toast('Situações salvas', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
       };
       box().classList.remove('note'); draw();

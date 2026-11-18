@@ -131,6 +131,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       sitConferido: (await cfgGet('SIT_CONFERIDO')) || '',
       planilhaUrl: (await cfgGet('PLANILHA_URL')) || '',
       temPlanilhaToken: !!(await cfgGet('PLANILHA_TOKEN')),
+      imprimirDanfe: (await cfgGet('IMPRIMIR_DANFE')) !== '0',
     });
   }
   async function salvarConfig(d) {
@@ -140,6 +141,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.sitConferido !== undefined) await cfgSet('SIT_CONFERIDO', /^\d*$/.test(String(d.sitConferido)) ? String(d.sitConferido) : '');
     if (d.planilhaUrl !== undefined) await cfgSet('PLANILHA_URL', String(d.planilhaUrl).trim());
     if (d.planilhaToken) await cfgSet('PLANILHA_TOKEN', String(d.planilhaToken).trim());
+    if (d.imprimirDanfe !== undefined) await cfgSet('IMPRIMIR_DANFE', d.imprimirDanfe ? '1' : '0');
     return configPublica();
   }
 
@@ -854,15 +856,56 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         etiqueta = true; if (r.observacao) avisos.push('Bling: ' + r.observacao);
       } else avisos.push('O Bling não devolveu etiqueta para este pedido' + (r && r.observacao ? ': ' + r.observacao : '. Ele tem logística/transportadora no Bling?'));
     } catch (e) { avisos.push('Etiqueta: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '')); }
+    let danfe = false;
+    if ((await cfgGet('IMPRIMIR_DANFE')) !== '0') {
+      try {
+        const dados = await danfeDoPedido(p.id);
+        await q("insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario,tipo,dados) values($1,$2,$3,$4,'',$5,'DANFE',$6::text::jsonb)",
+          [bancada, p.id, p.numero, p.cliente, u.nome, JSON.stringify(dados)]);
+        danfe = true;
+      } catch (e) { avisos.push('DANFE simplificada: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Notas Fiscais" no app do Bling e reconecte)' : '')); }
+    }
     try { const j = await planilha('done', p.cliente); if (j && !(j.atualizadas || []).length) avisos.push('Planilha: nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.'); }
     catch (e) { avisos.push(e.message); }
-    return { pedido: p, etiqueta, bancada, avisos };
+    return { pedido: p, etiqueta, danfe, bancada, avisos };
+  }
+  // ---- DANFE simplificada (etiqueta): o Bling não gera pela API; o WMS monta a partir do XML da nota autorizada
+  async function gunzip64(b64) {
+    const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    if (!(u8[0] === 0x1f && u8[1] === 0x8b)) return new TextDecoder().decode(u8); // já veio sem compactar
+    return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  function lerNfe(xml) {
+    const bloco = (tag, s = xml) => { const m = s.match(new RegExp(`<${tag}[\\s>][\\s\\S]*?</${tag}>`)); return m ? m[0] : ''; };
+    const v = (tag, s = xml) => { const m = s.match(new RegExp(`<${tag}>([^<]*)</${tag}>`)); return m ? m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).trim() : ''; };
+    const id = (xml.match(/<infNFe[^>]*Id="NFe(\d{44})"/) || [])[1] || v('chNFe');
+    if (!id) erro('XML da nota sem chave de acesso.');
+    const ide = bloco('ide'), emit = bloco('emit'), dest = bloco('dest'), ee = bloco('enderEmit', emit), ed = bloco('enderDest', dest), prot = bloco('infProt');
+    return { chave: id, numero: v('nNF', ide), serie: v('serie', ide), emissao: v('dhEmi', ide) || v('dEmi', ide), tipo: v('tpNF', ide) === '0' ? 'ENTRADA' : 'SAÍDA',
+      protocolo: v('nProt', prot), autorizacao: v('dhRecbto', prot),
+      emit: { nome: v('xNome', emit), doc: v('CNPJ', emit) || v('CPF', emit), ie: v('IE', emit), uf: v('UF', ee), mun: v('xMun', ee) },
+      dest: { nome: v('xNome', dest), doc: v('CNPJ', dest) || v('CPF', dest) || v('idEstrangeiro', dest), ie: v('IE', dest), uf: v('UF', ed), mun: v('xMun', ed),
+        end: [v('xLgr', ed), v('nro', ed)].filter(Boolean).join(', ') + (v('xCpl', ed) ? ' - ' + v('xCpl', ed) : ''), bairro: v('xBairro', ed), cep: v('CEP', ed) },
+      valor: Number(v('vNF', bloco('ICMSTot'))) || 0 };
+  }
+  async function danfeDoPedido(pedidoId) {
+    const ped = (await bling('get', '/pedidos/vendas/' + pedidoId)).data || {};
+    const nid = ped.notaFiscal && Number(ped.notaFiscal.id);
+    if (!nid) erro('o pedido ainda não tem nota fiscal no Bling.');
+    const nf = (await bling('get', '/nfe/' + nid)).data || {};
+    if (!nf.chaveAcesso || ![5, 6].includes(Number(nf.situacao))) erro(`a nota ${nf.numero || ''} ainda não foi autorizada na SEFAZ.`);
+    let xml = '';
+    try { const d = ((await bling('get', `/nfe/documento/${nf.chaveAcesso}?formato=xml`)).data || [])[0]; if (d && d.conteudo) xml = await gunzip64(d.conteudo); } catch (e) { /* tenta o link */ }
+    if (!xml && /^https?:/.test(nf.xml || '')) { const r = await fetch(nf.xml); if (r.ok) xml = await r.text(); }
+    if (!xml) erro('não consegui baixar o XML da nota no Bling.');
+    return lerNfe(xml);
   }
   // fila de impressão do PC da bancada
-  const filaImpressao = d => q(`select id, criado_em, numero, cliente, usuario, status, impresso_em from impressoes
+  const filaImpressao = d => q(`select id, criado_em, numero, cliente, usuario, status, impresso_em, tipo from impressoes
                                 where bancada=$1 and (status='PENDENTE' or criado_em > now() - interval '12 hours') order by id desc limit 30`, [Number(d.bancada) || 1]);
   async function arquivoEtiqueta(d) {
-    const r = (await q('select link from impressoes where id=$1', [Number(d.id)]))[0]; if (!r) erro('Etiqueta não encontrada.');
+    const r = (await q('select link, tipo, dados from impressoes where id=$1', [Number(d.id)]))[0]; if (!r) erro('Etiqueta não encontrada.');
+    if (r.tipo === 'DANFE') return { tipo: 'danfe', dados: r.dados };
     const f = await fetch(r.link); if (!f.ok) erro('Não foi possível baixar a etiqueta (' + f.status + '). O link do Bling pode ter vencido: confira o pedido de novo.');
     const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return { tipo: f.headers.get('content-type') || 'application/pdf', base64: btoa(s) };
@@ -871,7 +914,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function reimprimirEtiqueta(d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
     const r = await q(`update impressoes set bancada=$2, status='PENDENTE', impresso_em=null
-                       where id = (select max(id) from impressoes where pedido_id=$1) returning id`, [String(d.pedidoId), bancada]);
+                       where id in (select max(id) from impressoes where pedido_id=$1 group by tipo) returning id`, [String(d.pedidoId), bancada]);
     if (!r.length) erro('Este pedido não tem etiqueta do Bling para imprimir. Imprima pelo Bling.');
     return { ok: true, bancada };
   }
