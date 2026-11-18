@@ -145,6 +145,8 @@ alter table separacoes add column if not exists conferido_em  timestamptz;
 alter table separacoes add column if not exists conferido_por text not null default '';
 -- transportadora / forma de envio do pedido (Bling: transporte; sem ela, a FORMA DE ENVIO da planilha). null = ainda não buscada
 alter table separacoes add column if not exists transportadora text;
+-- saiu das situações "a separar" no Bling (já foi tratado por lá, ex.: Checkout): não conta como atrasado
+alter table separacoes add column if not exists fora_da_lista boolean not null default false;
 -- Fila de impressão das etiquetas de envio: o celular confere e a etiqueta sai no PC da bancada.
 create table if not exists impressoes (
   id          bigserial primary key,
@@ -205,3 +207,31 @@ alter table oauth_states enable row level security;
 alter table enderecos    enable row level security;
 alter table produto_enderecos enable row level security;
 alter table separacoes   enable row level security;
+
+-- Recebimento conferido pela nota do fornecedor (XML da NF-e): conferir bipando, guardar no endereço sugerido e dar entrada no Bling.
+create table if not exists recebimentos (
+  id            serial primary key,
+  chave         text not null unique,            -- chave de acesso da NF-e (44 dígitos)
+  numero        text not null default '',
+  serie         text not null default '',
+  fornecedor    text not null default '',
+  cnpj          text not null default '',
+  emissao       text not null default '',
+  valor         numeric not null default 0,
+  itens         jsonb not null default '[]',     -- [{n, cprod, ean, desc, un, qtdNota, produtoId, fator, contado, guardado:[{endereco,qtd}], lancado, erro, ignorar}]
+  status        text not null default 'CONFERINDO' check (status in ('CONFERINDO','CONCLUIDO')),
+  usuario       text not null default '',
+  criado_em     timestamptz not null default now(),
+  concluido_em  timestamptz,
+  concluido_por text not null default ''
+);
+-- o WMS lembra qual produto é cada item do fornecedor (e quantas unidades vêm em cada unidade da nota)
+create table if not exists fornecedor_itens (
+  cnpj       text not null,
+  cprod      text not null,
+  produto_id text not null,
+  fator      numeric not null default 1,
+  primary key (cnpj, cprod)
+);
+alter table recebimentos     enable row level security;
+alter table fornecedor_itens enable row level security;

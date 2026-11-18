@@ -36,7 +36,7 @@ async def main():
         await expect(np.locator('#toast')).to_contain_text('Bling conectado'); await shot(np, '02_volta_bling')
         assert 'bling=' not in np.url, 'limpa a URL depois de mostrar o aviso'
         await np.close()
-        await pg.click('[data-t=bling]'); await expect(pg.locator('text=Conectado')).to_be_visible()
+        await pg.click('[data-t=bling]'); await expect(pg.locator('.ok', has_text='Conectado').first).to_be_visible()
         await pg.click('#sync'); await expect(pg.locator('#toast')).to_contain_text('6 produtos sincronizados', timeout=60000)
         await expect(pg.locator('text=6 produtos na cópia local')).to_be_visible(); await shot(pg, '03_sync')
         await pg.click('[data-t=prods]'); await expect(pg.locator('#lig')).to_contain_text('Ligar os 6')

@@ -111,6 +111,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       porDia: Number((await cfgGet('CONTAGEM_DIA')) ?? 8),
       sepDias: Number((await cfgGet('SEP_DIAS')) ?? 3),
       sepDiasAndamento: Number((await cfgGet('SEP_DIAS_ANDAMENTO')) ?? 15),
+      atrasoHoras: Number((await cfgGet('ATRASO_HORAS')) ?? 24),
       deposito: (await cfgGet('BLING_DEPOSITO')) || '',
     };
   }
@@ -779,12 +780,13 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await cfgSet('SEP_SITUACOES', JSON.stringify(ids));
     if (d.dias !== undefined) await cfgSet('SEP_DIAS', Math.min(60, Math.max(1, Math.round(Number(d.dias)) || 3)));
     if (d.diasAndamento !== undefined) await cfgSet('SEP_DIAS_ANDAMENTO', Math.min(120, Math.max(1, Math.round(Number(d.diasAndamento)) || 15)));
+    if (d.atrasoHoras !== undefined) await cfgSet('ATRASO_HORAS', Math.min(240, Math.max(1, Math.round(Number(d.atrasoHoras)) || 24)));
     return situacoesVenda();
   }
   async function linhasDoPedido(det) {
     const linhas = new Map();
-    const add = (p, codigo, nome, qtd) => {
-      const l = { produtoId: p ? p.id : '', codigo: p ? p.codigo : codigo, nome: p ? p.nome : nome, qtd: 0 }, k = chaveLinha(l);
+    const add = (p, codigo, nome, qtd, extra) => {
+      const l = { produtoId: p ? p.id : '', codigo: p ? p.codigo : codigo, nome: p ? p.nome : nome, qtd: 0, ...(extra || {}) }, k = chaveLinha(l);
       const atual = linhas.get(k) || l; atual.qtd += qtd; linhas.set(k, atual);
     };
     for (const it of det.itens || []) {
@@ -792,8 +794,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const pid = it.produto && it.produto.id ? String(it.produto.id) : '';
       let p = pid ? (await produtos('where id=$1', [pid]))[0] : null;
       if (!p && it.codigo) p = (await produtos("where upper(replace(codigo,' ','')) = $1 limit 1", [sku(it.codigo)]))[0];
-      // Kit virtual: se o próprio kit tem endereço (a caixa de película fica na prateleira), separa o kit.
-      // Sem endereço próprio, separa os componentes.
+      // Caixa de película (kit de um filme só): aparece SEMPRE como caixa (1, 2 caixas), com os filmes ao lado.
+      // Sem endereço próprio, a caixa é pega no endereço do filme (endProduto) e lá desconta em filmes.
+      if (p && virtual(p) && p.componentes.length === 1) {
+        const f = (await produtos('where id=$1', [String(p.componentes[0].id)]))[0];
+        const propria = (await q('select 1 from produto_enderecos where produto_id=$1 limit 1', [p.id])).length;
+        add(p, '', '', qtd, { porCaixa: Number(p.componentes[0].q) || 1, filme: f ? f.codigo : '', endProduto: !propria && f ? f.id : '' });
+        continue;
+      }
+      // Outro kit virtual: se o próprio kit tem endereço, separa o kit. Sem endereço próprio, separa os componentes.
       const kitGuardado = p && virtual(p) && (await q('select 1 from produto_enderecos where produto_id=$1 limit 1', [p.id])).length;
       if (p && virtual(p) && !kitGuardado) {
         const comps = await produtos('where id = any($1::text[])', [p.componentes.map(c => String(c.id))]);
@@ -849,11 +858,25 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       for (const r of await q("select * from separacoes where status <> 'SEPARADO'")) await refazerLinhas(r);
       // saiu das situações "a separar" sem ter sido separado (cancelado, mudou de situação...): sai da lista
       if (!faltam) await q("delete from separacoes where status <> 'SEPARADO' and not (pedido_id = any($1::text[]))", [vistos]);
+      // separado que saiu das situações "a separar" já andou no Bling (ex.: conferido no Checkout): não é atrasado
+      if (!faltam) await q("update separacoes set fora_da_lista = not (pedido_id = any($1::text[])) where status = 'SEPARADO'", [vistos]);
       await q("delete from separacoes where status = 'SEPARADO' and separado_em < now() - interval '30 days'");
       await cfgSet('SEP_SYNC', agora().toISOString());
       try { if (Date.now() - inicio < 18000) await liberarSemSaldo(); } catch (e) { /* sem saldo agora: tenta na próxima */ }
       return { faltam };
     });
+  }
+  // Pedidos atrasados: ainda não conferidos na bancada e esperando há mais que o limite (Administração › Separação).
+  // A espera conta da data do pedido no Bling (ou de quando entrou no WMS, o que vier antes).
+  async function atrasados() {
+    const h = (await cfg()).atrasoHoras;
+    const rs = await q(`select pedido_id, numero, numero_loja, cliente, status, transportadora,
+        extract(epoch from now() - least(criado_em, (data::timestamp at time zone 'America/Sao_Paulo')))/3600 as horas
+      from separacoes where conferido_em is null and not fora_da_lista
+        and least(criado_em, (data::timestamp at time zone 'America/Sao_Paulo')) < now() - make_interval(hours => $1)
+      order by horas desc limit 50`, [h]);
+    return { limiteHoras: h, pedidos: rs.map(r => ({ id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: r.transportadora || '',
+      etapa: r.status === 'SEPARADO' ? 'falta conferir' : r.status === 'SEPARANDO' ? 'separando' : 'falta separar', horas: Math.floor(Number(r.horas)) })) };
   }
   async function listaSeparacao(d) {
     const sync = d && d.atualizar ? await sincronizarPedidos() : { faltam: 0 };
@@ -870,10 +893,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const r = (await qq('select * from separacoes where pedido_id=$1', [String(id)]))[0];
     if (!r) erro('Esse pedido não está na lista de separação. Atualize a lista.');
     const it = lista(r.itens), li = objeto(r.lidos);
-    const ids = it.filter(l => l.produtoId).map(l => l.produtoId), ends = await enderecosDe(ids);
-    const cods = new Map((await produtos('where id = any($1::text[])', [ids])).map(p => [p.id, [p.codigo, p.gtin, p.gtin_embalagem].filter(Boolean)]));
-    const linhas = it.map((l, i) => { const e = ends[l.produtoId] || [];
-      return { ...l, chave: chaveLinha(l), separado: li[chaveLinha(l)] || 0, enderecos: e, codigos: cods.get(l.produtoId) || [], _k: e[0] ? [0, e[0].rua, e[0].prof, e[0].lado, e[0].nivel, i] : [1, 0, 0, '', 0, i] }; });
+    const ids = it.filter(l => l.produtoId).map(l => l.produtoId), ends = await enderecosDe([...ids, ...it.filter(l => l.endProduto).map(l => l.endProduto)]);
+    const cods = new Map((await produtos('where id = any($1::text[])', [[...ids, ...it.filter(l => l.endProduto).map(l => l.endProduto)]])).map(p => [p.id, [p.codigo, p.gtin, p.gtin_embalagem].filter(Boolean)]));
+    const linhas = it.map((l, i) => { const e = ends[l.endProduto || l.produtoId] || [];
+      return { ...l, chave: chaveLinha(l), separado: li[chaveLinha(l)] || 0, enderecos: e, codigos: [...(cods.get(l.produtoId) || []), ...(l.endProduto ? cods.get(l.endProduto) || [] : [])], _k: e[0] ? [0, e[0].rua, e[0].prof, e[0].lado, e[0].nivel, i] : [1, 0, 0, '', 0, i] }; });
     linhas.sort((a, b) => { for (let i = 0; i < 6; i++) if (a._k[i] !== b._k[i]) return a._k[i] < b._k[i] ? -1 : 1; return 0; }); // ordem do caminho
     linhas.forEach(l => delete l._k);
     // conferência na bancada: cada item vendido com os códigos que valem para ele
@@ -999,6 +1022,146 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (!xml) erro('não consegui baixar o XML da nota no Bling.');
     return lerNfe(xml);
   }
+  // ---- recebimento conferido pela nota do fornecedor (XML da NF-e)
+  // 1) lê o XML e liga cada item a um produto (pelo que o WMS já aprendeu deste fornecedor, pelo código de barras ou pelo SKU);
+  // 2) a pessoa bipa o que chegou (falta/sobra aparecem); 3) guarda no endereço sugerido; 4) o admin dá entrada no Bling do que foi contado.
+  function itensDaNfe(xml) {
+    const v = (tag, x) => { const m = x.match(new RegExp(`<${tag}>([^<]*)</${tag}>`)); return m ? m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).trim() : ''; };
+    return [...xml.matchAll(/<det[^>]*nItem="(\d+)"[^>]*>([\s\S]*?)<\/det>/g)].map(m => {
+      const pr = (m[2].match(/<prod>([\s\S]*?)<\/prod>/) || [])[1] || '', ean = [v('cEAN', pr), v('cEANTrib', pr)].find(x => /^\d{8,14}$/.test(x)) || '';
+      return { n: Number(m[1]), cprod: v('cProd', pr), ean, desc: v('xProd', pr), un: v('uCom', pr), qtdNota: Number(v('qCom', pr)) || 0, produtoId: '', fator: 1, contado: 0, guardado: [], lancado: false, erro: '', ignorar: false };
+    });
+  }
+  const caixaFilme = p => p && virtual(p) && p.componentes.length === 1;
+  async function novoRecebimento(u, d) {
+    const xml = String(d.xml || '');
+    if (!/<infNFe/.test(xml)) erro('Esse arquivo não é o XML de uma NF-e. Use o arquivo .xml que o fornecedor manda (não o PDF da DANFE).');
+    const nf = lerNfe(xml), itens = itensDaNfe(xml);
+    if (!itens.length) erro('Não achei itens nesse XML.');
+    const ja = (await q('select id from recebimentos where chave=$1', [nf.chave]))[0];
+    if (ja) return montarRecebimento(ja.id);
+    const cnpj = String(nf.emit.doc || '').replace(/\D/g, '');
+    const mapa = new Map((await q('select cprod, produto_id, fator from fornecedor_itens where cnpj=$1', [cnpj])).map(r => [r.cprod, r]));
+    for (const it of itens) {
+      const m = mapa.get(it.cprod);
+      if (m) { it.produtoId = m.produto_id; it.fator = Number(m.fator) || 1; continue; }
+      const p = (it.ean && (await produtos('where gtin=$1 or gtin_embalagem=$1 limit 1', [it.ean]))[0]) || (await produtos("where upper(replace(codigo,' ','')) = $1 limit 1", [sku(it.cprod)]))[0];
+      if (p) it.produtoId = p.id;
+    }
+    const r = await q(`insert into recebimentos(chave,numero,serie,fornecedor,cnpj,emissao,valor,itens,usuario) values($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb,$9)
+                       on conflict (chave) do update set chave=excluded.chave returning id`,
+      [nf.chave, nf.numero, nf.serie, nf.emit.nome, cnpj, nf.emissao, nf.valor, JSON.stringify(itens), u.nome]);
+    return montarRecebimento(r[0].id);
+  }
+  const listarRecebimentos = () => q(`select id, numero, fornecedor, emissao, status, usuario, criado_em, concluido_em, concluido_por,
+      jsonb_array_length(itens) as itens from recebimentos order by (status='CONCLUIDO'), id desc limit 40`);
+  async function lerRecebimento(qq, id) {
+    const r = (await qq('select * from recebimentos where id=$1', [Number(id)]))[0];
+    if (!r) erro('Recebimento não encontrado.'); r.itens = lista(r.itens); return r;
+  }
+  async function montarRecebimento(id, qq = q) {
+    const r = await lerRecebimento(qq, id);
+    const ps = await produtos('where id = any($1::text[])', [r.itens.map(i => i.produtoId).filter(Boolean)]);
+    const filmes = await produtos('where id = any($1::text[])', [ps.filter(caixaFilme).map(p => String(p.componentes[0].id))]);
+    // onde guardar: no próprio produto; caixa de película sem endereço próprio vai para o endereço do filme (em filmes)
+    const alvos = {};
+    for (const i of r.itens) { const p = ps.find(x => x.id === i.produtoId); if (!p) continue;
+      const f = caixaFilme(p) ? filmes.find(x => x.id === String(p.componentes[0].id)) : null;
+      alvos[i.n] = { p, f, alvo: p.id, mult: 1 };
+    }
+    const ends = await enderecosDe([...new Set(Object.values(alvos).flatMap(a => [a.p.id, a.f && a.f.id]).filter(Boolean))]);
+    for (const a of Object.values(alvos)) if (a.f && !(ends[a.p.id] || []).length) { a.alvo = a.f.id; a.mult = Number(a.p.componentes[0].q) || 1; }
+    const vazios = (await qq(`select e.codigo from enderecos e where not exists (select 1 from produto_enderecos pe where pe.endereco=e.codigo) order by ${ORDEM_END} limit 60`)).map(x => x.codigo);
+    const itens = r.itens.map(i => {
+      const a = alvos[i.n], esperado = Math.round(i.qtdNota * (i.fator || 1) * 1000) / 1000;
+      const e = a ? ends[a.alvo] || [] : [], guardou = (i.guardado || []).reduce((s, g) => s + Number(g.qtd), 0);
+      // sem endereço: sugere a primeira prateleira vazia no caminho (uma diferente para cada item)
+      const sugestao = !a ? '' : e.length ? (e.find(x => x.principal) || e[0]).completo : (vazios.shift() || '');
+      return { ...i, esperado, codigo: a ? a.p.codigo : '', nome: a ? a.p.nome : '', kit: a ? virtual(a.p) : false, porCaixa: a && a.mult > 1 ? a.mult : 0, filme: a && a.mult > 1 ? a.f.codigo : '',
+        codigos: a ? [a.p.codigo, a.p.gtin, a.p.gtin_embalagem, a.f && a.f.codigo, a.f && a.f.gtin, a.f && a.f.gtin_embalagem, i.ean, i.cprod].filter(Boolean) : [i.ean, i.cprod].filter(Boolean),
+        enderecos: e, sugestao, sugestaoVazia: !!a && !e.length && !!sugestao, guardou };
+    });
+    return { id: r.id, chave: r.chave, numero: r.numero, serie: r.serie, fornecedor: r.fornecedor, cnpj: r.cnpj, emissao: r.emissao, valor: Number(r.valor),
+      status: r.status, usuario: r.usuario, criadoEm: r.criado_em, concluidoEm: r.concluido_em, concluidoPor: r.concluido_por, itens };
+  }
+  async function mexerItem(id, n, fn) {
+    return tx(async qq => {
+      await travar(qq, 701);
+      const r = await lerRecebimento(qq, id);
+      if (r.status === 'CONCLUIDO') erro('Esse recebimento já foi concluído.');
+      const it = r.itens.find(x => x.n === Number(n)); if (!it) erro('Item não encontrado na nota.');
+      await fn(it, r, qq);
+      await qq('update recebimentos set itens=$2::text::jsonb where id=$1', [r.id, JSON.stringify(r.itens)]);
+      return montarRecebimento(r.id, qq);
+    });
+  }
+  // liga o item da nota a um produto (o WMS lembra para as próximas notas deste fornecedor) ou marca para ignorar (ex.: frete, brinde do fornecedor)
+  async function ligarItem(u, d) {
+    return mexerItem(d.id, d.n, async (it, r, qq) => {
+      if (it.lancado) erro('Esse item já entrou no Bling.');
+      if (d.ignorar) { it.ignorar = true; it.produtoId = ''; return; }
+      const p = (await produtos('where id=$1', [String(d.produtoId || '')]))[0]; if (!p) erro('Produto não encontrado.');
+      const fator = Number(d.fator) || 1; if (!(fator > 0 && fator <= 10000)) erro('Unidades por unidade da nota: de 1 a 10000.');
+      it.produtoId = p.id; it.fator = fator; it.ignorar = false;
+      if (r.cnpj && it.cprod) await qq(`insert into fornecedor_itens(cnpj,cprod,produto_id,fator) values($1,$2,$3,$4)
+          on conflict (cnpj,cprod) do update set produto_id=excluded.produto_id, fator=excluded.fator`, [r.cnpj, it.cprod, p.id, fator]);
+    });
+  }
+  // conferência: bipar soma 1; ou informar a quantidade contada do item
+  async function contarRecebimento(u, d) {
+    if (d.codigo !== undefined) {
+      const t = String(d.codigo || '').trim(); if (!t) erro('Bipe o produto.');
+      const m = await montarRecebimento(d.id);
+      const bate = m.itens.filter(i => !i.ignorar && !i.lancado && i.codigos.some(c => sku(c) === sku(t)));
+      if (!bate.length) erro(`O código ${t} não é de nenhum item desta nota. Confira o produto (ou ligue o item ao produto certo).`);
+      const it = bate.find(i => i.contado < i.esperado) || bate[0];
+      return mexerItem(d.id, it.n, async x => { x.contado = Math.round((Number(x.contado) || 0) * 1000 + 1000) / 1000; });
+    }
+    const v = Number(d.contado); if (!(v >= 0 && v <= 1000000)) erro('Quantidade inválida.');
+    return mexerItem(d.id, d.n, async x => { if (x.lancado) erro('Esse item já entrou no Bling.'); x.contado = v; });
+  }
+  // guardar: bipa a etiqueta do endereço (o sugerido ou outro) e quanto foi para lá; soma na quantidade do endereço
+  async function guardarRecebimento(u, d) {
+    const m = await montarRecebimento(d.id), it = m.itens.find(i => i.n === Number(d.n));
+    if (!it) erro('Item não encontrado na nota.'); if (!it.produtoId) erro('Ligue o item a um produto antes de guardar.');
+    const e = lerEndereco(d.endereco); if (!e) erro('Bipe a etiqueta do endereço.');
+    const qtd = Number(d.qtd); if (!(qtd > 0)) erro('Quantidade inválida.');
+    if (it.guardou + qtd > it.contado + 1e-9) erro(`Só ${Math.max(0, it.contado - it.guardou)} de ${it.codigo} conferido(s) e ainda não guardado(s). Confira antes de guardar.`);
+    const alvo = it.porCaixa ? (await produtos("where upper(replace(codigo,' ','')) = $1 limit 1", [sku(it.filme)]))[0].id : it.produtoId, mult = it.porCaixa || 1;
+    const atual = (await q('select quantidade from produto_enderecos where produto_id=$1 and endereco=$2', [alvo, e.codigo]))[0];
+    const nova = atual ? (atual.quantidade === null ? undefined : Number(atual.quantidade) + qtd * mult) : qtd * mult;
+    await vincularEndereco(u, { produtoId: alvo, endereco: e.completo, quantidade: nova });
+    return mexerItem(d.id, d.n, async x => { x.guardado = [...(x.guardado || []), { endereco: e.completo, qtd, em: agora().toISOString(), por: u.nome }]; });
+  }
+  // admin: dá entrada no Bling do que foi CONTADO (não do que diz a nota); falta e sobra ficam registradas
+  async function concluirRecebimento(u, d) {
+    return tx(async qq => {
+      await travar(qq, 701);
+      const r = await lerRecebimento(qq, d.id);
+      if (r.status === 'CONCLUIDO') return montarRecebimento(r.id, qq);
+      const soltos = r.itens.filter(i => !i.ignorar && !i.produtoId);
+      if (soltos.length) erro(`Ligue a um produto (ou marque "não é estoque") o item: ${soltos.map(i => i.desc).join(', ')}.`);
+      const avisos = [];
+      for (const i of r.itens.filter(x => !x.ignorar && !x.lancado && Number(x.contado) > 0)) {
+        const p = (await produtos('where id=$1', [i.produtoId]))[0], esperado = i.qtdNota * (i.fator || 1), dif = Math.round((i.contado - esperado) * 1000) / 1000;
+        const txt = `NF ${r.numero} · ${r.fornecedor}` + (dif ? ` · ${dif > 0 ? 'sobra' : 'falta'} ${Math.abs(dif)} (nota ${esperado})` : '');
+        const mov = { usuario: u.nome, tipo: 'ENTRADA', motivo: MOTIVOS_ENTRADA[0], codigo: p.codigo, nome: p.nome, quantidade: i.contado, obs: txt };
+        try { mov.valorUnit = await valorDe(p); mov.valorTotal = r2(mov.valorUnit * i.contado);
+          mov.blingIds = await lancar(p, i.contado, 'E', 'WMS · Recebimento · ' + txt + ' · ' + u.nome); mov.status = 'OK'; i.lancado = true; i.erro = ''; }
+        catch (e) { mov.status = 'ERRO'; mov.erro = i.erro = String(e.message || e); avisos.push(`${p.codigo}: ${i.erro}`); }
+        await inserirMov(mov, qq);
+      }
+      const fim = r.itens.every(i => i.ignorar || i.lancado || !(Number(i.contado) > 0));
+      await qq(`update recebimentos set itens=$2::text::jsonb, status=$3, concluido_em=case when $3='CONCLUIDO' then now() else null end, concluido_por=$4 where id=$1`,
+        [r.id, JSON.stringify(r.itens), fim ? 'CONCLUIDO' : 'CONFERINDO', fim ? u.nome : '']);
+      return { ...(await montarRecebimento(r.id, qq)), avisos };
+    });
+  }
+  async function excluirRecebimento(d) {
+    const r = await lerRecebimento(q, d.id);
+    if (r.itens.some(i => i.lancado)) erro('Já entrou item no Bling: o recebimento não pode ser apagado.');
+    await q('delete from recebimentos where id=$1', [r.id]); return listarRecebimentos();
+  }
   // fila de impressão do PC da bancada
   const filaImpressao = d => q(`select id, pedido_id, criado_em, numero, cliente, usuario, status, impresso_em, tipo, erro, tentativas from impressoes
                                 where bancada=$1 and (status='PENDENTE' or criado_em > now() - interval '12 hours') order by id desc limit 30`, [Number(d.bancada) || 1]);
@@ -1056,7 +1219,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Uma linha: confere a etiqueta do endereço e o produto bipado; só então grava a quantidade separada.
   // Confere a etiqueta do endereço e (se bipado) o produto de uma linha. Devolve o endereço de onde sai.
   async function validarLinha(l, d) {
-      const ends = l.produtoId ? (await enderecosDe([l.produtoId]))[l.produtoId] || [] : [];
+      const dono = l.endProduto || l.produtoId; // caixa sem endereço próprio: o endereço é o do filme
+      const ends = dono ? (await enderecosDe([dono]))[dono] || [] : [];
       let onde = null;
       if (ends.length) {
         const e = lerEndereco(d.endereco);
@@ -1086,6 +1250,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // desconta do endereço o que saiu dele; zerou, o endereço fica livre (devolve o endereço liberado)
   async function descontarEndereco(qq, u, l, onde, saiu, ped) {
     if (!onde || onde.quantidade === null || !saiu) return null;
+    // caixa pega no endereço do filme: lá a quantidade é em filmes
+    if (l.endProduto) { const f = (await produtos('where id=$1', [l.endProduto]))[0]; saiu = saiu * (l.porCaixa || 1); l = { produtoId: l.endProduto, codigo: f ? f.codigo : l.filme, nome: f ? f.nome : l.nome }; }
     const resta = Math.max(0, onde.quantidade - saiu);
     await qq('update produto_enderecos set quantidade=$3 where produto_id=$1 and endereco=$2', [l.produtoId, onde.codigo, resta]);
     const pl = { id: l.produtoId, codigo: l.codigo, nome: l.nome };
@@ -1368,6 +1534,13 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         historicoEndereco: d => historicoEndereco(d),
         semEndereco: () => semEndereco(),
         metadeEndereco: d => metadeEndereco(u, d),
+        atrasados: () => atrasados(),
+        recebimentos: () => listarRecebimentos(),
+        novoRecebimento: d => novoRecebimento(u, d),
+        abrirRecebimento: d => montarRecebimento(d.id),
+        ligarItem: d => ligarItem(u, d),
+        contarRecebimento: d => contarRecebimento(u, d),
+        guardarRecebimento: d => guardarRecebimento(u, d),
         quantidadeEndereco: d => quantidadeEndereco(u, d),
         etiquetas: d => etiquetas(d),
         separacao: d => listaSeparacao(d),
@@ -1410,6 +1583,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         acertarSaldo: d => acertarSaldo(u, d),
         ultimosEstoque: d => ultimosEstoque(d),
         indicadores: d => indicadores(d),
+        concluirRecebimento: d => concluirRecebimento(u, d),
+        excluirRecebimento: d => excluirRecebimento(d),
       };
       if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };
       if (admin[acao]) { if (!u.admin) return { ok: false, erro: 'Só administradores.' }; return { ok: true, r: await admin[acao](dados) }; }

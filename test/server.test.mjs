@@ -296,7 +296,10 @@ await t('separação: admin escolhe as situações; puxa só os pedidos delas e 
   assert.equal(p.status, 'SEPARANDO');
   assert.equal(p.transportadora, 'Correios · SEDEX', 'transportadora e serviço do Bling');
   assert.equal(l.pedidos.find(x => x.id === '502').transportadora, '', 'sem transporte no Bling e sem planilha: vazio');
-  assert.deepEqual(p.linhas.map(x => [x.codigo, x.qtd]), [['CB-1-CC', 2], ['FPRCEL-HD', 50]], 'caixa de 50 vira 50 filmes; ordem do caminho');
+  assert.deepEqual(p.linhas.map(x => [x.codigo, x.qtd]), [['CB-1-CC', 2], ['CXCELHD50', 1]], 'caixa de película aparece como caixa (não vira 50 filmes); ordem do caminho');
+  const cx = p.linhas.find(x => x.codigo === 'CXCELHD50');
+  assert.equal(cx.porCaixa, 50); assert.equal(cx.filme, 'FPRCEL-HD');
+  assert.ok(cx.enderecos.length && cx.endProduto, 'caixa sem endereço próprio usa o endereço do filme');
   assert.deepEqual(p.vendidos.map(x => [x.codigo, x.qtd]), [['CXCELHD50', 1], ['CB-1-CC', 2]], 'guarda os itens como vendidos (para a caixa de envio)');
 });
 await t('separação: só aceita a etiqueta do endereço certo e o produto certo (metade avisada)', async () => {
@@ -321,9 +324,12 @@ await t('separação: concluir só com tudo separado; a extensão consulta pelo 
   const tok = await cfg('TOKEN_EXTENSAO');
   const st = async n => (await (await http('GET', `?action=separacao&token=${tok}&pedido=${n}`)).json());
   assert.deepEqual([(await st('1001')).encontrado, (await st('1001')).separado], [true, false]);
-  assert.match((await api('concluirSeparacao', { pedidoId: '501' }, op.sessao)).erro, /falta separar 1 item.*FPRCEL-HD/);
-  const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao)), f = p.linhas.find(x => x.codigo === 'FPRCEL-HD');
-  ok(await api('separarLinha', { pedidoId: '501', chave: f.chave, endereco: f.enderecos[0].codigo, qtd: 50 }, op.sessao));
+  assert.match((await api('concluirSeparacao', { pedidoId: '501' }, op.sessao)).erro, /falta separar 1 item.*CXCELHD50/);
+  const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao)), f = p.linhas.find(x => x.codigo === 'CXCELHD50');
+  assert.match((await api('separarLinha', { pedidoId: '501', chave: f.chave, endereco: f.enderecos[0].codigo, qtd: 50 }, op.sessao)).erro, /de 0 a 1/, 'conta em caixas');
+  ok(await api('quantidadeEndereco', { produtoId: f.endProduto, endereco: f.enderecos[0].codigo, quantidade: 120 }, op.sessao));
+  ok(await api('separarLinha', { pedidoId: '501', chave: f.chave, endereco: f.enderecos[0].codigo, produto: 'FPRCEL-HD', qtd: 1 }, op.sessao)); // a etiqueta da caixa é a do filme
+  assert.equal(ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao)).linhas.find(x => x.codigo === 'CXCELHD50').enderecos[0].quantidade, 70, '1 caixa tira 50 filmes do endereço do filme');
   assert.equal(ok(await api('concluirSeparacao', { pedidoId: '501' }, op.sessao)).status, 'SEPARADO');
   const s = await st('1001'); assert.equal(s.separado, true); assert.equal(s.usuario, 'Eduardo');
   assert.equal((await st('501')).separado, true, 'também acha pelo id do Bling');
@@ -574,12 +580,79 @@ await t('Melhor Envio: conecta pelo app, acha a etiqueta pela chave da nota, ger
   ok(await api('salvarConfig', { meDesconectar: true }, adm.sessao)); assert.equal(ok(await api('config', {}, adm.sessao)).meConectado, false);
   await sql`delete from config where chave like 'ME_%'`;
 });
+await t('recebimento pela nota do fornecedor: liga, confere bipando, guarda no endereço sugerido e dá entrada do contado', async () => {
+  const nfe = (chave, itens) => `<?xml version="1.0"?><nfeProc><NFe><infNFe Id="NFe${chave}" versao="4.00"><ide><nNF>777</nNF><serie>1</serie><dhEmi>2026-11-17T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+    <emit><CNPJ>11222333000144</CNPJ><xNome>FORNECEDOR &amp; CIA</xNome><enderEmit><UF>SP</UF></enderEmit></emit><dest><CNPJ>99888777000166</CNPJ><xNome>SMART</xNome></dest>
+    ${itens.map((x, i) => `<det nItem="${i + 1}"><prod><cProd>${x[0]}</cProd><cEAN>${x[1]}</cEAN><xProd>${x[2]}</xProd><uCom>UN</uCom><qCom>${x[3]}.0000</qCom></prod></det>`).join('')}
+    <total><ICMSTot><vNF>500.00</vNF></ICMSTot></total></infNFe></NFe></nfeProc>`;
+  const CH1 = '35261111222333000144550010000007771000007770', CH2 = '35261111222333000144550010000007781000007781';
+  const xml = nfe(CH1, [['C60', '7898976428323', 'CABO USB C 60W', 3], ['FORN-XYZ', 'SEM GTIN', 'PELICULA HD CX 50', 2], ['FRETE', '', 'FRETE', 1]]);
+  assert.match((await api('novoRecebimento', { xml: '<html>pdf</html>' }, op.sessao)).erro, /não é o XML de uma NF-e/);
+  let r = ok(await api('novoRecebimento', { xml }, op.sessao));
+  assert.equal(r.fornecedor, 'FORNECEDOR & CIA'); assert.equal(r.numero, '777'); assert.equal(r.itens.length, 3);
+  assert.equal(r.itens[0].codigo, 'CB-1-CC', 'liga pelo código de barras da nota');
+  assert.equal(r.itens[1].produtoId, '', 'item sem código conhecido fica para ligar');
+  assert.equal(ok(await api('novoRecebimento', { xml }, op.sessao)).id, r.id, 'a mesma nota não vira outro recebimento');
+  r = ok(await api('ligarItem', { id: r.id, n: 2, produtoId: await pid('CXCELHD50'), fator: 1 }, op.sessao));
+  assert.equal(r.itens[1].codigo, 'CXCELHD50'); assert.equal(r.itens[1].porCaixa, 50, 'caixa sem endereço próprio guarda no endereço do filme');
+  r = ok(await api('ligarItem', { id: r.id, n: 3, ignorar: true }, op.sessao)); assert.equal(r.itens[2].ignorar, true);
+  // conferência bipando
+  ok(await api('contarRecebimento', { id: r.id, codigo: '7898976428323' }, op.sessao));
+  r = ok(await api('contarRecebimento', { id: r.id, codigo: 'CB-1-CC' }, op.sessao));
+  assert.equal(r.itens[0].contado, 2, 'bipe soma 1 (código de barras ou SKU)');
+  assert.match((await api('contarRecebimento', { id: r.id, codigo: 'PLAQUINHA' }, op.sessao)).erro, /não é de nenhum item desta nota/);
+  r = ok(await api('contarRecebimento', { id: r.id, codigo: 'FPRCEL-HD' }, op.sessao)); assert.equal(r.itens[1].contado, 1, 'a etiqueta da caixa é o código do filme');
+  r = ok(await api('contarRecebimento', { id: r.id, n: 2, contado: 2 }, op.sessao)); assert.equal(r.itens[1].contado, 2);
+  // guardar no endereço sugerido
+  const cabo = r.itens[0]; assert.ok(cabo.sugestao, 'sugere o endereço do produto');
+  assert.match((await api('guardarRecebimento', { id: r.id, n: 1, endereco: cabo.sugestao, qtd: 5 }, op.sessao)).erro, /conferido/);
+  const antes = ((await sql`select quantidade from produto_enderecos where produto_id=${cabo.produtoId} and endereco=${cabo.sugestao.replace(/[AB]$/, '')}`)[0] || {}).quantidade;
+  r = ok(await api('guardarRecebimento', { id: r.id, n: 1, endereco: cabo.sugestao, qtd: 2 }, op.sessao));
+  assert.equal(r.itens[0].guardou, 2);
+  const depois = (await sql`select quantidade from produto_enderecos where produto_id=${cabo.produtoId} and endereco=${cabo.sugestao.replace(/[AB]$/, '')}`)[0].quantidade;
+  if (antes !== null && antes !== undefined) assert.equal(Number(depois), Number(antes) + 2, 'soma na quantidade do endereço');
+  // entrada no Bling: só admin, do que foi CONTADO
+  assert.match((await api('concluirRecebimento', { id: r.id }, op.sessao)).erro, /administradores/);
+  const n0 = B.lancamentos.length, s3 = B.saldo[3], s2 = B.saldo[2];
+  r = ok(await api('concluirRecebimento', { id: r.id }, adm.sessao));
+  assert.equal(r.status, 'CONCLUIDO'); assert.deepEqual(r.avisos, []);
+  assert.equal(B.saldo[3], s3 + 2, 'entra 2 cabos (contados), não os 3 da nota');
+  assert.equal(B.saldo[2], s2 + 100, 'caixa de película entra nos filmes (2 × 50)');
+  assert.ok(B.lancamentos.slice(n0).every(l => l.operacao === 'E' && l.preco === 0 && l.custo === 0));
+  const mv = (await sql`select obs from movimentos where tipo='ENTRADA' and codigo='CB-1-CC' order by id desc limit 1`)[0];
+  assert.match(mv.obs, /NF 777 · FORNECEDOR & CIA · falta 1 \(nota 3\)/);
+  assert.match((await api('contarRecebimento', { id: r.id, n: 1, contado: 9 }, op.sessao)).erro, /já foi concluído/);
+  assert.match((await api('excluirRecebimento', { id: r.id }, adm.sessao)).erro, /não pode ser apagado/);
+  // próxima nota do mesmo fornecedor: o WMS lembra o item ligado à mão
+  const r2 = ok(await api('novoRecebimento', { xml: nfe(CH2, [['FORN-XYZ', 'SEM GTIN', 'PELICULA HD CX 50', 1]]) }, op.sessao));
+  assert.equal(r2.itens[0].codigo, 'CXCELHD50', 'lembra o produto deste item do fornecedor');
+  assert.equal(ok(await api('recebimentos', {}, op.sessao)).length, 2);
+  ok(await api('excluirRecebimento', { id: r2.id }, adm.sessao));
+});
 await t('indicadores: separação, contagens, ABC e endereços', async () => {
   const r = ok(await api('indicadores', { dias: 30 }, adm.sessao));
   assert.equal(r.dias, 30); assert.ok(r.separacao.pedidos >= 1, 'conta os pedidos separados');
   assert.ok(r.abc.length && r.abc[0].classe === 'A', 'o que mais sai é A');
   assert.ok(r.contagem.total >= 1); assert.ok(r.enderecos.total >= 1);
   assert.match((await api('indicadores', {}, op.sessao)).erro, /administradores/);
+});
+await t('pedidos atrasados: não conferidos há mais que o limite; o que saiu da lista no Bling não conta', async () => {
+  await sql`insert into separacoes(pedido_id, numero, cliente, data, status, criado_em) values
+    ('A1','9001','Atrasado Um', (now() - interval '3 days')::date, 'ABERTO', now() - interval '3 days'),
+    ('A2','9002','Separado Velho', (now() - interval '2 days')::date, 'SEPARADO', now() - interval '2 days'),
+    ('A3','9003','Já foi no Bling', (now() - interval '2 days')::date, 'SEPARADO', now() - interval '2 days'),
+    ('A4','9004','Novo', now()::date, 'ABERTO', now())`;
+  await sql`update separacoes set fora_da_lista=true where pedido_id='A3'`;
+  ok(await api('salvarSituacoes', { ids: ['6'], atrasoHoras: 24 }, adm.sessao));
+  const r = ok(await api('atrasados', {}, op.sessao));
+  assert.equal(r.limiteHoras, 24);
+  const ids = r.pedidos.map(p => p.id);
+  assert.ok(ids.includes('A1') && ids.includes('A2'), 'aberto e separado sem conferir, velhos');
+  assert.ok(!ids.includes('A3'), 'saiu das situações a separar: já tratado no Bling');
+  assert.ok(!ids.includes('A4'), 'pedido de hoje não está atrasado');
+  assert.equal(r.pedidos.find(p => p.id === 'A2').etapa, 'falta conferir');
+  assert.ok(r.pedidos[0].horas >= r.pedidos[r.pedidos.length - 1].horas, 'mais velho primeiro');
+  await sql`delete from separacoes where pedido_id in ('A1','A2','A3','A4')`;
 });
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
