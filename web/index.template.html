@@ -945,6 +945,11 @@ dialog#movs::backdrop{background:rgba(0,0,0,.6)}
 @keyframes mv-sobe{from{transform:translateY(100%)}}
 @keyframes mv-desce{to{transform:translateY(100%)}}
 @media (prefers-reduced-motion:reduce){dialog#movs[open],dialog#movs.saindo{animation:none}}
+
+/* card da separação: caixa, transportadora e itens sempre numa linha só (a transportadora encolhe com "…") */
+.pc-chips.linha{flex-wrap:nowrap;min-width:0}.pc-chips.linha>*{flex:none;white-space:nowrap}
+.pc-chips.linha>.pc-chip.tr{flex:0 1 auto;min-width:0;overflow:hidden}.pc-chip.tr .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media (max-width:400px){.pc-chips.linha{gap:5px}.pc-chips.linha>*{padding:0 10px;font-size:13.5px}.pc-chips.linha svg{width:15px;height:15px}}
 </style>
 </head>
 <body>
@@ -2069,7 +2074,7 @@ async function telaSeparar(atualizar) {
     return `<div class="pc ${sv.cor}${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">
       <div class="pc-top">${SEP.escolher ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<b class="pc-tit">#${esc(p.numero)}${p.numeroLoja ? ` <small>${esc(p.numeroLoja)}</small>` : ''}</b>${sv.tag ? `<span class="pc-tag">${esc(sv.tag)}</span>` : ''}</div>
       <div class="pc-sub">${esc(nomeCliente(p.cliente))}</div>
-      <div class="pc-chips">${caixaChip(p.vendidos)}${tr ? `<span class="pc-chip">${ic('caminhao')} ${esc(tr)}</span>` : ''}<span class="pc-chip">${plural(p.linhas, 'item', 'itens')}</span></div>
+      <div class="pc-chips linha">${caixaChip(p.vendidos)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}<span class="pc-chip">${plural(p.linhas, 'item', 'itens')}</span></div>
       ${and ? `<div class="pc-info"><span>${esc(p.usuario)}</span><span><b>${p.feitas}</b> de ${plural(p.linhas, 'item', 'itens')}</span></div><div class="pc-barra"><i style="width:${pct(p)}%"></i></div>` : ''}
       ${SEP.escolher ? '' : `<button class="btn pc-bt">${and && p.feitas ? 'Continuar separação' : 'Iniciar separação'} ${ic('seta-dir')}</button>`}</div>`; };
   // separados: linha compacta dentro do bloco verde
@@ -2146,7 +2151,7 @@ function telaPedido() {
   const montar = P.lote ? P.pedidos.map(x => { const sv = servicoEnvio(x.transportadora, x.cliente), tr = transpCurta(x.transportadora, x.cliente);
     return `<div class="pc ${sv.cor}"><div class="pc-top"><b class="pc-tit">#${esc(x.numero)}</b>${x.conferidoEm ? `<span class="pc-tag ok">${ic('check')} Conferido</span>` : sv.tag ? `<span class="pc-tag">${esc(sv.tag)}</span>` : ''}</div>
       <div class="pc-sub">${esc(nomeCliente(x.cliente))}</div>
-      <div class="pc-chips">${caixaChip(x.vendidos)}${tr ? `<span class="pc-chip">${ic('caminhao')} ${esc(tr)}</span>` : ''}</div>
+      <div class="pc-chips linha">${caixaChip(x.vendidos)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}</div>
       <div class="pc-obs">${x.vendidos.map(v => `${esc(v.codigo)} × ${v.qtd.toLocaleString('pt-BR')}`).join(' · ')}</div>
       ${x.conferidoEm ? '' : x.status === 'SEPARADO' ? `<button class="btn pc-bt" data-confl="${esc(x.id)}">Conferir ${ic('seta-dir')}</button>` : '<div class="pc-info"><span>Falta separar</span></div>'}</div>`; }).join('') : '';
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${P.lote ? 'Lote · ' + esc(P.numero) : '#' + esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
