@@ -526,7 +526,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function excluirEndereco(u, d) {
     const e = lerEndereco(d.endereco); if (!e) erro('Endereço inválido.');
     const n = (await q('select count(*)::int n from produto_enderecos where endereco=$1', [e.codigo]))[0].n;
-    if (n) erro(`Tire os ${n} produto(s) de ${e.codigo} antes de excluir o endereço.`);
+    if (n) erro(`Tire ${n === 1 ? 'o produto' : `os ${n} produtos`} de ${e.codigo} antes de excluir o endereço.`);
     await q('delete from enderecos where codigo=$1', [e.codigo]);
     await logEnd(q, u, 'EXCLUIU', e.codigo, null);
     return listarEnderecos();
@@ -763,6 +763,19 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Cada item vira uma linha por produto físico (kit virtual vira os componentes). Para separar uma linha
   // é preciso bipar a etiqueta de um endereço do produto e depois o próprio produto.
   // O Checkout (extensão) só libera a conferência de pedido SEPARADO.
+  const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
+  const nomeCliente = c => String(c || '').replace(/\s+\(?[\d.\-\/]{11,18}\)?\s*$/, '').trim() || String(c || '');
+  // transportadora curta para a notificação (a tela tem a mesma regra em transpCurta)
+  function transpCurta(t, cliente) {
+    const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    let ps = String(t || '').split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
+    if (cliente) ps = ps.filter(x => n(x) !== n(cliente));
+    if (!ps.length) return '';
+    const tudo = ps.join(' ');
+    if (/correios/i.test(ps[0])) { const sv = /sedex/i.test(tudo) ? 'SEDEX' : /\bpac\b/i.test(tudo) ? 'PAC' : ''; return sv ? 'Correios · ' + sv : 'Correios'; }
+    if (/\bazul\b/i.test(ps[0])) { const r = ps.slice(1).join(' '), sv = /e-?commerce/i.test(r) ? 'e-commerce' : /express/i.test(r) ? 'Express' : r; return sv ? 'Azul · ' + sv : 'Azul'; }
+    return [...new Set(ps)].join(' · ');
+  }
   const SEM_PERMISSAO = 'O app do Bling ainda não pode ler pedidos de venda. Na Área do Integrador do Bling, ligue o escopo "Pedidos de Venda" no app "WMS Smart Shield" e depois toque em Reconectar ao Bling (Administração › Bling).';
   const comPermissao = async fn => { try { return await fn(); } catch (e) { if (/^Bling 403/.test(String(e.message))) erro(SEM_PERMISSAO); throw e; } };
   const lista = v => Array.isArray(v) ? v : JSON.parse(v || '[]');
@@ -907,7 +920,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, pedidos: rs.map(r => {
       const it = lista(r.itens), li = objeto(r.lidos);
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
-        transportadora: r.transportadora || '', separadoEm: r.separado_em, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
+        transportadora: r.transportadora || '', separadoEm: r.separado_em, conferidoEm: r.conferido_em || null, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
         vendidos: lista(r.vendidos) };
     }) };
   }
@@ -1069,8 +1082,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await q('update separacoes set avisado=true where pedido_id = any($1::text[])', [novos.map(r => r.pedido_id)]);
     if (!(await cfgGet('FCM_CONTA'))) return 0;
     const msg = novos.length === 1
-      ? { titulo: `Pedido novo #${novos[0].numero}`, texto: [novos[0].cliente, novos[0].transportadora, `${lista(novos[0].itens).length} item(ns)`].filter(Boolean).join(' · '), pedidoId: novos[0].pedido_id }
-      : { titulo: `${novos.length} pedidos novos para separar`, texto: novos.slice(0, 5).map(r => `#${r.numero} ${r.cliente}`).join(' · ') + (novos.length > 5 ? ' …' : ''), pedidoId: '' };
+      ? { titulo: `Pedido novo #${novos[0].numero}`, texto: [nomeCliente(novos[0].cliente), transpCurta(novos[0].transportadora, novos[0].cliente), plural(lista(novos[0].itens).length, 'item', 'itens')].filter(Boolean).join(' · '), pedidoId: novos[0].pedido_id }
+      : { titulo: `${novos.length} pedidos novos para separar`, texto: novos.slice(0, 5).map(r => `#${r.numero} ${nomeCliente(r.cliente)}`).join(' · ') + (novos.length > 5 ? ' …' : ''), pedidoId: '' };
     const r = await notificarTodos(msg);
     return r.enviados;
   }
@@ -1230,7 +1243,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (!it) erro('Item não encontrado na nota.'); if (!it.produtoId) erro('Ligue o item a um produto antes de guardar.');
     const e = lerEndereco(d.endereco); if (!e) erro('Bipe a etiqueta do endereço.');
     const qtd = Number(d.qtd); if (!(qtd > 0)) erro('Quantidade inválida.');
-    if (it.guardou + qtd > it.contado + 1e-9) erro(`Só ${Math.max(0, it.contado - it.guardou)} de ${it.codigo} conferido(s) e ainda não guardado(s). Confira antes de guardar.`);
+    if (it.guardou + qtd > it.contado + 1e-9) erro(`Falta guardar só ${Math.max(0, it.contado - it.guardou)} de ${it.codigo} do que foi conferido. Confira antes de guardar mais.`);
     const alvo = it.porCaixa ? (await produtos("where upper(replace(codigo,' ','')) = $1 limit 1", [sku(it.filme)]))[0].id : it.produtoId, mult = it.porCaixa || 1;
     const atual = (await q('select quantidade from produto_enderecos where produto_id=$1 and endereco=$2', [alvo, e.codigo]))[0];
     const nova = atual ? (atual.quantidade === null ? undefined : Number(atual.quantidade) + qtd * mult) : qtd * mult;
@@ -1434,7 +1447,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         x.li[d.chave] = novo; saiu += novo - antes; mexidos.push(x.r.pedido_id); peds.push(x.r.numero || x.r.pedido_id);
         await qq('update separacoes set lidos=$2::text::jsonb, usuario=$3, status=$4 where pedido_id=$1', [x.r.pedido_id, JSON.stringify(x.li), u.nome, 'SEPARANDO']);
       }
-      const liberado = await descontarEndereco(qq, u, comLinha[0].l, onde, saiu, 'lote: pedido(s) ' + peds.join(', '));
+      const liberado = await descontarEndereco(qq, u, comLinha[0].l, onde, saiu, (peds.length === 1 ? 'lote: pedido ' : 'lote: pedidos ') + peds.join(', '));
       // pedido com tudo separado já fica SEPARADO (libera a conferência)
       for (const id of mexidos) {
         const p = await montarPedido(id, qq);
@@ -1449,7 +1462,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const p = await montarPedido(d.pedidoId, qq);
       if (p.status === 'SEPARADO') return p;
       const falta = p.linhas.filter(l => l.separado < l.qtd);
-      if (falta.length) erro(`Ainda falta separar ${falta.length} item(ns): ${falta.map(l => l.codigo).join(', ')}.`);
+      if (falta.length) erro(`Ainda falta separar ${plural(falta.length, 'item', 'itens')}: ${falta.map(l => l.codigo).join(', ')}.`);
       await qq("update separacoes set status='SEPARADO', separado_em=now(), usuario=$2 where pedido_id=$1", [p.id, u.nome]);
       return montarPedido(p.id, qq);
     });

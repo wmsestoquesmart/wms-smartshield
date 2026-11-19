@@ -42,7 +42,7 @@ async def main():
         await expect(pg.locator('#lig')).to_contain_text('Ligar os 6')
         await pg.fill('#pf', 'cabo'); await expect(pg.locator('#lig')).to_contain_text('Ligar os 1')
         assert await pg.evaluate("document.activeElement.id") == 'pf', 'filtro mantém o foco ao digitar'
-        await pg.fill('#pf', ''); await pg.click('#lig'); await expect(pg.locator('#toast')).to_contain_text('6 produto(s) ligados')
+        await pg.fill('#pf', ''); await pg.click('#lig'); await expect(pg.locator('#toast')).to_contain_text('6 produtos ligados')
         await pg.click('[data-pid]:first-of-type >> nth=0'); await pg.wait_for_timeout(600)
         await pg.click('[data-ver=off]'); await expect(pg.locator('[data-pid]')).to_have_count(1); await shot(pg, '03b_produtos')
         await pg.locator('[data-pid]').first.check(); await pg.wait_for_timeout(600)
@@ -85,7 +85,7 @@ async def main():
         await expect(pg.locator('#histmais')).to_be_hidden()
         await pg.fill('#cod', 'CXCELHD50'); await pg.press('#cod', 'Enter')  # caixa na saída também vira o filme
         await expect(pg.locator('.aviso-caixa')).to_contain_text('a baixa'); await expect(pg.locator('#res .sel')).to_contain_text('FILME PARA RECORTE')
-        await pg.click('[data-q="1"]'); await expect(pg.locator('#eqcx')).to_contain_text('2 filme(s)')
+        await pg.click('[data-q="1"]'); await expect(pg.locator('#eqcx')).to_contain_text('2 filmes')
         assert await pg.locator('[data-menu=rel]').count() == 0, 'relatório de perdas saiu do menu'
         # entrada e acerto de saldo (admin)
         await menu(pg, 'estoque'); await pg.fill('#cod', 'CB-1-CC'); await pg.press('#cod', 'Enter')
