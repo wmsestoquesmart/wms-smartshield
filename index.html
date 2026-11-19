@@ -896,6 +896,26 @@ html.vt-tema::view-transition-new(root){z-index:2}
 #tema.gira svg{animation:tema-gira .6s cubic-bezier(.34,1.56,.64,1)}
 @keyframes tema-gira{from{transform:rotate(-120deg) scale(.3);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#tema.gira svg{animation:none}}
+
+/* Início no celular: tudo numa tela só (movimentações mostram quantas couberem) */
+.hm[hidden]{display:none!important}
+@media (max-width:767px){
+  #app[data-tela=home]{padding-top:8px}
+  #app[data-tela=home] .ola{margin-bottom:8px}
+  .dash .hero{padding:12px 14px}.dash .hero h3{margin-bottom:2px}
+  .hero .num{font-size:40px}.hero-chips{margin:6px 0 0}
+  .hero-cta{min-height:44px;margin-top:10px}
+  .dash>.meia{padding:11px 14px}.meia .num{font-size:26px}
+  .hmov{padding:12px 14px}.hmov h3{margin-bottom:8px}
+  .hm-lista{gap:6px}.hm{min-height:52px;padding:8px 12px 8px 15px}.hm-c b{font-size:15px}.hm-q{font-size:19px}
+  .hm-bts{margin-top:10px}.hm-bts .btn{min-height:42px}
+}
+@media (max-width:767px) and (max-height:700px){
+  .hero .num{font-size:34px}.hero-un{font-size:15px}.hero-cta{min-height:40px;margin-top:8px;font-size:15.5px}
+  .hcont.meia .anel{width:40px;height:40px}.meia .num{font-size:24px}
+  .ola h2{font-size:20px}
+}
+@media (max-width:767px) and (max-height:680px){.hm-bts{display:none}}
 </style>
 </head>
 <body>
@@ -1246,6 +1266,16 @@ async function baixarAtualizacao(C) {
 function entrou(r) { setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
 
 // ============================================================ início
+// No celular o Início cabe numa tela só: mostra só as movimentações que cabem acima da barra de baixo (pelo menos 1)
+function caberHome() {
+  const l = $('#dMov'); if (!l || S.tela !== 'home') return;
+  l.querySelectorAll('.hm').forEach(x => x.hidden = false);
+  if (innerWidth > 767) return;
+  const barra = $('#barra'), fundo = barra && !barra.hidden ? barra.getBoundingClientRect().top - 8 : innerHeight - 8;
+  const card = l.closest('.hmov'), its = [...l.querySelectorAll('.hm')];
+  for (let i = its.length - 1; i > 0 && (card.getBoundingClientRect().bottom > fundo || document.documentElement.scrollHeight > innerHeight + 1); i--) its[i].hidden = true;
+}
+addEventListener('resize', () => { clearTimeout(caberHome.t); caberHome.t = setTimeout(caberHome, 150); });
 async function telaHome() {
   // Admin: pedidos para separar e aprovações em destaque, contagem ao lado e um quadro de movimentações (saídas e entradas juntas).
   // Operador: pedidos para separar em destaque, contagem de hoje e os botões de entrada (Recebimento) e saída.
@@ -1275,7 +1305,7 @@ async function telaHome() {
     put('dSep', String(abertos.length)); put('dSepUn', abertos.length === 1 ? 'pedido esperando' : abertos.length ? 'pedidos esperando' : 'pedidos esperando');
     put('dSepChips', abertos.length ? `${novos ? `<span class="hchip">${ic('caixa')} ${novos} a separar</span>` : ''}${andando ? `<span class="hchip and">${ic('clock')} ${andando} separando</span>` : ''}`
       : `<span class="hchip ok">${ic('check')} Tudo separado</span>`);
-    put('dSep2', `${plural(feitos, 'separado', 'separados')} nas últimas 24 h`);
+    put('dSep2', `${plural(feitos, 'separado', 'separados')} em 24 h`);
     const cta = $('#dSepCta'); if (cta) { cta.innerHTML = (abertos.length ? 'Separar pedidos ' : 'Ver os separados ') + ic('chevron-right'); cta.classList.toggle('vazio-cta', !abertos.length); }
     telaHomeAtraso();
   }).catch(e => falha('dSep', e));
@@ -1296,7 +1326,7 @@ async function telaHome() {
   // saídas e entradas numa lista só, da mais nova para a mais antiga
   Promise.all([call('minhasSaidas', { limite: 8 }), call('ultimosEstoque', { limite: 8 })]).then(([sai, ent]) => {
     const l = [...sai.map(m => ({ ...m, sinal: -1 })), ...ent.map(m => ({ ...m, sinal: Number(m.quantidade) < 0 ? -1 : 1 }))]
-      .sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, innerWidth <= 640 ? 3 : 6);
+      .sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, 6);
     // hora curta: hoje "12:15", ontem "ontem 12:15", antes "17/11"
     const quando = x => { const d = new Date(x), h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), dia = n => new Date(Date.now() - n * 864e5).toDateString();
       return d.toDateString() === dia(0) ? h : d.toDateString() === dia(1) ? 'ontem ' + h : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); };
@@ -1308,6 +1338,7 @@ async function telaHome() {
       return `<div class="hm ${saiu ? 'sai' : 'ent'}${m.status === 'RECUSADO' ? ' recus' : ''}"><div class="hm-c"><b>${esc(nomeCurto(m.nome || m.codigo))}</b><small>${esc(motivo)} · ${esc(m.usuario)} · ${quando(m.data)}</small></div>
         <div class="hm-d"><span class="hm-q">${saiu ? '−' : '+'}${q.toLocaleString('pt-BR')}</span>${st}</div></div>`;
     }).join('') || '<div class="note">Nenhuma movimentação ainda.</div>');
+    caberHome();
   }).catch(e => falha('dMov', e));
 }
 
