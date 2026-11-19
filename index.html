@@ -70,7 +70,11 @@ html[data-theme="light"]{--logo:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEU
 dialog#conf{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
 dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 #conf h2{margin:0 0 12px;font-size:20px;font-weight:600;letter-spacing:-.01em}
-#conf .acoes{display:flex;gap:10px}#conf .acoes .btn{margin-top:16px}
+#conf .acoes{display:flex;gap:10px}#conf .acoes .btn{margin-top:16px;flex:1;min-height:50px;padding:10px 12px;white-space:nowrap}
+.atr-lista{max-height:46vh;overflow:auto;border-top:1px solid var(--line)}.atr-it{padding:10px 0;border-bottom:1px solid var(--line)}
+.atr-l1{display:flex;gap:8px;align-items:baseline;min-width:0}.atr-l1 b{flex:none;font-size:16px}.atr-l1 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.atr-l2{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:13.5px;color:var(--mute)}.atr-h{display:inline-flex;align-items:center;gap:4px;color:var(--bad);font-weight:700}.atr-h svg{width:14px;height:14px}
+#conf h2 svg{width:22px;height:22px;vertical-align:-3px}
 .resumo{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0;font-size:15px}
 .resumo dt{color:var(--mute);font-size:13px;padding-top:2px}.resumo dd{margin:0;overflow-wrap:anywhere}
 .atencao{display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding:10px 12px;border-radius:var(--r-sm);background:var(--card2);border-left:3px solid var(--warn);font-size:14px;line-height:1.4}
@@ -989,11 +993,12 @@ async function avisarAtrasos() {
   const titulo = `${r.pedidos.length} pedido${r.pedidos.length > 1 ? 's' : ''} atrasado${r.pedidos.length > 1 ? 's' : ''}`;
   try { if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(titulo, { body: novos.slice(0, 4).map(p => `#${p.numero} ${p.cliente} · ${p.etapa}`).join(' · '), icon: 'icon-192.png', tag: 'wms-atraso' }); } catch (e) { /* aparelho sem notificação de página */ }
   vibrate([200, 100, 200]);
-  const lista = r.pedidos.slice(0, 8).map(p => `<li><b>#${esc(p.numero)}</b> ${esc(p.cliente)}<br><small class="note">${esc(p.etapa)} · esperando há ${horasTxt(p.horas)}${transpCurta(p.transportadora, p.cliente) ? ' · ' + esc(transpCurta(p.transportadora, p.cliente)) : ''}</small></li>`).join('');
-  if (await confirmar({ titulo: `${ic('alerta')} ${titulo}`, ok: 'Ver na separação', cancelar: 'Depois',
-    corpo: `<p class="note" style="margin:0 0 8px">Esperando há mais de ${horasTxt(r.limiteHoras)} sem conferir na bancada.</p><ul class="atrasos">${lista}</ul>${r.pedidos.length > 8 ? `<p class="note">e mais ${r.pedidos.length - 8}.</p>` : ''}` })) ir('separar');
+  const lista = r.pedidos.slice(0, 8).map(p => `<div class="atr-it"><div class="atr-l1"><b>#${esc(p.numero)}</b><span>${esc(nomeCliente(p.cliente))}</span></div>
+    <div class="atr-l2"><span class="atr-h">${ic('clock')} ${horasTxt(p.horas)}</span><span>${esc(p.etapa)}</span>${transpCurta(p.transportadora, p.cliente) ? `<span>${esc(transpCurta(p.transportadora, p.cliente))}</span>` : ''}</div></div>`).join('');
+  if (await confirmar({ titulo: `${ic('alerta')} ${titulo}`, ok: 'Ver pedidos', cancelar: 'Depois',
+    corpo: `<p class="note" style="margin:0 0 10px">Há mais de ${horasTxt(r.limiteHoras)} sem conferir na bancada.</p><div class="atr-lista">${lista}</div>${r.pedidos.length > 8 ? `<p class="note">e mais ${r.pedidos.length - 8}.</p>` : ''}` })) ir('separar');
 }
-const horasTxt = h => h >= 48 ? `${Math.floor(h / 24)} dias` : `${h} h`;
+const horasTxt = h => h >= 48 ? `${Math.floor(h / 24)} dias` : `${h}h`;
 function telaHomeAtraso() {
   const el = $('#dSep2'), n = (S.atrasados || []).length; if (!el || !n) return;
   const chips = $('#dSepChips');
