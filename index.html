@@ -631,6 +631,38 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .anelbox>div:last-child{min-width:0}.anelbox h3{margin-bottom:4px}
 /* movimento reduzido: sem deslocamento nem escala, mas a troca de estado (cor, opacidade) continua visível, curtinha */
 @media (prefers-reduced-motion:reduce){*{transition-duration:.12s!important;transition-property:color,background-color,border-color,opacity,outline-color!important;scroll-behavior:auto!important}.btn:active,.tile:active,.chip:active,.pinpad button:active{transform:none}}
+
+/* ---------- celular (até 640 px): escala de leitura maior. Mede-se em celular com "tamanho de exibição" reduzido
+   (480 px de largura), onde 14 px ficavam pequenos demais na mão. Nada abaixo de 12 px; texto corrido em 16–17. */
+@media (max-width:640px){
+  html,body{font-size:17px}
+  .note{font-size:15.5px;line-height:1.45}
+  h3{font-size:13px;letter-spacing:.07em}
+  h2{font-size:24px}#ttl{font-size:24px}.ola h2{font-size:28px}.ola .note{font-size:16px}
+  .card{padding:18px;margin-bottom:14px;border-radius:22px}.dash{gap:14px}
+  .btn{font-size:17px;min-height:56px}
+  .chip,.tabs button{font-size:16px;min-height:46px;padding:10px 17px}
+  input,select,textarea{font-size:17px;min-height:52px}
+  label{font-size:14.5px}
+  .list .it{font-size:16px;min-height:60px}
+  .st,.row>.st{font-size:13.5px;padding:6px 11px}
+  .transp{font-size:14px;padding:3px 10px}
+  .tag{font-size:13px}.end{font-size:14px}
+  .ped{padding:16px 0}.ped b{font-size:17px}.ped small.note{font-size:15px}
+  .num{font-size:clamp(28px,8vw,36px)}
+  .hchip{font-size:15px;padding:6px 12px}.hero-un{font-size:20px}.hero-cta{font-size:18px;min-height:56px}
+  .mov-t b{font-size:16px}.mov-t small{font-size:14px}.mov-q{font-size:17px}.mov-ic{width:40px;height:40px}.mov{grid-template-columns:40px minmax(0,1fr) auto}
+  .unome b{font-size:17px}.unome small{font-size:15px}.uav{width:44px;height:44px;font-size:17px}
+  .ind-kpi small,.ind-kpi span{font-size:13.5px}.ind-kpi b{font-size:30px}
+  .ind-tab{font-size:14.5px}.ind-tab th{font-size:12.5px}
+  th{font-size:13px}
+  .anel b{font-size:22px}.anel b small{font-size:13px}.hcont.meia .anel b{font-size:15px}.hcont.meia .anel b small{font-size:11px}
+  .sitrow{font-size:17px;min-height:56px}.sitpill{font-size:15px}
+  .estado{font-size:16px}.estado small{font-size:15px}
+  #toast{font-size:16px}
+  #barra a,#barra button{font-size:12.5px;min-height:58px}#barra .i{width:24px;height:24px}
+  dialog#conf h2,#usr h2,#sits h2{font-size:22px}
+}
 </style>
 </head>
 <body>
