@@ -839,6 +839,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Transportadora do pedido: a do Bling (transportador e serviço de envio); sem ela, a FORMA DE ENVIO da planilha.
   async function transporteDe(det) {
     const t = det.transporte || {}, nome = String((t.contato && t.contato.nome) || (t.etiqueta && t.etiqueta.nome) || '').trim();
+    // Shopee: o Bling manda o nome do cliente no lugar da transportadora; esse nome não serve
+    const cli = String((det.contato && det.contato.nome) || '').trim().toLowerCase();
+    if (nome && nome.toLowerCase() === cli) return transporteDe({ ...det, transporte: { ...t, contato: null, etiqueta: null } });
     const serv = [...new Set((t.volumes || []).map(v => String(v.servico || '').trim()).filter(x => x && !/^\d+$/.test(x)))].join(', ');
     let r = [nome, serv && serv.toUpperCase() !== nome.toUpperCase() ? serv : ''].filter(Boolean).join(' · ');
     if (!r) { try { const j = await planilha('lookup', String((det.contato && det.contato.nome) || ''));

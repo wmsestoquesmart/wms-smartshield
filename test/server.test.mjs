@@ -660,13 +660,15 @@ await t('busca automática (cron) e aviso de pedido novo no celular pelo Firebas
   assert.equal(cf.fcmProjeto, 'wms-smart'); assert.equal(cf.celulares, 2); assert.ok(!JSON.stringify(cf).includes('PRIVATE KEY'), 'a chave não volta para a tela');
   // pedido novo no Bling: a busca automática acha e avisa uma vez só
   await sql`delete from separacoes where pedido_id='502'`; B.pedidos[502].situacao.id = 6; // volta para "Em aberto" no Bling
+  B.pedidos[502].transporte = { contato: { nome: 'Cell Center' }, volumes: [{ id: 9, servico: 'Shopee Xpress' }] }; // Shopee: cliente no lugar da transportadora
   B.fcm = [];
   const r = await cron('TOKEN-DO-CRON-0123456789');
   assert.equal(r.ok, true); assert.equal(r.avisos, 1, 'avisou o pedido novo: ' + JSON.stringify(r));
   assert.equal(B.fcm.length, 1); const m = B.fcm[0];
   assert.equal(m.projeto, 'wms-smart'); assert.equal(m.token, 'TOKEN-CELULAR-1-abcdefghijkl');
   assert.match(m.notification.title, /Pedido novo #1002/); assert.match(m.notification.body, /Cell Center/);
-  assert.equal(m.data.tela, 'separar'); assert.equal(m.android.notification.channel_id, 'pedidos');
+  assert.equal(m.data.tela, 'separar');
+  assert.equal((await sql`select transportadora from separacoes where pedido_id='502'`)[0].transportadora, 'Shopee Xpress', 'o nome do cliente não vira transportadora'); assert.equal(m.android.notification.channel_id, 'pedidos');
   assert.equal((await sql`select count(*)::int n from dispositivos where token like 'MORTO%'`)[0].n, 0, 'celular que desinstalou sai da lista');
   const r2 = await cron('TOKEN-DO-CRON-0123456789');
   assert.equal(r2.avisos, 0, 'não avisa de novo'); assert.equal(B.fcm.length, 1);

@@ -397,7 +397,12 @@ dialog#usr::backdrop,dialog#sits::backdrop{background:rgba(0,0,0,.6)}
 .btn.bad-o{background:transparent;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 55%,transparent);display:flex;align-items:center;justify-content:center;gap:8px}.btn.bad-o svg{width:18px;height:18px}
 .btn.bad-o:hover{background:var(--bad-bg)}
 
-.nw{white-space:nowrap}.vazio{border:1px dashed var(--line2);border-radius:var(--r-md);padding:14px 16px;color:var(--mute);font-size:15px;line-height:1.5;margin:12px 0 4px}
+.nw{white-space:nowrap}
+.sepcab{padding-top:18px}.sepnum{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.sepnum b{font:600 64px/1 var(--mono);letter-spacing:-.04em;color:var(--ink)}.sepnum span{font-size:18px;font-weight:600;color:var(--ink)}
+.sepcab .note{margin-top:8px}
+.feitos{margin-top:36px}.feitos-cab{display:flex;align-items:center;gap:8px;margin:0 4px 10px}.feitos-cab h3{margin:0;display:flex;align-items:center;gap:6px}.feitos-cab h3 svg{width:16px;height:16px}
+.feitos-cab .qtd{margin-left:auto;font:600 13px var(--font);color:var(--mute);background:var(--card2);border-radius:999px;padding:3px 10px}
+html .feitos .card{background:var(--card2);box-shadow:none;border:1px dashed var(--line2);backdrop-filter:none}.feitos .ped b{font-weight:600}.feitos .ped{opacity:.85}.feitos .btn{margin-top:6px}.vazio{border:1px dashed var(--line2);border-radius:var(--r-md);padding:14px 16px;color:var(--mute);font-size:15px;line-height:1.5;margin:12px 0 4px}
 .chip.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
 .barra-prog{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}.barra-prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .rits{padding:0 16px}.rit{padding:14px 0;border-bottom:1px solid var(--line)}.rit:last-child{border-bottom:0}.rit.ign{opacity:.7}
@@ -846,7 +851,7 @@ async function avisarAtrasos() {
   const titulo = `${r.pedidos.length} pedido${r.pedidos.length > 1 ? 's' : ''} atrasado${r.pedidos.length > 1 ? 's' : ''}`;
   try { if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification(titulo, { body: novos.slice(0, 4).map(p => `#${p.numero} ${p.cliente} · ${p.etapa}`).join(' · '), icon: 'icon-192.png', tag: 'wms-atraso' }); } catch (e) { /* aparelho sem notificação de página */ }
   vibrate([200, 100, 200]);
-  const lista = r.pedidos.slice(0, 8).map(p => `<li><b>#${esc(p.numero)}</b> ${esc(p.cliente)}<br><small class="note">${esc(p.etapa)} · esperando há ${horasTxt(p.horas)}${p.transportadora ? ' · ' + esc(p.transportadora) : ''}</small></li>`).join('');
+  const lista = r.pedidos.slice(0, 8).map(p => `<li><b>#${esc(p.numero)}</b> ${esc(p.cliente)}<br><small class="note">${esc(p.etapa)} · esperando há ${horasTxt(p.horas)}${transpCurta(p.transportadora, p.cliente) ? ' · ' + esc(transpCurta(p.transportadora, p.cliente)) : ''}</small></li>`).join('');
   if (await confirmar({ titulo: `${ic('alerta')} ${titulo}`, ok: 'Ver na separação', cancelar: 'Depois',
     corpo: `<p class="note" style="margin:0 0 8px">Esperando há mais de ${horasTxt(r.limiteHoras)} sem conferir na bancada.</p><ul class="atrasos">${lista}</ul>${r.pedidos.length > 8 ? `<p class="note">e mais ${r.pedidos.length - 8}.</p>` : ''}` })) ir('separar');
 }
@@ -1714,6 +1719,21 @@ function caixaDoPedido(vendidos) {
   const r = Packer.chooseBox(itens, CAIXAS, 0);
   return { id: r.box.id, ok: r.ok, faltam };
 }
+// Transportadora curta: "Azul Cargo Express · e-commerce" -> "Azul · e-commerce"; "CORREIOS E TELEGRAFOS · PAC CONTRATO AG" -> "Correios · PAC".
+// Tira o nome do cliente quando o Bling manda ele no lugar da transportadora (pedidos da Shopee).
+function transpCurta(t, cliente) {
+  const n = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  let ps = String(t || '').split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
+  if (cliente) ps = ps.filter(x => n(x) !== n(cliente));
+  if (!ps.length) return '';
+  const tudo = ps.join(' ');
+  const servCorreios = s => /sedex\s*10/i.test(s) ? 'SEDEX 10' : /sedex\s*12/i.test(s) ? 'SEDEX 12' : /sedex/i.test(s) ? 'SEDEX' : /mini\s*envio/i.test(s) ? 'Mini Envios' : /\bpac\b/i.test(s) ? 'PAC' : '';
+  if (/correios/i.test(ps[0]) || (ps.length === 1 && /^(pac|sedex[\s\d]*|mini envios?)$/i.test(ps[0]))) { const sv = servCorreios(tudo); return sv ? 'Correios · ' + sv : 'Correios'; }
+  if (/\bazul\b/i.test(ps[0])) { const rest = ps.slice(1).join(' '), sv = /e-?commerce/i.test(rest) ? 'e-commerce' : /express/i.test(rest) ? 'Express' : rest; return sv ? 'Azul · ' + sv : 'Azul'; }
+  // resto: tira repetição e deixa em letras normais quando vem tudo em MAIÚSCULAS
+  const bonito = x => x === x.toUpperCase() && /[A-Z]{4}/.test(x) ? x.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()).replace(/\b(Pac|Sedex)\b/g, m => m.toUpperCase()) : x;
+  return [...new Set(ps.map(bonito))].join(' · ');
+}
 const caixaTxt = v => { const c = caixaDoPedido(v); return c ? ` · <span class="nw">caixa <b>${esc(c.id)}</b>${c.ok ? '' : '!'}</span>` : ''; };
 
 // ============================================================ separação de pedidos
@@ -1729,35 +1749,34 @@ async function telaSeparar(atualizar) {
   const abertos = r.pedidos.filter(p => p.status !== 'SEPARADO'), feitos = r.pedidos.filter(p => p.status === 'SEPARADO');
   if (SEP.escolher && !SEP.sel) SEP.sel = new Set(abertos.filter(p => p.status === 'ABERTO' || p.usuario === S.usuario.nome).map(p => p.id));
   const marcado = p => SEP.escolher && SEP.sel.has(p.id);
-  const porTransp = Object.entries(abertos.reduce((a, p) => { a[p.transportadora || ''] = (a[p.transportadora || ''] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
-  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small>${p.transportadora ? `<br><span class="transp">${ic('caminhao')} ${esc(p.transportadora)}</span>` : ''}</div>${st(p)}</div>`;
-  $('#app').innerHTML = `<div class="card"><h3>Bipar o pedido</h3><div class="scan"><input id="pedq" placeholder="Número do pedido ou da loja" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="pedcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
-      <div class="note" style="margin-top:6px">Abre o pedido com a rota no mapa. Você está na <b>bancada ${bancadaAtual()}</b> (troque na tela de conferência).</div></div>
-    <div class="card"><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div>
-      <button class="btn sec" id="satual">Atualizar do Bling</button>
-      <div class="note" style="margin-top:8px">${r.ultimaSync ? 'Última atualização: ' + fdata(r.ultimaSync) : 'Ainda não atualizado. Toque em "Atualizar do Bling".'}${r.faltam ? ` · faltam ${r.faltam} pedido(s), toque de novo` : ''}</div></div>
+  const tp = p => transpCurta(p.transportadora, p.cliente);
+  const porTransp = Object.entries(abertos.reduce((a, p) => { a[tp(p)] = (a[tp(p)] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
+  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small>${transpCurta(p.transportadora, p.cliente) ? `<br><span class="transp">${ic('caminhao')} ${esc(transpCurta(p.transportadora, p.cliente))}</span>` : ''}</div>${st(p)}</div>`;
+  const andando = abertos.filter(p => p.status === 'SEPARANDO').length;
+  $('#app').innerHTML = `<div class="card sepcab"><div class="sepnum"><b>${abertos.length}</b><span>${abertos.length === 1 ? 'pedido para separar' : 'pedidos para separar'}</span></div>
+      <div class="note">${andando ? `${andando} em andamento · ` : ''}Atualiza sozinho com o Bling${r.ultimaSync ? ` · última busca ${fdata(r.ultimaSync)}` : ''}</div></div>
     ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
         ${porTransp.length > 1 || (porTransp.length === 1 && porTransp[0][0]) ? `<div class="note" style="margin-top:10px">Só de uma transportadora:</div><div class="chips" style="margin-top:6px">${porTransp.map(([t, n]) => `<button class="chip" data-transp="${esc(t)}">${ic('caminhao')} ${esc(t || 'Sem transportadora')} · ${n}</button>`).join('')}</div>` : ''}
         <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
       : `<button class="btn sec" id="lote" style="margin-bottom:12px">${ic('caixa')} Pegar os produtos de vários pedidos numa viagem só</button>`) : ''}
     <div class="card list">${abertos.map(item).join('') || `<div class="note">${ic('check')} Nenhum pedido esperando separação.</div>`}</div>
     ${SEP.escolher ? `<button class="btn lote-bar" id="lfaz" ${SEP.sel.size ? '' : 'disabled'}>${SEP.sel.size ? `Separar ${SEP.sel.size} pedido(s) juntos` : 'Escolha os pedidos'}</button>` : ''}
-    ${feitos.length ? `<h3 style="margin:18px 4px 8px">Separados nas últimas 24 h</h3><div class="card list">${feitos.map(item).join('')}</div>` : ''}`;
-  $('#satual').onclick = () => telaSeparar(true);
-  const abrirPed = async termo => {
-    try { busy($('#app'), true); const { id } = await call('acharPedido', { termo }); SEP.lote = null; SEP.pedido = await call('abrirSeparacao', { pedidoId: id }); await endsRota().catch(() => {}); SEP.atual = null; vibrate(60);
-      ir(SEP.pedido.status === 'SEPARADO' && !SEP.pedido.conferidoEm ? 'conferir' : 'pedido'); }
-    catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); } finally { busy($('#app'), false); }
-  };
-  const pq = $('#pedq'); pq.onkeydown = ev => { if (ev.key === 'Enter' && pq.value.trim()) { ev.preventDefault(); abrirPed(pq.value.trim()); } };
-  $('#pedcam').onclick = () => abrirCamera(code => abrirPed(code));
-  if (!('ontouchstart' in window)) setTimeout(() => pq.focus(), 60);
+    ${feitos.length ? `<section class="feitos"><div class="feitos-cab"><h3>${ic('check')} Separados nas últimas 24 h</h3><span class="qtd">${feitos.length}</span></div>
+      <div class="card list">${(SEP.verFeitos ? feitos : feitos.slice(0, 3)).map(item).join('')}</div>
+      ${feitos.length > 3 ? `<button class="btn sec" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 3}`}</button>` : ''}</section>` : ''}`;
+  const vf = $('#verfeitos'); if (vf) vf.onclick = () => { SEP.verFeitos = !SEP.verFeitos; telaSeparar('cache'); };
+  // a busca no Bling é automática (a cada 2 min no servidor): a lista se atualiza sozinha enquanto a tela está aberta
+  clearInterval(SEP.relogio); SEP.relogio = setInterval(async () => {
+    if (S.tela !== 'separar') return clearInterval(SEP.relogio);
+    if (SEP.escolher || document.querySelector('dialog[open]')) return;
+    try { const n = await call('separacao', {}); if (S.tela === 'separar' && !SEP.escolher && JSON.stringify(n.pedidos) !== JSON.stringify((SEP.cache || {}).pedidos)) { SEP.cache = n; const y = scrollY; telaSeparar('cache'); scrollTo(0, y); } } catch (e) { /* tenta no próximo */ }
+  }, 60000);
   const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
   on('lote', () => { SEP.escolher = true; SEP.sel = null; telaSeparar('cache'); });
   on('lsair', () => { SEP.escolher = false; SEP.sel = null; telaSeparar('cache'); });
   on('ltodos', () => { abertos.forEach(p => SEP.sel.add(p.id)); telaSeparar('cache'); });
   on('lnenhum', () => { SEP.sel.clear(); telaSeparar('cache'); });
-  document.querySelectorAll('[data-transp]').forEach(b => b.onclick = () => { SEP.sel = new Set(abertos.filter(p => (p.transportadora || '') === b.dataset.transp).map(p => p.id)); telaSeparar('cache'); });
+  document.querySelectorAll('[data-transp]').forEach(b => b.onclick = () => { SEP.sel = new Set(abertos.filter(p => tp(p) === b.dataset.transp).map(p => p.id)); telaSeparar('cache'); });
   on('lfaz', async () => {
     const ids = abertos.filter(p => SEP.sel.has(p.id)).map(p => p.id); if (!ids.length) return;
     try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: ids }); await endsRota().catch(() => {}); SEP.atual = null; SEP.escolher = false; SEP.sel = null; vibrate(60); ir('pedido'); }
@@ -1790,7 +1809,7 @@ function telaPedido() {
   const cx = caixaDoPedido(P.vendidos);
   const porTxt = l => P.lote ? `<div class="por">${l.por.map(x => `<span class="${x.separado >= x.qtd ? 'f' : ''}">#${esc(x.numero)} × ${un(l, x.qtd)}</span>`).join('')}</div>` : '';
   const montar = P.lote ? P.pedidos.map(x => { const c = caixaDoPedido(x.vendidos);
-    return `<div class="monta"><div><b>#${esc(x.numero)}</b><div class="note">${esc(x.cliente)}</div>${x.transportadora ? `<span class="transp">${ic('caminhao')} ${esc(x.transportadora)}</span>` : ''}
+    return `<div class="monta"><div><b>#${esc(x.numero)}</b><div class="note">${esc(x.cliente)}</div>${transpCurta(x.transportadora, x.cliente) ? `<span class="transp">${ic('caminhao')} ${esc(transpCurta(x.transportadora, x.cliente))}</span>` : ''}
       <div style="margin-top:4px;font-size:14px">${x.vendidos.map(v => `${esc(v.codigo)} × ${v.qtd.toLocaleString('pt-BR')}`).join(' · ')}</div>
       ${c && c.ok ? `<div><span class="caixa">${ic('caixa')} Caixa <b>${esc(c.id)}</b></span></div>` : ''}</div>
       ${x.conferidoEm ? `<span class="st ok">${ic('check')} conferido</span>` : x.status === 'SEPARADO' ? `<button class="btn" data-confl="${esc(x.id)}">Conferir</button>` : '<span class="st">falta separar</span>'}</div>`; }).join('') : '';
@@ -1966,7 +1985,7 @@ async function telaConferir() {
     return;
   }
   const leitura = `<div class="scan"><input id="cfq" placeholder="Bipe cada produto do pedido" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="cfcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`;
-  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>${P.transportadora || br.envio ? `<span class="transp">${ic('caminhao')} ${esc(P.transportadora || br.envio)}</span>` : ''}
+  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>${transpCurta(P.transportadora, P.cliente) || br.envio ? `<span class="transp">${ic('caminhao')} ${esc(transpCurta(P.transportadora, P.cliente) || br.envio)}</span>` : ''}
         ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}</div>` : ''}</div>
         <span class="st ${tudo ? 'ok' : 'and'}">${itens.filter(feito).length}/${itens.length}</span></div>
 </div>
