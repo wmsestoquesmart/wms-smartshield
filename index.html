@@ -355,6 +355,9 @@ input::placeholder{color:var(--placeholder)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc-text);outline-offset:1px;border-color:var(--acc-text)}
 input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+.ped-c{flex:1;min-width:0}.ped-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}.ped-top>span:first-child{min-width:0;overflow-wrap:anywhere}
+.cont-c{display:flex;flex-direction:column;gap:4px;min-width:0}.cont-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.cont-sub .end{margin:0}.cont-ir{flex:none;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.cont-ir svg{width:18px;height:18px}
+
 /* Início: pedidos para separar em destaque; aprovações e contagem lado a lado; movimentações numa lista só */
 .dash .hero{grid-column:1/-1;padding:20px 20px 18px}.hero-num{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
 .hero .num{font-size:clamp(56px,16vw,76px);line-height:.95;margin:0;letter-spacing:-.05em}.hero-un{font-size:18px;font-weight:600;color:var(--ink)}
@@ -1467,7 +1470,7 @@ async function telaContagem() {
   const st = x => !x.feito ? '' : x.status === 'OK' ? `<b class="ok">${ic('check')} bateu</b>` : x.status === 'PENDENTE' ? `<b class="pend">${ic('clock')} aprovação</b>` : x.status === 'REJEITADO' ? '<b class="err">recontar</b>' : `<b class="ok">${ic('check')} ajustado (${x.diferenca > 0 ? '+' : ''}${x.diferenca})</b>`;
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${f} de ${LISTA.length}</h2><div class="note">produtos contados hoje</div></div></div>
     <div class="note" style="margin-top:8px">Conte sem olhar o sistema: o saldo do Bling só aparece depois que você confirma.</div></div>
-    <div class="card list">${LISTA.map((x, i) => `<div class="it" data-c="${i}" style="cursor:pointer"><span>${x.enderecos && x.enderecos.length ? `<span class="end">${esc(x.enderecos[0].codigo)}</span> ` : '<span class="end sem">sem endereço</span> '}<b>${esc(x.nome)}</b><br><small class="note">${esc(x.codigo)}</small></span>${st(x) || `<b>Contar ${ic('chevron-right')}</b>`}</div>`).join('') || '<div class="note">Nenhum produto. Sincronize os produtos em Administração.</div>'}</div>
+    <div class="card list">${LISTA.map((x, i) => `<div class="it" data-c="${i}" style="cursor:pointer"><span class="cont-c"><b>${esc(x.nome)}</b><small class="cont-sub"><span class="note">${esc(x.codigo)}</span>${x.enderecos && x.enderecos.length ? `<span class="end">${esc(x.enderecos[0].codigo)}</span>` : '<span class="end sem">sem endereço</span>'}</small></span>${st(x) || `<b class="cont-ir">Contar ${ic('chevron-right')}</b>`}</div>`).join('') || '<div class="note">Nenhum produto. Sincronize os produtos em Administração.</div>'}</div>
     ${LISTA.length ? '<div class="note" style="padding:0 4px">A lista segue a ordem do caminho pelas ruas. Produto sem endereço fica no fim.</div>' : ''}`;
   document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => { ITEM = LISTA[+el.dataset.c]; ir('contar'); });
 }
@@ -1857,7 +1860,7 @@ async function telaSeparar(atualizar) {
   const abertos = filtroAtivo.length ? todosAbertos.filter(p => filtroAtivo.includes(gp(p))) : todosAbertos;
   if (SEP.escolher && !SEP.sel) SEP.sel = new Set(abertos.filter(p => p.status === 'ABERTO' || p.usuario === S.usuario.nome).map(p => p.id));
   const marcado = p => SEP.escolher && SEP.sel.has(p.id);
-  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(nomeCliente(p.cliente))} · ${plural(p.linhas, 'item', 'itens')}${caixaTxt(p.vendidos)}</small>${transpCurta(p.transportadora, p.cliente) ? `<br><span class="transp">${ic('caminhao')} ${esc(transpCurta(p.transportadora, p.cliente))}</span>` : ''}</div>${st(p)}</div>`;
+  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div class="ped-c"><div class="ped-top"><span><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}</span>${st(p)}</div><small class="note">${esc(nomeCliente(p.cliente))} · ${plural(p.linhas, 'item', 'itens')}${caixaTxt(p.vendidos)}</small>${transpCurta(p.transportadora, p.cliente) ? `<br><span class="transp">${ic('caminhao')} ${esc(transpCurta(p.transportadora, p.cliente))}</span>` : ''}</div></div>`;
   const andando = todosAbertos.filter(p => p.status === 'SEPARANDO').length;
   $('#app').innerHTML = `<div class="card sepcab"><div class="sepnum"><b>${todosAbertos.length}</b><span>${todosAbertos.length === 1 ? 'pedido para separar' : 'pedidos para separar'}</span></div>
       <div class="note">${andando ? `${andando} em andamento · ` : ''}Atualiza sozinho com o Bling${r.ultimaSync ? ` · última busca ${fdata(r.ultimaSync)}` : ''}</div></div>
