@@ -83,6 +83,19 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return r[0] || null;
   }
   const listarUsuarios = () => q('select id, nome, admin, ativo from usuarios order by criado_em');
+  // Remover usuário: apaga o cadastro e derruba a sessão. O histórico (saídas, contagens, separações) guarda o nome e continua.
+  async function removerUsuario(u, d) {
+    return tx(async qq => {
+      await travar(qq, 102);
+      const x = (await qq('select * from usuarios where id=$1', [String(d.id || '')]))[0]; if (!x) erro('Usuário não encontrado.');
+      if (x.id === u.id) erro('Você não pode remover o seu próprio usuário. Peça para outro administrador.');
+      const outros = (await qq('select count(*)::int n from usuarios where id<>$1 and admin and ativo', [x.id]))[0].n;
+      if (!outros) erro('Precisa existir pelo menos um administrador ativo.');
+      await qq('delete from usuarios where id=$1', [x.id]); // as sessões dele saem junto (on delete cascade)
+      await qq('delete from tentativas where usuario_id=$1', [x.id]);
+      return qq('select id, nome, admin, ativo from usuarios order by criado_em');
+    });
+  }
   async function salvarUsuario(d) {
     return tx(async qq => {
       await travar(qq, 102);
@@ -1655,6 +1668,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         decidir: d => decidir(u, d),
         usuarios: () => listarUsuarios(),
         salvarUsuario: d => salvarUsuario(d),
+        removerUsuario: d => removerUsuario(u, d),
         brindes: () => listarBrindes(),
         salvarBrindes: d => salvarBrindes(d.lista),
         config: () => configPublica(),

@@ -52,6 +52,15 @@ await t('desativar usuário derruba a sessão dele', async () => {
   assert.equal((await api('eu', {}, s.sessao)).erro, 'SESSAO');
   assert.match((await api('login', { id: tmp.id, pin: '9999' })).erro, /desativado/);
 });
+await t('remover usuário: apaga o cadastro e a sessão; não remove a si mesmo nem o último admin', async () => {
+  const l = ok(await api('salvarUsuario', { nome: 'Sai', pin: '8888' }, adm.sessao));
+  const x = l.find(u => u.nome === 'Sai'); const s = ok(await api('login', { id: x.id, pin: '8888' }));
+  assert.match((await api('removerUsuario', { id: x.id }, op.sessao)).erro, /administradores/);
+  const depois = ok(await api('removerUsuario', { id: x.id }, adm.sessao));
+  assert.ok(!depois.some(u => u.id === x.id)); assert.equal((await api('eu', {}, s.sessao)).erro, 'SESSAO');
+  assert.match((await api('removerUsuario', { id: adm.usuario.id }, adm.sessao)).erro, /próprio usuário/);
+  assert.match((await api('removerUsuario', { id: 'nao-existe' }, adm.sessao)).erro, /não encontrado/);
+});
 await t('Bling: exige credenciais antes de conectar', async () => { assert.match((await api('urlBling', {}, adm.sessao)).erro, /Client ID/); });
 await t('Bling: conecta e volta para a tela com o resultado', async () => {
   ok(await api('salvarConfig', { clientId: 'CID', clientSecret: 'SEC' }, adm.sessao));

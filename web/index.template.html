@@ -351,6 +351,7 @@ input::placeholder{color:var(--placeholder)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc-text);outline-offset:1px;border-color:var(--acc-text)}
 input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+.chip.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
 .barra-prog{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}.barra-prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .rits{padding:0 16px}.rit{padding:14px 0;border-bottom:1px solid var(--line)}.rit:last-child{border-bottom:0}.rit.ign{opacity:.7}
 .rtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.rtop b{font-size:16px}
@@ -2807,8 +2808,8 @@ async function telaAdmin(aba) {
       draw();
     } else if (aba === 'users') {
       const draw = l => {
-        box().innerHTML = `<div class="ad2"><section><h3>Usuários</h3><table>${l.map(u => `<tr><td><b>${esc(u.nome)}</b><br><small class="note">${u.admin ? 'admin' : 'operador'} · ${u.ativo ? 'ativo' : 'desativado'}</small></td>
-          <td style="text-align:right"><div class="chips" style="justify-content:flex-end"><button class="chip" data-pin="${u.id}">PIN</button><button class="chip" data-adm="${u.id}" data-v="${u.admin ? 0 : 1}">${u.admin ? 'tirar admin' : 'tornar admin'}</button><button class="chip" data-at="${u.id}" data-v="${u.ativo ? 0 : 1}">${u.ativo ? 'desativar' : 'ativar'}</button></div></td></tr>`).join('')}</table><div id="pinbox"></div></section>
+        box().innerHTML = `<div class="ad2"><section><h3>Usuários</h3><table>${l.map(u => `<tr><td><b>${esc(u.nome)}</b><br><small class="note">${u.admin ? 'admin' : 'operador'}${u.ativo ? '' : ' · desativado'}${u.id === S.usuario.id ? ' · você' : ''}</small></td>
+          <td style="text-align:right"><div class="chips" style="justify-content:flex-end"><button class="chip" data-pin="${u.id}">PIN</button><button class="chip" data-adm="${u.id}" data-v="${u.admin ? 0 : 1}">${u.admin ? 'tirar admin' : 'tornar admin'}</button>${u.ativo ? '' : `<button class="chip" data-at="${u.id}" data-v="1">ativar</button>`}${u.id === S.usuario.id ? '' : `<button class="chip bad" data-rem="${u.id}">remover</button>`}</div></td></tr>`).join('')}</table><div id="pinbox"></div></section>
           <section><h3 class="nu">Novo usuário</h3><label for="nn">Nome</label><input id="nn"><label for="np">PIN inicial (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6"><label><input type="checkbox" id="na" style="width:auto"> administrador</label>
           <button class="btn dark" id="add">Adicionar</button></section></div>`;
         const salva = async d => { try { draw(await call('salvarUsuario', d)); toast('Salvo', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
@@ -2819,6 +2820,12 @@ async function telaAdmin(aba) {
         });
         document.querySelectorAll('[data-adm]').forEach(b => b.onclick = () => salva({ id: b.dataset.adm, admin: b.dataset.v === '1' }));
         document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => salva({ id: b.dataset.at, ativo: b.dataset.v === '1' }));
+        document.querySelectorAll('[data-rem]').forEach(b => b.onclick = async () => {
+          const u = l.find(x => x.id === b.dataset.rem);
+          if (!(await confirmar({ titulo: `Remover ${esc(u.nome)}?`, ok: 'Remover', perigo: true,
+            corpo: `<p class="note" style="margin:0">${esc(u.nome)} sai da lista de usuários e não consegue mais entrar. O que já foi feito (saídas, contagens, separações) continua no histórico com o nome.</p>` }))) return;
+          try { draw(await call('removerUsuario', { id: u.id })); toast(`${u.nome} removido`, 'ok'); } catch (e) { toast(e.message, 'bad'); }
+        });
         $('#add').onclick = () => salva({ nome: $('#nn').value, pin: $('#np').value, admin: $('#na').checked });
       };
       draw(await call('usuarios'));
