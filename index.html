@@ -358,6 +358,23 @@ input::placeholder{color:var(--placeholder)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc-text);outline-offset:1px;border-color:var(--acc-text)}
 input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+/* Separação (polish): menos ar em cima e embaixo, linhas firmes, caixa em destaque */
+.sepcab{padding:14px 18px 12px}.sepnum b{font-size:52px}.sepcab .note{margin-top:4px}
+.card.list:has(.ped){padding-top:2px;padding-bottom:2px}
+.ped{padding:11px 0;align-items:flex-start}.ped-top{margin-bottom:2px}.ped-top b{font-size:16.5px}
+.ped-cli{font-size:14.5px;color:var(--mute);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ped-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}.ped-tags .transp{margin:0}
+.ped-qtd{font-size:13px;color:var(--mute);font-weight:600}
+.cxchip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13.5px;font-weight:700;letter-spacing:.01em}.cxchip svg{width:14px;height:14px}
+.cxchip.nao{background:var(--bad);color:#fff}
+.filtro-transp{padding-bottom:6px;margin-bottom:6px}
+#app[data-tela=separar] #lote{margin-bottom:10px}
+/* Contagem: todas as linhas da mesma altura (nome em até 2 linhas, cortado com "…") */
+.cont-it{height:84px;min-height:84px;padding:0;box-sizing:border-box}
+.cont-it .cont-c b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cont-it .cont-sub{flex-wrap:nowrap;overflow:hidden}.cont-it .cont-sub>*{flex:none}.cont-it .cont-sub .note{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cont-bt,.cont-it .st{width:108px;justify-content:center;flex:none;text-align:center}.cont-it .st{white-space:normal;line-height:1.2}
+
 /* Separação no PC: resumo, filtro e lote juntos à esquerda */
 .sep-lado>.card:last-child,.sep-lado>.btn:last-child{margin-bottom:12px}
 /* Contagem */
@@ -670,8 +687,9 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
   .st,.row>.st{font-size:13.5px;padding:6px 11px}
   .transp{font-size:14px;padding:3px 10px}
   .tag{font-size:13px}.end{font-size:14px}
-  .ped{padding:12px 0}.ped b{font-size:16.5px}.ped small.note{font-size:14.5px;line-height:1.35}.ped-top{margin-bottom:1px}.ped .transp{font-size:13px;margin-top:5px}.ped .st{font-size:12.5px;padding:4px 9px}
-  .sepnum b{font-size:56px}.sepnum span{font-size:17px}.sepcab{padding:16px 18px}
+  .ped{padding:11px 0}.ped-top b{font-size:17px}.ped-cli{font-size:15px}.ped .transp{font-size:13px}.ped .st{font-size:12.5px;padding:4px 9px}
+  .sepnum b{font-size:52px}.sepnum span{font-size:17px}.sepcab{padding:14px 18px 12px}
+  .cont-it{height:88px;min-height:88px}
   .feitos{padding:12px 10px}html .feitos .card{padding:2px 14px}.feitos-cab,.feitos-res{margin-left:6px;margin-right:6px}.card.list{padding-left:16px;padding-right:16px}
   .cont-it .cont-c b{font-size:16px}.cont-bt{font-size:15.5px}
   .num{font-size:clamp(28px,8vw,36px)}
@@ -1872,6 +1890,8 @@ const nomeCliente = c => String(c || '').replace(/\s+\(?[\d.\-\/]{11,18}\)?\s*$/
 // família da transportadora para o filtro: Correios, Azul, Shopee, Mercado Livre, Braspress...
 const grupoTransp = (t, cli) => { const c = transpCurta(t, cli); if (!c) return 'Sem transportadora'; const g = c.split(' · ')[0].trim();
   return /shopee/i.test(g) ? 'Shopee' : /mercado/i.test(g) ? 'Mercado Livre' : /braspress/i.test(g) ? 'Braspress' : g; };
+// caixa de envio em destaque: "Caixa 11" inteira, não só o número
+const caixaChip = v => { const c = caixaDoPedido(v); return c ? `<span class="cxchip${c.ok ? '' : ' nao'}">${ic('caixa')} Caixa ${esc(c.id)}${c.ok ? '' : '!'}</span>` : ''; };
 const caixaTxt = v => { const c = caixaDoPedido(v); return c ? ` · <span class="nw">caixa <b>${esc(c.id)}</b>${c.ok ? '' : '!'}</span>` : ''; };
 
 // ============================================================ separação de pedidos
@@ -1895,7 +1915,7 @@ async function telaSeparar(atualizar) {
   const abertos = filtroAtivo.length ? todosAbertos.filter(p => filtroAtivo.includes(gp(p))) : todosAbertos;
   if (SEP.escolher && !SEP.sel) SEP.sel = new Set(abertos.filter(p => p.status === 'ABERTO' || p.usuario === S.usuario.nome).map(p => p.id));
   const marcado = p => SEP.escolher && SEP.sel.has(p.id);
-  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div class="ped-c"><div class="ped-top"><span><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}</span>${st(p)}</div><small class="note">${esc(nomeCliente(p.cliente))} · ${plural(p.linhas, 'item', 'itens')}${caixaTxt(p.vendidos)}</small>${transpCurta(p.transportadora, p.cliente) ? `<br><span class="transp">${ic('caminhao')} ${esc(transpCurta(p.transportadora, p.cliente))}</span>` : ''}</div></div>`;
+  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div class="ped-c"><div class="ped-top"><span><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}</span>${st(p)}</div><div class="ped-cli">${esc(nomeCliente(p.cliente))}</div><div class="ped-tags">${caixaChip(p.vendidos)}${transpCurta(p.transportadora, p.cliente) ? `<span class="transp">${ic('caminhao')} ${esc(transpCurta(p.transportadora, p.cliente))}</span>` : ''}<span class="ped-qtd">${plural(p.linhas, 'item', 'itens')}</span></div></div></div>`;
   const andando = todosAbertos.filter(p => p.status === 'SEPARANDO').length;
   $('#app').innerHTML = `<div class="sep-lado"><div class="card sepcab"><div class="sepnum"><b>${todosAbertos.length}</b><span>${todosAbertos.length === 1 ? 'pedido para separar' : 'pedidos para separar'}</span></div>
       <div class="note">${andando ? `${andando} em andamento · ` : ''}Atualiza sozinho com o Bling${r.ultimaSync ? ` · última busca ${fdata(r.ultimaSync)}` : ''}</div></div>
