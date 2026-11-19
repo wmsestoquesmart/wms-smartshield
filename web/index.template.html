@@ -305,7 +305,7 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 #gaveta .fim{margin-top:auto;padding-top:8px}
 /* painel da tela inicial */
 .ola{margin:4px 2px 14px}.ola h2{margin:0;font-size:24px;font-weight:600;letter-spacing:-.02em}
-.dash{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .dash>.card{margin:0}.dash .larga{grid-column:1/-1}
 .dash>.card.lista{display:flex;flex-direction:column}.dash>.card.lista .list{flex:1}.dash>.card.lista .btn{margin-top:auto}.dash>.card.lista .list+.btn{margin-top:12px}
 .ad2 h3.nu{margin-top:16px}
@@ -706,6 +706,27 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
   #barra a,#barra button{font-size:12.5px;min-height:58px}#barra .i{width:24px;height:24px}
   dialog#conf h2,#usr h2,#sits h2{font-size:22px}
 }
+
+/* Início no celular: tudo numa tela só, sem rolar */
+@media (max-width:640px){
+  #app[data-tela=home]{padding-top:10px}
+  .ola{margin:0 2px 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.ola h2{font-size:22px}.ola .note{font-size:14px}
+  .dash{gap:10px}.dash>.card{padding:12px 14px;border-radius:18px}
+  .dash h3{margin-bottom:4px;font-size:12px}
+  .dash .hero{padding:12px 14px 14px}.hero-num{margin:2px 0 0;gap:8px}.hero .num{font-size:44px}.hero-un{font-size:16px}
+  .hero-chips{margin:8px 0 2px}.hchip{font-size:13.5px;padding:4px 10px}.hero small.note{font-size:13.5px}
+  .hero-cta{min-height:46px;margin-top:10px;font-size:16.5px}
+  .meia .num{font-size:28px;margin:2px 0}.meia small.note{font-size:13.5px}
+  .hcont.meia .anelbox{flex-direction:row;align-items:center;gap:10px}.hcont.meia .anel{width:46px;height:46px}.hcont.meia .anel b{font-size:12px}.hcont.meia .anel b small{font-size:9px}
+  .hcont.meia .num{font-size:24px}.hcont h3{margin-bottom:6px}
+  .hcont.larga .anelbox{gap:14px}.hcont.larga .anel{width:62px;height:62px}.hcont.larga .anel b{font-size:16px}.hcont.larga .num{font-size:28px;margin:0}
+  .btn.hacao{min-height:60px;flex-direction:row;font-size:16px;gap:8px}.btn.hacao svg{width:22px;height:22px}.hacoes{gap:10px}
+  .hmov-cab{margin-bottom:0;flex-wrap:nowrap}.hmov-bts{width:auto!important}.hmov-bts .btn{flex:none!important;min-height:40px;padding:6px 10px;font-size:14px}.so-pc{display:none}
+  .hero-linha{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px}.hero-linha .hero-chips{margin:0}
+  .hcont.meia .anelbox>div:last-child{min-width:0}.hcont.meia small.note{font-size:12.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dash .meia .ir{display:none}.dash .meia h3{letter-spacing:.05em}
+  .mov{padding:7px 0;gap:10px;grid-template-columns:32px minmax(0,1fr) auto}.mov-ic{width:32px;height:32px}.mov-ic svg{width:16px;height:16px}.mov-t b{font-size:15px}.mov-t small{font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -1044,11 +1065,11 @@ async function telaHome() {
   <div class="dash${u.admin ? '' : ' op'}">
     <button class="card dc hero" data-go="separar" aria-describedby="dSepCta"><h3>Pedidos para separar</h3>
       <div class="hero-num"><span class="num" id="dSep">…</span><span class="hero-un" id="dSepUn"></span></div>
-      <div class="hero-chips" id="dSepChips"></div><small class="note" id="dSep2">&nbsp;</small>
+      <div class="hero-linha"><div class="hero-chips" id="dSepChips"></div><small class="note" id="dSep2">&nbsp;</small></div>
       <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>
     ${u.admin ? `<button class="card dc meia haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><small class="note" id="dApr2">&nbsp;</small></button>${cont(true)}`
       : `${cont(false)}<div class="hacoes larga"><button class="btn sec hacao" data-go="receb">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
-    ${u.admin ? `<div class="card toda hmov"><div class="hmov-cab"><h3>Últimas movimentações</h3><div class="hmov-bts"><button class="btn sec" data-go="saida">${ic('saida')} Nova saída</button><button class="btn sec" data-go="estoque">${ic('entrada')} Nova entrada</button></div></div>
+    ${u.admin ? `<div class="card toda hmov"><div class="hmov-cab"><h3>Últimas movimentações</h3><div class="hmov-bts"><button class="btn sec" data-go="saida">${ic('saida')} <span class="so-pc">Nova </span>saída</button><button class="btn sec" data-go="estoque">${ic('entrada')} <span class="so-pc">Nova </span>entrada</button></div></div>
       <div class="hmov-lista" id="dMov"><div class="note">Carregando…</div></div></div>` : ''}
   </div>`;
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ir(b.dataset.go));
@@ -1081,7 +1102,7 @@ async function telaHome() {
   // saídas e entradas numa lista só, da mais nova para a mais antiga
   Promise.all([call('minhasSaidas', { limite: 8 }), call('ultimosEstoque', { limite: 8 })]).then(([sai, ent]) => {
     const l = [...sai.map(m => ({ ...m, sinal: -1 })), ...ent.map(m => ({ ...m, sinal: Number(m.quantidade) < 0 ? -1 : 1 }))]
-      .sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, 6);
+      .sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, innerWidth <= 640 ? 3 : 6);
     put('dMov', l.map(m => {
       const q = Math.abs(Number(m.quantidade)), saiu = m.sinal < 0, erro = m.status !== 'OK';
       const motivo = m.tipo === 'BRINDE' ? 'Brinde' + (m.pedido ? ' · pedido ' + esc(m.pedido) : '') : m.tipo === 'ACERTO' ? 'Acerto de saldo' : esc(m.motivo || '');
