@@ -871,6 +871,23 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .pf-cli{font-size:14px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-c small{font-size:13px;color:var(--mute)}
 .pf-st{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:700}.pf-st svg{width:15px;height:15px}.pf-st.ok{color:var(--sucesso)}.pf-st.falta{color:var(--warn)}
+
+/* Início: últimas movimentações no padrão do card (faixa vermelha saída / verde entrada) */
+.hmov h3{margin:0 0 10px}
+.hm-lista{display:flex;flex-direction:column;gap:8px}
+@media (min-width:900px){.hm-lista{display:grid;grid-template-columns:1fr 1fr}.hm-bts{max-width:420px;margin-left:auto}}
+.hm{--faixa:var(--sucesso);position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 15px;border-radius:14px;background:var(--card2);overflow:hidden;min-height:58px;box-sizing:border-box}
+.hm::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--faixa)}
+.hm.sai{--faixa:var(--bad)}.hm.recus{opacity:.6}
+.hm-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hm-c b{font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-c small{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-d{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.hm-q{font:800 20px/1 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--faixa)}
+.hm-st{display:inline-flex;align-items:center;gap:3px;font:700 12px var(--font);color:var(--mute);background:none;border:0;padding:0}.hm-st svg{width:13px;height:13px}
+.hm-st.pend{color:var(--warn)}button.hm-st.erro{color:var(--bad);cursor:pointer;padding:4px 8px;margin:-4px -8px;border-radius:8px}
+.hm-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.hm-bts .btn{margin:0;min-height:44px;padding:8px 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px}.hm-bts .btn svg{width:17px;height:17px}
 </style>
 </head>
 <body>
@@ -1224,8 +1241,9 @@ async function telaHome() {
       <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>
     ${u.admin ? `<button class="card dc meia haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><small class="note" id="dApr2">&nbsp;</small></button>${cont(true)}`
       : `${cont(false)}<div class="hacoes larga"><button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
-    ${u.admin ? `<div class="card toda hmov"><div class="hmov-cab"><h3>Últimas movimentações</h3><div class="hmov-bts"><button class="btn sec" data-go="saida">${ic('saida')} <span class="so-pc">Nova </span>saída</button><button class="btn sec" data-go="estoque">${ic('entrada')} <span class="so-pc">Nova </span>entrada</button></div></div>
-      <div class="hmov-lista" id="dMov"><div class="note">Carregando…</div></div></div>` : ''}
+    ${u.admin ? `<div class="card toda hmov"><h3>Últimas movimentações</h3>
+      <div class="hm-lista" id="dMov"><div class="note">Carregando…</div></div>
+      <div class="hm-bts"><button class="btn sec" data-go="saida">${ic('saida')} Nova saída</button><button class="btn sec" data-go="estoque">${ic('entrada')} Nova entrada</button></div></div>` : ''}
   </div>`;
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ir(b.dataset.go));
   const put = (id, h) => { const el = $('#' + id); if (el) el.innerHTML = h; };
@@ -1258,12 +1276,16 @@ async function telaHome() {
   Promise.all([call('minhasSaidas', { limite: 8 }), call('ultimosEstoque', { limite: 8 })]).then(([sai, ent]) => {
     const l = [...sai.map(m => ({ ...m, sinal: -1 })), ...ent.map(m => ({ ...m, sinal: Number(m.quantidade) < 0 ? -1 : 1 }))]
       .sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, innerWidth <= 640 ? 3 : 6);
+    // hora curta: hoje "12:15", ontem "ontem 12:15", antes "17/11"
+    const quando = x => { const d = new Date(x), h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), dia = n => new Date(Date.now() - n * 864e5).toDateString();
+      return d.toDateString() === dia(0) ? h : d.toDateString() === dia(1) ? 'ontem ' + h : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); };
     put('dMov', l.map(m => {
-      const q = Math.abs(Number(m.quantidade)), saiu = m.sinal < 0, erro = m.status === 'ERRO';
-      const motivo = m.tipo === 'BRINDE' ? 'Brinde' + (m.pedido ? ' · pedido ' + esc(m.pedido) : '') : m.tipo === 'ACERTO' ? 'Acerto de saldo' : esc(m.motivo || '');
-      return `<div class="mov${erro ? ' erro' : ''}"><span class="mov-ic ${saiu ? 'sai' : 'ent'}" aria-hidden="true">${ic(saiu ? 'saida' : 'entrada')}</span>
-        <span class="mov-t"><b><span class="mov-q ${saiu ? 'sai' : 'ent'}">${saiu ? '−' : '+'}${q.toLocaleString('pt-BR')}</span> ${esc(m.codigo)}</b><small>${motivo} · ${esc(m.usuario)} · ${fdata(m.data)}</small></span>
-        ${m.status === 'OK' ? '' : movSt(m)}</div>`;
+      const q = Math.abs(Number(m.quantidade)), saiu = m.sinal < 0;
+      const motivo = m.tipo === 'BRINDE' ? 'Brinde' + (m.pedido ? ' #' + m.pedido : '') : m.tipo === 'ACERTO' ? 'Acerto de saldo' : (m.motivo || (saiu ? 'Saída' : 'Entrada'));
+      const st = m.status === 'PENDENTE' ? `<span class="hm-st pend">${ic('clock')} Aguardando</span>` : m.status === 'RECUSADO' ? '<span class="hm-st">Recusado</span>'
+        : m.status === 'ERRO' ? `<button type="button" class="hm-st erro" data-err="${esc(m.erro || 'Erro desconhecido')}" aria-label="Não lançou no Bling: ver o motivo">${ic('x')} Erro</button>` : '';
+      return `<div class="hm ${saiu ? 'sai' : 'ent'}${m.status === 'RECUSADO' ? ' recus' : ''}"><div class="hm-c"><b>${esc(nomeCurto(m.nome || m.codigo))}</b><small>${esc(motivo)} · ${esc(m.usuario)} · ${quando(m.data)}</small></div>
+        <div class="hm-d"><span class="hm-q">${saiu ? '−' : '+'}${q.toLocaleString('pt-BR')}</span>${st}</div></div>`;
     }).join('') || '<div class="note">Nenhuma movimentação ainda.</div>');
   }).catch(e => falha('dMov', e));
 }
