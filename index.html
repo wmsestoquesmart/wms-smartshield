@@ -351,6 +351,27 @@ input::placeholder{color:var(--placeholder)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc-text);outline-offset:1px;border-color:var(--acc-text)}
 input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+/* Administração › Separação: blocos com divisória, situações escolhidas em resumo, configuração recolhida */
+.adsec{max-width:760px}.adsec+.adsec{border-top:1px solid var(--line2);margin-top:24px;padding-top:22px}
+.adsec>h3{font-size:16px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:-.01em;margin:0 0 4px}
+.adsec>p.note,.adsec details p.note{margin:6px 0 0;line-height:1.45}
+.adsec .btn{margin-top:14px}
+.sitsel{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.sitpill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--acc2);border:1px solid var(--acc-line);color:var(--ink);font-weight:600;font-size:14px}
+.sitcor{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.sublabel{font-size:13px;color:var(--mute);font-weight:600;margin:18px 0 0}
+.campos2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.campos2 label{margin-top:6px}
+.comund{display:flex;align-items:center;gap:10px}.comund input{flex:1;min-width:0;max-width:110px}.comund span{color:var(--mute);font-size:14px}
+.estado{display:flex;flex-direction:column;gap:2px;font-weight:700;margin-top:14px}.estado .et{display:flex;align-items:center;gap:6px}.estado svg{width:16px;height:16px;flex:none}
+.estado small{font-weight:400;color:var(--mute);font-size:14px;line-height:1.4}
+details.troca{margin-top:12px;border:1px solid var(--line);border-radius:var(--r-md);padding:0 14px}
+details.troca>summary{margin:0;padding:12px 0;font-weight:600;font-size:15px;color:var(--acc-text);list-style-position:inside}
+details.troca[open]{padding-bottom:14px}details.troca label:first-of-type{margin-top:4px}
+button.link.perigo{color:var(--bad);margin-top:10px;min-height:44px}
+.sitlista{border-top:1px solid var(--line)}
+.sitrow{display:flex;align-items:center;gap:12px;min-height:52px;margin:0;padding:4px 2px;border-bottom:1px solid var(--line);font-size:16px;font-weight:500;color:var(--ink);cursor:pointer}
+.sitrow input{width:22px;height:22px;flex:none;margin:0}
+
 /* Administração › Usuários: lista de uma linha por pessoa + janela do usuário */
 .ucab{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.ucab h3{margin:0}
 .ulista{margin-top:8px;border-top:1px solid var(--line)}
@@ -364,8 +385,8 @@ input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 .uir{flex:none;color:var(--mute);display:flex}.uir svg{width:18px;height:18px}
 .ucheck{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;font-weight:400;cursor:pointer}.ucheck input{width:22px;height:22px;flex:none;margin:2px 0 0}
 .ucheck span{display:flex;flex-direction:column;gap:2px}.ucheck small{color:var(--mute);font-size:14px;line-height:1.4}
-dialog#usr{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
-dialog#usr::backdrop{background:rgba(0,0,0,.6)}
+dialog#usr,dialog#sits{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
+dialog#usr::backdrop,dialog#sits::backdrop{background:rgba(0,0,0,.6)}
 .ucab2{display:flex;align-items:center;gap:12px;margin-bottom:16px}.ucab2>div{flex:1;min-width:0}.ucab2 h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
 .ufecha{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--card2);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}.ufecha svg{width:18px;height:18px}
 .uaviso{display:flex;gap:8px;align-items:center;color:var(--warn);font-weight:600;font-size:14px;margin-bottom:10px}.uaviso svg{width:18px;height:18px;flex:none}
@@ -2888,45 +2909,82 @@ async function telaAdmin(aba) {
   const box = () => $('#ad');
   try {
     if (aba === 'sep') {
-      const cf = await call('config'); let ss = await call('situacoesVenda'), dias = cf.sepDias, diasAnd = cf.sepDiasAndamento;
+      // Três blocos com divisória: quais pedidos entram, conferência na bancada e avisos.
+      // O que se configura uma vez (planilha, Firebase) mostra só a situação e fica recolhido em "Trocar…".
+      const cf = await call('config'); let ss = await call('situacoesVenda');
+      const v = { dias: cf.sepDias, diasAnd: cf.sepDiasAndamento, atraso: cf.atrasoHoras || 24 };
+      const guardar = () => { // mantém o que foi digitado quando a tela se redesenha
+        const n = id => { const e = $('#' + id); return e && e.value !== '' ? +e.value : null; };
+        v.dias = n('sdias') ?? v.dias; v.diasAnd = n('sdiasand') ?? v.diasAnd; v.atraso = n('satraso') ?? v.atraso;
+      };
+      const ponto = c => c ? `<span class="sitcor" style="background:${esc(c)}" aria-hidden="true"></span>` : '';
       const draw = () => {
-        box().innerHTML = `<h3>Quais pedidos entram na separação</h3>
-          <div class="note">Marque as situações dos pedidos de venda do Bling que significam "pronto para separar". O WMS puxa só esses pedidos. Quando o pedido sai dessas situações sem ter sido separado (cancelado, por exemplo), ele sai da lista.</div>
-          <div class="chips" style="margin-top:12px">${ss.map(x => `<button class="chip ${x.escolhida ? 'on' : ''}" data-sit="${esc(x.id)}" aria-pressed="${x.escolhida}">${x.cor ? `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${esc(x.cor)};margin-right:6px"></span>` : ''}${esc(x.nome)}</button>`).join('')}</div>
-          ${ss.some(x => x.semNome) ? '<div class="note" style="margin-top:8px">Situações criadas por vocês no Bling aparecem pelo número, porque o app só tem permissão de ler pedidos.</div>' : ''}
-          <label for="sdiasand">Situações em andamento (ex.: Em separação): pedidos dos últimos quantos dias</label><input id="sdiasand" type="number" inputmode="numeric" min="1" max="120" value="${diasAnd}" style="max-width:140px">
-          <label for="sdias">Situações finalizadas (Atendido, Verificado…): pedidos dos últimos quantos dias</label><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${dias}" style="max-width:140px">
-          <div class="note">Evita trazer pedidos antigos esquecidos nessas situações no Bling.</div>
-          <label for="satraso">Avisar pedido atrasado depois de quantas horas sem conferir</label><input id="satraso" type="number" inputmode="numeric" min="1" max="240" value="${cf.atrasoHoras || 24}" style="max-width:140px">
-          <div class="note">Conta da data do pedido. Aparece um aviso no WMS de todos (e notificação no aparelho que permitir).</div>
-          <button class="btn" id="ssalva">Salvar</button>
-          <h3 style="margin-top:22px">Conferência na bancada (celular)</h3>
-          <label for="sconf">Depois de conferido, o pedido vai para a situação</label>
-          <select id="sconf"><option value="">Não mudar a situação no Bling</option>${ss.map(x => `<option value="${esc(x.id)}" ${String(cf.sitConferido) === String(x.id) ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
-          <div class="note">Precisa do escopo "Pedidos de Venda" com alteração de situação, e do escopo "Logísticas" para a etiqueta, no app do Bling (depois reconecte).</div>
-          <label for="purl">Planilha PEDIDOS: URL do script (a mesma da extensão)</label><input id="purl" value="${esc(cf.planilhaUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec">
-          <label for="ptok">Token da planilha ${cf.temPlanilhaToken ? '(já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off">
-          <div class="note">Com a planilha, a conferência mostra o brinde do cliente e marca PEDIDO PRONTO ao concluir.</div>
-          <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px"><input type="checkbox" id="cdanfe" style="width:22px;height:22px;flex:none" ${cf.imprimirDanfe !== false ? 'checked' : ''}><span>Imprimir também a <b>DANFE simplificada</b> (etiqueta 10 × 15 cm) depois da etiqueta de envio</span></label>
-          <div class="note">A DANFE é montada do XML da nota autorizada. Precisa do escopo "Notas Fiscais" no app do Bling.</div>
-          <button class="btn sec" id="csalva">Salvar conferência</button>
-          <h3 style="margin-top:22px">Pedidos novos: busca automática e aviso no celular</h3>
-          <div class="note">O WMS busca os pedidos no Bling sozinho a cada 2 minutos${cf.ultimaBuscaPedidos ? ` (última busca: <b>${fdata(cf.ultimaBuscaPedidos)}</b>)` : ''}. Quando chega pedido novo, os celulares com o app WMS recebem uma notificação, mesmo com o app fechado.</div>
-          <div class="${cf.fcmProjeto ? 'ok' : 'pend'}" style="font-weight:700;margin-top:8px">${cf.fcmProjeto ? `${ic('check')} Firebase ligado (${esc(cf.fcmProjeto)}) · ${cf.celulares} celular(es) registrado(s)` : ic('ponto') + ' Firebase ainda não configurado'}</div>
-          <label for="fcmconta">Conta de serviço do Firebase (conteúdo do arquivo .json) ${cf.fcmProjeto ? '(já salva: cole só para trocar)' : ''}</label>
-          <textarea id="fcmconta" rows="3" autocomplete="off" spellcheck="false" placeholder='{ "type": "service_account", ... }'></textarea>
-          <div class="note">No Firebase: engrenagem › Configurações do projeto › Contas de serviço › Gerar nova chave privada. Abra o arquivo baixado, copie tudo e cole aqui.</div>
-          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sec" id="fcmsalva" style="width:auto">Salvar</button>
-            ${cf.fcmProjeto ? `<button class="btn sec" id="fcmteste" style="width:auto">Mandar notificação de teste</button><button class="chip" id="fcmdesl">Desligar</button>` : ''}</div>`;
-        document.querySelectorAll('[data-sit]').forEach(b => b.onclick = () => { const x = ss.find(y => y.id === b.dataset.sit); x.escolhida = !x.escolhida; draw(); });
-        $('#fcmsalva').onclick = async () => { const v = $('#fcmconta').value.trim(); if (!v) return toast('Cole o conteúdo do arquivo .json', 'bad');
-          try { Object.assign(cf, await call('salvarConfig', { fcmConta: v })); toast('Firebase ligado', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
-        const ft = $('#fcmteste'); if (ft) ft.onclick = async () => { try { const r = await call('testarNotificacao'); toast(`Notificação mandada para ${r.enviados} celular(es)`, 'ok'); } catch (e) { toast(e.message, 'bad'); } };
-        const fd = $('#fcmdesl'); if (fd) fd.onclick = async () => { if (!(await confirmar({ titulo: 'Desligar o aviso no celular?', ok: 'Desligar', corpo: '<p class="note" style="margin:0">Os pedidos continuam sendo buscados, mas os celulares param de receber a notificação.</p>' }))) return;
-          try { Object.assign(cf, await call('salvarConfig', { fcmDesligar: true })); draw(); } catch (e) { toast(e.message, 'bad'); } };
-        $('#csalva').onclick = async () => { try { const n = await call('salvarConfig', { sitConferido: $('#sconf').value, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, imprimirDanfe: $('#cdanfe').checked });
+        const esc_ = ss.filter(x => x.escolhida), sitConf = ss.find(x => String(x.id) === String(cf.sitConferido));
+        box().innerHTML = `<section class="adsec"><h3>Pedidos que entram na separação</h3>
+            <p class="note">O WMS puxa do Bling os pedidos nestas situações. Se o pedido sai delas sem ser separado (cancelado, por exemplo), sai da lista.</p>
+            ${esc_.length ? `<div class="sitsel">${esc_.map(x => `<span class="sitpill">${ponto(x.cor)}${esc(x.nome)}</span>`).join('')}</div>`
+              : `<div class="uaviso">${ic('alerta')}<span>Nenhuma situação escolhida: nenhum pedido entra na separação.</span></div>`}
+            <button class="btn sec" id="sitesc">Escolher situações <span class="note">(${esc_.length} de ${ss.length})</span></button>
+            <div class="sublabel">Buscar pedidos dos últimos</div>
+            <div class="campos2"><div><label for="sdiasand">Em andamento</label><div class="comund"><input id="sdiasand" type="number" inputmode="numeric" min="1" max="120" value="${v.diasAnd}"><span>dias</span></div></div>
+              <div><label for="sdias">Finalizadas</label><div class="comund"><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${v.dias}"><span>dias</span></div></div></div>
+            <p class="note">"Finalizadas" são Atendido, Verificado e parecidas. O limite evita trazer pedidos esquecidos nelas.</p>
+            <button class="btn" id="ssalva">Salvar</button></section>
+
+          <section class="adsec"><h3>Conferência na bancada</h3>
+            <label for="sconf">Depois de conferido, o pedido vai para</label>
+            <select id="sconf"><option value="">Não mudar a situação no Bling</option>${ss.map(x => `<option value="${esc(x.id)}" ${String(cf.sitConferido) === String(x.id) ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
+            <label class="ucheck"><input type="checkbox" id="cdanfe" ${cf.imprimirDanfe !== false ? 'checked' : ''}><span><b>Imprimir a DANFE simplificada</b><small>Etiqueta 10 × 15 cm que sai logo depois da etiqueta de envio.</small></span></label>
+            <div class="estado ${cf.planilhaUrl && cf.temPlanilhaToken ? 'ok' : 'pend'}"><span class="et">${cf.planilhaUrl && cf.temPlanilhaToken ? ic('check') + ' Planilha PEDIDOS ligada' : ic('ponto') + ' Planilha PEDIDOS não ligada'}</span><small>Mostra o brinde do cliente e marca PEDIDO PRONTO ao concluir.</small></div>
+            <details class="troca"${cf.planilhaUrl && cf.temPlanilhaToken ? '' : ' open'}><summary>${cf.planilhaUrl ? 'Trocar a planilha' : 'Ligar a planilha'}</summary>
+              <label for="purl">URL do script (a mesma da extensão)</label><input id="purl" value="${esc(cf.planilhaUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+              <label for="ptok">Token${cf.temPlanilhaToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off"></details>
+            <button class="btn" id="csalva">Salvar conferência</button>
+            <p class="note">Precisa dos escopos "Pedidos de Venda" (com alteração de situação), "Logísticas" e "Notas Fiscais" no app do Bling.</p></section>
+
+          <section class="adsec"><h3>Avisos</h3>
+            <div class="estado ok"><span class="et">${ic('check')} Busca automática no Bling a cada 2 minutos</span><small>${cf.ultimaBuscaPedidos ? 'Última busca: ' + fdata(cf.ultimaBuscaPedidos) + '.' : 'Ainda não rodou.'} Pedido novo vira notificação nos celulares com o app.</small></div>
+            <div class="estado ${cf.fcmProjeto ? 'ok' : 'pend'}"><span class="et">${cf.fcmProjeto ? `${ic('check')} Notificação no celular ligada` : ic('ponto') + ' Notificação no celular desligada'}</span><small>${cf.fcmProjeto ? `${cf.celulares} celular${cf.celulares === 1 ? '' : 'es'} com o app registrado${cf.celulares === 1 ? '' : 's'} · Firebase ${esc(cf.fcmProjeto)}` : 'Configure o Firebase abaixo.'}</small></div>
+            ${cf.fcmProjeto ? '<button class="btn sec" id="fcmteste">Mandar notificação de teste</button>' : ''}
+            <label for="satraso">Avisar pedido atrasado depois de</label>
+            <div class="comund" style="max-width:220px"><input id="satraso" type="number" inputmode="numeric" min="1" max="240" value="${v.atraso}"><span>horas sem conferir</span></div>
+            <p class="note">Conta da data do pedido. Aparece um aviso no WMS de todos.</p>
+            <button class="btn" id="asalva">Salvar aviso</button>
+            <details class="troca"${cf.fcmProjeto ? '' : ' open'}><summary>${cf.fcmProjeto ? 'Trocar a conta do Firebase' : 'Configurar o Firebase'}</summary>
+              <label for="fcmconta">Conta de serviço (conteúdo do arquivo .json)</label>
+              <textarea id="fcmconta" rows="3" autocomplete="off" spellcheck="false" placeholder='{ "type": "service_account", ... }'></textarea>
+              <p class="note">No Firebase: engrenagem › Configurações do projeto › Contas de serviço › Gerar nova chave privada. Abra o arquivo, copie tudo e cole aqui.</p>
+              <button class="btn sec" id="fcmsalva">Salvar conta de serviço</button>
+              ${cf.fcmProjeto ? '<button class="link perigo" id="fcmdesl">Desligar a notificação no celular</button>' : ''}</details></section>`;
+        const salvarSits = async msg => {
+          guardar();
+          try { ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias: v.dias || 3, diasAndamento: v.diasAnd || 15, atrasoHoras: v.atraso || 24 });
+            cf.atrasoHoras = v.atraso; toast(msg, 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
+        };
+        $('#ssalva').onclick = () => salvarSits('Situações salvas');
+        $('#asalva').onclick = () => salvarSits('Aviso salvo');
+        $('#sitesc').onclick = () => escolherSituacoes();
+        $('#csalva').onclick = async () => { guardar(); try { const n = await call('salvarConfig', { sitConferido: $('#sconf').value, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, imprimirDanfe: $('#cdanfe').checked });
           Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, imprimirDanfe: n.imprimirDanfe }); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
-        $('#ssalva').onclick = async () => { try { dias = +$('#sdias').value || 3; diasAnd = +$('#sdiasand').value || 15; cf.atrasoHoras = +$('#satraso').value || 24; ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias, diasAndamento: diasAnd, atrasoHoras: cf.atrasoHoras }); toast('Situações salvas', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+        $('#fcmsalva').onclick = async () => { const t = $('#fcmconta').value.trim(); if (!t) return toast('Cole o conteúdo do arquivo .json', 'bad');
+          guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmConta: t })); toast('Firebase ligado', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+        const ft = $('#fcmteste'); if (ft) ft.onclick = async () => { ft.disabled = true; try { const r = await call('testarNotificacao'); toast(`Notificação mandada para ${r.enviados} celular${r.enviados === 1 ? '' : 'es'}`, 'ok'); } catch (e) { toast(e.message, 'bad'); } ft.disabled = false; };
+        const fd = $('#fcmdesl'); if (fd) fd.onclick = async () => { if (!(await confirmar({ titulo: 'Desligar a notificação no celular?', ok: 'Desligar', perigo: true, corpo: '<p class="note" style="margin:0">Os pedidos continuam sendo buscados, mas os celulares param de receber o aviso de pedido novo.</p>' }))) return;
+          guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmDesligar: true })); draw(); } catch (e) { toast(e.message, 'bad'); } };
+      };
+      // lista das situações com caixinhas (no lugar dos 16 botões soltos)
+      const escolherSituacoes = () => {
+        guardar();
+        let d = $('#sits'); if (!d) { d = document.createElement('dialog'); d.id = 'sits'; d.setAttribute('aria-labelledby', 'sitst'); document.body.appendChild(d); }
+        d.innerHTML = `<div class="ucab2"><div><h2 id="sitst">Situações que entram</h2><div class="note">Marque as que significam "pronto para separar".</div></div>
+            <button type="button" class="ufecha" id="sitsx" aria-label="Fechar">${ic('x')}</button></div>
+          <div class="sitlista">${ss.map(x => `<label class="sitrow"><input type="checkbox" data-sit="${esc(x.id)}" ${x.escolhida ? 'checked' : ''}>${ponto(x.cor)}<span>${esc(x.nome)}</span></label>`).join('')}</div>
+          ${ss.some(x => x.semNome) ? '<p class="note">Situações criadas por vocês no Bling aparecem pelo número.</p>' : ''}
+          <button class="btn" id="sitsok" style="margin-top:14px">Pronto</button><p class="note" style="text-align:center">Depois toque em <b>Salvar</b> para valer.</p>`;
+        const fim = () => { d.querySelectorAll('[data-sit]').forEach(c => { const x = ss.find(y => y.id === c.dataset.sit); if (x) x.escolhida = c.checked; }); d.close(); draw(); };
+        $('#sitsok').onclick = fim; $('#sitsx').onclick = fim;
+        d.oncancel = e => { e.preventDefault(); fim(); };
+        d.showModal();
       };
       box().classList.remove('note'); draw();
     } else if (aba === 'bling' || aba === 'regras' || aba === 'ext') {
