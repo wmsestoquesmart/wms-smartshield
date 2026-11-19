@@ -860,7 +860,7 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .sep-kpis b{font:800 30px/1 var(--font);letter-spacing:-.03em}.sep-kpis span{font-size:13px;color:var(--mute);line-height:1.2}
 .sep-kpis>.on{background:var(--ink);border-color:var(--ink)}.sep-kpis>.on b,.sep-kpis>.on span{color:var(--bg)}
 .filtro-transp .chip .n{font-weight:500;opacity:.75}
-.btn.btn-trac{background:none;color:var(--ink);border:1.5px dashed var(--line2);box-shadow:none;display:flex;align-items:center;justify-content:center;gap:8px}.btn.btn-trac svg{width:18px;height:18px}
+.btn.btn-trac{background:var(--acc2);color:var(--acc-text);border:1.5px dashed var(--acc-line);box-shadow:none;display:flex;align-items:center;justify-content:center;gap:8px}.btn.btn-trac svg{width:18px;height:18px}
 .feitos{padding:14px 16px}
 .feitos-cab{width:100%;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
 .feitos-cab h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
@@ -2805,7 +2805,9 @@ function abrirEnd(aba, patch) { Object.assign(E, { aba }, patch || {}); if (S.te
 async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { toast(e.message, 'bad'); } finally { busy(el, false); } }
 
 function telaEnd() {
-  const abas = { onde: 'Onde fica / Guardar', mapa: 'Mapa', sem: 'Sem endereço', etq: 'Etiquetas' };
+  // Etiquetas (imprimir) só para o admin
+  const abas = { onde: 'Onde fica / Guardar', mapa: 'Mapa', sem: 'Sem endereço', ...(S.usuario.admin ? { etq: 'Etiquetas' } : {}) };
+  if (!abas[E.aba]) E.aba = 'onde';
   guardaAbas(() => { $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === E.aba ? 'on' : ''}" data-ea="${k}">${v}</button>`).join('')}</div><div id="eb"></div>`; });
   document.querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { E.aba = b.dataset.ea; telaEnd(); });
   const box = $('#eb');
@@ -2872,7 +2874,7 @@ async function endOnde(box) {
         ${c.produtos.length > 1 ? `<div class="note" style="margin-top:8px">Dois produtos aqui? Marque A (a 1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha) ou B (a 2ª, à ${ladoTxt(c.endereco, 'B')}) em um deles: o outro vai sozinho para a outra posição. Depois imprima as etiquetas A e B.</div>` : ''}
         ${c.produtos.length ? '<div class="note" style="margin-top:6px">A quantidade é descontada a cada separação. Chegou a 0, o produto sai deste endereço.</div>' : ''}
         <button class="btn sec" id="hist1">Histórico deste endereço</button><div id="histbox"></div>
-        <button class="btn sec" id="etq1">Imprimir a etiqueta deste endereço</button>
+        ${S.usuario.admin ? '<button class="btn sec" id="etq1">Imprimir a etiqueta deste endereço</button>' : ''}
         ${S.usuario.admin && !c.produtos.length ? '<button class="btn sec" id="exc">Excluir este endereço</button>' : ''}</div>`;
     } else if (E.produto) {
       const p = E.produto, l = p.enderecos || [];
