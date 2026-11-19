@@ -353,7 +353,7 @@ input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
 /* Administração › Separação: blocos com divisória, situações escolhidas em resumo, configuração recolhida */
 .adsec{max-width:760px}.adsec+.adsec{border-top:1px solid var(--line2);margin-top:24px;padding-top:22px}
-.adsec>h3{font-size:16px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:-.01em;margin:0 0 4px}
+#ad h3{font-size:16px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:-.01em;margin:0 0 6px}#ad h3.nu,#ad section+section>h3{margin-top:4px}
 .adsec>p.note,.adsec details p.note{margin:6px 0 0;line-height:1.45}
 .adsec .btn{margin-top:14px}
 .sitsel{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
@@ -397,6 +397,7 @@ dialog#usr::backdrop,dialog#sits::backdrop{background:rgba(0,0,0,.6)}
 .btn.bad-o{background:transparent;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 55%,transparent);display:flex;align-items:center;justify-content:center;gap:8px}.btn.bad-o svg{width:18px;height:18px}
 .btn.bad-o:hover{background:var(--bad-bg)}
 
+.nw{white-space:nowrap}.vazio{border:1px dashed var(--line2);border-radius:var(--r-md);padding:14px 16px;color:var(--mute);font-size:15px;line-height:1.5;margin:12px 0 4px}
 .chip.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
 .barra-prog{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}.barra-prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .rits{padding:0 16px}.rit{padding:14px 0;border-bottom:1px solid var(--line)}.rit:last-child{border-bottom:0}.rit.ign{opacity:.7}
@@ -435,7 +436,7 @@ details[open]>summary{margin-bottom:-4px}
 .sug::-webkit-scrollbar{width:10px}.sug::-webkit-scrollbar-track{background:transparent;margin:10px 0}
 .sug::-webkit-scrollbar-thumb{background:var(--line2);border-radius:99px;border:3px solid var(--card)}
 .sug::-webkit-scrollbar-thumb:hover{background:var(--mute)}
-.scan input{flex:1;font-family:var(--mono);letter-spacing:.01em}
+.scan input{flex:1;font-family:var(--mono);letter-spacing:.01em}.scan input::placeholder{font-family:var(--font);letter-spacing:0}
 .scan button{flex:none;width:56px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--card2);color:var(--ink);font-size:22px;cursor:pointer;transition:transform var(--m-out) ease,background var(--m-out) ease}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip:disabled{opacity:.45;cursor:not-allowed}
@@ -1205,7 +1206,7 @@ function sugestoes(input, onPick, opts = {}) {
 }
 function campoLeitura(onCode, placeholder, onPick, opts) {
   return {
-    html: `<div class="scan"><input id="cod" placeholder="${placeholder || 'Bipe, digite o SKU ou o nome'}" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button id="camb" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`,
+    html: `<div class="scan"><input id="cod" placeholder="${placeholder || 'Bipe ou digite o SKU ou nome'}" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button id="camb" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`,
     bind() {
       const i = $('#cod');
       if (onPick) sugestoes(i, onPick, opts);
@@ -1521,7 +1522,7 @@ function caixaDoPedido(vendidos) {
   const r = Packer.chooseBox(itens, CAIXAS, 0);
   return { id: r.box.id, ok: r.ok, faltam };
 }
-const caixaTxt = v => { const c = caixaDoPedido(v); return c ? ` · caixa <b>${esc(c.id)}</b>${c.ok ? '' : '!'}` : ''; };
+const caixaTxt = v => { const c = caixaDoPedido(v); return c ? ` · <span class="nw">caixa <b>${esc(c.id)}</b>${c.ok ? '' : '!'}</span>` : ''; };
 
 // ============================================================ separação de pedidos
 // Lista: pedidos do Bling nas situações "a separar". Pedido: uma linha por vez, na ordem do caminho.
@@ -1538,7 +1539,7 @@ async function telaSeparar(atualizar) {
   const marcado = p => SEP.escolher && SEP.sel.has(p.id);
   const porTransp = Object.entries(abertos.reduce((a, p) => { a[p.transportadora || ''] = (a[p.transportadora || ''] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
   const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}<br><small class="note">${esc(p.cliente)} · ${p.linhas} ${p.linhas === 1 ? 'item' : 'itens'}${caixaTxt(p.vendidos)}</small>${p.transportadora ? `<br><span class="transp">${ic('caminhao')} ${esc(p.transportadora)}</span>` : ''}</div>${st(p)}</div>`;
-  $('#app').innerHTML = `<div class="card"><h3>Bipar o pedido</h3><div class="scan"><input id="pedq" placeholder="Número do pedido ou da loja (ex.: 1001, ML-77)" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="pedcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
+  $('#app').innerHTML = `<div class="card"><h3>Bipar o pedido</h3><div class="scan"><input id="pedq" placeholder="Nº do pedido ou da loja" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="pedcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
       <div class="note" style="margin-top:6px">Abre o pedido com a rota no mapa. Você está na <b>bancada ${bancadaAtual()}</b> (troque na tela de conferência).</div></div>
     <div class="card"><h2 style="margin:0">${abertos.length}</h2><div class="note">pedido(s) para separar</div>
       <button class="btn sec" id="satual">Atualizar do Bling</button>
@@ -1874,7 +1875,7 @@ function telaBancada() {
     $('#app').innerHTML = `<div class="card"><div class="chips" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="chip ${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">Bancada ${n}</button>`).join('')}</div>
         <div class="banc-grande">${ic('caixa')} Bancada ${b}</div><div class="note" style="text-align:center">${esc(estado || 'Esperando etiquetas… deixe esta tela aberta neste computador.')}</div></div>
       <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.erro ? '' : ' · na fila'}</small>${x.status !== 'IMPRESSA' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
-          <button class="chip" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || '<div class="note">Nenhuma etiqueta ainda.</div>'}</div></div>
+          <button class="chip nw" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || '<div class="note">Nenhuma etiqueta ainda.</div>'}</div></div>
       <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com esta opção (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão):</div>
         <div class="code" style="margin-top:8px;user-select:all">${esc(atalho)}</div>
         <div class="note" style="margin-top:8px">Clique com o botão direito na área de trabalho › Novo › Atalho, cole o texto acima e dê o nome "WMS Bancada ${b}". Feche todas as janelas do Chrome antes de abrir por ele.</div></details>`;
@@ -2110,7 +2111,7 @@ async function endOnde(box) {
     E.conteudo = await call('conteudoEndereco', { endereco: E.endereco });
   }
   function draw() {
-    const leitura = campoLeitura(lido, E.endereco ? 'Bipe ou pesquise o produto (nome ou SKU)' : 'Bipe um endereço, ou pesquise um produto',
+    const leitura = campoLeitura(lido, E.endereco ? 'Produto (nome ou SKU)' : 'Endereço ou produto',
       p => acao(box, async () => { await escolher(p); draw(); }), { endereco: true });
     let h = `<div class="card">${leitura.html}
       ${E.endereco ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:400;font-size:14px;color:var(--ink)"><input type="checkbox" id="pp" style="width:22px;height:22px;flex:none" ${E.principal ? 'checked' : ''}><span>Guardar aqui como endereço <b>principal</b> (onde se pega no dia a dia)</span></label>` : ''}
@@ -2135,7 +2136,7 @@ async function endOnde(box) {
       h += `<div class="card"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div>
         <div class="list" style="margin-top:8px">${l.map(e => `<div class="it"><span><span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span> <small class="note">${e.principal ? 'principal' : 'reserva'}</small></span>
           <span class="chips" style="flex:none">${e.principal ? '' : `<button class="chip" data-pri="${esc(e.codigo)}">tornar principal</button>`}<button class="chip" data-tirap="${esc(e.codigo)}">tirar</button></span></div>`).join('')}</div>
-        ${l.length ? `<label for="novo">Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn dark" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div>` : formGuardar()}
+        ${l.length ? `<label for="novo">Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div>` : formGuardar()}
         <button class="btn sec" id="histp">Histórico deste produto nos endereços</button><div id="histboxp"></div></div>`;
     }
     box.innerHTML = h; leitura.bind();
@@ -2183,7 +2184,7 @@ async function endMapa(box) {
       <div><label for="gp">Prateleiras por lado</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
       <div><label for="gn">Níveis de altura</label><input id="gn" type="number" inputmode="numeric" value="3"></div></div>
     <label>Lados</label><div class="chips"><button class="chip on" data-lado="LA">LA · esquerdo</button><button class="chip on" data-lado="LB">LB · direito</button></div>
-    <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn dark" id="gok">Criar endereços</button></div></div>` : '';
+    <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn" id="gok">Criar endereços</button></div></div>` : '';
   const vista = l.length ? `<div class="chips" style="margin:0 0 12px"><button class="chip ${E.vista !== 'lista' ? 'on' : ''}" data-vista="3d">Vista 3D</button><button class="chip ${E.vista === 'lista' ? 'on' : ''}" data-vista="lista">Lista</button></div>` : '';
   const lista = ruas.map(r => {
     const er = l.filter(e => e.rua === r);
@@ -2803,7 +2804,7 @@ async function telaAdmin(aba) {
           <label>Link de redirecionamento (cole no app do Bling)</label><div class="code">${esc(c.urlApp)}</div>
           <label for="cid">Client ID</label><input id="cid" value="${esc(c.clientId)}">
           <label for="csec">Client Secret ${c.temSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="csec" type="password">
-          <button class="btn dark" id="salvar">Salvar credenciais</button>
+          <button class="btn sec" id="salvar">Salvar credenciais</button>
           <button class="btn" id="conectar" ${c.clientId && c.temSecret ? '' : 'disabled'}>${c.blingConectado ? 'Reconectar ao Bling' : 'Conectar ao Bling'}</button>
           </section><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
           <section><h3>Melhor Envio</h3>
@@ -2813,14 +2814,14 @@ async function telaAdmin(aba) {
           <h4 style="margin:14px 0 4px">Jeito simples: token pessoal</h4>
           <div class="note">No Melhor Envio: Integrações › Permissões de acesso › <b>Gerar novo token</b>, marque <b>orders-read</b>, <b>shipping-generate</b> e <b>shipping-print</b>, e cole o token aqui.${c.meTokenPessoal ? ' <b>Token salvo.</b> Cole outro só para trocar.' : ''}</div>
           <label for="mtok">Token pessoal do Melhor Envio</label><textarea id="mtok" rows="3" autocomplete="off" spellcheck="false" placeholder="eyJ0eXAiOiJKV1Qi…"></textarea>
-          <button class="btn dark" id="mtoksalva">Salvar token</button>
+          <button class="btn" id="mtoksalva">Salvar token</button>
           ${c.meConectado ? '<button class="btn sec" id="mdesc">Desconectar o Melhor Envio</button>' : ''}
           <details style="margin-top:12px"><summary><b>Ou: conectar por aplicativo</b></summary>
           <div class="note" style="margin-top:6px">Aplicativo criado em Integrações › Área Dev., com as permissões <b>orders-read</b>, <b>shipping-generate</b> e <b>shipping-print</b>.</div>
           <label>Callback / link de redirecionamento (cole no app do Melhor Envio)</label><div class="code">${esc(c.urlApp)}</div>
           <label for="mcid">Client ID do Melhor Envio</label><input id="mcid" value="${esc(c.meClientId)}">
           <label for="mcsec">Secret do Melhor Envio ${c.meTemSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="mcsec" type="password" autocomplete="off">
-          <button class="btn dark" id="msalvar">Salvar aplicativo</button>
+          <button class="btn sec" id="msalvar">Salvar aplicativo</button>
           <button class="btn" id="mconectar" ${c.meClientId && c.meTemSecret && c.meEmail ? '' : 'disabled'}>${c.meConectado && !c.meTokenPessoal ? 'Reconectar ao Melhor Envio' : 'Conectar ao Melhor Envio'}</button></details>
           </section></div>`;
         $('#salvar').onclick = async () => { try { await call('salvarConfig', { clientId: $('#cid').value, clientSecret: $('#csec').value }); toast('Salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
@@ -2841,7 +2842,7 @@ async function telaAdmin(aba) {
         box().innerHTML = `<h3>Contagem cíclica</h3>
           <div class="campos3"><div><label for="pd">Produtos por dia</label><input id="pd" type="number" min="1" max="50" value="${c.porDia}"></div></div>
           <div class="note" style="margin-top:6px">Toda diferença da contagem vai para <b>Aprovações</b>: o saldo do Bling só muda depois que um administrador aprova.</div>
-          <button class="btn dark" id="salvar">Salvar regras</button>`;
+          <button class="btn" id="salvar">Salvar regras</button>`;
         $('#salvar').onclick = async () => { try { await call('salvarConfig', { porDia: $('#pd').value }); toast('Regras salvas', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
       } else {
         box().innerHTML = `<h3>Extensão do Checkout</h3><div class="note">Cole estes dados na extensão (engrenagem › WMS) para o "Brinde colocado" dar baixa automática no Bling.</div>
@@ -2906,7 +2907,7 @@ async function telaAdmin(aba) {
             <label for="nn">Nome</label><input id="nn" autocomplete="off" autocapitalize="words" placeholder="Ex.: Maria">
             <label for="np">PIN de acesso (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*">
             <label class="ucheck"><input type="checkbox" id="na"><span><b>Administrador</b><small>Também vê Aprovações, Entrada e saldo, Indicadores e Administração.</small></span></label>
-            <button class="btn dark" id="add">Adicionar usuário</button></section></div>`;
+            <button class="btn" id="add">Adicionar usuário</button></section></div>`;
         const salva = async (d, msg) => { try { const n = await call('salvarUsuario', d); draw(n); toast(msg || 'Salvo', 'ok'); return n; } catch (e) { toast(e.message, 'bad'); return null; } };
         document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => abrirUsuario(l.find(x => x.id === b.dataset.u)));
         $('#add').onclick = async () => {
@@ -2951,8 +2952,8 @@ async function telaAdmin(aba) {
       let l = (await call('brindes')).map(b => ({ texto: b.texto, codigo: b.codigo, quantidade: b.quantidade || 1 }));
       const draw = () => {
         box().innerHTML = `<h3>Brindes da planilha para o SKU</h3><div class="note">Escreva o brinde como aparece na coluna BRINDES da planilha. Ao clicar "Brinde colocado" no Checkout, cada item vira baixa no Bling.</div>
-          <table><tr><th>Texto na planilha</th><th>SKU no Bling</th><th>Qtd</th><th></th></tr>${l.map((b, i) => `<tr><td><input data-i="${i}" data-k="texto" value="${esc(b.texto)}"></td><td><input data-i="${i}" data-k="codigo" value="${esc(b.codigo)}"></td><td style="width:64px"><input data-i="${i}" data-k="quantidade" type="number" value="${b.quantidade}"></td><td><button class="chip" data-del="${i}" aria-label="Remover brinde">${ic('x')}</button></td></tr>`).join('')}</table>
-          <button class="btn sec" id="mais">+ Brinde</button><button class="btn dark" id="salvar">Salvar brindes</button>`;
+          ${l.length ? `<table><tr><th>Texto na planilha</th><th>SKU no Bling</th><th>Qtd</th><th></th></tr>${l.map((b, i) => `<tr><td><input data-i="${i}" data-k="texto" value="${esc(b.texto)}"></td><td><input data-i="${i}" data-k="codigo" value="${esc(b.codigo)}"></td><td style="width:64px"><input data-i="${i}" data-k="quantidade" type="number" value="${b.quantidade}"></td><td><button class="chip" data-del="${i}" aria-label="Remover brinde">${ic('x')}</button></td></tr>`).join('')}</table>` : '<div class="vazio">Nenhum brinde cadastrado ainda. Toque em <b>+ Brinde</b> e escreva o brinde do jeito que está na planilha, com o SKU que dá baixa.</div>'}
+          <button class="btn sec" id="mais">+ Brinde</button><button class="btn" id="salvar">Salvar brindes</button>`;
         document.querySelectorAll('td input').forEach(i => i.oninput = () => { l[+i.dataset.i][i.dataset.k] = i.value; });
         document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { l.splice(+b.dataset.del, 1); draw(); });
         $('#mais').onclick = () => { l.push({ texto: '', codigo: '', quantidade: 1 }); draw(); };
