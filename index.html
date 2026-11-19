@@ -367,6 +367,23 @@ input[type=checkbox]::before{content:"";width:13px;height:13px;background:var(--
 input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}input[type=checkbox]:checked::before{transform:scale(1) rotate(0)}
 input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+/* Aprovações */
+.ap-resumo{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 4px 6px}.ap-resumo b{font:600 40px/1 var(--mono);letter-spacing:-.03em}.ap-resumo span{font-size:17px;font-weight:600}.ap-resumo small{flex-basis:100%;color:var(--mute);font-size:14px}
+.ap-sec{margin:18px 4px 8px}
+.ap{padding:14px 16px}
+.ap-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.ap-top small{color:var(--mute);font-size:13px;text-align:right}
+.ap-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:4px 9px;border-radius:999px;background:var(--card2);color:var(--mute)}.ap-chip svg{width:14px;height:14px}
+.ap-chip.sai{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}.ap-chip.ent{background:color-mix(in srgb,var(--sucesso) 14%,transparent);color:var(--sucesso)}
+.ap-prod b{display:block;font-size:17px}.ap-prod small{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-conta{display:flex;align-items:stretch;gap:8px;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--card2)}
+.ap-conta>div{display:flex;flex-direction:column;gap:1px;min-width:0}.ap-conta small{font-size:12px;color:var(--mute)}.ap-conta b{font:600 20px var(--mono)}
+.ap-seta{display:flex;align-items:center;color:var(--mute)}.ap-seta svg{width:16px;height:16px}
+.ap-dif{margin-left:auto;text-align:right}.ap-dif.neg b{color:var(--bad)}.ap-dif.pos b{color:var(--sucesso)}
+.ap-conta .ap-dif:first-child{margin-left:0;text-align:left}
+.ap-mot{margin-left:auto;text-align:right;max-width:60%}.ap-mot span{font-size:14.5px;font-weight:600}.ap-mot em{display:block;font-style:normal;font-weight:400;color:var(--mute);font-size:13px}
+.ap-bts{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.ap-bts .btn{margin:0}
+.ap-vazio{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:28px 18px}.ap-vazio svg{width:30px;height:30px;color:var(--sucesso)}.ap-vazio b{font-size:17px}
+
 /* Administração › Integrações: um quadro por serviço */
 #ad.integ-box{background:none;border:0;padding:0}
 .integ-cab{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
@@ -376,7 +393,7 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .integ-st.ok{background:color-mix(in srgb,var(--sucesso) 14%,transparent);color:var(--sucesso)}.integ-st.pend{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
 .integ .btn{margin-top:10px}
 /* Regras */
-.regra-step{max-width:240px}.regra-res{margin:10px 0 2px;font-size:15px;line-height:1.45}
+.regra-step{max-width:none}.regra-res{margin:10px 0 2px;font-size:15px;line-height:1.45}
 .regras-lista{margin-top:22px;padding-top:18px;border-top:1px solid var(--line2)}.regras-lista h3{margin-bottom:10px}
 .regra{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.regra:last-child{border-bottom:0}.regra>svg{flex:none;width:22px;height:22px;color:var(--acc-text);margin-top:2px}
 .regra b{display:block;font-size:15.5px}.regra small{display:block;color:var(--mute);font-size:14px;line-height:1.45;margin-top:2px}
@@ -792,6 +809,21 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
   .dash .meia .ir{display:none}.dash .meia h3{letter-spacing:.05em}
   .mov{padding:7px 0;gap:10px;grid-template-columns:32px minmax(0,1fr) auto}.mov-ic{width:32px;height:32px}.mov-ic svg{width:16px;height:16px}.mov-t b{font-size:15px}.mov-t small{font-size:12.5px}
 }
+/* Menu do celular: só o "Mais" da barra, abrindo um painel logo acima dela */
+@media (max-width:767px){
+  #menu{display:none!important}
+  #gaveta{top:auto;left:10px;right:10px;width:auto;bottom:calc(86px + env(safe-area-inset-bottom));max-height:calc(100dvh - 170px);border-radius:22px;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);
+    padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.22);transform:translateY(14px) scale(.98);opacity:0;transform-origin:bottom right;
+    transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .18s ease,visibility 0s linear .22s;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+  #gaveta.on{transform:none;opacity:1;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .18s ease}
+  #gaveta .quem{grid-column:1/-1;padding:4px 6px 10px;margin-bottom:2px}
+  #gaveta .sep{display:none}
+  #gaveta a{min-height:52px;border-radius:14px;background:var(--card2);font-size:15px;padding:0 12px;gap:10px}
+  #gaveta a[data-menu=home],#gaveta a[data-menu=separar],#gaveta a[data-menu=contagem],#gaveta a[data-menu=end]{display:none}
+  #gaveta .fim{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+  #gaveta .fim a{background:none}
+  #barra:not([hidden]){z-index:32}#bmais.aberto{color:var(--acc-text);background:var(--acc2)}
+}
 </style>
 </head>
 <body>
@@ -946,7 +978,7 @@ function pintarBarra() {
   const atual = S.tela === 'contar' ? 'contagem' : S.tela === 'pedido' ? 'separar' : S.tela;
   b.innerHTML = [['home', 'Início', 'casa'], ['separar', 'Separar', 'caixa'], ['contagem', 'Contagem', 'contagem'], ['end', 'Endereços', 'map-pin']]
     .map(([k, t, i]) => `<a href="#" data-barra="${k}" class="${k === atual ? 'on' : ''}"${k === atual ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></a>`).join('')
-    + `<button type="button" id="bmais" aria-label="Mais opções" aria-controls="gaveta">${ic('menu')}<span>Mais</span>${S.npend ? `<span class="badge">${S.npend}</span>` : ''}</button>`;
+    + `<button type="button" id="bmais" class="${['home', 'separar', 'contagem', 'end'].includes(atual) ? '' : 'on'}" aria-label="Mais opções" aria-controls="gaveta" aria-expanded="false">${ic('menu')}<span>Mais</span>${S.npend ? `<span class="badge">${S.npend}</span>` : ''}</button>`;
   b.querySelectorAll('[data-barra]').forEach(a => a.onclick = e => { e.preventDefault(); fecharMenu(); S.hist = []; if (S.tela === a.dataset.barra) return render(); ir(a.dataset.barra, false); });
   $('#bmais').onclick = () => $('#gaveta').classList.contains('on') ? fecharMenu() : abrirMenu();
 }
@@ -962,8 +994,8 @@ function pintarMenu() {
   g.querySelectorAll('[data-menu]').forEach(a => a.onclick = e => { e.preventDefault(); fecharMenu(); S.hist = []; if (S.tela === a.dataset.menu) return render(); ir(a.dataset.menu, false); });
   $('#msair').onclick = e => { e.preventDefault(); fecharMenu(); sair(); };
 }
-function abrirMenu() { $('#gaveta').classList.add('on'); $('#scrim').classList.add('on'); $('#menu').setAttribute('aria-expanded', 'true'); const a = $('#gaveta a.on') || $('#gaveta a'); if (a) setTimeout(() => a.focus(), 60); }
-function fecharMenu() { const g = $('#gaveta'); if (!g.classList.contains('on')) return; g.classList.remove('on'); $('#scrim').classList.remove('on'); $('#menu').setAttribute('aria-expanded', 'false'); }
+function abrirMenu() { const bm = $('#bmais'); if (bm) { bm.classList.add('aberto'); bm.setAttribute('aria-expanded', 'true'); } $('#gaveta').classList.add('on'); $('#scrim').classList.add('on'); $('#menu').setAttribute('aria-expanded', 'true'); const a = $('#gaveta a.on') || $('#gaveta a'); if (a) setTimeout(() => a.focus(), 60); }
+function fecharMenu() { const g = $('#gaveta'); const bm = $('#bmais'); if (bm) { bm.classList.remove('aberto'); bm.setAttribute('aria-expanded', 'false'); } if (!g.classList.contains('on')) return; g.classList.remove('on'); $('#scrim').classList.remove('on'); $('#menu').setAttribute('aria-expanded', 'false'); }
 $('#menu').innerHTML = ic('menu');
 $('#marca').onclick = e => { e.preventDefault(); if (!S.usuario) return; fecharMenu(); S.hist = []; if (S.tela === 'home') return render(); ir('home', false); };
 $('#menu').onclick = () => $('#gaveta').classList.contains('on') ? fecharMenu() : abrirMenu();
@@ -3223,16 +3255,23 @@ async function telaAprov() {
   $('#app').innerHTML = '<div class="card note">Carregando…</div>';
   let l; try { l = await call('pendentes'); } catch (e) { return mostrarErro($('#app'), e, telaAprov); }
   S.npend = l.length; pintarMenu();
-  const cont = c => `<div class="card"><div class="ap-tipo">${ic('contagem')} Contagem</div><b>${esc(c.nome)}</b><div class="note">${esc(c.codigo)} · contado por ${esc(c.usuario)} · ${fdata(c.data)}</div>
-    <div class="kpis" style="margin-top:8px"><div><small>Bling</small><b>${c.saldoBling}</b></div><div><small>Contado</small><b>${c.contado}</b></div><div><small>Diferença</small><b class="${c.diferenca < 0 ? 'err' : 'ok'}">${c.diferenca > 0 ? '+' : ''}${c.diferenca}</b></div></div>
-    <div class="row"><button class="btn" data-ap="${esc(c.id)}">Aprovar ajuste</button><button class="btn sec" data-rj="${esc(c.id)}">Recontar</button></div></div>`;
+  const conts = l.filter(x => x.tipo === 'CONTAGEM'), movs = l.filter(x => x.tipo !== 'CONTAGEM');
+  const nf = v => Number(v).toLocaleString('pt-BR');
+  const topo = (icone, tipo, cls, quem, quando) => `<div class="ap-top"><span class="ap-chip ${cls}">${ic(icone)} ${tipo}</span><small>${esc(quem)} · ${fdata(quando)}</small></div>`;
+  const prod = x => `<div class="ap-prod"><b>${esc(nomeCurto(x.nome))}</b><small>${esc(x.codigo)} · ${esc(x.nome)}</small></div>`;
+  const cont = c => `<div class="card ap">${topo('contagem', 'Contagem', '', c.usuario, c.data)}${prod(c)}
+      <div class="ap-conta"><div><small>No Bling</small><b>${nf(c.saldoBling)}</b></div><span class="ap-seta">${ic('chevron-right')}</span><div><small>Contado</small><b>${nf(c.contado)}</b></div>
+        <div class="ap-dif ${c.diferenca < 0 ? 'neg' : 'pos'}"><small>Ajuste</small><b>${c.diferenca > 0 ? '+' : ''}${nf(c.diferenca)}</b></div></div>
+      <div class="ap-bts"><button class="btn sec" data-rj="${esc(c.id)}">Recontar</button><button class="btn" data-ap="${esc(c.id)}">Aprovar</button></div></div>`;
   const mov = m => { const sai = m.tipo === 'SAIDA';
-    return `<div class="card"><div class="ap-tipo ${sai ? 'sai' : 'ent'}">${ic(sai ? 'saida' : 'entrada')} ${sai ? 'Saída' : 'Entrada'} de ${esc(m.usuario)}</div>
-    <div class="ap-mov"><b class="${sai ? 'err' : 'ok'}">${sai ? '−' : '+'}${Number(m.quantidade).toLocaleString('pt-BR')}</b><span><b>${esc(m.codigo)}</b><small class="note">${esc(m.nome)}</small></span></div>
-    <div class="note">${esc(m.motivo)}${m.obs ? ' · ' + esc(m.obs) : ''} · ${fdata(m.data)}</div>
-    <div class="row"><button class="btn" data-ap="${esc(m.id)}">${sai ? 'Aprovar a baixa' : 'Aprovar a entrada'}</button><button class="btn sec" data-rj="${esc(m.id)}">Recusar</button></div></div>`; };
-  $('#app').innerHTML = l.length ? l.map(x => x.tipo === 'CONTAGEM' ? cont(x) : mov(x)).join('')
-    : `<div class="card note">${ic('check')} Nada esperando aprovação.</div>`;
+    return `<div class="card ap">${topo(sai ? 'saida' : 'entrada', sai ? 'Saída' : 'Entrada', sai ? 'sai' : 'ent', m.usuario, m.data)}${prod(m)}
+      <div class="ap-conta"><div class="ap-dif ${sai ? 'neg' : 'pos'}"><small>${sai ? 'Sai do estoque' : 'Entra no estoque'}</small><b>${sai ? '−' : '+'}${nf(m.quantidade)}</b></div>
+        <div class="ap-mot"><small>Motivo</small><span>${esc(m.motivo)}${m.obs ? `<em>${esc(m.obs)}</em>` : ''}</span></div></div>
+      <div class="ap-bts"><button class="btn sec" data-rj="${esc(m.id)}">Recusar</button><button class="btn" data-ap="${esc(m.id)}">Aprovar</button></div></div>`; };
+  $('#app').innerHTML = !l.length ? `<div class="card ap-vazio">${ic('check')}<b>Nada esperando aprovação</b><span class="note">Contagens com diferença e saídas ou entradas de operadores aparecem aqui.</span></div>`
+    : `<div class="ap-resumo"><b>${l.length}</b><span>${l.length === 1 ? 'esperando você' : 'esperando você'}</span><small>${[conts.length ? plural(conts.length, 'contagem', 'contagens') : '', movs.length ? plural(movs.length, 'lançamento', 'lançamentos') : ''].filter(Boolean).join(' · ')}</small></div>
+      ${conts.length ? `<h3 class="ap-sec">Contagens com diferença</h3>${conts.map(cont).join('')}` : ''}
+      ${movs.length ? `<h3 class="ap-sec">Saídas e entradas de operadores</h3>${movs.map(mov).join('')}` : ''}`;
   const decide = async (id, aprovar) => { try { busy($('#app'), true); await call('decidir', { id, aprovar }); toast(aprovar ? 'Lançado no Bling' : (String(id).startsWith('M') ? 'Recusado' : 'Marcado para recontar'), 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov(); };
   document.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const c = l.find(x => String(x.id) === b.dataset.ap);
@@ -3244,12 +3283,11 @@ async function telaAprov() {
       return;
     }
     const d = c.diferenca, sinal = d > 0 ? '+' : '';
-    const sim = await confirmar({ titulo: 'Lançar ajuste no Bling?', ok: `Lançar ${sinal}${d} un.`,
+    if (await confirmar({ titulo: 'Lançar ajuste no Bling?', ok: `Lançar ${sinal}${d} un.`,
       corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(c.nome)}</b><br><span class="sku">${esc(c.codigo)}</span></dd>
         <dt>Saldo no Bling</dt><dd>${c.saldoBling}</dd><dt>Contado</dt><dd>${c.contado} <small class="note">por ${esc(c.usuario)}</small></dd>
         <dt>Ajuste</dt><dd><b class="${d < 0 ? 'err' : 'ok'}">${sinal}${d} un.</b></dd></dl>
-        <div class="atencao">${ic('alerta')}<span>O WMS lança só a diferença, sem apagar as vendas feitas depois da contagem.</span></div>` });
-    if (sim) decide(b.dataset.ap, true);
+        <div class="atencao">${ic('alerta')}<span>O WMS lança só a diferença, sem apagar as vendas feitas depois da contagem.</span></div>` })) decide(c.id, true);
   });
   document.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => decide(b.dataset.rj, false));
 }
