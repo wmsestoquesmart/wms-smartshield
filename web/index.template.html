@@ -358,6 +358,14 @@ input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 /* Início: pedidos para separar em destaque; aprovações e contagem lado a lado; movimentações numa lista só */
 .dash .hero{grid-column:1/-1;padding:20px 20px 18px}.hero-num{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
 .hero .num{font-size:clamp(56px,16vw,76px);line-height:.95;margin:0;letter-spacing:-.05em}.hero-un{font-size:18px;font-weight:600;color:var(--ink)}
+.hero-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}.hero-chips:empty{display:none}
+.hchip{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--card2);color:var(--ink);border:1px solid var(--line)}.hchip svg{width:15px;height:15px}
+.hchip.and{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn);border-color:transparent}
+.hchip.atr{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);border-color:transparent}
+.hchip.ok{background:color-mix(in srgb,var(--sucesso) 14%,transparent);color:var(--sucesso);border-color:transparent}
+.hero-cta{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;min-height:52px;border-radius:var(--r-md);background:var(--acc);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-border);font-weight:700;font-size:17px;transition:filter .15s,transform .15s}
+.hero-cta svg{width:20px;height:20px}.hero-cta.vazio-cta{background:var(--card2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.hero:hover .hero-cta{filter:brightness(1.06)}.hero:active .hero-cta{transform:scale(.985)}
 .dash .meia{grid-column:span 1}.meia .num{font-size:clamp(28px,8vw,34px)}
 .haprov.tem{background:color-mix(in srgb,var(--warn) 12%,var(--card));border-color:color-mix(in srgb,var(--warn) 45%,transparent)}.haprov.tem .num{color:var(--warn)}
 .hcont.meia .anelbox{flex-direction:column;align-items:flex-start;gap:8px}.hcont.meia .anel{width:58px;height:58px}.hcont.meia .anel b{font-size:14px}.hcont.meia .anel b small{font-size:10px}
@@ -892,7 +900,9 @@ async function avisarAtrasos() {
 const horasTxt = h => h >= 48 ? `${Math.floor(h / 24)} dias` : `${h} h`;
 function telaHomeAtraso() {
   const el = $('#dSep2'), n = (S.atrasados || []).length; if (!el || !n) return;
-  if (!$('#dAtr')) el.insertAdjacentHTML('afterend', `<small class="err" id="dAtr" style="display:block;font-weight:600">${ic('alerta')} ${n} atrasado${n > 1 ? 's' : ''}</small>`);
+  const chips = $('#dSepChips');
+  if (chips && !$('#dAtr')) chips.insertAdjacentHTML('beforeend', `<span class="hchip atr" id="dAtr">${ic('alerta')} ${n} atrasado${n > 1 ? 's' : ''}</span>`);
+  else if (!chips && !$('#dAtr')) el.insertAdjacentHTML('afterend', `<small class="err" id="dAtr" style="display:block;font-weight:600">${ic('alerta')} ${n} atrasado${n > 1 ? 's' : ''}</small>`);
 }
 // ---- App Android: notificação de pedido novo (Firebase). Registra o celular no WMS e, ao tocar na notificação, abre a Separação.
 let PUSH_OK = false;
@@ -957,8 +967,10 @@ async function telaHome() {
   $('#app').innerHTML = `<div class="ola"><h2>Olá, ${esc((u.nome || '').split(' ')[0])}</h2><div class="note">${hoje}</div></div>
   ${EST && !EST.bling ? `<div class="card alerta"><b class="pend">Bling ainda não conectado.</b><div class="note">${u.admin ? 'Abra o menu › Administração › Bling.' : 'Peça para um administrador conectar.'}</div></div>` : ''}
   <div class="dash${u.admin ? '' : ' op'}">
-    <button class="card dc hero" data-go="separar">${ir_}<h3>Pedidos para separar</h3>
-      <div class="hero-num"><span class="num" id="dSep">…</span><span class="hero-un" id="dSepUn"></span></div><small class="note" id="dSep2">&nbsp;</small></button>
+    <button class="card dc hero" data-go="separar" aria-describedby="dSepCta"><h3>Pedidos para separar</h3>
+      <div class="hero-num"><span class="num" id="dSep">…</span><span class="hero-un" id="dSepUn"></span></div>
+      <div class="hero-chips" id="dSepChips"></div><small class="note" id="dSep2">&nbsp;</small>
+      <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>
     ${u.admin ? `<button class="card dc meia haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><small class="note" id="dApr2">&nbsp;</small></button>${cont(true)}`
       : `${cont(false)}<div class="hacoes larga"><button class="btn sec hacao" data-go="receb">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
     ${u.admin ? `<div class="card toda hmov"><div class="hmov-cab"><h3>Últimas movimentações</h3><div class="hmov-bts"><button class="btn sec" data-go="saida">${ic('saida')} Nova saída</button><button class="btn sec" data-go="estoque">${ic('entrada')} Nova entrada</button></div></div>
@@ -969,8 +981,12 @@ async function telaHome() {
   const falha = (id, e) => put(id, `<span class="note" style="font:inherit;font-size:14px">${esc(String(e.message || e).slice(0, 60))}</span>`);
   call('separacao').then(r => {
     const abertos = r.pedidos.filter(x => x.status !== 'SEPARADO'), feitos = r.pedidos.length - abertos.length, andando = abertos.filter(x => x.status === 'SEPARANDO').length;
-    put('dSep', String(abertos.length)); put('dSepUn', abertos.length === 1 ? 'pedido' : 'pedidos');
-    put('dSep2', (andando ? `${andando} em andamento · ` : '') + `${plural(feitos, 'separado', 'separados')} nas últimas 24 h`);
+    const novos = abertos.length - andando;
+    put('dSep', String(abertos.length)); put('dSepUn', abertos.length === 1 ? 'pedido esperando' : abertos.length ? 'pedidos esperando' : 'pedidos esperando');
+    put('dSepChips', abertos.length ? `${novos ? `<span class="hchip">${ic('caixa')} ${novos} a separar</span>` : ''}${andando ? `<span class="hchip and">${ic('clock')} ${andando} separando</span>` : ''}`
+      : `<span class="hchip ok">${ic('check')} Tudo separado</span>`);
+    put('dSep2', `${plural(feitos, 'separado', 'separados')} nas últimas 24 h`);
+    const cta = $('#dSepCta'); if (cta) { cta.innerHTML = (abertos.length ? 'Separar pedidos ' : 'Ver os separados ') + ic('chevron-right'); cta.classList.toggle('vazio-cta', !abertos.length); }
     telaHomeAtraso();
   }).catch(e => falha('dSep', e));
   call('contagemDoDia').then(l => {
