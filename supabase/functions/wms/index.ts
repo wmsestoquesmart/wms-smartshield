@@ -766,7 +766,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // é preciso bipar a etiqueta de um endereço do produto e depois o próprio produto.
   // O Checkout (extensão) só libera a conferência de pedido SEPARADO.
   const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
-  const nomeCliente = c => String(c || '').replace(/\s+\(?[\d.\-\/]{11,18}\)?\s*$/, '').trim() || String(c || '');
+  const nomeCliente = c => String(c || '').replace(/\s+\(?[\d.\-\/]{11,18}\)?\s*$/, '').replace(/^\(?\d[\d.\-\/]{7,17}\)?\s+(?=\D)/, '').trim() || String(c || ''); // CPF/CNPJ no fim, ou o CNPJ do MEI na frente
   // transportadora curta para a notificação (a tela tem a mesma regra em transpCurta)
   function transpCurta(t, cliente) {
     const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();

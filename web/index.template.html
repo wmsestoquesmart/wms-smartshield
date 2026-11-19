@@ -1557,7 +1557,7 @@ function transpCurta(t, cliente) {
 // "1 pedido" / "9 pedidos" (sem "pedido(s)")
 const plural = (n, um, varios) => `${Number(n).toLocaleString('pt-BR')} ${Number(n) === 1 ? um : varios}`;
 // nome do cliente sem o CPF/CNPJ que às vezes vem grudado no fim ("LUIS FERNANDO 12849644692")
-const nomeCliente = c => String(c || '').replace(/\s+\(?[\d.\-\/]{11,18}\)?\s*$/, '').trim() || String(c || '');
+const nomeCliente = c => String(c || '').replace(/\s+\(?[\d.\-\/]{11,18}\)?\s*$/, '').replace(/^\(?\d[\d.\-\/]{7,17}\)?\s+(?=\D)/, '').trim() || String(c || ''); // CPF/CNPJ no fim, ou o CNPJ do MEI na frente
 // família da transportadora para o filtro: Correios, Azul, Shopee, Mercado Livre, Braspress...
 const grupoTransp = (t, cli) => { const c = transpCurta(t, cli); if (!c) return 'Sem transportadora'; const g = c.split(' · ')[0].trim();
   return /shopee/i.test(g) ? 'Shopee' : /mercado/i.test(g) ? 'Mercado Livre' : /braspress/i.test(g) ? 'Braspress' : g; };
