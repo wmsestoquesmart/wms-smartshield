@@ -31,14 +31,14 @@ var c=null;try{c=localStorage.getItem('wms_cor')}catch(e){}if(c&&c!=='verde')doc
   --bad:#ff7a7a;--bad-bg:rgba(255,122,122,.12);--warn:#f5b14c;--info:#7cc4ff;
   --dark:#0f0f0f;--field:#141414;
   --r-sm:8px;--r-md:12px;--r-lg:20px;
-  --sucesso:#4ade80;--sucesso-ink:#0f0f0f;
+  --sucesso:#4ade80;--sucesso-ink:#0f0f0f;--laranja:#ff7a3d;
   --font:"Urbanist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"DM Mono",ui-monospace,Consolas,monospace;
   --m-in:150ms;--m-out:120ms;--m-press:90ms;
   --acc-text:#dafa9c;--ok:#dafa9c;--acc-border:transparent;--bad-ink:#0f0f0f;--hover-bg:#2c2c2c;--hover-line:#4a4a4a;--row-hover:rgba(255,255,255,.03);--placeholder:#707070;
   color-scheme:dark
 }
 html[data-theme="light"]{
-  --sucesso:#15803d;--sucesso-ink:#ffffff;
+  --sucesso:#15803d;--sucesso-ink:#ffffff;--laranja:#c2410c;
   --bg:#f4f4f0;--card:#ffffff;--card2:#efefea;--ink:#141414;--mute:#5b5b57;--line:#e2e2dc;--line2:#cfcfc7;
   --acc:#dafa9c;--acc-ink:#141414;--acc2:rgba(101,163,13,.10);--acc-line:rgba(77,124,15,.45);--acc-text:#3f6212;--ok:#3f6212;
   --bad:#c62828;--bad-ink:#ffffff;--bad-bg:rgba(198,40,40,.10);--warn:#a35a00;--info:#1d6fb8;
@@ -824,6 +824,53 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
   #gaveta .fim a{background:none}
   #barra:not([hidden]){z-index:32}#bmais.aberto{color:var(--acc-text);background:var(--acc2)}
 }
+
+/* ===== Card padrão (modelo da Separação): faixa colorida à esquerda, título grande, etiqueta, chips, progresso e botão ===== */
+.pc-lista{display:flex;flex-direction:column;gap:12px}
+.pc{--faixa:var(--line2);position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 16px 18px;overflow:hidden;cursor:pointer;transition:border-color .15s ease,transform .12s ease}
+.pc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--faixa)}
+.pc:active{transform:scale(.995)}
+.pc.rapido{--faixa:var(--laranja)}.pc.normal{--faixa:var(--warn)}.pc.feito{--faixa:var(--sucesso)}
+.pc.conta{--faixa:var(--info)}.pc.sai{--faixa:var(--bad)}.pc.ent{--faixa:var(--sucesso)}
+.pc.on{border-color:var(--acc-line);background:color-mix(in srgb,var(--acc) 6%,var(--card))}
+.pc-top{display:flex;align-items:center;gap:10px}
+.pc-tit{flex:1;min-width:0;font:800 22px/1.15 var(--font);letter-spacing:-.02em;overflow-wrap:anywhere}.pc-tit small{font-size:13px;font-weight:500;color:var(--mute);letter-spacing:0}
+.pc-tag{flex:none;display:inline-flex;align-items:center;gap:4px;font:800 11.5px var(--font);text-transform:uppercase;letter-spacing:.07em;padding:5px 9px;border-radius:7px;color:var(--faixa);background:color-mix(in srgb,var(--faixa) 15%,transparent)}
+.pc-tag.ok{color:var(--sucesso);background:color-mix(in srgb,var(--sucesso) 15%,transparent)}.pc-tag svg{width:13px;height:13px}
+.pc-sub{margin-top:3px;font-size:13.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pc-chip,.pc .cxchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:600;background:var(--card2);color:var(--ink);border:1px solid var(--line);box-sizing:border-box}
+.pc-chip svg,.pc .cxchip svg{width:16px;height:16px;flex:none}.pc-chip b{font-family:var(--mono)}
+.pc .cxchip{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}.pc .cxchip.nao{background:var(--bad);border-color:var(--bad);color:#fff}
+.pc-chip.forte{font-weight:800;font-variant-numeric:tabular-nums}.pc-chip.neg{color:var(--bad);background:var(--bad-bg);border-color:transparent}.pc-chip.pos{color:var(--sucesso);background:color-mix(in srgb,var(--sucesso) 14%,transparent);border-color:transparent}
+.pc-obs{margin-top:8px;font-size:14px;color:var(--mute);line-height:1.4}
+.pc-info{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px;color:var(--mute)}.pc-info b{font-weight:800;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+.feitos #verfeitos{width:100%;margin:12px 0 0}
+.pc-barra{height:5px;border-radius:3px;background:var(--card2);margin-top:6px;overflow:hidden}.pc-barra i{display:block;height:100%;min-width:6px;border-radius:3px;background:var(--acc);transition:width .4s cubic-bezier(.22,1,.36,1)}
+.pc .pc-bt{margin:14px 0 0;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.pc-bt svg{width:18px;height:18px}
+.pc-bts{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:14px}.pc-bts .btn{margin:0}
+.pc .sel{box-sizing:border-box;width:28px;height:28px;border-radius:8px;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--acc-ink)}.pc.on .sel{background:var(--acc);border-color:var(--acc)}.pc .sel svg{width:16px;height:16px}
+.sec-cab{display:flex;align-items:center;gap:8px;margin:20px 4px 10px}.sec-cab h3{margin:0}
+.sec-cab .qtd{font:700 13px var(--font);padding:2px 9px;border-radius:999px;background:var(--ink);color:var(--bg)}
+/* Separação no modelo novo */
+.sep-sync{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--mute);margin:-2px 2px 12px}.sep-sync i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--sucesso);box-shadow:0 0 0 3px color-mix(in srgb,var(--sucesso) 22%,transparent)}.sep-sync.velho i{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 22%,transparent)}
+.sep-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sep-kpis>div{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);min-width:0}
+.sep-kpis b{font:800 30px/1 var(--font);letter-spacing:-.03em}.sep-kpis span{font-size:13px;color:var(--mute);line-height:1.2}
+.sep-kpis>.on{background:var(--ink);border-color:var(--ink)}.sep-kpis>.on b,.sep-kpis>.on span{color:var(--bg)}
+.filtro-transp .chip .n{font-weight:500;opacity:.75}
+.btn.btn-trac{background:none;color:var(--ink);border:1.5px dashed var(--line2);box-shadow:none;display:flex;align-items:center;justify-content:center;gap:8px}.btn.btn-trac svg{width:18px;height:18px}
+.feitos{padding:14px 16px}
+.feitos-cab{width:100%;background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.feitos-cab h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.feitos-ch{display:flex;color:var(--sucesso);transition:transform .2s ease}.feitos-ch svg{width:18px;height:18px}
+.feitos.fechado .feitos-ch{transform:rotate(-90deg)}
+.pf-lista{margin-top:8px;border-top:1px solid color-mix(in srgb,var(--sucesso) 25%,transparent)}
+.pf{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid color-mix(in srgb,var(--sucesso) 18%,transparent);cursor:pointer}.pf:last-child{border-bottom:0}
+.pf-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.pf-c b{font-size:16px}
+.pf-cli{font-size:14px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-c small{font-size:13px;color:var(--mute)}
+.pf-st{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:700}.pf-st svg{width:15px;height:15px}.pf-st.ok{color:var(--sucesso)}.pf-st.falta{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -847,6 +894,7 @@ const ICONES = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+  'seta-dir': '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   minus: '<path d="M5 12h14"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -1842,6 +1890,12 @@ function transpCurta(t, cliente) {
   const bonito = x => x === x.toUpperCase() && /[A-Z]{4}/.test(x) ? x.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()).replace(/\b(Pac|Sedex)\b/g, m => m.toUpperCase()) : x;
   return [...new Set(ps.map(bonito))].join(' · ');
 }
+// serviço de envio: vira a etiqueta do card (EXPRESS, PAC…) e a cor da faixa (rápido em laranja, econômico em amarelo)
+function servicoEnvio(t, cliente) {
+  const c = transpCurta(t, cliente); if (!c) return { tag: '', cor: '' };
+  const tag = c.includes(' · ') ? c.split(' · ').slice(1).join(' · ') : '';
+  return { tag, cor: /express|sedex|flex|expresso|same ?day|full/i.test(c) ? 'rapido' : 'normal' };
+}
 // "1 pedido" / "9 pedidos" (sem "pedido(s)")
 const plural = (n, um, varios) => `${Number(n).toLocaleString('pt-BR')} ${Number(n) === 1 ? um : varios}`;
 // nome do cliente sem o CPF/CNPJ que às vezes vem grudado no fim ("LUIS FERNANDO 12849644692")
@@ -1874,22 +1928,39 @@ async function telaSeparar(atualizar) {
   const abertos = filtroAtivo.length ? todosAbertos.filter(p => filtroAtivo.includes(gp(p))) : todosAbertos;
   if (SEP.escolher && !SEP.sel) SEP.sel = new Set(abertos.filter(p => p.status === 'ABERTO' || p.usuario === S.usuario.nome).map(p => p.id));
   const marcado = p => SEP.escolher && SEP.sel.has(p.id);
-  const item = p => `<div class="ped${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">${SEP.escolher && p.status !== 'SEPARADO' ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<div class="ped-c"><div class="ped-top"><span><b>#${esc(p.numero)}</b>${p.numeroLoja ? ` <small class="note">${esc(p.numeroLoja)}</small>` : ''}</span>${st(p)}</div><div class="ped-cli">${esc(nomeCliente(p.cliente))}</div><div class="ped-tags">${caixaChip(p.vendidos)}${transpCurta(p.transportadora, p.cliente) ? `<span class="transp">${ic('caminhao')} ${esc(transpCurta(p.transportadora, p.cliente))}</span>` : ''}<span class="ped-qtd">${plural(p.linhas, 'item', 'itens')}</span></div></div></div>`;
-  const andando = todosAbertos.filter(p => p.status === 'SEPARANDO').length;
-  $('#app').innerHTML = `<div class="sep-lado"><div class="card sepcab"><div class="sepnum"><b>${todosAbertos.length}</b><span>${todosAbertos.length === 1 ? 'pedido para separar' : 'pedidos para separar'}</span></div>
-      <div class="note">${andando ? `${andando} em andamento · ` : ''}Atualiza sozinho com o Bling${r.ultimaSync ? ` · última busca ${fdata(r.ultimaSync)}` : ''}</div></div>
+  const pct = p => p.linhas ? Math.round(p.feitas / p.linhas * 100) : 0;
+  // card padrão: faixa colorida, número grande, etiqueta do serviço, chips, progresso e o botão
+  const card = p => { const sv = servicoEnvio(p.transportadora, p.cliente), tr = transpCurta(p.transportadora, p.cliente), and = p.status === 'SEPARANDO';
+    return `<div class="pc ${sv.cor}${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">
+      <div class="pc-top">${SEP.escolher ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<b class="pc-tit">#${esc(p.numero)}${p.numeroLoja ? ` <small>${esc(p.numeroLoja)}</small>` : ''}</b>${sv.tag ? `<span class="pc-tag">${esc(sv.tag)}</span>` : ''}</div>
+      <div class="pc-sub">${esc(nomeCliente(p.cliente))}</div>
+      <div class="pc-chips">${caixaChip(p.vendidos)}${tr ? `<span class="pc-chip">${ic('caminhao')} ${esc(tr)}</span>` : ''}<span class="pc-chip">${plural(p.linhas, 'item', 'itens')}</span></div>
+      ${and ? `<div class="pc-info"><span>${esc(p.usuario)}</span><span><b>${p.feitas}</b> de ${plural(p.linhas, 'item', 'itens')}</span></div><div class="pc-barra"><i style="width:${pct(p)}%"></i></div>` : ''}
+      ${SEP.escolher ? '' : `<button class="btn pc-bt">${and && p.feitas ? 'Continuar separação' : 'Iniciar separação'} ${ic('seta-dir')}</button>`}</div>`; };
+  // separados: linha compacta dentro do bloco verde
+  const linhaFeito = p => { const tr = transpCurta(p.transportadora, p.cliente), cx = caixaDoPedido(p.vendidos);
+    return `<div class="pf" data-ped="${esc(p.id)}" role="button" tabindex="0"><div class="pf-c"><b>#${esc(p.numero)}</b><span class="pf-cli">${esc(nomeCliente(p.cliente))}</span>
+      <small>${[cx ? 'Caixa ' + cx.id : '', tr, plural(p.linhas, 'item', 'itens')].filter(Boolean).map(esc).join(' · ')}</small></div>
+      ${p.conferidoEm ? `<span class="pf-st ok">${ic('check')} Conferido</span>` : '<span class="pf-st falta">Falta conferir</span>'}</div>`; };
+  const andando = todosAbertos.filter(p => p.status === 'SEPARANDO').length, conferidos = feitos.filter(p => p.conferidoEm).length;
+  const sync = r.ultimaSync ? new Date(r.ultimaSync) : null, recente = sync && Date.now() - sync < 10 * 60e3;
+  if (SEP.feitosAberto === undefined) SEP.feitosAberto = store.get('wms_feitos') !== '0';
+  $('#app').innerHTML = `<div class="sep-lado"><div class="sep-sync${recente ? '' : ' velho'}"><i></i>${sync ? (recente ? `Sincronizado com o Bling · ${sync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : `Última busca no Bling · ${fdata(r.ultimaSync)}`) : 'Buscando os pedidos no Bling…'}</div>
+    <div class="sep-kpis"><div class="on"><b>${todosAbertos.length}</b><span>para separar</span></div><div><b>${andando}</b><span>em andamento</span></div><div><b>${conferidos}</b><span>conferidos 24 h</span></div></div>
     ${grupos.length > 1 || (grupos.length === 1 && grupos[0][0] !== 'Sem transportadora') ? `<div class="filtro-transp" role="group" aria-label="Filtrar por transportadora">
-      <button class="chip${filtroAtivo.length ? '' : ' on'}" data-ft="" aria-pressed="${!filtroAtivo.length}">Todas · ${todosAbertos.length}</button>
-      ${grupos.map(([g, n]) => `<button class="chip${filtroAtivo.includes(g) ? ' on' : ''}" data-ft="${esc(g)}" aria-pressed="${filtroAtivo.includes(g)}">${filtroAtivo.includes(g) ? ic('check') : ''}${esc(g)} · ${n}</button>`).join('')}</div>` : ''}
+      <button class="chip${filtroAtivo.length ? '' : ' on'}" data-ft="" aria-pressed="${!filtroAtivo.length}">Todas <span class="n">${todosAbertos.length}</span></button>
+      ${grupos.map(([g, n]) => `<button class="chip${filtroAtivo.includes(g) ? ' on' : ''}" data-ft="${esc(g)}" aria-pressed="${filtroAtivo.includes(g)}">${filtroAtivo.includes(g) ? ic('check') : ''}${esc(g)} <span class="n">${n}</span></button>`).join('')}</div>` : ''}
     ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote${filtroAtivo.length ? ` (só ${esc(filtroAtivo.join(', '))}: troque no filtro acima)` : ''}. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
         <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
-      : `<button class="btn sec" id="lote" style="margin-bottom:12px">${ic('caixa')} Separar vários pedidos juntos</button>`) : ''}</div>
-    <div class="card list">${abertos.map(item).join('') || `<div class="note">${ic('check')} Nenhum pedido esperando separação${filtroAtivo.length ? ' nessas transportadoras' : ''}.</div>`}</div>
+      : `<button class="btn btn-trac" id="lote">${ic('caixa')} Separar vários pedidos juntos</button>`) : ''}</div>
+    <div class="sec-cab"><h3>A separar</h3><span class="qtd">${abertos.length}</span></div>
+    <div class="pc-lista">${abertos.map(card).join('') || `<div class="card vazio-ok">${ic('check')} Nenhum pedido esperando separação${filtroAtivo.length ? ' nessas transportadoras' : ''}.</div>`}</div>
     ${SEP.escolher ? `<button class="btn lote-bar" id="lfaz" ${SEP.sel.size ? '' : 'disabled'}>${SEP.sel.size ? `Separar ${plural(SEP.sel.size, 'pedido', 'pedidos')} juntos` : 'Escolha os pedidos'}</button>` : ''}
-    ${feitos.length ? `<section class="feitos"><div class="feitos-cab"><h3>${ic('check')} Separados nas últimas 24 h</h3><span class="qtd">${feitos.length}</span></div>
-      <div class="feitos-res">${plural(feitos.filter(p => p.conferidoEm).length, 'conferido', 'conferidos')}${feitos.some(p => !p.conferidoEm) ? ` · <b>${feitos.filter(p => !p.conferidoEm).length} ${feitos.filter(p => !p.conferidoEm).length === 1 ? 'falta' : 'faltam'} conferir</b>` : ''}</div>
-      <div class="card list">${(SEP.verFeitos ? feitos : feitos.slice(0, 3)).map(item).join('')}</div>
-      ${feitos.length > 3 ? `<button class="btn sec" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 3}`}</button>` : ''}</section>` : ''}`;
+    ${feitos.length ? `<section class="feitos${SEP.feitosAberto ? '' : ' fechado'}"><button class="feitos-cab" id="feitoscab" aria-expanded="${SEP.feitosAberto}"><h3>${ic('check')} Separados nas últimas 24 h</h3><span class="qtd">${feitos.length}</span><span class="feitos-ch">${ic('chevron-down')}</span></button>
+      ${SEP.feitosAberto ? `<div class="pf-lista">${(SEP.verFeitos ? feitos : feitos.slice(0, 3)).map(linhaFeito).join('')}</div>
+      ${feitos.length > 3 ? `<button class="btn sec" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 3}`}</button>` : ''}` : ''}</section>` : ''}`;
+  const fc = $('#feitoscab'); if (fc) fc.onclick = () => { SEP.feitosAberto = !SEP.feitosAberto; store.set('wms_feitos', SEP.feitosAberto ? '1' : '0'); telaSeparar('cache'); };
+  document.querySelectorAll('.pf').forEach(el => el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
   const vf = $('#verfeitos'); if (vf) vf.onclick = () => { SEP.verFeitos = !SEP.verFeitos; telaSeparar('cache'); };
   // a busca no Bling é automática (a cada 2 min no servidor): a lista se atualiza sozinha enquanto a tela está aberta
   clearInterval(SEP.relogio); SEP.relogio = setInterval(async () => {
@@ -1937,18 +2008,19 @@ function telaPedido() {
     : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${un(L)}</b>${L.porCaixa ? ` (${filmes(L)})` : ''}${P.lote ? ` (${L.por.map(x => `${un(L, x.qtd)} do #${esc(x.numero)}`).join(', ')})` : ''}${meiaAqui ? ` da posição <b>${POSICAO[meiaAqui]}</b> (${POSICAO[meiaAqui] === 'A' ? '1ª' : '2ª'} metade do caminho, à ${ladoTxt(SEP.endereco, POSICAO[meiaAqui])})` : ''} e confirme.`;
   const cx = caixaDoPedido(P.vendidos);
   const porTxt = l => P.lote ? `<div class="por">${l.por.map(x => `<span class="${x.separado >= x.qtd ? 'f' : ''}">#${esc(x.numero)} × ${un(l, x.qtd)}</span>`).join('')}</div>` : '';
-  const montar = P.lote ? P.pedidos.map(x => { const c = caixaDoPedido(x.vendidos);
-    return `<div class="monta"><div><b>#${esc(x.numero)}</b><div class="note">${esc(x.cliente)}</div>${transpCurta(x.transportadora, x.cliente) ? `<span class="transp">${ic('caminhao')} ${esc(transpCurta(x.transportadora, x.cliente))}</span>` : ''}
-      <div style="margin-top:4px;font-size:14px">${x.vendidos.map(v => `${esc(v.codigo)} × ${v.qtd.toLocaleString('pt-BR')}`).join(' · ')}</div>
-      ${c && c.ok ? `<div><span class="caixa">${ic('caixa')} Caixa <b>${esc(c.id)}</b></span></div>` : ''}</div>
-      ${x.conferidoEm ? `<span class="st ok">${ic('check')} conferido</span>` : x.status === 'SEPARADO' ? `<button class="btn" data-confl="${esc(x.id)}">Conferir</button>` : '<span class="st">falta separar</span>'}</div>`; }).join('') : '';
+  const montar = P.lote ? P.pedidos.map(x => { const sv = servicoEnvio(x.transportadora, x.cliente), tr = transpCurta(x.transportadora, x.cliente);
+    return `<div class="pc ${sv.cor}"><div class="pc-top"><b class="pc-tit">#${esc(x.numero)}</b>${x.conferidoEm ? `<span class="pc-tag ok">${ic('check')} Conferido</span>` : sv.tag ? `<span class="pc-tag">${esc(sv.tag)}</span>` : ''}</div>
+      <div class="pc-sub">${esc(nomeCliente(x.cliente))}</div>
+      <div class="pc-chips">${caixaChip(x.vendidos)}${tr ? `<span class="pc-chip">${ic('caminhao')} ${esc(tr)}</span>` : ''}</div>
+      <div class="pc-obs">${x.vendidos.map(v => `${esc(v.codigo)} × ${v.qtd.toLocaleString('pt-BR')}`).join(' · ')}</div>
+      ${x.conferidoEm ? '' : x.status === 'SEPARADO' ? `<button class="btn pc-bt" data-confl="${esc(x.id)}">Conferir ${ic('seta-dir')}</button>` : '<div class="pc-info"><span>Falta separar</span></div>'}</div>`; }).join('') : '';
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${P.lote ? 'Lote · ' + esc(P.numero) : '#' + esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
       ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}${cx.faltam.length ? `<small> · sem medida: ${cx.faltam.map(esc).join(', ')}</small>` : ''}</div>` : ''}</div>
       <span class="st ${feito ? 'ok' : 'and'}">${P.linhas.length - falta.length}/${P.linhas.length}</span></div></div>
     <div class="card"><div class="rota-cab"><b>${feito || !L ? `Volte para a bancada ${bancadaAtual()}` : 'Rota'}</b><small id="rotainfo"></small></div><div class="rota" id="rota"><div class="note">Carregando o mapa…</div></div></div>
     ${feito && P.lote ? `<div class="card ${P.pedidos.every(x => x.conferidoEm) ? 'bom' : ''}"><h2 style="margin:0 0 6px">${P.pedidos.every(x => x.conferidoEm) ? ic('check') + ' Lote concluído' : 'Na bancada: monte cada pedido'}</h2>
         <div class="note">Separe os produtos em uma caixa para cada pedido, como na lista, e toque em <b>Conferir</b> para bipar os produtos dele e imprimir a etiqueta.</div>
-        <div class="list" style="margin-top:6px">${montar}</div></div>`
+        <div class="pc-lista" style="margin-top:12px">${montar}</div></div>`
     : feito ? `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Pedido separado</h2><div class="note">Por ${esc(P.usuario)} · ${fdata(P.separadoEm)}.${P.conferidoEm ? ` Conferido por ${esc(P.conferidoPor)} · ${fdata(P.conferidoEm)}.` : ''}</div>
         ${P.conferidoEm ? `${escolhaBancada(bancadaAtual(), 'Imprimir a etiqueta de novo na:')}<button class="btn sec" id="reetq">Imprimir a etiqueta de novo</button>` : '<button class="btn" id="irconf">Conferir na bancada</button>'}
         ${S.usuario.admin ? '<button class="btn sec" id="reabre">Reabrir separação</button>' : ''}</div>`
@@ -2279,9 +2351,13 @@ async function telaReceb() {
   $('#app').innerHTML = `<div class="card"><h3>Nova nota do fornecedor</h3>
       <div class="note">Escolha o arquivo <b>XML</b> da nota (o fornecedor manda junto com o PDF). O WMS lista os itens para conferir, sugere onde guardar e, no fim, dá a entrada no Bling do que foi contado.</div>
       <label class="btn" style="margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ic('nota')} Escolher o XML da nota<input type="file" id="rxml" accept=".xml,text/xml,application/xml" hidden></label></div>
-    <div class="card"><h3>Notas recebidas</h3><div class="list">${l.length ? l.map(x => `<button class="it rcb" data-rcb="${x.id}"><span><b>NF ${esc(x.numero)}</b> · ${esc(x.fornecedor)}<br>
-        <small class="note">${x.itens} ${x.itens === 1 ? 'item' : 'itens'} · aberta por ${esc(x.usuario)} · ${fdata(x.criado_em)}</small></span>
-        <span class="st ${x.status === 'CONCLUIDO' ? 'ok' : 'and'}">${x.status === 'CONCLUIDO' ? ic('check') + ' no Bling' : 'conferindo'}</span></button>`).join('') : '<div class="note">Nenhuma nota ainda.</div>'}</div></div>`;
+    <div class="sec-cab"><h3>Notas recebidas</h3><span class="qtd">${l.length}</span></div>
+    <div class="pc-lista">${l.length ? l.map(x => { const ok = x.status === 'CONCLUIDO';
+      return `<div class="pc ${ok ? 'feito' : 'normal'}" data-rcb="${x.id}"><div class="pc-top"><b class="pc-tit">NF ${esc(x.numero)}</b><span class="pc-tag${ok ? ' ok' : ''}">${ok ? 'No Bling' : 'Conferindo'}</span></div>
+        <div class="pc-sub">${esc(x.fornecedor)}</div>
+        <div class="pc-chips"><span class="pc-chip">${ic('nota')} ${plural(x.itens, 'item', 'itens')}</span></div>
+        <div class="pc-info"><span>${esc(x.usuario)}</span><span>${fdata(x.criado_em)}</span></div>
+        <button class="btn ${ok ? 'sec ' : ''}pc-bt">${ok ? 'Ver a nota' : 'Continuar a conferência'} ${ic('seta-dir')}</button></div>`; }).join('') : '<div class="card note">Nenhuma nota ainda.</div>'}</div>`;
   document.querySelectorAll('[data-rcb]').forEach(b => b.onclick = () => { RCB.id = +b.dataset.rcb; RCB.r = null; telaReceb(); });
   $('#rxml').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -3065,21 +3141,21 @@ async function telaAprov() {
   S.npend = l.length; pintarMenu();
   const conts = l.filter(x => x.tipo === 'CONTAGEM'), movs = l.filter(x => x.tipo !== 'CONTAGEM');
   const nf = v => Number(v).toLocaleString('pt-BR');
-  const topo = (icone, tipo, cls, quem, quando) => `<div class="ap-top"><span class="ap-chip ${cls}">${ic(icone)} ${tipo}</span><small>${esc(quem)} · ${fdata(quando)}</small></div>`;
-  const prod = x => `<div class="ap-prod"><b>${esc(nomeCurto(x.nome))}</b><small>${esc(x.codigo)} · ${esc(x.nome)}</small></div>`;
-  const cont = c => `<div class="card ap">${topo('contagem', 'Contagem', '', c.usuario, c.data)}${prod(c)}
-      <div class="ap-conta"><div><small>No Bling</small><b>${nf(c.saldoBling)}</b></div><span class="ap-seta">${ic('chevron-right')}</span><div><small>Contado</small><b>${nf(c.contado)}</b></div>
-        <div class="ap-dif ${c.diferenca < 0 ? 'neg' : 'pos'}"><small>Ajuste</small><b>${c.diferenca > 0 ? '+' : ''}${nf(c.diferenca)}</b></div></div>
-      <div class="ap-bts"><button class="btn sec" data-rj="${esc(c.id)}">Recontar</button><button class="btn" data-ap="${esc(c.id)}">Aprovar</button></div></div>`;
+  // card padrão: faixa e etiqueta pela cor do tipo (contagem azul, saída vermelha, entrada verde)
+  const topo = (x, tipo) => `<div class="pc-top"><b class="pc-tit">${esc(nomeCurto(x.nome))}</b><span class="pc-tag">${tipo}</span></div><div class="pc-sub">${esc(x.codigo)} · ${esc(x.nome)}</div>`;
+  const quem = x => `<div class="pc-info"><span>${esc(x.usuario)}</span><span>${fdata(x.data)}</span></div>`;
+  const cont = c => `<div class="pc conta">${topo(c, 'Contagem')}
+      <div class="pc-chips"><span class="pc-chip">No Bling <b>${nf(c.saldoBling)}</b></span><span class="pc-chip">Contado <b>${nf(c.contado)}</b></span><span class="pc-chip forte ${c.diferenca < 0 ? 'neg' : 'pos'}">Ajuste ${c.diferenca > 0 ? '+' : ''}${nf(c.diferenca)}</span></div>
+      ${quem(c)}<div class="pc-bts"><button class="btn sec" data-rj="${esc(c.id)}">Recontar</button><button class="btn" data-ap="${esc(c.id)}">Aprovar</button></div></div>`;
   const mov = m => { const sai = m.tipo === 'SAIDA';
-    return `<div class="card ap">${topo(sai ? 'saida' : 'entrada', sai ? 'Saída' : 'Entrada', sai ? 'sai' : 'ent', m.usuario, m.data)}${prod(m)}
-      <div class="ap-conta"><div class="ap-dif ${sai ? 'neg' : 'pos'}"><small>${sai ? 'Sai do estoque' : 'Entra no estoque'}</small><b>${sai ? '−' : '+'}${nf(m.quantidade)}</b></div>
-        <div class="ap-mot"><small>Motivo</small><span>${esc(m.motivo)}${m.obs ? `<em>${esc(m.obs)}</em>` : ''}</span></div></div>
-      <div class="ap-bts"><button class="btn sec" data-rj="${esc(m.id)}">Recusar</button><button class="btn" data-ap="${esc(m.id)}">Aprovar</button></div></div>`; };
+    return `<div class="pc ${sai ? 'sai' : 'ent'}">${topo(m, sai ? 'Saída' : 'Entrada')}
+      <div class="pc-chips"><span class="pc-chip forte ${sai ? 'neg' : 'pos'}">${sai ? '−' : '+'}${nf(m.quantidade)} un</span><span class="pc-chip">${esc(m.motivo)}</span></div>
+      ${m.obs ? `<div class="pc-obs">${esc(m.obs)}</div>` : ''}
+      ${quem(m)}<div class="pc-bts"><button class="btn sec" data-rj="${esc(m.id)}">Recusar</button><button class="btn" data-ap="${esc(m.id)}">Aprovar</button></div></div>`; };
   $('#app').innerHTML = !l.length ? `<div class="card ap-vazio">${ic('check')}<b>Nada esperando aprovação</b><span class="note">Contagens com diferença e saídas ou entradas de operadores aparecem aqui.</span></div>`
     : `<div class="ap-resumo"><b>${l.length}</b><span>${l.length === 1 ? 'esperando você' : 'esperando você'}</span><small>${[conts.length ? plural(conts.length, 'contagem', 'contagens') : '', movs.length ? plural(movs.length, 'lançamento', 'lançamentos') : ''].filter(Boolean).join(' · ')}</small></div>
-      ${conts.length ? `<h3 class="ap-sec">Contagens com diferença</h3>${conts.map(cont).join('')}` : ''}
-      ${movs.length ? `<h3 class="ap-sec">Saídas e entradas de operadores</h3>${movs.map(mov).join('')}` : ''}`;
+      ${conts.length ? `<div class="sec-cab"><h3>Contagens com diferença</h3><span class="qtd">${conts.length}</span></div><div class="pc-lista">${conts.map(cont).join('')}</div>` : ''}
+      ${movs.length ? `<div class="sec-cab"><h3>Saídas e entradas de operadores</h3><span class="qtd">${movs.length}</span></div><div class="pc-lista">${movs.map(mov).join('')}</div>` : ''}`;
   const decide = async (id, aprovar) => { try { busy($('#app'), true); await call('decidir', { id, aprovar }); toast(aprovar ? 'Lançado no Bling' : (String(id).startsWith('M') ? 'Recusado' : 'Marcado para recontar'), 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov(); };
   document.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const c = l.find(x => String(x.id) === b.dataset.ap);
