@@ -102,14 +102,21 @@ await t('busca por GTIN bipado, por SKU e por nome', async () => {
   const k = ok(await api('buscarProduto', { termo: 'CXCELHD50' }, op.sessao))[0]; assert.equal(k.kit, true); assert.equal(k.valor, 105, 'kit vale 50 × custo do filme');
 });
 const idDe = async c => (await sql`select id from produtos where codigo=${c}`)[0].id;
-await t('saída rápida de produto simples baixa no Bling', async () => {
-  ok(await api('saida', { produtoId: await idDe('CB-1-CC'), quantidade: 2, motivo: 'Uso interno' }, op.sessao));
+await t('saída do operador espera aprovação; aprovada, baixa no Bling', async () => {
+  const r = ok(await api('saida', { produtoId: await idDe('CB-1-CC'), quantidade: 2, motivo: 'Uso interno' }, op.sessao));
+  assert.equal(r.pendente, true); assert.equal(B.saldo[3], 21, 'ainda não mexeu no Bling');
+  const p = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'SAIDA'); assert.equal(p.quantidade, 2); assert.equal(p.usuario, 'Eduardo');
+  ok(await api('decidir', { id: p.id, aprovar: true }, adm.sessao));
+  assert.equal(ok(await api('pendentes', {}, adm.sessao)).filter(x => x.tipo !== 'CONTAGEM').length, 0);
   assert.equal(B.saldo[3], 19); const l = B.lancamentos.at(-1);
   assert.equal(l.operacao, 'S'); assert.match(l.observacoes, /Uso interno · Eduardo/);
 });
 await t('saída de KIT cai nos componentes (2 caixas = 100 filmes)', async () => {
-  ok(await api('saida', { produtoId: await idDe('CXCELHD50'), quantidade: 2, motivo: 'Demonstração' }, op.sessao));
+  ok(await api('saida', { produtoId: await idDe('CXCELHD50'), quantidade: 2, motivo: 'Demonstração' }, adm.sessao));
   assert.equal(B.saldo[2], 23530);
+  const r = ok(await api('saida', { produtoId: await idDe('CB-1-CC'), quantidade: 1, motivo: 'Uso interno' }, op.sessao));
+  const p = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'SAIDA'); ok(await api('decidir', { id: p.id, aprovar: false }, adm.sessao));
+  assert.equal(B.saldo[3], 19, 'recusada não baixa'); void r;
 });
 await t('motivo "Outro" exige observação; quantidade inválida barrada', async () => {
   const id = await idDe('CB-1-CC');
@@ -117,7 +124,7 @@ await t('motivo "Outro" exige observação; quantidade inválida barrada', async
   assert.match((await api('saida', { produtoId: id, quantidade: 0, motivo: 'Uso interno' }, op.sessao)).erro, /inválida/);
 });
 await t('histórico do operador (com data)', async () => {
-  const h = ok(await api('minhasSaidas', {}, op.sessao)); assert.equal(h.length, 2); assert.equal(h[0].codigo, 'CXCELHD50');
+  const h = ok(await api('minhasSaidas', {}, op.sessao)); assert.equal(h.length, 2); assert.equal(h[0].status, 'RECUSADO'); assert.equal(h[1].status, 'OK');
   assert.ok(!isNaN(new Date(h[0].data)), 'data chega como texto válido'); assert.equal(typeof h[0].quantidade, 'number');
 });
 await t('brinde do Checkout: token, mapa, quantidade, idempotente', async () => {
@@ -168,7 +175,7 @@ await t('rejeitar contagem', async () => {
 await t('histórico de saídas: admin vê de todos, operador só as suas, sem ajustes de contagem', async () => {
   const h = ok(await api('minhasSaidas', { limite: 50 }, adm.sessao));
   assert.ok(h.length >= 2 && h.every(m => ['SAIDA', 'BRINDE'].includes(m.tipo)) && h.some(m => m.usuario === 'Eduardo'));
-  assert.equal(ok(await api('minhasSaidas', { minhas: true }, adm.sessao)).length, 0);
+  assert.ok(ok(await api('minhasSaidas', { minhas: true }, adm.sessao)).every(m => m.usuario === adm.usuario.nome));
   assert.ok(ok(await api('minhasSaidas', {}, op.sessao)).every(m => m.usuario === 'Eduardo'));
 });
 await t('token do Bling expirado é renovado uma vez só (chamadas simultâneas)', async () => {
@@ -180,7 +187,7 @@ await t('token do Bling expirado é renovado uma vez só (chamadas simultâneas)
 });
 await t('erro do Bling vira mensagem e fica registrado', async () => {
   B.falharEstoque = true;
-  const r = await api('saida', { produtoId: await idDe('CB-1-CC'), quantidade: 1, motivo: 'Uso interno' }, op.sessao);
+  const r = await api('saida', { produtoId: await idDe('CB-1-CC'), quantidade: 1, motivo: 'Uso interno' }, adm.sessao);
   B.falharEstoque = false;
   assert.match(r.erro, /Saldo insuficiente \(quantidade\)/);
   assert.equal((await sql`select status from movimentos order by id desc limit 1`)[0].status, 'ERRO');
@@ -417,7 +424,8 @@ await t('saldo do Bling zerado tira o produto de todos os endereços (kit pelo s
 });
 await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entra nos componentes', async () => {
   const cb = await pid('CB-1-CC'), kit = await pid('CXCELHD50');
-  assert.match((await api('entrada', { produtoId: cb, quantidade: 5, motivo: 'Devolução de cliente' }, op.sessao)).erro, /administradores/);
+  const pe = ok(await api('entrada', { produtoId: cb, quantidade: 5, motivo: 'Devolução de cliente' }, op.sessao)); assert.equal(pe.pendente, true, 'entrada do operador vai para aprovação');
+  const pm = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'ENTRADA'); ok(await api('decidir', { id: pm.id, aprovar: false }, adm.sessao));
   assert.match((await api('entrada', { produtoId: cb, quantidade: 5, motivo: 'Outro' }, adm.sessao)).erro, /Observação/);
   const s0 = B.saldo[3];
   assert.equal(ok(await api('saldoProduto', { produtoId: cb }, adm.sessao)).saldo, s0);

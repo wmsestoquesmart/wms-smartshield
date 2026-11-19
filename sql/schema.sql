@@ -247,3 +247,6 @@ create table if not exists dispositivos (
   visto_em  timestamptz not null default now()
 );
 alter table dispositivos enable row level security;
+
+-- Saída e entrada de operador: ficam PENDENTE até um admin aprovar (status PENDENTE | OK | ERRO | RECUSADO)
+alter table movimentos add column if not exists produto_id text not null default '';

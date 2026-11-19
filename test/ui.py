@@ -52,7 +52,7 @@ async def main():
         await pg.click('[data-t=brindes]'); await pg.click('#mais')
         await pg.fill('td input[data-k=texto]', 'Plaquinha'); await pg.fill('td input[data-k=codigo]', 'PLAQUINHA'); await pg.click('#salvar')
         await expect(pg.locator('#toast')).to_contain_text('Brindes salvos')
-        await pg.click('[data-t=ext]'); await expect(pg.locator('.code').first).to_contain_text('/api'); await shot(pg, '04_ext')
+        await pg.click('[data-t=bling]'); await expect(pg.locator('.integ .code').nth(-2)).to_contain_text('/api'); await shot(pg, '04_ext')
         # operador
         await menu(pg, 'sair'); await pg.click('text=Eduardo')
         for k in '4321': await pg.click(f'[data-k="{k}"]')
@@ -61,7 +61,7 @@ async def main():
         await expect(pg.locator('.sel')).to_contain_text('CABO USB-C')
         await pg.click('[data-q="1"]'); await pg.click('[data-m="Uso interno"]'); await pg.click('#dar')
         await expect(pg.locator('#conf')).to_contain_text('sem nota fiscal'); await shot(pg, '05a_confirma_saida'); await pg.click('#csim')
-        await expect(pg.locator('#toast')).to_contain_text('Baixa de 2×')
+        await expect(pg.locator('#toast')).to_contain_text('enviada para aprovação')
         await expect(pg.locator('#hist .it').first).to_contain_text('CB-1-CC'); await shot(pg, '05_saida_hist')
         # pesquisa: recentes ao tocar no campo vazio; resultados enquanto digita (sem Enter), ignorando hífen
         await pg.click('#cod'); await expect(pg.locator('.sug')).to_contain_text('Pesquisas recentes'); await expect(pg.locator('.sug .o').first).to_contain_text('CABO USB-C')
@@ -78,9 +78,11 @@ async def main():
         # admin aprova
         await menu(pg, 'sair'); await pg.click('text=Danilo')
         await pg.keyboard.type('1234'); await pg.keyboard.press('Enter')  # PIN pelo teclado do PC
-        await expect(pg.locator('#dApr')).to_have_text('1')
-        await menu(pg, 'aprov'); await expect(pg.locator('[data-ap]')).to_be_visible(); await shot(pg, '07_aprovacoes')
-        await pg.click('[data-ap]'); await expect(pg.locator('#conf')).to_contain_text('Lançar ajuste'); await pg.click('#csim'); await expect(pg.locator('text=Nenhum ajuste esperando')).to_be_visible()
+        await expect(pg.locator('#dApr')).to_have_text('2')  # contagem + saída do operador
+        await menu(pg, 'aprov'); await expect(pg.locator('[data-ap]')).to_have_count(2); await shot(pg, '07_aprovacoes')
+        await pg.locator('[data-ap]').first.click(); await expect(pg.locator('#conf')).to_contain_text('Lançar ajuste'); await pg.click('#csim')
+        await expect(pg.locator('[data-ap]')).to_have_count(1)
+        await pg.click('[data-ap]'); await expect(pg.locator('#conf')).to_contain_text('Dar a baixa'); await pg.click('#csim'); await expect(pg.locator('text=Nada esperando aprovação')).to_be_visible()
         await menu(pg, 'saida'); await expect(pg.locator('#hist .it').first).to_contain_text('Eduardo'); await shot(pg, '08_historico_saidas')  # admin vê de todos
         await expect(pg.locator('#histmais')).to_be_hidden()
         await pg.fill('#cod', 'CXCELHD50'); await pg.press('#cod', 'Enter')  # caixa na saída também vira o filme

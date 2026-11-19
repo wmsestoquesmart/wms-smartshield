@@ -47,7 +47,8 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
 
 1. **Kit virtual** (`formato='E'` e `tipo_estoque='V'`): a baixa vai para os **componentes** × quantidade. O valor do kit é a soma do custo dos componentes.
 2. **Valor do produto** = `fornecedor.precoCusto` do Bling. Se estiver vazio, usa o `preco` de venda. O valor só aparece em telas do WMS (ex.: aprovação da contagem); **todo lançamento no Bling (entrada E e saída S) vai com `preco` e `custo` = 0**, para não contar valor.
-3. **Saída rápida:** o histórico de saídas fica na própria tela (admin vê de todos, com quem fez; o relatório de perdas foi retirado em 17/11/2026). Só para o que sai **sem documento no Bling** (uso interno, perda, demonstração, brinde avulso, outro). Nunca para itens que já estão em NF ou pedido, senão baixa em dobro. O motivo "Outro" exige observação.
+3. **Operador não lança direto no Bling:** saída rápida e entrada rápida de um operador ficam em `movimentos` com status `PENDENTE` (com `produto_id`) e só vão para o Bling quando um admin aprova em Aprovações (`decidir` com id `M<id>`); recusada vira `RECUSADO`. Admin lança direto. Erro do Bling aparece como um X; tocar explica o motivo.
+3b. **Saída rápida:** o histórico de saídas fica na própria tela (admin vê de todos, com quem fez; o relatório de perdas foi retirado em 17/11/2026). Só para o que sai **sem documento no Bling** (uso interno, perda, demonstração, brinde avulso, outro). Nunca para itens que já estão em NF ou pedido, senão baixa em dobro. O motivo "Outro" exige observação.
 4. **Brinde do Checkout:**
    - A extensão manda `GET ?action=brinde&token=...&pedido=&cliente=&texto=`.
    - O texto é separado por `, ; + / e`, com quantidades como "2x", "x2" ou "2un".

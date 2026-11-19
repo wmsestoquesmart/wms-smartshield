@@ -671,10 +671,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return ids.join(',');
   }
   async function inserirMov(m, qq = q) {
-    await qq(`insert into movimentos(usuario,tipo,motivo,codigo,nome,quantidade,valor_unit,valor_total,pedido,obs,chave,bling_ids,status,erro)
-              values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+    await qq(`insert into movimentos(usuario,tipo,motivo,codigo,nome,quantidade,valor_unit,valor_total,pedido,obs,chave,bling_ids,status,erro,produto_id)
+              values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
       [m.usuario || '', m.tipo, m.motivo || '', m.codigo || '', m.nome || '', m.quantidade || 0, m.valorUnit || 0, m.valorTotal || 0,
-       m.pedido || '', m.obs || '', m.chave || '', m.blingIds || '', m.status || '', m.erro || '']);
+       m.pedido || '', m.obs || '', m.chave || '', m.blingIds || '', m.status || '', m.erro || '', m.produtoId || '']);
+  }
+  // Operador: saída e entrada ficam esperando um administrador aprovar (Aprovações); só então vão para o Bling.
+  async function movPendente(u, mov) {
+    await inserirMov({ ...mov, status: 'PENDENTE' });
+    return { ok: true, pendente: true, codigo: mov.codigo, nome: mov.nome, quantidade: mov.quantidade };
   }
   async function saida(u, d) {
     const qtd = Math.round(Number(d.quantidade));
@@ -685,7 +690,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (!p) erro('Produto não encontrado. Sincronize os produtos.');
     const obs = 'WMS · ' + d.motivo + ' · ' + u.nome + (d.obs ? ' · ' + d.obs : '');
     const vu = await valorDe(p);
-    const mov = { usuario: u.nome, tipo: 'SAIDA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '' };
+    const mov = { usuario: u.nome, tipo: 'SAIDA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '', produtoId: p.id };
+    if (!u.admin) return movPendente(u, mov);
     try { mov.blingIds = await lancar(p, qtd, 'S', obs); mov.status = 'OK'; }
     catch (e) { mov.status = 'ERRO'; mov.erro = String(e.message || e); }
     await inserirMov(mov);
@@ -723,7 +729,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.motivo === 'Outro' && !String(d.obs || '').trim()) erro('Explique o motivo em "Observação".');
     const p = await produtoPorId(d.produtoId), vu = await valorDe(p);
     const obs = 'WMS · Entrada · ' + d.motivo + ' · ' + u.nome + (d.obs ? ' · ' + d.obs : '');
-    const mov = { usuario: u.nome, tipo: 'ENTRADA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '' };
+    const mov = { usuario: u.nome, tipo: 'ENTRADA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '', produtoId: p.id };
+    if (!u.admin) return movPendente(u, mov);
     try { mov.blingIds = await lancar(p, qtd, 'E', obs); mov.status = 'OK'; }
     catch (e) { mov.status = 'ERRO'; mov.erro = String(e.message || e); }
     await inserirMov(mov);
@@ -751,9 +758,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (mov.status !== 'OK') erro(mov.erro);
     return { ok: true, codigo: p.codigo, diferenca: dif, saldo: novo };
   }
-  const ultimosEstoque = (d = {}) => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs from movimentos
-                                  where tipo = any($1::text[]) order by id desc limit $2`,
-                                  [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(50, Math.max(1, Number(d.limite) || 10))]);
+  const ultimosEstoque = (u, d = {}) => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs from movimentos
+                                  where tipo = any($1::text[]) and ($3::boolean or usuario=$4) order by id desc limit $2`,
+                                  [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(50, Math.max(1, Number(d.limite) || 10)), !!u.admin, u.nome]);
 
   // Histórico de saídas (saída rápida e brinde do Checkout). Admin vê as de todos; operador, só as suas.
   const minhasSaidas = (u, d = {}) => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, pedido from movimentos
@@ -1608,9 +1615,29 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await q('update produtos set ultima_contagem=now() where id=$1', [p.id]);
     return { status: reg.status, saldoBling: saldo, contado, diferenca: dif, valorDif: valor };
   }
-  const pendentes = () => q(`select id, data, usuario, codigo, nome, saldo_bling as "saldoBling", contado, diferenca, valor_dif as "valorDif"
-                             from contagens where status='PENDENTE' order by data`);
+  const pendentes = async () => [
+    ...(await q(`select 'CONTAGEM' as tipo, id, data, usuario, codigo, nome, saldo_bling as "saldoBling", contado, diferenca, valor_dif as "valorDif"
+                 from contagens where status='PENDENTE' order by data`)),
+    ...(await q(`select tipo, 'M' || id as id, data, usuario, codigo, nome, quantidade, motivo, obs from movimentos
+                 where status='PENDENTE' and tipo in ('SAIDA','ENTRADA') order by id`))];
+  async function decidirMov(u, d) {
+    const id = Number(String(d.id).slice(1));
+    const m = (await q("select * from movimentos where id=$1", [id]))[0];
+    if (!m || m.status !== 'PENDENTE') erro('Esse lançamento já foi decidido.');
+    if (!d.aprovar) {
+      await q("update movimentos set status='RECUSADO', erro=$2 where id=$1", [id, 'recusado por ' + u.nome + (d.obs ? ' · ' + d.obs : '')]);
+      return pendentes();
+    }
+    const p = (m.produto_id && (await produtos('where id=$1', [m.produto_id]))[0]) || (await produtos('where codigo=$1 limit 1', [m.codigo]))[0];
+    if (!p) erro('Produto não existe mais no Bling. Sincronize os produtos.');
+    const op = m.tipo === 'SAIDA' ? 'S' : 'E';
+    const obs = 'WMS · ' + (op === 'E' ? 'Entrada · ' : '') + m.motivo + ' · ' + m.usuario + ' · aprovado por ' + u.nome + (m.obs ? ' · ' + m.obs : '');
+    try { const ids = await lancar(p, Number(m.quantidade), op, obs); await q("update movimentos set status='OK', bling_ids=$2, erro='' where id=$1", [id, ids]); }
+    catch (e) { await q("update movimentos set status='ERRO', erro=$2 where id=$1", [id, String(e.message || e)]); erro(String(e.message || e)); }
+    return pendentes();
+  }
   async function decidir(u, d) {
+    if (String(d.id).startsWith('M')) return decidirMov(u, d);
     await tx(async qq => {
       await travar(qq, 401);
       const c = (await qq('select * from contagens where id=$1', [d.id]))[0];
@@ -1643,6 +1670,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         catalogo: () => catalogo(),
         produtoResumo: async d => resumo(await produtoPorId(d.id)),
         saida: d => saida(u, d),
+        entrada: d => entrada(u, d),
+        ultimosEstoque: d => ultimosEstoque(u, d),
         minhasSaidas: d => minhasSaidas(u, d),
         contagemDoDia: () => contagemDoDia(),
         saldoAgora: d => saldoAgora(d.codigo),
@@ -1701,9 +1730,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         reabrirSeparacao: d => reabrirSeparacao(d),
         liberarSemSaldo: () => liberarSemSaldo(u),
         saldoProduto: d => saldoProduto(d),
-        entrada: d => entrada(u, d),
         acertarSaldo: d => acertarSaldo(u, d),
-        ultimosEstoque: d => ultimosEstoque(d),
         indicadores: d => indicadores(d),
         concluirRecebimento: d => concluirRecebimento(u, d),
         testarNotificacao: () => testarNotificacao(u),
