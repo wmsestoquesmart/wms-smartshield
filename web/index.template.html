@@ -888,6 +888,14 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .hm-st.pend{color:var(--warn)}button.hm-st.erro{color:var(--bad);cursor:pointer;padding:4px 8px;margin:-4px -8px;border-radius:8px}
 .hm-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .hm-bts .btn{margin:0;min-height:44px;padding:8px 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px}.hm-bts .btn svg{width:17px;height:17px}
+
+/* troca de tema: círculo saindo do botão (View Transitions) e o ícone girando */
+html.vt-tema::view-transition-old(root),html.vt-tema::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.vt-tema::view-transition-new(root){z-index:2}
+#tema svg{transition:transform .2s ease}#tema:active svg{transform:scale(.85)}
+#tema.gira svg{animation:tema-gira .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes tema-gira{from{transform:rotate(-120deg) scale(.3);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#tema.gira svg{animation:none}}
 </style>
 </head>
 <body>
@@ -1019,7 +1027,20 @@ function pintarTema() {
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = claro ? '#f4f4f0' : '#0f0f0f';
 }
 function mudarTema(novo) { document.documentElement.setAttribute('data-theme', novo === 'claro' ? 'light' : 'dark'); store.set('wms_tema', novo); pintarTema(); }
-$('#tema').onclick = () => mudarTema(temaAtual() === 'claro' ? 'escuro' : 'claro');
+// troca de tema animada: o tema novo se espalha num círculo a partir do botão, e o ícone (sol/lua) gira ao trocar
+function trocarTema() {
+  const novo = temaAtual() === 'claro' ? 'escuro' : 'claro', b = $('#tema');
+  const gira = () => { b.classList.remove('gira'); void b.offsetWidth; b.classList.add('gira'); };
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { mudarTema(novo); return gira(); }
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const raio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.documentElement.classList.add('vt-tema');
+  const t = document.startViewTransition(() => { mudarTema(novo); gira(); });
+  t.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${raio}px at ${x}px ${y}px)`] },
+    { duration: 560, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  t.finished.finally(() => document.documentElement.classList.remove('vt-tema'));
+}
+$('#tema').onclick = trocarTema;
 const CORES = [['verde', 'Verde', '#dafa9c', '#0f0f0f'], ['branco', 'Branco', '#ffffff', '#0f0f0f'], ['preto', 'Preto', '#0f0f0f', '#ffffff'],
   ['laranja', 'Laranja Smart', '#ff4e00', '#ffffff'], ['azul', 'Azul', '#2563eb', '#ffffff'], ['rosa', 'Roxo / rosa', '#c026d3', '#ffffff']];
 const corAtual = () => document.documentElement.getAttribute('data-cor') || 'verde';
