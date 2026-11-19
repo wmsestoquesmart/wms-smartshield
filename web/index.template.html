@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f0f0f">
+<meta name="theme-color" content="#f4f4f0">
 <title>WMS Smart Shield</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -18,9 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
 (function(){var t=null;try{t=localStorage.getItem('wms_tema')}catch(e){}
-if(t!=='claro'&&t!=='escuro'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'claro':'escuro'}
+if(t!=='claro'&&t!=='escuro'){t='claro'}
 document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark');
-var c=null;try{c=localStorage.getItem('wms_cor')}catch(e){}if(c&&c!=='verde')document.documentElement.setAttribute('data-cor',c)})();
+var c=null;try{c=localStorage.getItem('wms_cor')}catch(e){}if(!c)c='laranja';if(c!=='verde')document.documentElement.setAttribute('data-cor',c);
+var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='claro'?'#f4f4f0':'#0f0f0f'})();
 </script>
 <style>
 /* Visual: paleta "Soot and lime" + Urbanist / DM Mono (sorteados pela skill design-taste-frontend, perfil software).
