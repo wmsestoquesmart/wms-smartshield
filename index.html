@@ -2956,9 +2956,7 @@ async function telaAdmin(aba) {
           <label for="mcsec">Secret do Melhor Envio ${c.meTemSecret ? '(já salvo — preencha só para trocar)' : ''}</label><input id="mcsec" type="password" autocomplete="off">
           <button class="btn dark" id="msalvar">Salvar aplicativo</button>
           <button class="btn" id="mconectar" ${c.meClientId && c.meTemSecret && c.meEmail ? '' : 'disabled'}>${c.meConectado && !c.meTokenPessoal ? 'Reconectar ao Melhor Envio' : 'Conectar ao Melhor Envio'}</button></details>
-          </section><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-          <section><h3>Produtos</h3><div class="note">${c.produtos} produtos na cópia local, <b>${c.produtosVisiveis} ligados no WMS</b> (escolha em Administração › Produtos)${c.ultimaSync ? ' · última sincronização ' + fdata(c.ultimaSync) : ''}. Sincronize sempre que cadastrar produto novo ou mudar GTIN.</div>
-          <button class="btn sec" id="sync" ${c.blingConectado ? '' : 'disabled'}>Sincronizar produtos agora</button></section></div>`;
+          </section></div>`;
         $('#salvar').onclick = async () => { try { await call('salvarConfig', { clientId: $('#cid').value, clientSecret: $('#csec').value }); toast('Salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
         $('#msalvar').onclick = async () => { try { await call('salvarConfig', { meClientId: $('#mcid').value, meClientSecret: $('#mcsec').value, meEmail: $('#mmail').value }); toast('Melhor Envio salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
         $('#mtoksalva').onclick = async () => { const t = $('#mtok').value.trim(); if (!$('#mmail').value.trim()) return toast('Preencha o e-mail de contato técnico.', 'bad'); if (!t) return toast('Cole o token do Melhor Envio.', 'bad');
@@ -2973,14 +2971,6 @@ async function telaAdmin(aba) {
           try { const url = await call('urlBling', { volta: location.origin + location.pathname }); (box().querySelector('section') || box()).insertAdjacentHTML('beforeend', `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir o Bling para autorizar ${ic('chevron-right')}</a><div class="note">Depois de autorizar, o Bling traz você de volta para cá.</div>`); }
           catch (e) { toast(e.message, 'bad'); }
         };
-        $('#sync').onclick = async () => {
-          const b = $('#sync'); b.disabled = true; b.textContent = 'Buscando a lista no Bling…';
-          try {
-            let r = await call('sincronizar');
-            while (!r.fim) { b.textContent = `Sincronizando… ${r.feitos} de ${r.total}`; r = await call('sincronizar', { etapa: 'lote' }); }
-            toast(r.total + ' produtos sincronizados', 'ok'); CAT_BUSCA = null; EST = await call('estado'); telaAdmin('bling');
-          } catch (e) { toast(e.message, 'bad'); b.disabled = false; b.textContent = 'Sincronizar produtos agora (continua de onde parou)'; }
-        };
       } else if (aba === 'regras') {
         box().innerHTML = `<h3>Contagem cíclica</h3>
           <div class="campos3"><div><label for="pd">Produtos por dia</label><input id="pd" type="number" min="1" max="50" value="${c.porDia}"></div></div>
@@ -2992,7 +2982,7 @@ async function telaAdmin(aba) {
           <label>URL do WMS</label><div class="code">${esc(c.urlApp)}</div><label>Token</label><div class="code">${esc(c.tokenExtensao)}</div>`;
       }
     } else if (aba === 'prods') {
-      let lista = await call('produtosAdmin'), filtro = '', ver = 'todos';
+      let lista = await call('produtosAdmin'), filtro = '', ver = 'todos'; const c = await call('config');
       const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const filtrados = () => lista.filter(p => (ver === 'todos' || (ver === 'on' ? p.visivel : !p.visivel))
         && (!filtro || norm(p.codigo + ' ' + p.nome + ' ' + p.gtin).includes(norm(filtro))));
@@ -3001,6 +2991,8 @@ async function telaAdmin(aba) {
         box().innerHTML = `<h3>Produtos no WMS</h3>
           <div class="note">Só os produtos <b>ligados</b> aparecem na busca da saída rápida e na contagem do dia. Produto novo no Bling chega <b>desligado</b>. Kits ligados podem ter baixa de caixa inteira (cai nos filmes).</div>
           <div class="kpis" style="margin:10px 0"><div><small>Ligados</small><b class="ok">${on}</b></div><div><small>Desligados</small><b>${lista.length - on}</b></div><div><small>Total</small><b>${lista.length}</b></div></div>
+          <div class="note">${c.ultimaSync ? 'Última sincronização com o Bling: <b>' + fdata(c.ultimaSync) + '</b>. ' : 'Ainda não sincronizado com o Bling. '}Sincronize sempre que cadastrar produto novo ou mudar o código de barras (GTIN) no Bling.</div>
+          <button class="btn sec" id="sync" style="margin:10px 0 18px" ${c.blingConectado ? '' : 'disabled'}>${c.blingConectado ? 'Sincronizar produtos agora' : 'Conecte o Bling primeiro (aba Bling)'}</button>
           <input id="pf" placeholder="Filtrar por SKU, nome ou GTIN" value="${esc(filtro)}" autocomplete="off">
           <div class="chips" style="margin:10px 0">${[['todos', 'Todos'], ['on', 'Ligados'], ['off', 'Desligados']].map(([k, v]) => `<button class="chip${ver === k ? ' on' : ''}" data-ver="${k}">${v}</button>`).join('')}</div>
           <div class="row"><button class="btn sec" id="lig" style="margin:0">Ligar os ${f.length} filtrados</button><button class="btn sec" id="des" style="margin:0">Desligar os ${f.length} filtrados</button></div>
@@ -3008,6 +3000,14 @@ async function telaAdmin(aba) {
             <span><b>${esc(p.codigo || '(sem SKU)')}</b>${p.kit ? ' <span class="tag">kit</span>' : ''}<br><small class="note">${esc(p.nome)}</small></span>
             <input type="checkbox" data-pid="${esc(p.id)}" ${p.visivel ? 'checked' : ''} style="width:26px;height:26px;flex:none"></label>`).join('') || '<div class="note">Nenhum produto. Sincronize em Administração › Bling.</div>'}
           ${f.length > 300 ? `<div class="note">Mostrando 300 de ${f.length}. Filtre para ver o resto.</div>` : ''}</div>`;
+        $('#sync').onclick = async () => {
+          const b = $('#sync'); b.disabled = true; b.textContent = 'Buscando a lista no Bling…';
+          try {
+            let r = await call('sincronizar');
+            while (!r.fim) { b.textContent = `Sincronizando… ${r.feitos} de ${r.total}`; r = await call('sincronizar', { etapa: 'lote' }); }
+            toast(r.total + ' produtos sincronizados', 'ok'); CAT_BUSCA = null; EST = await call('estado'); telaAdmin('prods');
+          } catch (e) { toast(e.message, 'bad'); b.disabled = false; b.textContent = 'Sincronizar produtos agora (continua de onde parou)'; }
+        };
         const pf = $('#pf'); pf.oninput = () => { filtro = pf.value; const pos = pf.selectionStart; draw(); const n = $('#pf'); n.focus(); n.setSelectionRange(pos, pos); };
         document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { ver = b.dataset.ver; draw(); });
         document.querySelectorAll('[data-pid]').forEach(cb => cb.onchange = async () => {
