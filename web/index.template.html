@@ -351,6 +351,31 @@ input::placeholder{color:var(--placeholder)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc-text);outline-offset:1px;border-color:var(--acc-text)}
 input[type=checkbox]{accent-color:var(--acc-text);min-height:0}
 :focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+/* Administração › Usuários: lista de uma linha por pessoa + janela do usuário */
+.ucab{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.ucab h3{margin:0}
+.ulista{margin-top:8px;border-top:1px solid var(--line)}
+.urow{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 4px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;border-radius:0;transition:background-color .15s}
+.urow:hover{background:var(--row-hover)}.urow:active{background:var(--hover-bg)}
+.uav{flex:none;width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+.urow.off .uav,.uav.off{background:var(--card2);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line2)}
+.unome{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.unome b{font-size:16px;font-weight:600;overflow-wrap:anywhere}.unome small{color:var(--mute);font-size:14px}
+.urow.off .unome b{color:var(--mute)}
+.ueu{font-size:12px;font-weight:600;color:var(--mute);background:var(--card2);border-radius:999px;padding:2px 8px;margin-left:4px;vertical-align:2px}
+.uir{flex:none;color:var(--mute);display:flex}.uir svg{width:18px;height:18px}
+.ucheck{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;font-weight:400;cursor:pointer}.ucheck input{width:22px;height:22px;flex:none;margin:2px 0 0}
+.ucheck span{display:flex;flex-direction:column;gap:2px}.ucheck small{color:var(--mute);font-size:14px;line-height:1.4}
+dialog#usr{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
+dialog#usr::backdrop{background:rgba(0,0,0,.6)}
+.ucab2{display:flex;align-items:center;gap:12px;margin-bottom:16px}.ucab2>div{flex:1;min-width:0}.ucab2 h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ufecha{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--card2);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}.ufecha svg{width:18px;height:18px}
+.uaviso{display:flex;gap:8px;align-items:center;color:var(--warn);font-weight:600;font-size:14px;margin-bottom:10px}.uaviso svg{width:18px;height:18px;flex:none}
+.ubloco .btn,.ufunc .btn{flex:none;padding:0 20px;white-space:nowrap}
+.ubloco{padding:14px 0;border-top:1px solid var(--line);margin-top:14px}.ubloco label{margin-top:0}.ubloco .row input{flex:1;min-width:0}
+.ufunc{display:flex;align-items:center;gap:12px;justify-content:space-between}.ufunc span{display:flex;flex-direction:column;gap:2px}.ufunc small{color:var(--mute);font-size:14px;line-height:1.4}
+.uperigo{border-top:1px solid var(--line);padding-top:16px;margin-top:4px}.uperigo .note{margin-top:8px}
+.btn.bad-o{background:transparent;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 55%,transparent);display:flex;align-items:center;justify-content:center;gap:8px}.btn.bad-o svg{width:18px;height:18px}
+.btn.bad-o:hover{background:var(--bad-bg)}
+
 .chip.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
 .barra-prog{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}.barra-prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .rits{padding:0 16px}.rit{padding:14px 0;border-bottom:1px solid var(--line)}.rit:last-child{border-bottom:0}.rit.ign{opacity:.7}
@@ -2807,26 +2832,61 @@ async function telaAdmin(aba) {
       };
       draw();
     } else if (aba === 'users') {
+      // Lista: uma linha por pessoa (inicial, nome, função, situação). As ações ficam na janela do usuário,
+      // com Remover separado no fim. Desativados num grupo à parte.
       const draw = l => {
-        box().innerHTML = `<div class="ad2"><section><h3>Usuários</h3><table>${l.map(u => `<tr><td><b>${esc(u.nome)}</b><br><small class="note">${u.admin ? 'admin' : 'operador'}${u.ativo ? '' : ' · desativado'}${u.id === S.usuario.id ? ' · você' : ''}</small></td>
-          <td style="text-align:right"><div class="chips" style="justify-content:flex-end"><button class="chip" data-pin="${u.id}">PIN</button><button class="chip" data-adm="${u.id}" data-v="${u.admin ? 0 : 1}">${u.admin ? 'tirar admin' : 'tornar admin'}</button>${u.ativo ? '' : `<button class="chip" data-at="${u.id}" data-v="1">ativar</button>`}${u.id === S.usuario.id ? '' : `<button class="chip bad" data-rem="${u.id}">remover</button>`}</div></td></tr>`).join('')}</table><div id="pinbox"></div></section>
-          <section><h3 class="nu">Novo usuário</h3><label for="nn">Nome</label><input id="nn"><label for="np">PIN inicial (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6"><label><input type="checkbox" id="na" style="width:auto"> administrador</label>
-          <button class="btn dark" id="add">Adicionar</button></section></div>`;
-        const salva = async d => { try { draw(await call('salvarUsuario', d)); toast('Salvo', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
-        document.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => {
-          const u = l.find(x => x.id === b.dataset.pin);
-          $('#pinbox').innerHTML = `<div class="card info" style="margin-top:12px"><label for="pinnovo">Novo PIN de ${esc(u.nome)} (4 a 6 números)</label><input id="pinnovo" inputmode="numeric" maxlength="6"><button class="btn dark" id="pinok">Salvar PIN</button></div>`;
-          $('#pinnovo').focus(); $('#pinok').onclick = () => salva({ id: u.id, pin: $('#pinnovo').value });
-        });
-        document.querySelectorAll('[data-adm]').forEach(b => b.onclick = () => salva({ id: b.dataset.adm, admin: b.dataset.v === '1' }));
-        document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => salva({ id: b.dataset.at, ativo: b.dataset.v === '1' }));
-        document.querySelectorAll('[data-rem]').forEach(b => b.onclick = async () => {
-          const u = l.find(x => x.id === b.dataset.rem);
-          if (!(await confirmar({ titulo: `Remover ${esc(u.nome)}?`, ok: 'Remover', perigo: true,
-            corpo: `<p class="note" style="margin:0">${esc(u.nome)} sai da lista de usuários e não consegue mais entrar. O que já foi feito (saídas, contagens, separações) continua no histórico com o nome.</p>` }))) return;
-          try { draw(await call('removerUsuario', { id: u.id })); toast(`${u.nome} removido`, 'ok'); } catch (e) { toast(e.message, 'bad'); }
-        });
-        $('#add').onclick = () => salva({ nome: $('#nn').value, pin: $('#np').value, admin: $('#na').checked });
+        const eu = S.usuario.id, ord = (a, b) => (b.admin - a.admin) || a.nome.localeCompare(b.nome, 'pt-BR');
+        const ativos = l.filter(u => u.ativo).sort(ord), desat = l.filter(u => !u.ativo).sort(ord);
+        const linha = u => `<button type="button" class="urow${u.ativo ? '' : ' off'}" data-u="${esc(u.id)}" aria-label="${esc(u.nome)}: abrir opções">
+            <span class="uav" aria-hidden="true">${esc((u.nome || '?').trim().charAt(0).toUpperCase())}</span>
+            <span class="unome"><b>${esc(u.nome)}${u.id === eu ? ' <span class="ueu">você</span>' : ''}</b><small>${u.admin ? 'Administrador' : 'Operador'}</small></span>
+            <span class="uir" aria-hidden="true">${ic('chevron-right')}</span></button>`;
+        box().innerHTML = `<div class="ad2"><section><div class="ucab"><h3>Usuários</h3><span class="note">${ativos.length} ${ativos.length === 1 ? 'ativo' : 'ativos'}</span></div>
+            <div class="ulista">${ativos.map(linha).join('')}</div>
+            ${desat.length ? `<div class="ucab" style="margin-top:20px"><h3>Desativados</h3><span class="note">não conseguem entrar</span></div><div class="ulista">${desat.map(linha).join('')}</div>` : ''}</section>
+          <section><h3 class="nu">Novo usuário</h3>
+            <label for="nn">Nome</label><input id="nn" autocomplete="off" autocapitalize="words" placeholder="Ex.: Maria">
+            <label for="np">PIN de acesso (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*">
+            <label class="ucheck"><input type="checkbox" id="na"><span><b>Administrador</b><small>Também vê Aprovações, Entrada e saldo, Indicadores e Administração.</small></span></label>
+            <button class="btn dark" id="add">Adicionar usuário</button></section></div>`;
+        const salva = async (d, msg) => { try { const n = await call('salvarUsuario', d); draw(n); toast(msg || 'Salvo', 'ok'); return n; } catch (e) { toast(e.message, 'bad'); return null; } };
+        document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => abrirUsuario(l.find(x => x.id === b.dataset.u)));
+        $('#add').onclick = async () => {
+          const nome = $('#nn').value.trim(), pin = $('#np').value.trim();
+          if (!nome) { toast('Informe o nome.', 'bad'); return $('#nn').focus(); }
+          if (!/^\d{4,6}$/.test(pin)) { toast('O PIN precisa ter de 4 a 6 números.', 'bad'); return $('#np').focus(); }
+          await salva({ nome, pin, admin: $('#na').checked }, `${nome} adicionado`);
+        };
+        // janela do usuário: PIN, função, ativar e remover
+        const abrirUsuario = u => {
+          let d = $('#usr'); if (!d) { d = document.createElement('dialog'); d.id = 'usr'; d.setAttribute('aria-labelledby', 'usrt'); document.body.appendChild(d); }
+          const souEu = u.id === eu;
+          d.innerHTML = `<div class="ucab2"><span class="uav${u.ativo ? '' : ' off'}" aria-hidden="true">${esc((u.nome || '?').trim().charAt(0).toUpperCase())}</span>
+              <div><h2 id="usrt">${esc(u.nome)}</h2><div class="note">${u.admin ? 'Administrador' : 'Operador'}${souEu ? ' · você' : ''}${u.ativo ? '' : ' · desativado'}</div></div>
+              <button type="button" class="ufecha" id="ufecha" aria-label="Fechar">${ic('x')}</button></div>
+            ${u.ativo ? '' : `<div class="uaviso">${ic('alerta')}<span>Desativado: não consegue entrar no WMS.</span></div><button class="btn" id="uativa">Ativar de novo</button>`}
+            <div class="ubloco"><label for="upin">Trocar o PIN</label><div class="row" style="gap:8px"><input id="upin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*" placeholder="4 a 6 números"><button class="btn sec" id="upinok" style="width:auto;margin:0">Salvar</button></div></div>
+            <div class="ubloco"><div class="ufunc"><span><b>Administrador</b><small>${u.admin ? 'Pode aprovar ajustes, dar entrada e configurar o WMS.' : 'Hoje só separa, confere, conta e faz saídas.'}</small></span>
+              <button class="btn sec" id="uadm" style="width:auto;margin:0">${u.admin ? 'Tirar' : 'Tornar admin'}</button></div></div>
+            <div class="uperigo">${souEu ? '<div class="note">Você não pode remover o seu próprio usuário. Peça para outro administrador.</div>'
+              : `<button class="btn bad-o" id="urem">${ic('x')} Remover ${esc(u.nome)}</button><div class="note">O que ${esc(u.nome)} já fez continua no histórico com o nome.</div>`}</div>`;
+          const fechar = () => d.close();
+          d.oncancel = e => { e.preventDefault(); fechar(); };
+          d.onclick = e => { if (e.target === d) fechar(); }; // toque fora da janela fecha
+          $('#ufecha').onclick = fechar;
+          const ua = $('#uativa'); if (ua) ua.onclick = async () => { if (await salva({ id: u.id, ativo: true }, `${u.nome} ativado`)) fechar(); };
+          $('#upinok').onclick = async () => { const p = $('#upin').value.trim(); if (!/^\d{4,6}$/.test(p)) return toast('O PIN precisa ter de 4 a 6 números.', 'bad');
+            if (await salva({ id: u.id, pin: p }, `PIN de ${u.nome} trocado`)) fechar(); };
+          $('#upin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#upinok').click(); } };
+          $('#uadm').onclick = async () => { if (await salva({ id: u.id, admin: !u.admin }, u.admin ? `${u.nome} agora é operador` : `${u.nome} agora é administrador`)) fechar(); };
+          const ur = $('#urem'); if (ur) ur.onclick = async () => {
+            fechar();
+            if (!(await confirmar({ titulo: `Remover ${esc(u.nome)}?`, ok: 'Remover', perigo: true,
+              corpo: `<p class="note" style="margin:0">${esc(u.nome)} sai da lista e não consegue mais entrar. Saídas, contagens e separações feitas continuam no histórico com o nome.</p>` }))) return abrirUsuario(u);
+            try { draw(await call('removerUsuario', { id: u.id })); toast(`${u.nome} removido`, 'ok'); } catch (e) { toast(e.message, 'bad'); }
+          };
+          d.showModal(); $('#ufecha').focus();
+        };
       };
       draw(await call('usuarios'));
     } else if (aba === 'brindes') {
