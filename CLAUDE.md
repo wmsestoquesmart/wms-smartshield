@@ -106,7 +106,14 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
     - Guardar: sugere o endereço principal do produto; sem endereço, a prateleira vazia mais perto no caminho. Soma na quantidade do endereço (caixa de película sem endereço próprio vai para o endereço do filme, em filmes).
     - **Dar entrada no Bling** (só admin): entra a quantidade **contada**, não a da nota, motivo "Compra / chegada de fornecedor", com NF, fornecedor e a diferença na observação; valor zerado (regra 2). Fica em `movimentos` como ENTRADA. Recebimento com item já lançado não pode ser apagado.
 17. **Histórico por endereço** (`endereco_historico`): guardar, tirar, quantidade, posição, principal, separação (com o pedido), saldo zerado e criar/excluir endereço. **Indicadores** (admin): separação por dia e por pessoa, tempo médio, acurácia das contagens, curva ABC com endereço, saídas por motivo e ocupação.
-17b. **Vai acabar** (21/11/2026, menu do admin; tabelas `vendas` e `ritmo`): o cron (`ritmoPasso`, ~20 s por vez) lista os pedidos de venda do Bling (90 dias na 1ª vez, depois 15 dias a cada 6 h para pegar cancelamentos) e lê os itens do mais novo para o mais antigo. A cada 30 min `ritmoCalcular` soma as saídas (cancelado = situação 12 não conta; kit virtual vira componentes), ritmo/dia = maior entre a média de 30 e a de 90 dias, busca o saldo físico total no Bling e grava os dias de estoque. Só calcula com 7+ dias completos de histórico. Aviso no Início do admin abaixo de `RITMO_DIAS` (padrão 15, muda na própria tela); "acaba em ~N dias" no Onde fica. Desenho em `docs/superpowers/specs/2026-11-21-ritmo-design.md`.
+17b. **Comprar** (agente de compra, 21/11/2026; antes "Vai acabar"; menu do admin; tabelas `vendas` e `ritmo`): fornecedor na China, então a previsão olha 7–8 meses à frente.
+    - **Carga:** o cron (`ritmoPasso`, ~45 s por vez) lista os pedidos de venda do Bling (12 meses na 1ª vez, `RITMO_JANELA=365`; depois 15 dias a cada 6 h para pegar cancelamentos) e lê os itens do mais novo para o mais antigo. `ritmoCalcular` a cada 30 min.
+    - **Ritmo/dia** = maior entre a média de 90 dias, a de 12 meses e a do mesmo período do ano passado até a compra chegar (sazonalidade, só com 12 meses completos). Cancelado (situação 12) não conta; kit virtual vira componentes (filmes).
+    - **Prazos** (config, na própria tela): `COMPRA_PRAZO` 180, `COMPRA_FOLGA` 45, `COMPRA_INTERVALO` 90 dias.
+    - **A caminho:** pedidos de compra do Bling em aberto/andamento (`GET /pedidos/compras`, `valorSituacao` 0 e 3, itens pelo detalhe). Precisa do escopo **Pedidos de Compra** no app do Bling; sem ele, a caminho = 0 e a tela avisa.
+    - **Cor:** dias = (saldo + a caminho) / ritmo. Vermelho "comprar agora" se < prazo + folga; amarelo "em breve" se < prazo + folga + 30; verde o resto. "Pedir até" = hoje + (dias − prazo − folga).
+    - **Sugestão** = ritmo × (prazo + folga + intervalo) − saldo − a caminho (mínimo 0). "Copiar lista" gera SKU + quantidade dos vermelhos e amarelos.
+    - Início do admin: "N produtos para comprar agora". Onde fica: "Acaba em ~N meses". Desenho em `docs/superpowers/specs/2026-11-21-ritmo-design.md`.
 18. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 
 ## Como testar (sempre antes de publicar)
@@ -145,6 +152,7 @@ python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas
 - [ ] Revisar os produtos ligados que talvez não sejam estoque físico: CFOP5101, EMBATRP, CARREIMPRE, CARREGRA, CARREVIR (estes três estão sem valor no Bling).
 - [ ] Cadastrar SKU no Bling para os filmes MacBook (coreana, privacidade, transparente) e para o display touchscreen da máquina.
 - [ ] Extensão: instalar a **v2.6.1** no PC da expedição e colar a URL e o token do WMS novo (a v2.5.1 recusava a URL da Supabase).
+- [ ] **Comprar:** ligar o escopo "Pedidos de Compra" (leitura) no app do Bling e reconectar em Administração › Bling, para o "a caminho" funcionar.
 - [ ] **Separação:** ligar o escopo "Pedidos de Venda" no app do Bling, reconectar, e marcar as situações em Administração › Separação.
 - [ ] Recadastrar os funcionários (só "Eduardo" existe) e mapear os brindes (aba Brindes vazia).
 - [ ] Arquivar o WMS antigo (Apps Script na conta contato@smartshield.com.br e outro na conta taredondo.ai) depois de confirmar que o novo está em uso.
