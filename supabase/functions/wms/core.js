@@ -1101,12 +1101,116 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   async function cron() {
     if (!(await cfgGet('BLING_REFRESH'))) return { ok: true, pulou: 'Bling não conectado' };
+    const r = await cronSeparacao();
+    try { r.ritmo = await ritmoPasso(20000); } catch (e) { r.ritmo = { erro: e.message }; }
+    return r;
+  }
+  async function cronSeparacao() {
     if (!JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]').length) return { ok: true, pulou: 'situações da separação não escolhidas' };
     // alguém acabou de atualizar (ou o agendamento anterior ainda roda): não repete
     const ult = Date.parse((await cfgGet('SEP_SYNC')) || '') || 0;
     if (agora().getTime() - ult < 60000) return { ok: true, pulou: 'atualizado há menos de 1 min', avisos: await avisarNovos() };
     const s = await sincronizarPedidos();
     return { ok: true, faltam: s.faltam, avisos: await avisarNovos() };
+  }
+  // ---- Vai acabar: ritmo de saída (pedidos de venda dos últimos 90 dias) e dias de estoque com o saldo do Bling
+  // A cada agendamento: 1) lista os pedidos (90 dias na 1ª vez; depois os últimos 15 dias a cada 6 h, para pegar cancelamentos),
+  // 2) busca os itens dos que faltam, do mais novo para o mais antigo, 3) a cada 30 min recalcula a tabela ritmo.
+  const RITMO_JANELA = 90, CANCELADO = 12;
+  const diaMenos = n => new Date(agora().getTime() - n * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  async function ritmoPasso(orcamento = 20000) {
+    const t0 = Date.now(), tempo = () => Date.now() - t0 < orcamento;
+    const out = { listados: 0, lidos: 0 };
+    // 1) lista (por páginas; continua de onde parou)
+    const listado = Date.parse((await cfgGet('RITMO_LISTADO')) || '') || 0;
+    let pag = Number(await cfgGet('RITMO_PAG')) || 0;
+    if (pag || agora().getTime() - listado > 6 * 3600000) {
+      const desde = (await cfgGet('RITMO_INICIO')) ? diaMenos(15) : diaMenos(RITMO_JANELA);
+      if (!pag) pag = 1;
+      while (tempo()) {
+        const lst = (await bling('get', `/pedidos/vendas?pagina=${pag}&limite=100&dataInicial=${desde}&dataFinal=${hoje()}`)).data || [];
+        for (const p of lst) {
+          await q(`insert into vendas(pedido_id, data, situacao) values($1,$2,$3)
+                   on conflict (pedido_id) do update set situacao=excluded.situacao, data=coalesce(excluded.data, vendas.data)`, [String(p.id), p.data || null, Number(p.situacao && p.situacao.id) || 0]);
+          out.listados++;
+        }
+        if (lst.length < 100 || pag >= 200) { pag = 0; await cfgSet('RITMO_LISTADO', agora().toISOString()); if (!(await cfgGet('RITMO_INICIO'))) await cfgSet('RITMO_INICIO', diaMenos(RITMO_JANELA)); break; }
+        pag++;
+      }
+      await cfgSet('RITMO_PAG', pag);
+    }
+    // 2) itens dos pedidos ainda não lidos (mais novos primeiro)
+    while (tempo()) {
+      const fila = await q(`select pedido_id from vendas where not lido and situacao <> $1 order by data desc nulls last, pedido_id desc limit 20`, [CANCELADO]);
+      if (!fila.length) break;
+      for (const { pedido_id } of fila) {
+        if (!tempo()) break;
+        let det = null;
+        try { det = (await bling('get', '/pedidos/vendas/' + pedido_id)).data; } catch (e) { if (!/404/.test(e.message)) throw e; }
+        const itens = det ? (det.itens || []).map(i => ({ id: String((i.produto && i.produto.id) || ''), codigo: String(i.codigo || ''), q: Number(i.quantidade) || 0 })).filter(i => i.q > 0) : [];
+        await q('update vendas set itens=$2::text::jsonb, lido=true, data=coalesce(data, $3::date) where pedido_id=$1', [pedido_id, JSON.stringify(itens), (det && det.data) || null]);
+        out.lidos++;
+      }
+    }
+    // 3) recalcula a cada 30 min (ou logo que a carga avança bastante)
+    const calc = Date.parse((await cfgGet('RITMO_CALC')) || '') || 0;
+    if (agora().getTime() - calc > 30 * 60000 && Date.now() - t0 < orcamento + 15000) out.calculo = await ritmoCalcular();
+    return out;
+  }
+  // histórico completo: do dia seguinte ao pedido mais novo ainda não lido até hoje
+  async function ritmoCobertura() {
+    const inicio = await cfgGet('RITMO_INICIO'); if (!inicio) return { dias: 0, desde: null };
+    const r = (await q(`select max(data)::text m from vendas where not lido and situacao <> $1`, [CANCELADO]))[0];
+    const desde = r.m ? new Date(Date.parse(r.m + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10) : inicio;
+    const dias = Math.min(RITMO_JANELA, Math.round((Date.parse(hoje() + 'T12:00:00Z') - Date.parse(desde + 'T12:00:00Z')) / 86400000) + 1);
+    return { dias: Math.max(0, dias), desde };
+  }
+  async function ritmoCalcular() {
+    const cob = await ritmoCobertura();
+    await cfgSet('RITMO_CALC', agora().toISOString());
+    if (cob.dias < 7) return { pronto: false, dias: cob.dias };
+    const d30 = Math.min(30, cob.dias), d90 = cob.dias, ini30 = diaMenos(d30 - 1), ini90 = diaMenos(d90 - 1);
+    const vs = await q(`select data::text d, itens from vendas where lido and situacao <> $1 and data >= $2`, [CANCELADO, ini90]);
+    const ps = await produtos(''), porId = new Map(ps.map(p => [p.id, p])), porSku = new Map(ps.map(p => [sku(p.codigo), p]));
+    const soma = new Map(); // produto físico -> [q30, q90]
+    const add = (id, n, recente) => { const a = soma.get(id) || [0, 0]; a[1] += n; if (recente) a[0] += n; soma.set(id, a); };
+    for (const v of vs) {
+      const recente = v.d >= ini30;
+      for (const i of lista(v.itens)) {
+        const p = porId.get(i.id) || porSku.get(sku(i.codigo)); if (!p) continue;
+        if (virtual(p)) p.componentes.forEach(c => add(String(c.id), i.q * Number(c.q || 1), recente)); else add(p.id, i.q, recente);
+      }
+    }
+    // saldo físico total no Bling dos produtos que saíram
+    const ids = [...soma.keys()].filter(id => porId.has(id) && !virtual(porId.get(id)));
+    const saldo = new Map();
+    for (let i = 0; i < ids.length; i += 50) {
+      const rs = (await bling('get', '/estoques/saldos?' + ids.slice(i, i + 50).map(id => 'idsProdutos[]=' + id).join('&'))).data || [];
+      rs.forEach(x => { if (x.produto) saldo.set(String(x.produto.id), Number(x.saldoFisicoTotal || 0)); });
+    }
+    await tx(async qq => {
+      await qq('delete from ritmo');
+      for (const id of ids) {
+        const p = porId.get(id), [a, b] = soma.get(id), dia = Math.max(a / d30, b / d90), s = saldo.has(id) ? saldo.get(id) : null;
+        await qq(`insert into ritmo(produto_id, codigo, nome, q30, q90, por_dia, saldo, dias, atualizado) values($1,$2,$3,$4,$5,$6,$7,$8,now())`,
+          [id, p.codigo, p.nome, a, b, dia, s, s === null || !dia ? null : Math.max(0, s) / dia]);
+      }
+    });
+    return { pronto: true, dias: cob.dias, produtos: ids.length };
+  }
+  async function vaiAcabar(d = {}) {
+    if (d.limite !== undefined) await cfgSet('RITMO_DIAS', Math.min(120, Math.max(1, Math.round(Number(d.limite)) || 15)));
+    if (d.recalcular) await ritmoCalcular();
+    const limite = Number((await cfgGet('RITMO_DIAS')) ?? 15), cob = await ritmoCobertura();
+    const total = (await q('select count(*)::int n, count(*) filter (where lido)::int l from vendas where situacao <> $1', [CANCELADO]))[0];
+    const l = await q(`select r.produto_id id, r.codigo, r.nome, r.q30, r.q90, r.por_dia, r.saldo, r.dias, r.atualizado from ritmo r
+                       join produtos p on p.id = r.produto_id where p.situacao not in ('I','E') order by r.dias asc nulls last, r.por_dia desc`);
+    return { limite, diasHistorico: cob.dias, desde: cob.desde, pedidos: total.n, lidos: total.l, calculado: (await cfgGet('RITMO_CALC')) || '',
+      produtos: l.map(x => ({ ...x, q30: Number(x.q30), q90: Number(x.q90), porDia: Number(x.por_dia), saldo: x.saldo === null ? null : Number(x.saldo), dias: x.dias === null ? null : Number(x.dias) })) };
+  }
+  async function ritmoDoProduto(id) {
+    const r = (await q('select por_dia, saldo, dias from ritmo where produto_id=$1', [String(id)]))[0];
+    return r ? { porDia: Number(r.por_dia), saldo: r.saldo === null ? null : Number(r.saldo), dias: r.dias === null ? null : Number(r.dias) } : null;
   }
   // pedido que entrou na lista e ainda não foi avisado: manda a notificação (agrupa se forem muitos)
   async function avisarNovos() {
@@ -1719,6 +1823,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         etiquetas: d => etiquetas(d),
         separacao: d => listaSeparacao(d),
         abrirSeparacao: d => abrirSeparacao(u, d),
+        ritmoProduto: d => ritmoDoProduto(d.produtoId),
         separarLinha: d => separarLinha(u, d),
         concluirSeparacao: d => concluirSeparacao(u, d),
         abrirLote: d => abrirLote(u, d),
@@ -1756,6 +1861,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         saldoProduto: d => saldoProduto(d),
         acertarSaldo: d => acertarSaldo(u, d),
         indicadores: d => indicadores(d),
+        vaiAcabar: d => vaiAcabar(d),
         concluirRecebimento: d => concluirRecebimento(u, d),
         testarNotificacao: () => testarNotificacao(u),
         excluirRecebimento: d => excluirRecebimento(d),

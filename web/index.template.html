@@ -963,6 +963,22 @@ dialog#movs::backdrop{background:rgba(0,0,0,.6)}
 html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-braspress{--faixa:#6b66ea}
 .pc[class*=" t-"] .pc-tag{color:color-mix(in srgb,var(--faixa) 52%,var(--ink));background:color-mix(in srgb,var(--faixa) 20%,transparent)}
 .pc[class*=" t-"]::before{width:5px}
+
+/* Vai acabar */
+.hritmo{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;border:1.5px solid color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 9%,var(--card));color:var(--ink);font:500 15px var(--font);cursor:pointer}
+.hritmo[hidden]{display:none!important}.hritmo>svg:first-child{color:var(--bad);width:20px;height:20px;flex:none}.hritmo span{flex:1}.hritmo>svg:last-child{width:18px;height:18px;color:var(--mute)}
+.rit-cab .rit-res{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.rit-res .num{font:800 40px/1 var(--font);color:var(--bad)}
+.rit-carga{margin:10px 0}.rit-carga .pc-barra{margin-top:6px}
+.rit-cfg{margin-top:12px}.rit-cfg .row{align-items:center;gap:8px}.rit-cfg input{margin:0}
+.rit-lista{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rit{--faixa:var(--sucesso);position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 15px;border-radius:14px;background:var(--card2);overflow:hidden;min-height:56px}
+.rit::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--faixa)}
+.rit.perto,.rit.acabou{--faixa:var(--bad)}.rit.atencao{--faixa:var(--warn)}.rit.ok{--faixa:var(--sucesso)}
+.rit-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.rit-c b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rit-c small{font-size:13px;color:var(--mute)}
+.rit-d{flex:none;display:flex;flex-direction:column;align-items:flex-end}.rit-n{font:800 22px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--faixa)}.rit-d small{font-size:12px;color:var(--mute)}
+.rit-linha{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14.5px;color:var(--mute)}.rit-linha svg{width:16px;height:16px}
+.rit-linha.perto,.rit-linha.acabou{color:var(--bad)}.rit-linha.atencao{color:var(--warn)}
+.rit-c b{color:var(--ink)}.rit-calc{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}.rit-calc .chip{flex:none}
 </style>
 </head>
 <body>
@@ -1123,7 +1139,7 @@ function itensMenu() {
   const a = S.usuario && S.usuario.admin;
   return [['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['receb', 'Recebimento', 'nota'], ['saida', 'Saída rápida', 'saida'], ['estoque', a ? 'Entrada e saldo' : 'Entrada rápida', 'entrada'],
     ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'],
-    ...(a ? [['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
+    ...(a ? [['ritmo', 'Vai acabar', 'clock'], ['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
 }
 function pintarBarra() {
   const b = $('#barra'), u = S.usuario;
@@ -1167,14 +1183,14 @@ try {
 } catch (e) { /* navegador comum */ }
 function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar(); }
 
-const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
+const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', ritmo: 'Vai acabar', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
 function render() {
   $('#app').classList.remove('loading'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
   $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
   $('#tit').hidden = ['home', 'login', 'setup'].includes(S.tela);
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
   pintarMenu();
-  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, indic: telaIndic, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, receb: telaReceb, pedido: telaPedido, conferir: telaConferir, bancada: telaBancada };
+  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, indic: telaIndic, ritmo: telaRitmo, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, receb: telaReceb, pedido: telaPedido, conferir: telaConferir, bancada: telaBancada };
   (telas[S.tela] || telaHome)();
 }
 
@@ -1382,6 +1398,7 @@ async function telaHome() {
       <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>
     ${u.admin ? `<button class="card dc meia haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><small class="note" id="dApr2">&nbsp;</small></button>${cont(true)}`
       : `${cont(false)}<div class="hacoes larga"><button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
+    ${u.admin ? `<button class="card toda hritmo" id="cRit" data-go="ritmo" hidden>${ic('alerta')}<span id="dRit"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<div class="card toda hmov"><div class="hm-cab"><h3>Últimas movimentações</h3><button type="button" class="hm-ver" id="verMov">Ver todas ${ic('chevron-right')}</button></div>
       <div class="hm-lista" id="dMov"><div class="note">Carregando…</div></div>
       <div class="hm-bts"><button class="btn sec" data-go="saida">${ic('saida')} Nova saída</button><button class="btn sec" data-go="estoque">${ic('entrada')} Nova entrada</button></div></div>` : ''}
@@ -1413,6 +1430,10 @@ async function telaHome() {
     put('dApr2', p.length ? (p.length === 1 ? 'ajuste esperando você' : 'ajustes esperando você') : `${ic('check')} Nada esperando`);
     const c = $('#cApr'); if (c) c.classList.toggle('tem', p.length > 0);
   }).catch(e => falha('dApr', e));
+  call('vaiAcabar').then(r => {
+    const n = r.produtos.filter(x => x.dias !== null && x.dias <= r.limite).length, c = $('#cRit'); if (!c || !n) return;
+    put('dRit', `<b>${plural(n, 'produto acaba', 'produtos acabam')}</b> em menos de ${r.limite} dias`); c.hidden = false; caberHome();
+  }).catch(() => {});
   // saídas e entradas numa lista só, da mais nova para a mais antiga (no máximo 5; o resto em "Ver todas")
   $('#verMov').onclick = verMovimentos;
   buscarMovs(6).then(l => {
@@ -2734,13 +2755,14 @@ async function endOnde(box) {
         ${S.usuario.admin && !c.produtos.length ? '<button class="btn sec" id="exc">Excluir este endereço</button>' : ''}</div>`;
     } else if (E.produto) {
       const p = E.produto, l = p.enderecos || [];
-      h += `<div class="card"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div>
+      h += `<div class="card"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div><div id="ritp"></div>
         <div class="list" style="margin-top:8px">${l.map(e => `<div class="it"><span><span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span> <small class="note">${e.principal ? 'principal' : 'reserva'}</small></span>
           <span class="chips" style="flex:none">${e.principal ? '' : `<button class="chip" data-pri="${esc(e.codigo)}">tornar principal</button>`}<button class="chip" data-tirap="${esc(e.codigo)}">tirar</button></span></div>`).join('')}</div>
         ${l.length ? `<label for="novo">Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div>` : formGuardar()}
         <button class="btn sec" id="histp">Histórico deste produto nos endereços</button><div id="histboxp"></div></div>`;
     }
     box.innerHTML = h; leitura.bind();
+    if ($('#ritp')) call('ritmoProduto', { produtoId: E.produto.id }).then(r => { const el = $('#ritp'); if (el && r) el.innerHTML = ritmoTxt(r); }).catch(() => {});
     document.querySelectorAll('[data-r]').forEach(el => el.onclick = async () => { await acao(box, () => escolher(E.resultados[+el.dataset.r])); draw(); });
     const pp = $('#pp'); if (pp) pp.onchange = () => { E.principal = pp.checked; };
     const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; E.posicao = ''; draw(); };
@@ -3261,6 +3283,41 @@ function nomeCurto(nome) {
   if (!t) t = String(nome || '');
   const bonito = t.toLowerCase().replace(/(^|\s|\/)\S/g, c => c.toUpperCase()).replace(/\b(Hd|Uv|Epu|Tpu|Usb-c|Usb|Gan)\b/gi, m => m.toUpperCase()).replace(/\bPriv\b/, 'Priv').replace(/Impressao/, 'Impressão').replace(/(\d+)w\b/gi, '$1W');
   return (filme ? 'Filme ' : '') + (tablet ? 'Tablet ' : '') + (bonito.length > 34 ? bonito.slice(0, 33).trim() + '…' : bonito) + (un ? ` · ${un}` : '');
+}
+// ============================================================ vai acabar (ritmo de saída e dias de estoque)
+const fmtN = v => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: v < 10 ? 1 : 0 });
+const diasTxt = d => d === null ? '—' : d < 1 ? 'menos de 1 dia' : `~${plural(Math.round(d), 'dia', 'dias')}`;
+const ritmoCor = (d, lim) => d === null ? '' : d <= 0.5 ? 'acabou' : d <= lim ? 'perto' : d <= lim * 2 ? 'atencao' : 'ok';
+function ritmoTxt(r, lim = 15) {
+  if (!r || !r.porDia) return '';
+  const c = ritmoCor(r.dias, lim);
+  return `<div class="rit-linha ${c}">${ic('clock')}<span>${c === 'acabou' ? '<b>Acabou no Bling</b>' : `Acaba em <b>${diasTxt(r.dias)}</b>`} · sai ${fmtN(r.porDia)}/dia</span></div>`;
+}
+const RIT = { busca: '' };
+async function telaRitmo(recalcular) {
+  $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+  let r; try { r = await call('vaiAcabar', recalcular ? { recalcular: true } : {}); } catch (e) { return mostrarErro($('#app'), e, () => telaRitmo()); }
+  const lim = r.limite, carregando = r.lidos < r.pedidos, pct = r.pedidos ? Math.round(r.lidos / r.pedidos * 100) : 0;
+  const perto = r.produtos.filter(x => x.dias !== null && x.dias <= lim).length;
+  const dt = x => x ? new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const draw = () => {
+    const b = RIT.busca.trim().toUpperCase(), l = r.produtos.filter(x => !b || (x.codigo + ' ' + x.nome).toUpperCase().includes(b));
+    $('#rlista').innerHTML = l.map(x => { const c = ritmoCor(x.dias, lim);
+      return `<div class="rit ${c}"><div class="rit-c"><b>${esc(nomeCurto(x.nome || x.codigo))}</b><small>${esc(x.codigo)} · saldo ${x.saldo === null ? '?' : fmtN(x.saldo)} · sai ${fmtN(x.porDia)}/dia</small></div>
+        <div class="rit-d"><span class="rit-n">${x.dias === null ? '—' : c === 'acabou' ? '0' : x.dias < 1 ? '<1' : Math.round(x.dias) > 999 ? '999+' : Math.round(x.dias)}</span><small>${c === 'acabou' ? 'acabou' : 'dias'}</small></div></div>`; }).join('')
+      || `<div class="vazio">${r.produtos.length ? 'Nenhum produto com esse nome.' : r.diasHistorico < 7 ? 'Ainda montando o histórico de vendas. Volte mais tarde.' : 'Nenhum produto saiu no período.'}</div>`;
+  };
+  $('#app').innerHTML = `<div class="card rit-cab">
+      <div class="rit-res"><span class="num">${perto}</span><span>${perto === 1 ? 'produto acaba' : 'produtos acabam'} em menos de <b>${lim} dias</b></span></div>
+      <div class="note">Ritmo pelos pedidos de venda do Bling (cancelados não contam): ${r.diasHistorico ? `<b>${plural(r.diasHistorico, 'dia', 'dias')}</b> de histórico` : 'histórico ainda vazio'}. Vale a maior entre a média de 30 e a de 90 dias. Caixa de película conta nos filmes.</div>
+      ${carregando ? `<div class="rit-carga"><div class="note">Buscando os pedidos dos últimos 90 dias no Bling: ${fmtN(r.lidos)} de ${fmtN(r.pedidos)} (${pct}%). Continua sozinho, em segundo plano.</div><div class="pc-barra"><i style="width:${pct}%"></i></div></div>` : ''}
+      <div class="rit-cfg"><label for="rlim">Avisar no Início com menos de</label><div class="row"><input id="rlim" type="number" min="1" max="120" value="${lim}" inputmode="numeric" style="width:90px"><span class="note">dias</span><button class="btn sec" id="rsalva" style="width:auto;margin:0">Salvar</button></div></div>
+      <div class="rit-calc"><span class="note">Calculado em ${dt(r.calculado) || '—'} · recalcula a cada 30 min</span><button class="chip" id="rrecalc">Recalcular agora</button></div></div>
+    <div class="card"><input id="rbusca" placeholder="Procurar produto" value="${esc(RIT.busca)}" autocomplete="off"><div class="rit-lista" id="rlista"></div></div>`;
+  draw();
+  $('#rbusca').oninput = e => { RIT.busca = e.target.value; draw(); };
+  $('#rsalva').onclick = async () => { try { await call('vaiAcabar', { limite: $('#rlim').value }); toast('Limite salvo', 'ok'); telaRitmo(); } catch (e) { toast(e.message, 'bad'); } };
+  $('#rrecalc').onclick = () => telaRitmo(true);
 }
 async function telaIndic() {
   const dias = S.indDias || 30;

@@ -740,6 +740,36 @@ await t('pedidos atrasados: não conferidos há mais que o limite; o que saiu da
   assert.ok(r.pedidos[0].horas >= r.pedidos[r.pedidos.length - 1].horas, 'mais velho primeiro');
   await sql`delete from separacoes where pedido_id in ('A1','A2','A3','A4')`;
 });
+await t('vai acabar: ritmo pelos pedidos de venda do Bling (kit vira componentes, cancelado não conta) e dias de estoque', async () => {
+  await sql`delete from vendas`; await sql`delete from ritmo`; await sql`delete from config where chave like 'RITMO_%'`;
+  await sql`insert into config(chave, valor) values('CRON_TOKEN', 'TOKEN-DO-CRON-0123456789') on conflict (chave) do update set valor=excluded.valor`;
+  const cron = async () => (await (await http('GET', `?action=cron&token=TOKEN-DO-CRON-0123456789`)).json());
+  let r = null;
+  for (let i = 0; i < 5; i++) { await cron(); r = ok(await api('vaiAcabar', {}, adm.sessao)); if (r.pedidos && r.lidos === r.pedidos) break; }
+  const vivos = Object.values(B.pedidos).filter(p => p.situacao.id !== 12);
+  assert.equal(r.pedidos, vivos.length, 'lista todos os pedidos (menos cancelados)'); assert.equal(r.lidos, r.pedidos, 'lê os itens de todos');
+  assert.equal(r.diasHistorico, 90);
+  r = ok(await api('vaiAcabar', { recalcular: true }, adm.sessao));
+  const soma = cod => vivos.flatMap(p => p.itens || []).filter(i => i.codigo === cod).reduce((s, i) => s + i.quantidade, 0);
+  const cabo = r.produtos.find(x => x.codigo === 'CB-1-CC');
+  assert.ok(Math.abs(cabo.porDia - soma('CB-1-CC') / 30) < 1e-9, 'ritmo = maior média (30 dias)');
+  assert.equal(cabo.saldo, B.saldo[3]); assert.ok(Math.abs(cabo.dias - B.saldo[3] / cabo.porDia) < 1e-6);
+  assert.ok(!r.produtos.some(x => x.codigo === 'CXCELHD50'), 'kit virtual não aparece');
+  const filme = r.produtos.find(x => x.codigo === 'FPRCEL-HD');
+  assert.ok(Math.abs(filme.q30 - soma('CXCELHD50') * 50) < 1e-9, 'caixa de película conta nos filmes (× 50)');
+  // cancelado no Bling: some na próxima listagem
+  const algum = vivos.find(p => (p.itens || []).some(i => i.codigo === 'CB-1-CC'));
+  algum.situacao.id = 12; await sql`update config set valor='2000-01-01T00:00:00Z' where chave='RITMO_LISTADO'`;
+  await cron(); r = ok(await api('vaiAcabar', { recalcular: true }, adm.sessao));
+  const cabo2 = r.produtos.find(x => x.codigo === 'CB-1-CC'), resto = Object.values(B.pedidos).filter(p => p.situacao.id !== 12).flatMap(p => p.itens || []).filter(i => i.codigo === 'CB-1-CC').reduce((s, i) => s + i.quantidade, 0);
+  assert.ok(resto ? Math.abs(cabo2.porDia - resto / 30) < 1e-9 : !cabo2, 'pedido cancelado deixa de contar');
+  algum.situacao.id = 6;
+  // limite do aviso e o produto na tela "Onde fica"
+  assert.equal(ok(await api('vaiAcabar', { limite: 20 }, adm.sessao)).limite, 20);
+  assert.match((await api('vaiAcabar', {}, op.sessao)).erro, /administradores/);
+  const pr = ok(await api('ritmoProduto', { produtoId: cabo.id }, op.sessao)); assert.ok(pr.porDia > 0);
+  assert.equal(ok(await api('ritmoProduto', { produtoId: '999' }, op.sessao)), null);
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

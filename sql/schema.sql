@@ -250,3 +250,27 @@ alter table dispositivos enable row level security;
 
 -- Saída e entrada de operador: ficam PENDENTE até um admin aprovar (status PENDENTE | OK | ERRO | RECUSADO)
 alter table movimentos add column if not exists produto_id text not null default '';
+
+-- Vai acabar (21/11/2026): pedidos de venda do Bling (90 dias) para medir o ritmo de saída, e o resultado por produto
+create table if not exists vendas (
+  pedido_id  text primary key,          -- id do pedido de venda no Bling
+  data       date,
+  situacao   int not null default 0,    -- 12 = cancelado (não conta)
+  itens      jsonb not null default '[]', -- [{id, codigo, q}] como vendido (kit virtual vira componentes na conta)
+  lido       boolean not null default false
+);
+create index if not exists vendas_data on vendas (data);
+create index if not exists vendas_fila on vendas (lido, data desc);
+create table if not exists ritmo (
+  produto_id text primary key,
+  codigo     text not null default '',
+  nome       text not null default '',
+  q30        double precision not null default 0, -- unidades que saíram nos últimos 30 dias
+  q90        double precision not null default 0, -- e nos últimos 90 (ou no histórico que há)
+  por_dia    double precision not null default 0, -- o maior entre as duas médias
+  saldo      double precision,                     -- saldo físico total no Bling
+  dias       double precision,                     -- saldo / por dia
+  atualizado timestamptz not null default now()
+);
+alter table vendas enable row level security;
+alter table ritmo  enable row level security;
