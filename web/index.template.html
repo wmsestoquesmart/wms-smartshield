@@ -922,10 +922,10 @@ html.vt-tema::view-transition-new(root){z-index:2}
 .hm-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.hm-cab h3{margin:0!important}
 .hm-ver{display:inline-flex;align-items:center;gap:2px;background:none;border:0;color:var(--acc);font:700 14.5px var(--font);padding:8px 4px 8px 10px;margin:-8px -4px -8px 0;min-height:40px;cursor:pointer;border-radius:10px}
 .hm-ver svg{width:16px;height:16px}.hm-ver:active{opacity:.6}
-dialog#movs{width:min(560px,calc(100vw - 32px));max-height:min(760px,calc(100dvh - 48px));border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--bg);color:var(--ink);padding:0;display:none;flex-direction:column;overflow:hidden}
-dialog#movs[open]{display:flex;animation:mv-in .22s cubic-bezier(.2,.8,.2,1)}
-dialog#movs.saindo{animation:mv-out .18s ease-in forwards}
-dialog#movs::backdrop{background:rgba(0,0,0,.6)}
+dialog:is(#movs,#filtros){width:min(560px,calc(100vw - 32px));max-height:min(760px,calc(100dvh - 48px));border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--bg);color:var(--ink);padding:0;display:none;flex-direction:column;overflow:hidden}
+dialog:is(#movs,#filtros)[open]{display:flex;animation:mv-in .22s cubic-bezier(.2,.8,.2,1)}
+dialog:is(#movs,#filtros).saindo{animation:mv-out .18s ease-in forwards}
+dialog:is(#movs,#filtros)::backdrop{background:rgba(0,0,0,.6)}
 @keyframes mv-in{from{opacity:0;transform:translateY(16px) scale(.98)}}
 @keyframes mv-out{to{opacity:0;transform:translateY(16px) scale(.98)}}
 .mv-cab{position:relative;display:flex;align-items:center;justify-content:space-between;padding:16px 16px 6px 20px}.mv-cab h2{margin:0;font-size:22px}
@@ -937,14 +937,14 @@ dialog#movs::backdrop{background:rgba(0,0,0,.6)}
 .hm-obs{font-style:italic}.mv-lista>*{flex:none}
 .mv-mais{margin:6px 0 0}
 @media (max-width:767px){
-  dialog#movs{width:100vw;max-width:100vw;max-height:88dvh;margin:auto 0 0;border-radius:22px 22px 0 0;border-width:1px 0 0}
-  dialog#movs[open]{animation:mv-sobe .26s cubic-bezier(.2,.8,.2,1)}
-  dialog#movs.saindo{animation:mv-desce .18s ease-in forwards}
+  dialog:is(#movs,#filtros){width:100vw;max-width:100vw;max-height:88dvh;margin:auto 0 0;border-radius:22px 22px 0 0;border-width:1px 0 0}
+  dialog:is(#movs,#filtros)[open]{animation:mv-sobe .26s cubic-bezier(.2,.8,.2,1)}
+  dialog:is(#movs,#filtros).saindo{animation:mv-desce .18s ease-in forwards}
   .mv-cab{padding-top:10px}.mv-cab::before{content:"";position:absolute;left:50%;top:7px;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--line2)}
 }
 @keyframes mv-sobe{from{transform:translateY(100%)}}
 @keyframes mv-desce{to{transform:translateY(100%)}}
-@media (prefers-reduced-motion:reduce){dialog#movs[open],dialog#movs.saindo{animation:none}}
+@media (prefers-reduced-motion:reduce){dialog:is(#movs,#filtros)[open],dialog:is(#movs,#filtros).saindo{animation:none}}
 
 /* card da separação: caixa, transportadora e itens sempre numa linha só (a transportadora encolhe com "…") */
 .pc-chips.linha{flex-wrap:nowrap;min-width:0}.pc-chips.linha>*{flex:none;white-space:nowrap}
@@ -1003,6 +1003,28 @@ html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-bra
 .prd-det{gap:10px}.prd-grande{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.prd-grande b{font:800 44px/1 var(--font);font-variant-numeric:tabular-nums}.prd-grande span{color:var(--mute)}
 .prd-ends{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .prd-cor{margin:6px 0 0}.prd-cor h3{margin:0 0 4px}.prd-cor label{margin-top:10px}
+
+/* botão Filtros e painel */
+.btn-filtro{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:600 15px var(--font);cursor:pointer;position:relative;flex:none;max-width:100%}
+.btn-filtro svg{width:18px;height:18px;flex:none}.btn-filtro:active{transform:scale(.97)}
+.btn-filtro .fb-val{font-weight:800;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:6px;border-left:1px solid var(--line2)}
+.btn-filtro.on{border-color:var(--acc-line);background:var(--acc2);color:var(--acc-text)}.btn-filtro.on .fb-val{border-color:var(--acc-line)}
+.fb-pto{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.fl-barra{display:flex;justify-content:flex-start;margin:0 0 12px}.fl-barra:empty{display:none}
+#mvfbar{padding:0 20px 12px;margin:0}
+.fl-linha{display:flex;gap:8px;align-items:center}.fl-linha input{flex:1;min-width:0;margin:0}.fl-linha>span:empty{display:none}
+.prd-top>span:empty{display:none}
+.fl-corpo{overflow:auto;padding:4px 20px 8px;overscroll-behavior:contain}
+.fl-g{margin-bottom:14px}.fl-g h3{margin:0 0 6px}.fl-g .note{margin:-2px 0 8px}
+.fl-ops{display:flex;flex-direction:column;gap:6px}
+.fl-op{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 16px var(--font);text-align:left;cursor:pointer}
+.fl-op.on{border-color:var(--acc-line);background:var(--acc2);font-weight:700}
+.fl-mk{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--line2);display:grid;place-items:center;flex:none}.fl-op[role=radio] .fl-mk{border-radius:50%}
+.fl-op.on .fl-mk{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.fl-mk svg{width:16px;height:16px}
+.fl-t{flex:1}.fl-n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute);background:var(--card2);border-radius:999px;padding:2px 9px;font-size:13.5px}
+.fl-pe{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.fl-pe .btn{margin:0}
+.fl-linha .btn-filtro.on .fb-rot,.prd-top .btn-filtro.on .fb-rot{display:none}.fl-linha .btn-filtro.on .fb-val,.prd-top .btn-filtro.on .fb-val{border:0;padding-left:0;max-width:110px}
+.fl-linha input,.prd-top .scan{min-width:120px}
 </style>
 </head>
 <body>
@@ -1034,6 +1056,7 @@ const ICONES = {
   caminhao: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   flash: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   foco: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
+  filtro: '<path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   'map-pin': '<path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -1383,12 +1406,43 @@ function linhaMov(m, semDia) {
   return `<div class="hm ${saiu ? 'sai' : 'ent'}${m.status === 'RECUSADO' ? ' recus' : ''}"><div class="hm-c"><b>${esc(nomeCurto(m.nome || m.codigo))}</b><small>${esc(motivo)} · ${esc(m.usuario)} · ${hora}</small>${semDia && m.obs ? `<small class="hm-obs">${esc(m.obs)}</small>` : ''}</div>
     <div class="hm-d"><span class="hm-q">${saiu ? '−' : '+'}${q.toLocaleString('pt-BR')}</span>${st}</div></div>`;
 }
+// ---- Botão "Filtros": mostra o filtro escolhido no próprio botão e abre um painel (no celular sobe de baixo).
+// grupos: [{ id, titulo, multi, opcoes: [[valor, rótulo, contagem]], valor, padrao }]. aoMudar(estado) roda a cada toque.
+// Multi: o valor '' é "todas" (limpa as outras).
+function filtroBtn(id, resumo, ativo) {
+  return `<button type="button" class="btn-filtro${ativo ? ' on' : ''}" id="${id}" aria-haspopup="dialog" aria-label="Filtros${resumo ? ': ' + esc(resumo) : ''}">${ic('filtro')}<span class="fb-rot">Filtros</span>${resumo ? `<span class="fb-val">${esc(resumo)}</span>` : ''}${ativo ? '<i class="fb-pto" aria-hidden="true"></i>' : ''}</button>`;
+}
+function abrirFiltros(grupos, aoMudar) {
+  let d = $('#filtros'); if (!d) { d = document.createElement('dialog'); d.id = 'filtros'; d.setAttribute('aria-labelledby', 'filtrost'); document.body.appendChild(d); }
+  const st = Object.fromEntries(grupos.map(g => [g.id, g.multi ? new Set(g.valor) : g.valor]));
+  const saida = () => Object.fromEntries(grupos.map(g => [g.id, g.multi ? [...st[g.id]] : st[g.id]]));
+  const fechar = () => { d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
+  const draw = () => {
+    d.innerHTML = `<div class="mv-cab"><h2 id="filtrost">Filtros</h2><button type="button" class="mv-x" id="ffecha" aria-label="Fechar">${ic('x')}</button></div>
+      <div class="fl-corpo">${grupos.map(g => `<div class="fl-g"><h3>${esc(g.titulo)}</h3>${g.multi ? '<div class="note">Pode marcar mais de uma.</div>' : ''}
+        <div class="fl-ops" role="${g.multi ? 'group' : 'radiogroup'}" aria-label="${esc(g.titulo)}">${g.opcoes.map(([v, t, n]) => {
+          const on = g.multi ? (v === '' ? !st[g.id].size : st[g.id].has(v)) : st[g.id] === v;
+          return `<button type="button" class="fl-op${on ? ' on' : ''}" role="${g.multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-fg="${esc(g.id)}" data-fv="${esc(v)}">
+            <span class="fl-mk">${on ? ic('check') : ''}</span><span class="fl-t">${esc(t)}</span>${n !== undefined && n !== null ? `<span class="fl-n">${n}</span>` : ''}</button>`; }).join('')}</div></div>`).join('')}</div>
+      <div class="fl-pe"><button type="button" class="btn sec" id="flimpa">Limpar</button><button type="button" class="btn" id="flok">Pronto</button></div>`;
+    $('#ffecha').onclick = fechar; $('#flok').onclick = fechar;
+    $('#flimpa').onclick = () => { grupos.forEach(g => { st[g.id] = g.multi ? new Set(g.padrao || []) : g.padrao; }); aoMudar(saida()); draw(); };
+    d.querySelectorAll('[data-fg]').forEach(b => b.onclick = () => {
+      const g = grupos.find(x => x.id === b.dataset.fg), v = b.dataset.fv;
+      if (g.multi) { const s_ = st[g.id]; if (v === '') s_.clear(); else s_.has(v) ? s_.delete(v) : s_.add(v); } else st[g.id] = v;
+      aoMudar(saida()); draw();
+      const nb = d.querySelector(`[data-fg="${CSS.escape(g.id)}"][data-fv="${CSS.escape(v)}"]`); if (nb) nb.focus();
+    });
+  };
+  d.oncancel = e => { e.preventDefault(); fechar(); }; d.onclick = e => { if (e.target === d) fechar(); };
+  draw(); d.showModal(); setTimeout(() => { const f = d.querySelector('.fl-op.on') || $('#flok'); if (f) f.focus(); }, 50);
+}
 // "Ver todas": janela (no celular sobe de baixo) com as movimentações separadas por dia, filtro e "Carregar mais"
 async function verMovimentos() {
   let d = $('#movs'); if (!d) { d = document.createElement('dialog'); d.id = 'movs'; d.setAttribute('aria-labelledby', 'movst'); document.body.appendChild(d); }
   let n = 30, filtro = 'todas', l = [];
   d.innerHTML = `<div class="mv-cab"><h2 id="movst">Movimentações</h2><button type="button" class="mv-x" id="mvfecha" aria-label="Fechar">${ic('x')}</button></div>
-    <div class="mv-filtro" role="group" aria-label="Filtrar">${[['todas', 'Todas'], ['sai', 'Saídas'], ['ent', 'Entradas']].map(([k, t]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${k === filtro}">${t}</button>`).join('')}</div>
+    <div class="fl-barra" id="mvfbar"></div>
     <div class="mv-lista" id="mvlista"><div class="note">Carregando…</div></div>`;
   const fechar = () => { d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
   $('#mvfecha').onclick = fechar; d.oncancel = e => { e.preventDefault(); fechar(); };
@@ -1403,7 +1457,10 @@ async function verMovimentos() {
     const mm = $('#mvmais'); if (mm) mm.onclick = () => { n = Math.min(100, n + 30); carregar(); };
   };
   const carregar = async () => { try { l = await buscarMovs(n); draw(); } catch (e) { mostrarErro($('#mvlista'), e, carregar); } };
-  d.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtro = b.dataset.f; d.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  const nomes = { todas: 'Todas', sai: 'Saídas', ent: 'Entradas' };
+  const barra = () => { $('#mvfbar').innerHTML = filtroBtn('mvfil', filtro === 'todas' ? '' : nomes[filtro], filtro !== 'todas');
+    $('#mvfil').onclick = () => abrirFiltros([{ id: 'tipo', titulo: 'Tipo de movimentação', opcoes: Object.entries(nomes), valor: filtro, padrao: 'todas' }], e => { filtro = e.tipo; barra(); draw(); }); };
+  barra();
   d.showModal(); $('#mvfecha').focus();
   carregar();
 }
@@ -2149,10 +2206,8 @@ async function telaSeparar(atualizar) {
   if (SEP.feitosAberto === undefined) SEP.feitosAberto = store.get('wms_feitos') !== '0';
   $('#app').innerHTML = `<div class="sep-lado"><div class="sep-sync${recente ? '' : ' velho'}"><i></i>${sync ? (recente ? `Sincronizado com o Bling · ${sync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : `Última busca no Bling · ${fdata(r.ultimaSync)}`) : 'Buscando os pedidos no Bling…'}</div>
     <div class="sep-kpis"><div class="on"><b>${todosAbertos.length}</b><span>para separar</span></div><div><b>${andando}</b><span>em andamento</span></div><div><b>${conferidos}</b><span>conferidos 24 h</span></div></div>
-    ${grupos.length > 1 || (grupos.length === 1 && grupos[0][0] !== 'Sem transportadora') ? `<div class="filtro-transp" role="group" aria-label="Filtrar por transportadora">
-      <button class="chip${filtroAtivo.length ? '' : ' on'}" data-ft="" aria-pressed="${!filtroAtivo.length}">Todas <span class="n">${todosAbertos.length}</span></button>
-      ${grupos.map(([g, n]) => `<button class="chip${filtroAtivo.includes(g) ? ' on' : ''}" data-ft="${esc(g)}" aria-pressed="${filtroAtivo.includes(g)}">${filtroAtivo.includes(g) ? ic('check') : ''}${esc(g)} <span class="n">${n}</span></button>`).join('')}</div>` : ''}
-    ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote${filtroAtivo.length ? ` (só ${esc(filtroAtivo.join(', '))}: troque no filtro acima)` : ''}. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
+    ${grupos.length > 1 || (grupos.length === 1 && grupos[0][0] !== 'Sem transportadora') ? `<div class="fl-barra">${filtroBtn('sepfil', !filtroAtivo.length ? '' : filtroAtivo.length === 1 ? filtroAtivo[0] : `${filtroAtivo[0]} +${filtroAtivo.length - 1}`, filtroAtivo.length > 0)}</div>` : ''}
+    ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote${filtroAtivo.length ? ` (só ${esc(filtroAtivo.join(', '))}: troque em Filtros)` : ''}. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
         <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
       : `<button class="btn btn-trac" id="lote">${ic('caixa')} Separar vários pedidos juntos</button>`) : ''}</div>
     <div class="sec-cab"><h3>A separar</h3><span class="qtd">${abertos.length}</span></div>
@@ -2175,10 +2230,8 @@ async function telaSeparar(atualizar) {
   on('lsair', () => { SEP.escolher = false; SEP.sel = null; telaSeparar('cache'); });
   on('ltodos', () => { abertos.forEach(p => SEP.sel.add(p.id)); telaSeparar('cache'); });
   on('lnenhum', () => { SEP.sel.clear(); telaSeparar('cache'); });
-  document.querySelectorAll('[data-ft]').forEach(b => b.onclick = () => {
-    const g = b.dataset.ft; if (!g) SEP.filtro.clear(); else SEP.filtro.has(g) ? SEP.filtro.delete(g) : SEP.filtro.add(g);
-    store.set('wms_transp', JSON.stringify([...SEP.filtro])); SEP.sel = null; telaSeparar('cache');
-  });
+  on('sepfil', () => abrirFiltros([{ id: 'tr', titulo: 'Transportadora', multi: true, opcoes: [['', 'Todas', todosAbertos.length], ...grupos.map(([g, n]) => [g, g, n])], valor: [...SEP.filtro], padrao: [] }],
+    e => { SEP.filtro = new Set(e.tr); store.set('wms_transp', JSON.stringify(e.tr)); SEP.sel = null; telaSeparar('cache'); }));
   on('lfaz', async () => {
     const ids = abertos.filter(p => SEP.sel.has(p.id)).map(p => p.id); if (!ids.length) return;
     try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: ids }); await endsRota().catch(() => {}); SEP.atual = null; SEP.escolher = false; SEP.sel = null; vibrate(60); ir('pedido'); }
@@ -3346,7 +3399,9 @@ async function telaRitmo(recalcular) {
         <div class="pc-chips">${x.pedirAte && x.status !== 'ok' ? `<span class="pc-chip forte ${atras || x.status === 'agora' ? 'neg' : ''}">${ic('clock')} ${atras ? `Pedir já (era até ${data(x.pedirAte)})` : `Pedir até ${data(x.pedirAte)}`}</span>` : x.pedirAte ? `<span class="pc-chip">${ic('clock')} Pedir até ${data(x.pedirAte)}</span>` : ''}
           <span class="pc-chip">Saldo <b>${x.saldo === null ? '?' : qtdUn(x, x.saldo)}</b></span><span class="pc-chip">Sai <b>${qtdUn(x, x.porDia)}/dia</b></span>${x.caminho ? `<span class="pc-chip pos">${ic('caminhao')} A caminho <b>${qtdUn(x, x.caminho)}</b></span>` : ''}</div></div>`; }).join('')
       || `<div class="vazio">${r.produtos.length ? (bq ? 'Nenhum produto com esse nome.' : RIT.filtro === 'agora' ? 'Nada para comprar agora.' : 'Nada aqui.') : r.diasHistorico < 7 ? 'Ainda montando o histórico de vendas. Volte mais tarde.' : 'Nenhum produto saiu no período.'}</div>`;
-    document.querySelectorAll('[data-rf]').forEach(b => { b.classList.toggle('on', b.dataset.rf === RIT.filtro); b.setAttribute('aria-pressed', b.dataset.rf === RIT.filtro); });
+    const nomes = { agora: 'Comprar agora', breve: 'Em breve', todos: 'Todos' };
+    $('#rfbar').innerHTML = filtroBtn('rfil', nomes[RIT.filtro], RIT.filtro !== 'todos');
+    $('#rfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Mostrar', opcoes: [['agora', 'Comprar agora', cont.agora], ['breve', 'Em breve', cont.breve], ['todos', 'Todos', r.produtos.length]], valor: RIT.filtro, padrao: 'todos' }], e => { RIT.filtro = e.st; draw(); });
   };
   $('#app').innerHTML = `<div class="card rit-cab">
       <div class="rit-res"><span class="num">${cont.agora}</span><span>${cont.agora === 1 ? 'produto para' : 'produtos para'} <b>comprar agora</b>${cont.breve ? ` · ${cont.breve} em breve` : ''}</span></div>
@@ -3354,8 +3409,7 @@ async function telaRitmo(recalcular) {
       ${r.semEscopoCompras ? `<div class="atencao">${ic('alerta')}<span>Falta ligar o escopo <b>Pedidos de Compra</b> no app do Bling: enquanto isso, o que está a caminho conta como 0.</span></div>` : r.erroCompras ? `<div class="atencao">${ic('alerta')}<span>Não consegui ler os pedidos de compra: ${esc(r.erroCompras)}. A caminho conta como 0.</span></div>` : ''}
       ${carregando ? `<div class="rit-carga"><div class="note">Buscando 12 meses de pedidos de venda no Bling: ${fmtN(r.lidos)} de ${fmtN(r.pedidos)} (${pct}%). Continua sozinho; enquanto isso, o ritmo usa ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : 'o que já chegou'}.</div><div class="pc-barra"><i style="width:${pct}%"></i></div></div>` : ''}
       <div class="pc-bts" style="grid-template-columns:1fr"><button class="btn" id="rcopia" ${cont.agora + cont.breve ? '' : 'disabled'}>${ic('nota')} Copiar lista para o fornecedor</button></div></div>
-    <div class="card"><div class="mv-filtro" role="group" aria-label="Filtrar" style="padding:0 0 10px">${[['agora', 'Comprar agora'], ['breve', 'Em breve'], ['todos', 'Todos']].map(([k, t]) => `<button type="button" class="chip" data-rf="${k}">${t} <span class="n">${k === 'todos' ? r.produtos.length : cont[k]}</span></button>`).join('')}</div>
-      <input id="rbusca" placeholder="Procurar produto" value="${esc(RIT.busca)}" autocomplete="off"><div class="pc-lista" id="rlista" style="margin-top:10px"></div></div>
+    <div class="card"><div class="fl-linha"><input id="rbusca" placeholder="Procurar produto" value="${esc(RIT.busca)}" autocomplete="off"><span id="rfbar"></span></div><div class="pc-lista" id="rlista" style="margin-top:10px"></div></div>
     <details class="card rit-aj"><summary><b>Prazos da compra</b> <span class="note">${mesesTxt(r.prazo)} de entrega · ${mesesTxt(r.folga)} de folga · pedido a cada ${mesesTxt(r.intervalo)}</span></summary>
       <div class="rit-g"><label>Prazo de entrega (dias)<input id="rpz" type="number" min="1" max="720" value="${r.prazo}" inputmode="numeric"></label>
         <label>Folga para atraso (dias)<input id="rfg" type="number" min="1" max="365" value="${r.folga}" inputmode="numeric"></label>
@@ -3364,7 +3418,6 @@ async function telaRitmo(recalcular) {
       <div class="rit-calc"><span class="note">Histórico: ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : '—'} · calculado em ${dt(r.calculado) || '—'} (a cada 30 min)</span><button class="chip" id="rrecalc">Recalcular agora</button></div></details>`;
   draw();
   $('#rbusca').oninput = e => { RIT.busca = e.target.value; draw(); };
-  document.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { RIT.filtro = b.dataset.rf; draw(); });
   $('#rsalva').onclick = async () => { try { await call('vaiAcabar', { prazo: $('#rpz').value, folga: $('#rfg').value, intervalo: $('#rit').value }); toast('Prazos salvos', 'ok'); telaRitmo(); } catch (e) { toast(e.message, 'bad'); } };
   $('#rrecalc').onclick = () => telaRitmo(true);
   $('#rcopia').onclick = async () => {
@@ -3386,8 +3439,7 @@ async function telaProdutos(atualizar) {
   const cont = { todos: l0.length, com: l0.filter(x => x.saldo > 0).length, zero: l0.filter(x => x.saldo !== null && x.saldo <= 0).length };
   const hora = new Date(r.lido).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   $('#app').innerHTML = `<div class="card"><div class="prd-top"><div class="scan" style="flex:1;margin:0"><input id="pbusca" placeholder="Procurar por nome ou SKU" value="${esc(PRD.busca)}" autocomplete="off" autocapitalize="characters" enterkeyhint="search"></div>
-      <button class="btn sec" id="patual" style="width:auto;margin:0" aria-label="Atualizar do Bling">${ic('refresh')}</button></div>
-      <div class="mv-filtro" role="group" aria-label="Filtrar" style="padding:10px 0 0">${[['todos', 'Todos'], ['com', 'Com estoque'], ['zero', 'Zerados']].map(([k, t]) => `<button type="button" class="chip" data-pf="${k}">${t} <span class="n">${cont[k]}</span></button>`).join('')}</div>
+      <span id="pfbar"></span><button class="btn sec" id="patual" style="width:auto;margin:0" aria-label="Atualizar do Bling">${ic('refresh')}</button></div>
       <div class="note" style="margin-top:8px">Quantidade em estoque no Bling (lida às ${hora}). Toque num produto para ver detalhes ou corrigir.</div></div>
     <div class="prd-lista" id="plista"></div>`;
   const draw = () => {
@@ -3397,12 +3449,13 @@ async function telaProdutos(atualizar) {
         <span class="prd-c"><b>${esc(nomeCurto(x.nome))}</b><small>${esc(x.codigo || 'sem SKU')}${x.kit ? ' · kit' : ''}${x.endereco ? ` · ${ic('map-pin')} ${esc(x.endereco)}` : ''}</small></span>
         <span class="prd-q"><b>${x.saldo === null ? '?' : fmtN(x.saldo)}</b>${x.porCaixa && x.saldo ? `<small>${cxN(x.saldo / x.porCaixa)} cx</small>` : `<small>${x.kit ? 'monta' : 'em estoque'}</small>`}</span></button>`).join('')
       || '<div class="card vazio">Nenhum produto aqui.</div>';
-    document.querySelectorAll('[data-pf]').forEach(x => { x.classList.toggle('on', x.dataset.pf === PRD.filtro); x.setAttribute('aria-pressed', x.dataset.pf === PRD.filtro); });
+    const nomes = { todos: 'Todos', com: 'Com estoque', zero: 'Zerados' };
+    $('#pfbar').innerHTML = filtroBtn('pfil', PRD.filtro === 'todos' ? '' : nomes[PRD.filtro], PRD.filtro !== 'todos');
+    $('#pfil').onclick = () => abrirFiltros([{ id: 'q', titulo: 'Estoque', opcoes: Object.entries(nomes).map(([k, t]) => [k, t, cont[k]]), valor: PRD.filtro, padrao: 'todos' }], e => { PRD.filtro = e.q; draw(); });
     document.querySelectorAll('[data-pid]').forEach(x => x.onclick = () => abrirProduto(l0.find(p => p.id === x.dataset.pid)));
   };
   draw();
   $('#pbusca').oninput = e => { PRD.busca = e.target.value; draw(); };
-  document.querySelectorAll('[data-pf]').forEach(x => x.onclick = () => { PRD.filtro = x.dataset.pf; draw(); });
   $('#patual').onclick = () => telaProdutos(true);
 }
 function abrirProduto(p) {
@@ -3450,7 +3503,7 @@ async function telaIndic() {
       <span class="abc-n"><b>${esc(nomeCurto(x.nome))}</b><small>${esc(x.codigo)}${x.endereco ? ' · ' + esc(x.endereco) : ' · sem endereço'}${longe(x) ? ' · <span class="pend">longe</span>' : ''}</small></span>
       <span class="abc-q">${n(x.qtd)}<small>un</small></span></button>`;
   const movs = en.movimentos.slice().sort((a, b) => b.n - a.n);
-  $('#app').innerHTML = `<div class="seg" role="group" aria-label="Período">${[7, 30, 90].map(d => `<button class="${d === dias ? 'on' : ''}" data-dias="${d}" aria-pressed="${d === dias}">${d} dias</button>`).join('')}</div>
+  $('#app').innerHTML = `<div class="fl-barra">${filtroBtn('ifil', `Últimos ${dias} dias`, dias !== 30)}</div>
     <div class="ind-mini">
       <div><b>${n(sp.pedidos)}</b><span>pedidos separados</span><small>${n(Math.round(sp.pedidos / r.dias * 10) / 10)} por dia · ${n(sp.unidades)} un</small></div>
       <div><b>${sp.tempoMedio === null ? '—' : n(sp.tempoMedio) + '<i>min</i>'}</b><span>tempo médio</span><small>por pedido, do início ao fim</small></div>
@@ -3480,7 +3533,7 @@ async function telaIndic() {
         ${movs.length ? `<div class="mend">${movs.map(x => { const h = HIST_ACAO[x.acao] || [x.acao, 'var(--mute)']; return `<div class="mend-it"><i style="background:${h[1]}"></i><b>${n(x.n)}</b><span>${esc(h[0])}</span></div>`; }).join('')}</div>`
           : '<div class="note">Nada registrado no período.</div>'}</div>
     </div>`;
-  document.querySelectorAll('[data-dias]').forEach(b => b.onclick = () => { S.indDias = Number(b.dataset.dias); S.indAbc = 8; telaIndic(); });
+  $('#ifil').onclick = () => abrirFiltros([{ id: 'p', titulo: 'Período', opcoes: [7, 30, 90].map(d => [String(d), `Últimos ${d} dias`]), valor: String(dias), padrao: '30' }], e => { S.indDias = Number(e.p); S.indAbc = 8; telaIndic(); });
   const am = $('#abcmais'); if (am) am.onclick = () => { S.indAbc = verAbc + 10; const y = scrollY; telaIndic().then(() => scrollTo(0, y)); };
   document.querySelectorAll('[data-abc]').forEach(b => b.onclick = () => {
     const x = r.abc[+b.dataset.abc], pos = r.abc.indexOf(x) + 1;
@@ -3702,8 +3755,7 @@ async function telaAdmin(aba) {
           <div class="kpis" style="margin:10px 0"><div><small>Ligados</small><b class="ok">${on}</b></div><div><small>Desligados</small><b>${lista.length - on}</b></div><div><small>Total</small><b>${lista.length}</b></div></div>
           <div class="note">${c.ultimaSync ? 'Última sincronização com o Bling: <b>' + fdata(c.ultimaSync) + '</b>. ' : 'Ainda não sincronizado com o Bling. '}Sincronize sempre que cadastrar produto novo ou mudar o código de barras (GTIN) no Bling.</div>
           <button class="btn sec" id="sync" style="margin:10px 0 18px" ${c.blingConectado ? '' : 'disabled'}>${c.blingConectado ? 'Sincronizar produtos agora' : 'Conecte o Bling primeiro (aba Bling)'}</button>
-          <input id="pf" placeholder="Filtrar por SKU, nome ou GTIN" value="${esc(filtro)}" autocomplete="off">
-          <div class="chips" style="margin:10px 0">${[['todos', 'Todos'], ['on', 'Ligados'], ['off', 'Desligados']].map(([k, v]) => `<button class="chip${ver === k ? ' on' : ''}" data-ver="${k}">${v}</button>`).join('')}</div>
+          <div class="fl-linha" style="margin-bottom:10px"><input id="pf" placeholder="Filtrar por SKU, nome ou GTIN" value="${esc(filtro)}" autocomplete="off">${filtroBtn('afil', { todos: '', on: 'Ligados', off: 'Desligados' }[ver], ver !== 'todos')}</div>
           <div class="row"><button class="btn sec" id="lig" style="margin:0">Ligar os ${f.length} filtrados</button><button class="btn sec" id="des" style="margin:0">Desligar os ${f.length} filtrados</button></div>
           <div class="list" style="margin-top:8px">${f.slice(0, 300).map(p => `<label class="it" style="cursor:pointer;align-items:center;margin:0;font-weight:400;color:var(--ink)">
             <span><b>${esc(p.codigo || '(sem SKU)')}</b>${p.kit ? ' <span class="tag">kit</span>' : ''}<br><small class="note">${esc(p.nome)}</small></span>
@@ -3718,7 +3770,7 @@ async function telaAdmin(aba) {
           } catch (e) { toast(e.message, 'bad'); b.disabled = false; b.textContent = 'Sincronizar produtos agora (continua de onde parou)'; }
         };
         const pf = $('#pf'); pf.oninput = () => { filtro = pf.value; const pos = pf.selectionStart; draw(); const n = $('#pf'); n.focus(); n.setSelectionRange(pos, pos); };
-        document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { ver = b.dataset.ver; draw(); });
+        $('#afil').onclick = () => abrirFiltros([{ id: 'v', titulo: 'Mostrar', opcoes: [['todos', 'Todos', lista.length], ['on', 'Ligados', on], ['off', 'Desligados', lista.length - on]], valor: ver, padrao: 'todos' }], e => { ver = e.v; draw(); });
         document.querySelectorAll('[data-pid]').forEach(cb => cb.onchange = async () => {
           const p = lista.find(x => x.id === cb.dataset.pid); cb.disabled = true;
           try { await call('marcarProdutos', { ids: [p.id], visivel: cb.checked }); p.visivel = cb.checked; CAT_BUSCA = null; } catch (e) { cb.checked = !cb.checked; toast(e.message, 'bad'); }
