@@ -11,7 +11,7 @@ Opção 1: buscar no Bling os pedidos de venda e manter atualizado. Ficaram de f
 ## Regras
 - **Histórico: 12 meses** (`RITMO_JANELA = 365`), para pegar a sazonalidade.
   - O cron lista os pedidos de venda: 12 meses na 1ª vez; depois os últimos 15 dias a cada 6 h, para pegar cancelamentos.
-  - Lê os itens do mais novo para o mais antigo (`ritmoPasso`, cerca de 20 s por vez).
+  - Lê os itens do mais novo para o mais antigo (`ritmoPasso`, cerca de 45 s por vez).
 - **Ritmo por dia** = o maior entre:
   - a média dos últimos 90 dias;
   - a média de 12 meses;
