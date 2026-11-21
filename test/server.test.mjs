@@ -579,7 +579,7 @@ await t('mesmo cliente em dois pedidos (máquina + acessórios): mesma caixa, 1 
   const imp = await sql`select pedido_id, numero, tipo, dados from impressoes where id > ${antes} order by id`;
   assert.deepEqual(imp.map(x => x.tipo), ['ETIQUETA', 'DANFE'], 'uma etiqueta e uma DANFE');
   assert.equal(imp[1].numero, '1011', 'a DANFE é a da máquina'); assert.ok(imp.every(x => x.pedido_id === '512'), 'mesmo trabalho de impressão');
-  assert.match(imp[1].dados.junto, /#1011.*#1012/);
+  assert.equal(imp[1].dados.junto, "Pedido #1011", "só o número do pedido da máquina");
   assert.equal(B.pedidos[511].situacao.id, B.pedidos[512].situacao.id, 'os dois mudam de situação no Bling');
   assert.equal((await sql`select count(*)::int n from separacoes where pedido_id in ('511','512') and conferido_em is not null`)[0].n, 2);
   assert.deepEqual(ok(await api('abrirSeparacao', { pedidoId: '512' }, op.sessao)).juntos, [], 'conferidos: não aparecem mais juntos');

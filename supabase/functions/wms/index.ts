@@ -1048,7 +1048,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       for (const x of alvo) {
         try {
           const nf = nfs.get(x.id); if (!nf) throw nfErros.get(x.id) || new Error('nota não encontrada');
-          const dados = peds.length > 1 ? { ...nf, junto: `Pedido #${x.numero} · vai junto com #${(envio || p).numero}` } : nf;
+          const dados = peds.length > 1 ? { ...nf, junto: `Pedido #${x.numero}` } : nf;
           await q("insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario,tipo,dados) values($1,$2,$3,$4,'',$5,'DANFE',$6::text::jsonb)",
             [bancada, (envio || p).id, x.numero, x.cliente, u.nome, JSON.stringify(dados)]);
           danfe++;
