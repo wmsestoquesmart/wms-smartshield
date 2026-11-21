@@ -385,7 +385,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   async function buscarProduto(termo, comCaixas) {
     const t = String(termo || '').trim(); if (!t) return [];
-    const ativos = "visivel and situacao not in ('I','E')";
+    // ligado no WMS, ou componente (filme) de uma caixa ligada: a baixa da caixa cai no filme, então ele precisa ser achado mesmo desligado
+    const ativos = `situacao not in ('I','E') and (visivel or id in (select c->>'id' from produtos k, jsonb_array_elements(k.componentes) c
+                    where k.visivel and k.formato='E' and k.tipo_estoque='V' and k.situacao not in ('I','E')))`;
     let ps = await produtos(`where ${ativos} and (upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2)) limit 5`, [sku(t), t]);
     // Caixa de película: a etiqueta colada na caixa é o código do FILME. Bipar o filme também acha as caixas (kits) feitas dele.
     const filmes = (await produtos(`where (upper(replace(codigo,' ','')) = $1 or (gtin <> '' and gtin = $2) or (gtin_embalagem <> '' and gtin_embalagem = $2)) limit 5`, [sku(t), t])).filter(p => !virtual(p));

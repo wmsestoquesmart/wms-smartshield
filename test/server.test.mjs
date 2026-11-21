@@ -812,6 +812,16 @@ await t('aba Produtos: quantidade do Bling (kit pelo componente) e correção va
   assert.match((await api('corrigirQuantidade', { produtoId: kit.id, quantidade: 3 }, op.sessao)).erro, /Kit/);
   await sql`delete from contagens where id=${c.id}`;
 });
+await t('filme desligado de uma caixa ligada aparece na busca (a baixa da caixa cai nele)', async () => {
+  const antes = await sql`select id, visivel from produtos where id in ('1','2','3')`;
+  await sql`update produtos set visivel=false where id in ('2','3')`; await sql`update produtos set visivel=true where id='1'`;
+  const f = ok(await api('buscarProduto', { termo: 'FPRCEL-HD' }, op.sessao));
+  assert.ok(f.some(x => x.codigo === 'FPRCEL-HD'), 'filme da caixa ligada é achado mesmo desligado');
+  assert.ok(!ok(await api('buscarProduto', { termo: 'CB-1-CC' }, op.sessao)).some(x => x.codigo === 'CB-1-CC'), 'produto desligado comum continua escondido');
+  await sql`update produtos set visivel=false where id='1'`;
+  assert.ok(!ok(await api('buscarProduto', { termo: 'FPRCEL-HD' }, op.sessao)).some(x => x.codigo === 'FPRCEL-HD'), 'caixa desligada: o filme volta a ficar escondido');
+  for (const r of antes) await sql`update produtos set visivel=${r.visivel} where id=${r.id}`;
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

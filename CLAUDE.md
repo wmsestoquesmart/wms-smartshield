@@ -61,7 +61,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
    - **Toda** diferença (pequena ou grande) vai para **Aprovações**: nada é ajustado no Bling sem um admin aprovar (o ajuste automático foi retirado em 17/11/2026).
    - O ajuste lança **a diferença**, nunca o saldo absoluto, para não apagar vendas feitas no meio do caminho.
 6. **Produtos ligados ou desligados** (coluna `produtos.visivel`):
-   - Só os ligados aparecem na busca e na contagem.
+   - Só os ligados aparecem na busca e na contagem. Exceção na busca (saída/entrada): o **filme (componente) de uma caixa ligada** aparece mesmo desligado, porque a baixa da caixa cai nele.
    - Produto novo chega **desligado**, e sincronizar não muda a escolha.
    - O brinde ignora essa regra e funciona pelo SKU.
 7. **Token do Bling:** o refresh é renovado com trava, porque o Bling troca o refresh token a cada uso. Limite de 3 requisições por segundo (pausa de 340 ms). Erro 429 tenta de novo.
@@ -115,7 +115,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
     - **Sugestão** = ritmo × (prazo + folga + intervalo) − saldo − a caminho (mínimo 0). "Copiar lista" gera SKU + quantidade dos vermelhos e amarelos.
     - **Filme em caixas** (unidade usada na empresa): filme mostra saldo, saída/dia, a caminho e sugestão em caixas (43 filmes = 0,86 cx de 50), pela maior caixa de película dele (kit virtual de 1 componente). A sugestão é arredondada para caixas inteiras e a lista copiada sai com o SKU da caixa.
     - Início do admin: "N produtos para comprar agora". Onde fica: "Acaba em ~N meses". Desenho em `docs/superpowers/specs/2026-11-21-ritmo-design.md`.
-17c. **Produtos** (21/11/2026, menu para todos): lista dos produtos ativos com a quantidade do Bling lida na hora (`listarProdutos`: saldo físico total; kit virtual = o que dá para montar pelos componentes; filme também em caixas), endereço principal, busca e filtros (todos do Bling ou só os ativos no WMS; Todos / Com estoque / Zerados). Tocar abre o detalhe com **Corrigir quantidade** (`corrigirQuantidade`): vira uma contagem (`registrarContagem`, obs "Correção pela aba Produtos") e vai para **Aprovações**; o Bling só muda quando o admin aprova (lança a diferença). Kit não tem correção (corrige o componente). Não mexe nas quantidades das prateleiras. Desenho em `docs/superpowers/specs/2026-11-21-produtos-design.md`.
+17c. **Produtos** (21/11/2026, menu para todos): lista dos produtos ativos com a quantidade do Bling lida na hora (`listarProdutos`: saldo físico total; kit virtual = o que dá para montar pelos componentes; filme também em caixas), endereço principal, busca e filtros (todos do Bling ou só os ativos no WMS; Todos / Com estoque / Zerados). Tocar abre o detalhe com **Corrigir quantidade** (`corrigirQuantidade`): vira uma contagem (`registrarContagem`, obs "Correção pela aba Produtos") e vai para **Aprovações**; o Bling só muda quando o admin aprova (lança a diferença). Kit não tem correção: o detalhe tem um botão para abrir o componente. "Dar saída" no detalhe abre a Saída rápida com o produto já escolhido (kit cai no filme). Não mexe nas quantidades das prateleiras. Desenho em `docs/superpowers/specs/2026-11-21-produtos-design.md`.
 18. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 
 ## Como testar (sempre antes de publicar)
