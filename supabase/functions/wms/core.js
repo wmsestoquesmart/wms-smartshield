@@ -1276,6 +1276,35 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
     return m;
   }
+  // ---- aba Produtos: todos os produtos ativos com a quantidade do Bling (saldo físico total), como a lista do Bling.
+  // Kit virtual: o que dá para montar com os componentes. Filme: também em caixas.
+  async function listarProdutos() {
+    const ps = (await produtos("where situacao not in ('I','E') order by nome")), porId = new Map(ps.map(p => [p.id, p]));
+    const fis = new Set(); ps.forEach(p => virtual(p) ? p.componentes.forEach(c => fis.add(String(c.id))) : fis.add(p.id));
+    const ids = [...fis], saldo = new Map();
+    for (let i = 0; i < ids.length; i += 50) {
+      const rs = (await bling('get', '/estoques/saldos?' + ids.slice(i, i + 50).map(id => 'idsProdutos[]=' + id).join('&'))).data || [];
+      rs.forEach(x => { if (x.produto) saldo.set(String(x.produto.id), Number(x.saldoFisicoTotal || 0)); });
+    }
+    const ends = await enderecosDe(ps.map(p => p.id)), cxs = await caixasDosFilmes();
+    const rit = new Map((await q('select produto_id, dias from ritmo')).map(r => [r.produto_id, r.dias === null ? null : Number(r.dias)]));
+    return { lido: agora().toISOString(), produtos: ps.map(p => {
+      const kit = virtual(p);
+      const qtd = kit ? (p.componentes.every(c => saldo.has(String(c.id))) ? Math.max(0, Math.min(...p.componentes.map(c => Math.floor(saldo.get(String(c.id)) / Number(c.q || 1))))) : null)
+                      : (saldo.has(p.id) ? saldo.get(p.id) : null);
+      const e = (ends[p.id] || [])[0], cx = cxs.get(p.id);
+      return { id: p.id, codigo: p.codigo, nome: p.nome, kit, componentes: kit ? p.componentes.map(c => ({ codigo: (porId.get(String(c.id)) || {}).codigo || '', q: Number(c.q || 1) })) : [],
+        saldo: qtd, endereco: e ? e.completo : '', enderecos: (ends[p.id] || []).map(x => ({ codigo: x.completo, principal: x.principal, quantidade: x.quantidade })),
+        dias: rit.has(p.id) ? rit.get(p.id) : null, visivel: p.visivel, ...(cx ? { porCaixa: cx.porCaixa, caixa: cx.caixa } : {}) };
+    }) };
+  }
+  // correção de quantidade pela aba Produtos: vira uma contagem e vai para Aprovações (o admin lança só a diferença no Bling)
+  async function corrigirQuantidade(u, d) {
+    const p = (await produtos('where id=$1', [String(d.produtoId)]))[0]; if (!p) erro('Produto não encontrado.');
+    if (!p.codigo) erro('Produto sem SKU no Bling: cadastre o SKU antes de corrigir.');
+    const obs = ['Correção pela aba Produtos', String(d.obs || '').trim()].filter(Boolean).join(' · ');
+    return registrarContagem(u, { codigo: p.codigo, contado: d.quantidade, obs });
+  }
   async function ritmoDoProduto(id) {
     const r = (await q('select por_dia, saldo, dias, caminho from ritmo where produto_id=$1', [String(id)]))[0];
     return r ? { porDia: Number(r.por_dia), saldo: r.saldo === null ? null : Number(r.saldo), dias: r.dias === null ? null : Number(r.dias), caminho: Number(r.caminho || 0), ...((await caixasDosFilmes()).get(String(id)) || {}) } : null;
@@ -1892,6 +1921,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         separacao: d => listaSeparacao(d),
         abrirSeparacao: d => abrirSeparacao(u, d),
         ritmoProduto: d => ritmoDoProduto(d.produtoId),
+        listarProdutos: () => listarProdutos(),
+        corrigirQuantidade: d => corrigirQuantidade(u, d),
         separarLinha: d => separarLinha(u, d),
         concluirSeparacao: d => concluirSeparacao(u, d),
         abrirLote: d => abrirLote(u, d),

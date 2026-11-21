@@ -792,6 +792,21 @@ await t('comprar: 12 meses de vendas (kit vira filmes, cancelado não conta), a 
   const pr = ok(await api('ritmoProduto', { produtoId: cabo.id }, op.sessao)); assert.ok(pr.porDia > 0);
   assert.equal(ok(await api('ritmoProduto', { produtoId: '999' }, op.sessao)), null);
 });
+await t('aba Produtos: quantidade do Bling (kit pelo componente) e correção vai para Aprovações', async () => {
+  const l = ok(await api('listarProdutos', {}, op.sessao)).produtos;
+  const cabo = l.find(x => x.codigo === 'CB-1-CC'), kit = l.find(x => x.codigo === 'CXCELHD50'), filme = l.find(x => x.codigo === 'FPRCEL-HD');
+  assert.equal(cabo.saldo, B.saldo[3]); assert.equal(kit.kit, true); assert.equal(kit.saldo, Math.floor(B.saldo[2] / 50), 'kit: o que dá para montar');
+  assert.equal(filme.porCaixa, 50);
+  const antes = (await sql`select count(*)::int n from contagens where status='PENDENTE'`)[0].n;
+  const r = ok(await api('corrigirQuantidade', { produtoId: cabo.id, quantidade: B.saldo[3] + 1, obs: 'contei na prateleira' }, op.sessao));
+  assert.equal(r.status, 'PENDENTE'); assert.equal(r.diferenca, 1);
+  const c = (await sql`select * from contagens order by data desc limit 1`)[0];
+  assert.equal(c.codigo, 'CB-1-CC'); assert.match(c.obs, /aba Produtos · contei/); assert.equal((await sql`select count(*)::int n from contagens where status='PENDENTE'`)[0].n, antes + 1);
+  assert.ok(ok(await api('pendentes', {}, adm.sessao)).some(x => x.id === c.id), 'aparece em Aprovações');
+  assert.equal(ok(await api('corrigirQuantidade', { produtoId: cabo.id, quantidade: B.saldo[3] }, op.sessao)).status, 'OK', 'igual ao Bling: nada a aprovar');
+  assert.match((await api('corrigirQuantidade', { produtoId: kit.id, quantidade: 3 }, op.sessao)).erro, /Kit/);
+  await sql`delete from contagens where id=${c.id}`;
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');
