@@ -14,7 +14,7 @@ Ficaram de fora:
 - **Menu › Produtos**, para todos os usuários.
   - Mostra os produtos ativos (situação diferente de I e E), ligados ou desligados.
   - Cada linha tem nome, SKU, a quantidade do Bling (saldo físico total) e o endereço principal, se houver.
-  - Busca por nome ou SKU. Filtros: Todos, Com estoque, Zerados.
+  - Busca por nome ou SKU. Filtros: Todos os produtos do Bling ou só os ativos no WMS (ligados em Administração › Produtos, guardado no aparelho) e Todos, Com estoque ou Zerados.
   - Botão "Atualizar" lê o saldo de novo.
 - **Kit virtual (caixa de película):** a quantidade é o que dá para montar com os componentes, a menor divisão inteira. Fica marcado como kit.
 - **Filme:** mostra também quantas caixas dá (escolha do desenvolvedor, porque a empresa fala em caixas).

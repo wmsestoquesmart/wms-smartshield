@@ -45,9 +45,9 @@ async def main():
         assert await pg.evaluate("document.activeElement.id") == 'pf', 'filtro mantém o foco ao digitar'
         await pg.fill('#pf', ''); await pg.click('#lig'); await expect(pg.locator('#toast')).to_contain_text('6 produtos ligados')
         await pg.click('[data-pid]:first-of-type >> nth=0'); await pg.wait_for_timeout(600)
-        await pg.click('[data-ver=off]'); await expect(pg.locator('[data-pid]')).to_have_count(1); await shot(pg, '03b_produtos')
+        await pg.click('#afil'); await pg.click('#filtros [data-fv=off]'); await pg.click('#flok'); await pg.wait_for_timeout(300); await expect(pg.locator('[data-pid]')).to_have_count(1); await shot(pg, '03b_produtos')
         await pg.locator('[data-pid]').first.check(); await pg.wait_for_timeout(600)
-        await pg.click('[data-ver=on]'); await expect(pg.locator('[data-pid]')).to_have_count(6)
+        await pg.click('#afil'); await pg.click('#filtros [data-fv=on]'); await pg.click('#flok'); await pg.wait_for_timeout(300); await expect(pg.locator('[data-pid]')).to_have_count(6)
         await pg.click('[data-t=users]'); await pg.fill('#nn', 'Eduardo'); await pg.fill('#np', '4321'); await pg.click('#add')
         await expect(pg.locator('.urow', has_text='Eduardo')).to_be_visible()
         await pg.click('[data-t=brindes]'); await pg.click('#mais')

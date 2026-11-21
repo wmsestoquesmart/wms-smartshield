@@ -1025,6 +1025,8 @@ html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-bra
 .fl-pe{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.fl-pe .btn{margin:0}
 .fl-linha .btn-filtro.on .fb-rot,.prd-top .btn-filtro.on .fb-rot{display:none}.fl-linha .btn-filtro.on .fb-val,.prd-top .btn-filtro.on .fb-val{border:0;padding-left:0;max-width:110px}
 .fl-linha input,.prd-top .scan{min-width:120px}
+@media (max-width:560px){.prd-top{flex-wrap:wrap}.prd-top .scan{flex:1 1 100%!important}.prd-top>span{flex:1;display:flex}.prd-top .btn-filtro{flex:1;justify-content:center}
+  .prd-top .btn-filtro.on .fb-rot{display:inline}.prd-top .btn-filtro.on .fb-val{border-left:1px solid var(--acc-line);padding-left:6px;max-width:200px}}
 </style>
 </head>
 <body>
@@ -1420,7 +1422,7 @@ function abrirFiltros(grupos, aoMudar) {
   const draw = () => {
     d.innerHTML = `<div class="mv-cab"><h2 id="filtrost">Filtros</h2><button type="button" class="mv-x" id="ffecha" aria-label="Fechar">${ic('x')}</button></div>
       <div class="fl-corpo">${grupos.map(g => `<div class="fl-g"><h3>${esc(g.titulo)}</h3>${g.multi ? '<div class="note">Pode marcar mais de uma.</div>' : ''}
-        <div class="fl-ops" role="${g.multi ? 'group' : 'radiogroup'}" aria-label="${esc(g.titulo)}">${g.opcoes.map(([v, t, n]) => {
+        <div class="fl-ops" role="${g.multi ? 'group' : 'radiogroup'}" aria-label="${esc(g.titulo)}">${(typeof g.opcoes === 'function' ? g.opcoes() : g.opcoes).map(([v, t, n]) => {
           const on = g.multi ? (v === '' ? !st[g.id].size : st[g.id].has(v)) : st[g.id] === v;
           return `<button type="button" class="fl-op${on ? ' on' : ''}" role="${g.multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-fg="${esc(g.id)}" data-fv="${esc(v)}">
             <span class="fl-mk">${on ? ic('check') : ''}</span><span class="fl-t">${esc(t)}</span>${n !== undefined && n !== null ? `<span class="fl-n">${n}</span>` : ''}</button>`; }).join('')}</div></div>`).join('')}</div>
@@ -3621,14 +3623,17 @@ async function telaRitmo(recalcular) {
   };
 }
 // ============================================================ produtos (quantidade do Bling, como a lista do Bling)
-const PRD = { busca: '', filtro: 'todos', dados: null };
+// ativos = só os produtos ligados em Administração › Produtos (a escolha fica guardada no aparelho)
+const PRD = { busca: '', filtro: 'todos', ativos: store.get('wms_prd_ativos') === '1', dados: null };
 async function telaProdutos(atualizar) {
   if (!PRD.dados || atualizar) {
     $('#app').innerHTML = '<div class="card note">Lendo as quantidades no Bling…</div>';
     try { PRD.dados = await call('listarProdutos'); } catch (e) { return mostrarErro($('#app'), e, () => telaProdutos(true)); }
   }
   const r = PRD.dados, l0 = r.produtos;
-  const cont = { todos: l0.length, com: l0.filter(x => x.saldo > 0).length, zero: l0.filter(x => x.saldo !== null && x.saldo <= 0).length };
+  const base = () => PRD.ativos ? l0.filter(x => x.visivel) : l0;
+  const contar = () => { const b = base(); return { todos: b.length, com: b.filter(x => x.saldo > 0).length, zero: b.filter(x => x.saldo !== null && x.saldo <= 0).length }; };
+  let cont = contar();
   const hora = new Date(r.lido).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   $('#app').innerHTML = `<div class="card"><div class="prd-top"><div class="scan" style="flex:1;margin:0"><input id="pbusca" placeholder="Procurar por nome ou SKU" value="${esc(PRD.busca)}" autocomplete="off" autocapitalize="characters" enterkeyhint="search"></div>
       <span id="pfbar"></span><button class="btn sec" id="patual" style="width:auto;margin:0" aria-label="Atualizar do Bling">${ic('refresh')}</button></div>
@@ -3636,14 +3641,19 @@ async function telaProdutos(atualizar) {
     <div class="prd-lista" id="plista"></div>`;
   const draw = () => {
     const b = PRD.busca.trim().toUpperCase();
-    const l = l0.filter(x => (PRD.filtro === 'todos' || (PRD.filtro === 'com' ? x.saldo > 0 : x.saldo !== null && x.saldo <= 0)) && (!b || (x.codigo + ' ' + x.nome).toUpperCase().includes(b)));
+    cont = contar();
+    const l = base().filter(x => (PRD.filtro === 'todos' || (PRD.filtro === 'com' ? x.saldo > 0 : x.saldo !== null && x.saldo <= 0)) && (!b || (x.codigo + ' ' + x.nome).toUpperCase().includes(b)));
     $('#plista').innerHTML = l.slice(0, 300).map(x => `<button type="button" class="prd${x.saldo !== null && x.saldo <= 0 ? ' zero' : ''}" data-pid="${esc(x.id)}">
         <span class="prd-c"><b>${esc(nomeCurto(x.nome))}</b><small>${esc(x.codigo || 'sem SKU')}${x.kit ? ' · kit' : ''}${x.endereco ? ` · ${ic('map-pin')} ${esc(x.endereco)}` : ''}</small></span>
         <span class="prd-q"><b>${x.saldo === null ? '?' : fmtN(x.saldo)}</b>${x.porCaixa && x.saldo ? `<small>${cxN(x.saldo / x.porCaixa)} cx</small>` : `<small>${x.kit ? 'monta' : 'em estoque'}</small>`}</span></button>`).join('')
       || '<div class="card vazio">Nenhum produto aqui.</div>';
     const nomes = { todos: 'Todos', com: 'Com estoque', zero: 'Zerados' };
-    $('#pfbar').innerHTML = filtroBtn('pfil', PRD.filtro === 'todos' ? '' : nomes[PRD.filtro], PRD.filtro !== 'todos');
-    $('#pfil').onclick = () => abrirFiltros([{ id: 'q', titulo: 'Estoque', opcoes: Object.entries(nomes).map(([k, t]) => [k, t, cont[k]]), valor: PRD.filtro, padrao: 'todos' }], e => { PRD.filtro = e.q; draw(); });
+    const resumo = [PRD.ativos ? 'Ativos no WMS' : '', PRD.filtro === 'todos' ? '' : nomes[PRD.filtro]].filter(Boolean).join(' · ');
+    $('#pfbar').innerHTML = filtroBtn('pfil', resumo, !!resumo);
+    $('#pfil').onclick = () => abrirFiltros([
+      { id: 'a', titulo: 'Produtos', opcoes: [['todos', 'Todos os produtos do Bling', l0.length], ['ativos', 'Só os ativos no WMS', l0.filter(x => x.visivel).length]], valor: PRD.ativos ? 'ativos' : 'todos', padrao: 'todos' },
+      { id: 'q', titulo: 'Estoque', opcoes: () => Object.entries(nomes).map(([k, t]) => [k, t, contar()[k]]), valor: PRD.filtro, padrao: 'todos' }],
+      e => { PRD.ativos = e.a === 'ativos'; store.set('wms_prd_ativos', PRD.ativos ? '1' : '0'); PRD.filtro = e.q; draw(); });
     document.querySelectorAll('[data-pid]').forEach(x => x.onclick = () => abrirProduto(l0.find(p => p.id === x.dataset.pid)));
   };
   draw();
