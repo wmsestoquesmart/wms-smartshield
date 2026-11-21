@@ -891,8 +891,6 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .hm-bts .btn{margin:0;min-height:44px;padding:8px 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px}.hm-bts .btn svg{width:17px;height:17px}
 
 /* troca de tema: círculo saindo do botão (View Transitions) e o ícone girando */
-html.vt-tema::view-transition-old(root),html.vt-tema::view-transition-new(root){animation:none;mix-blend-mode:normal}
-html.vt-tema::view-transition-new(root){z-index:2}
 #tema svg{transition:transform .2s ease}#tema:active svg{transform:scale(.85)}
 #tema.gira svg{animation:tema-gira .6s cubic-bezier(.34,1.56,.64,1)}
 @keyframes tema-gira{from{transform:rotate(-120deg) scale(.3);opacity:0}to{transform:none;opacity:1}}
@@ -1028,6 +1026,7 @@ html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-bra
 @media (max-width:560px){.prd-top{flex-wrap:wrap}.prd-top .scan{flex:1 1 100%!important}.prd-top>span{flex:1;display:flex}.prd-top .btn-filtro{flex:1;justify-content:center}
   .prd-top .btn-filtro.on .fb-rot{display:inline}.prd-top .btn-filtro.on .fb-val{border-left:1px solid var(--acc-line);padding-left:6px;max-width:200px}}
 .prd-comps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.prd-comps .chip svg{width:14px;height:14px}#psaida{display:flex;align-items:center;justify-content:center;gap:6px}#psaida svg{width:18px;height:18px}
+.onda-tema{position:fixed;inset:0;z-index:99999;pointer-events:none;will-change:clip-path,opacity;clip-path:circle(0px at 100% 0)}
 </style>
 </head>
 <body>
@@ -1161,10 +1160,22 @@ function pintarTema() {
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = claro ? '#f4f4f0' : '#0f0f0f';
 }
 function mudarTema(novo) { document.documentElement.setAttribute('data-theme', novo === 'claro' ? 'light' : 'dark'); store.set('wms_tema', novo); pintarTema(); }
-// troca de tema na hora: só o ícone (sol/lua) gira
+// troca de tema: uma onda com a cor do tema novo sai do botão e cobre a tela; aí o tema troca e a onda some.
+// Começa no mesmo instante do toque (não fotografa a tela, que no celular demorava ~1 s).
 function trocarTema() {
-  const b = $('#tema'); mudarTema(temaAtual() === 'claro' ? 'escuro' : 'claro');
-  b.classList.remove('gira'); void b.offsetWidth; b.classList.add('gira');
+  const b = $('#tema'), novo = temaAtual() === 'claro' ? 'escuro' : 'claro';
+  const gira = () => { b.classList.remove('gira'); void b.offsetWidth; b.classList.add('gira'); };
+  if (trocarTema.on) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) { mudarTema(novo); return gira(); }
+  trocarTema.on = true;
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const raio = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+  const o = document.createElement('div'); o.className = 'onda-tema'; o.style.background = novo === 'claro' ? '#f4f4f0' : '#0f0f0f';
+  document.body.appendChild(o); gira();
+  const fim = () => { o.remove(); trocarTema.on = false; };
+  const a = o.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${raio}px at ${x}px ${y}px)`] }, { duration: 340, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  a.onfinish = () => { mudarTema(novo); requestAnimationFrame(() => { const f = o.animate({ opacity: [1, 0] }, { duration: 220, easing: 'ease-out', fill: 'forwards' }); f.onfinish = fim; f.oncancel = fim; }); };
+  a.oncancel = () => { mudarTema(novo); fim(); };
 }
 $('#tema').onclick = trocarTema;
 const CORES = [['verde', 'Verde', '#dafa9c', '#0f0f0f'], ['branco', 'Branco', '#ffffff', '#0f0f0f'], ['preto', 'Preto', '#0f0f0f', '#ffffff'],
