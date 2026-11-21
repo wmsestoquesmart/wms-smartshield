@@ -681,6 +681,25 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await inserirMov({ ...mov, status: 'PENDENTE' });
     return { ok: true, pendente: true, codigo: mov.codigo, nome: mov.nome, quantidade: mov.quantidade };
   }
+  // Bling recusou por "Saldo insuficiente": lê o saldo de novo e explica (quanto tem no depósito do WMS, quanto está
+  // reservado para pedidos em aberto e quanto há em outros depósitos). Kit: olha os componentes.
+  async function explicarSaldo(p, qtd, msg) {
+    if (!/saldo insuficiente/i.test(String(msg))) return msg;
+    try {
+      const alvos = virtual(p) ? (await produtos('where id = any($1::text[])', [p.componentes.map(c => String(c.id))])).map(x => ({ p: x, q: qtd * Number((p.componentes.find(c => String(c.id) === x.id) || {}).q || 1) })) : [{ p, q: qtd }];
+      const dep = await deposito(), partes = [];
+      for (const a of alvos) {
+        const d = ((await bling('get', '/estoques/saldos?idsProdutos[]=' + a.p.id)).data || [])[0] || {};
+        const noDep = (d.depositos || []).find(x => Number(x.id) === dep) || {};
+        const fis = Number(noDep.saldoFisico ?? d.saldoFisicoTotal ?? 0), vir = noDep.saldoVirtual ?? d.saldoVirtualTotal, tot = Number(d.saldoFisicoTotal ?? fis);
+        let t = `tentou tirar ${a.q} de ${a.p.codigo}, mas o Bling tem agora ${fis} no depósito do WMS`;
+        if (vir !== undefined && vir !== null && Number(vir) < fis) t += ` (${fis - Number(vir)} reservados para pedidos de venda em aberto; livres: ${Math.max(0, Number(vir))})`;
+        if (tot !== fis) t += `; somando os outros depósitos, ${tot}`;
+        partes.push(t);
+      }
+      return 'Saldo insuficiente no Bling: ' + partes.join(' · ') + '.';
+    } catch (e) { return msg; }
+  }
   async function saida(u, d) {
     const qtd = Math.round(Number(d.quantidade));
     if (!(qtd > 0 && qtd <= 10000)) erro('Quantidade inválida.');
@@ -693,7 +712,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const mov = { usuario: u.nome, tipo: 'SAIDA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '', produtoId: p.id };
     if (!u.admin) return movPendente(u, mov);
     try { mov.blingIds = await lancar(p, qtd, 'S', obs); mov.status = 'OK'; }
-    catch (e) { mov.status = 'ERRO'; mov.erro = String(e.message || e); }
+    catch (e) { mov.status = 'ERRO'; mov.erro = await explicarSaldo(p, qtd, String(e.message || e)); }
     await inserirMov(mov);
     if (mov.status !== 'OK') erro(mov.erro);
     return { ok: true, codigo: p.codigo, nome: p.nome, quantidade: qtd };
@@ -1860,7 +1879,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const op = m.tipo === 'SAIDA' ? 'S' : 'E';
     const obs = 'WMS · ' + (op === 'E' ? 'Entrada · ' : '') + m.motivo + ' · ' + m.usuario + ' · aprovado por ' + u.nome + (m.obs ? ' · ' + m.obs : '');
     try { const ids = await lancar(p, Number(m.quantidade), op, obs); await q("update movimentos set status='OK', bling_ids=$2, erro='' where id=$1", [id, ids]); }
-    catch (e) { await q("update movimentos set status='ERRO', erro=$2 where id=$1", [id, String(e.message || e)]); erro(String(e.message || e)); }
+    catch (e) { const msg = await explicarSaldo(p, Number(m.quantidade), String(e.message || e)); await q("update movimentos set status='ERRO', erro=$2 where id=$1", [id, msg]); erro(msg); }
     return pendentes();
   }
   async function decidir(u, d) {

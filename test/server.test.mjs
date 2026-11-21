@@ -189,8 +189,13 @@ await t('erro do Bling vira mensagem e fica registrado', async () => {
   B.falharEstoque = true;
   const r = await api('saida', { produtoId: await idDe('CB-1-CC'), quantidade: 1, motivo: 'Uso interno' }, adm.sessao);
   B.falharEstoque = false;
-  assert.match(r.erro, /Saldo insuficiente \(quantidade\)/);
+  assert.match(r.erro, /Saldo insuficiente no Bling: tentou tirar 1 de CB-1-CC, mas o Bling tem agora \d+ no depósito do WMS/, 'explica o saldo de agora');
   assert.equal((await sql`select status from movimentos order by id desc limit 1`)[0].status, 'ERRO');
+  // unidades reservadas para pedidos de venda em aberto: a mensagem mostra quantas estão livres
+  B.falharEstoque = true; B.reservado = { 3: 5 };
+  const r2 = await api('saida', { produtoId: await idDe('CB-1-CC'), quantidade: 2, motivo: 'Uso interno' }, adm.sessao);
+  B.falharEstoque = false; B.reservado = {};
+  assert.match(r2.erro, /5 reservados para pedidos de venda em aberto; livres: \d+/);
 });
 await t('produto apagado no Bling some da cópia local na próxima sincronização', async () => {
   delete B.produtos[5];

@@ -122,7 +122,7 @@ export async function fakeFetch(url, opt = {}) {
   if (m === 'get' && (mm = path.match(/^\/produtos\/(\d+)$/))) return R(200, { data: B.produtos[mm[1]] });
   if (m === 'get' && path.startsWith('/estoques/saldos')) {
     const ids = [...path.matchAll(/idsProdutos\[\]=(\d+)/g)].map(x => x[1]);
-    return R(200, { data: ids.map(id => ({ produto: { id: +id }, saldoFisicoTotal: B.saldo[id] || 0, depositos: [{ id: 9, saldoFisico: B.saldo[id] || 0 }] })) });
+    return R(200, { data: ids.map(id => { const s = B.saldo[id] || 0, v = s - ((B.reservado || {})[id] || 0); return { produto: { id: +id }, saldoFisicoTotal: s, saldoVirtualTotal: v, depositos: [{ id: 9, saldoFisico: s, saldoVirtual: v }] }; }) });
   }
   if (m === 'post' && path === '/estoques') {
     if (B.falharEstoque) return R(400, { error: { description: 'Saldo insuficiente', fields: [{ msg: 'quantidade' }] } });
