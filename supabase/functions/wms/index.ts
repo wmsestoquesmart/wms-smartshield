@@ -983,8 +983,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // Conferido na bancada: muda a situação no Bling, pede a etiqueta de envio e põe na fila da bancada,
   // dá baixa no brinde e marca PEDIDO PRONTO na planilha. O que falhar vira aviso (o pedido continua conferido).
-  // Pedidos do mesmo cliente na mesma caixa (d.juntos = [{pedidoId, conferidos}]): todos são conferidos juntos,
-  // sai UMA etiqueta de envio (do primeiro pedido que tiver) e a DANFE dos outros pedidos (ex.: a nota da máquina, que vai colada na caixa dela).
+  // Pedidos do mesmo cliente na mesma caixa (d.juntos = [{pedidoId, conferidos}]): todos são conferidos juntos.
+  // Só o pedido que tem o frete (ex.: o da máquina) imprime: a etiqueta de envio e a DANFE dele. Os outros só vão junto na caixa.
   async function finalizarPedido(u, d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
     const juntos = (Array.isArray(d.juntos) ? d.juntos : []).filter(j => j && j.pedidoId && String(j.pedidoId) !== String(d.pedidoId));
@@ -1022,7 +1022,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const sit = await cfgGet('SIT_CONFERIDO');
     if (sit) for (const x of peds) { try { await bling('patch', `/pedidos/vendas/${x.id}/situacoes/${sit}`); } catch (e) { avisos.push(tag(x) + 'Situação no Bling não mudou: ' + e.message); } }
     // etiqueta de envio: uma só, do primeiro pedido que tiver (Melhor Envio, senão Bling)
-    let origem = '', envio = null; const semEtq = [];
+    let origem = '', envio = null; const semEtq = [], errosEtq = [];
     for (const x of peds) {
       if (etiqueta) break;
       const nf = nfs.get(x.id);
@@ -1030,7 +1030,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         try { const m = await etiquetaMe(nf);
           if (m) { await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, 'melhorenvio:' + m.id, u.nome]);
             etiqueta = true; envio = x; origem = 'Melhor Envio' + (m.servico ? ' · ' + m.servico : ''); continue; } }
-        catch (e) { avisos.push(tag(x) + 'Melhor Envio: ' + e.message); }
+        catch (e) { errosEtq.push(tag(x) + 'Melhor Envio: ' + e.message); }
       }
       try {
         const r = ((await bling('get', `/logisticas/etiquetas?formato=PDF&idsVendas[]=${x.id}`)).data || [])[0];
@@ -1038,13 +1038,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
           await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, r.link, u.nome]);
           etiqueta = true; envio = x; origem = 'Bling'; if (r.observacao) avisos.push(tag(x) + 'Bling: ' + r.observacao);
         } else semEtq.push(r && r.observacao ? tag(x) + r.observacao : '');
-      } catch (e) { avisos.push(tag(x) + 'Etiqueta: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '')); }
+      } catch (e) { errosEtq.push(tag(x) + 'Etiqueta: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '')); }
     }
+    // pedido sozinho: todo erro aparece; pedidos juntos: só se nenhum deu etiqueta (o pedido sem frete não tem etiqueta mesmo)
+    if (peds.length === 1 || !etiqueta) avisos.push(...errosEtq); else avisos.push(...errosEtq.filter(a => /Melhor Envio/.test(a) && a.startsWith(tag(envio))));
     if (!etiqueta && semEtq.length) avisos.push((peds.length > 1 ? 'Nenhum dos pedidos tem etiqueta' : 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido') + (semEtq.filter(Boolean).length ? ': ' + semEtq.filter(Boolean).join('; ') : '.'));
-    // DANFE: pedido sozinho, a dele; pedidos juntos, a dos pedidos que não deram a etiqueta (ex.: a da máquina, colada na caixa dela)
+    // DANFE: só a do pedido do envio (o que tem o frete); sem etiqueta nenhuma, a do pedido aberto na conferência
     let danfe = 0;
     if (comDanfe) {
-      const alvo = peds.length === 1 ? peds : peds.filter(x => !envio || x.id !== envio.id);
+      const alvo = [envio || p];
       for (const x of alvo) {
         try {
           const nf = nfs.get(x.id); if (!nf) throw nfErros.get(x.id) || new Error('nota não encontrada');

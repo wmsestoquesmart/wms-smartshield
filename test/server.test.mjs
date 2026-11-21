@@ -560,26 +560,28 @@ await t('separação em lote: soma os pedidos, divide a quantidade e cada pedido
   assert.ok(f.pedido.conferidoEm); assert.ok(f.avisos.some(a => /não tem nota fiscal/.test(a)), 'pedido sem nota: avisa e confere mesmo assim');
   assert.match((await api('abrirLote', { pedidoIds: [] }, op.sessao)).erro, /pelo menos um/);
 });
-await t('mesmo cliente em dois pedidos (máquina + acessórios): mesma caixa, 1 etiqueta e a DANFE da máquina', async () => {
+await t('mesmo cliente em dois pedidos (máquina com frete + acessórios): mesma caixa, só a etiqueta e a DANFE da máquina', async () => {
   B.pedidos[511] = { id: 511, numero: 1011, numeroLoja: '', data: '2026-11-20', contato: { nome: 'G L Celulares' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
-    itens: [{ codigo: 'PLAQUINHA', descricao: 'MAQUINA', quantidade: 1, produto: { id: 4 } }] };
+    transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 3, servico: 'PAC' }] }, itens: [{ codigo: 'PLAQUINHA', descricao: 'MAQUINA', quantidade: 1, produto: { id: 4 } }] };
   B.pedidos[512] = { id: 512, numero: 1012, numeroLoja: '', data: '2026-11-20', contato: { nome: 'G L Celulares' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
-    transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 3, servico: 'PAC' }] }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }] };
-  B.semEtiqueta = [511];
+    itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }] };
+  B.semEtiqueta = [512]; // os acessórios não têm frete
   ok(await api('separacao', { atualizar: true }, op.sessao));
   await sql`update separacoes set status='SEPARADO' where pedido_id in ('511','512')`;
-  const m = ok(await api('abrirSeparacao', { pedidoId: '511' }, op.sessao));
-  assert.deepEqual(m.juntos.map(x => x.id), ['512'], 'mostra o outro pedido do mesmo cliente');
-  assert.match((await api('finalizarPedido', { pedidoId: '511', conferidos: { PLAQUINHA: 1 }, juntos: [{ pedidoId: '512', conferidos: { 'CB-1-CC': 1 } }] }, op.sessao)).erro, /pedido #1012.*CB-1-CC/);
+  const m = ok(await api('abrirSeparacao', { pedidoId: '512' }, op.sessao));
+  assert.deepEqual(m.juntos.map(x => x.id), ['511'], 'mostra o outro pedido do mesmo cliente');
+  assert.match((await api('finalizarPedido', { pedidoId: '512', conferidos: { 'CB-1-CC': 2 }, juntos: [{ pedidoId: '511', conferidos: {} }] }, op.sessao)).erro, /pedido #1011.*PLAQUINHA/);
   assert.equal((await sql`select count(*)::int n from separacoes where pedido_id in ('511','512') and conferido_em is not null`)[0].n, 0, 'erro: nenhum dos dois fica conferido');
   const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
-  const f = ok(await api('finalizarPedido', { pedidoId: '511', bancada: 1, conferidos: { PLAQUINHA: 1 }, juntos: [{ pedidoId: '512', conferidos: { 'CB-1-CC': 2 } }] }, op.sessao));
-  assert.equal(f.etiqueta, true); assert.equal(f.envio, '1012', 'a etiqueta vem do pedido que tem frete');
-  assert.equal(f.danfes, 1); assert.deepEqual(f.juntos.map(x => x.numero), ['1012']);
+  // conferência aberta pelo pedido dos acessórios (sem frete): a etiqueta e a DANFE saem do pedido da máquina
+  const f = ok(await api('finalizarPedido', { pedidoId: '512', bancada: 1, conferidos: { 'CB-1-CC': 2 }, juntos: [{ pedidoId: '511', conferidos: { PLAQUINHA: 1 } }] }, op.sessao));
+  assert.equal(f.etiqueta, true); assert.equal(f.envio, '1011', 'a etiqueta vem do pedido com frete (máquina)');
+  assert.equal(f.danfes, 1); assert.deepEqual(f.juntos.map(x => x.numero), ['1011']);
+  assert.ok(!f.avisos.some(a => /1012/.test(a)), 'pedido sem frete não gera aviso de etiqueta');
   const imp = await sql`select pedido_id, numero, tipo, dados from impressoes where id > ${antes} order by id`;
   assert.deepEqual(imp.map(x => x.tipo), ['ETIQUETA', 'DANFE'], 'uma etiqueta e uma DANFE');
-  assert.equal(imp[1].numero, '1011', 'a DANFE é a da máquina'); assert.ok(imp.every(x => x.pedido_id === '512'), 'mesmo trabalho de impressão');
-  assert.equal(imp[1].dados.junto, "Pedido #1011", "só o número do pedido da máquina");
+  assert.ok(imp.every(x => x.pedido_id === '511' && x.numero === '1011'), 'as duas são do pedido da máquina');
+  assert.equal(imp[1].dados.junto, 'Pedido #1011', 'só o número do pedido da máquina');
   assert.equal(B.pedidos[511].situacao.id, B.pedidos[512].situacao.id, 'os dois mudam de situação no Bling');
   assert.equal((await sql`select count(*)::int n from separacoes where pedido_id in ('511','512') and conferido_em is not null`)[0].n, 2);
   assert.deepEqual(ok(await api('abrirSeparacao', { pedidoId: '512' }, op.sessao)).juntos, [], 'conferidos: não aparecem mais juntos');
