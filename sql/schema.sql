@@ -274,3 +274,7 @@ create table if not exists ritmo (
 );
 alter table vendas enable row level security;
 alter table ritmo  enable row level security;
+-- Comprar (21/11/2026): 12 meses de histórico, sazonalidade e o que está a caminho (pedidos de compra em aberto no Bling)
+alter table ritmo add column if not exists q365    double precision not null default 0; -- saiu em 12 meses (ou no histórico que há)
+alter table ritmo add column if not exists qsaz    double precision not null default 0; -- saiu no mesmo período do ano passado (até a compra chegar)
+alter table ritmo add column if not exists caminho double precision not null default 0; -- em pedidos de compra em aberto

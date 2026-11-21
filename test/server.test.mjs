@@ -740,32 +740,52 @@ await t('pedidos atrasados: não conferidos há mais que o limite; o que saiu da
   assert.ok(r.pedidos[0].horas >= r.pedidos[r.pedidos.length - 1].horas, 'mais velho primeiro');
   await sql`delete from separacoes where pedido_id in ('A1','A2','A3','A4')`;
 });
-await t('vai acabar: ritmo pelos pedidos de venda do Bling (kit vira componentes, cancelado não conta) e dias de estoque', async () => {
-  await sql`delete from vendas`; await sql`delete from ritmo`; await sql`delete from config where chave like 'RITMO_%'`;
+await t('comprar: 12 meses de vendas (kit vira filmes, cancelado não conta), a caminho, prazos da China e quantidade sugerida', async () => {
+  await sql`delete from vendas`; await sql`delete from ritmo`; await sql`delete from config where chave like 'RITMO_%' or chave like 'COMPRA_%'`;
   await sql`insert into config(chave, valor) values('CRON_TOKEN', 'TOKEN-DO-CRON-0123456789') on conflict (chave) do update set valor=excluded.valor`;
   const cron = async () => (await (await http('GET', `?action=cron&token=TOKEN-DO-CRON-0123456789`)).json());
+  B.semEscopoCompras = true;
   let r = null;
   for (let i = 0; i < 5; i++) { await cron(); r = ok(await api('vaiAcabar', {}, adm.sessao)); if (r.pedidos && r.lidos === r.pedidos) break; }
   const vivos = Object.values(B.pedidos).filter(p => p.situacao.id !== 12);
   assert.equal(r.pedidos, vivos.length, 'lista todos os pedidos (menos cancelados)'); assert.equal(r.lidos, r.pedidos, 'lê os itens de todos');
-  assert.equal(r.diasHistorico, 90);
+  assert.equal(r.janela, 365); assert.equal(r.diasHistorico, 365, '12 meses de histórico');
+  assert.deepEqual([r.prazo, r.folga, r.intervalo], [180, 45, 90], 'prazos padrão (China)');
   r = ok(await api('vaiAcabar', { recalcular: true }, adm.sessao));
-  const soma = cod => vivos.flatMap(p => p.itens || []).filter(i => i.codigo === cod).reduce((s, i) => s + i.quantidade, 0);
+  assert.equal(r.semEscopoCompras, true, 'sem o escopo de compras: avisa e a caminho = 0');
+  const soma = cod => Object.values(B.pedidos).filter(p => p.situacao.id !== 12).flatMap(p => p.itens || []).filter(i => i.codigo === cod).reduce((s, i) => s + i.quantidade, 0);
   const cabo = r.produtos.find(x => x.codigo === 'CB-1-CC');
-  assert.ok(Math.abs(cabo.porDia - soma('CB-1-CC') / 30) < 1e-9, 'ritmo = maior média (30 dias)');
+  assert.ok(Math.abs(cabo.porDia - soma('CB-1-CC') / 90) < 1e-9, 'ritmo = maior média (90 dias)');
   assert.equal(cabo.saldo, B.saldo[3]); assert.ok(Math.abs(cabo.dias - B.saldo[3] / cabo.porDia) < 1e-6);
+  assert.equal(cabo.caminho, 0);
+  assert.equal(cabo.sugestao, Math.max(0, Math.ceil(cabo.porDia * (180 + 45 + 90) - B.saldo[3])), 'sugestão = ritmo × (prazo + folga + intervalo) − saldo');
+  assert.equal(cabo.status, cabo.dias < 225 ? 'agora' : cabo.dias < 255 ? 'breve' : 'ok');
   assert.ok(!r.produtos.some(x => x.codigo === 'CXCELHD50'), 'kit virtual não aparece');
   const filme = r.produtos.find(x => x.codigo === 'FPRCEL-HD');
-  assert.ok(Math.abs(filme.q30 - soma('CXCELHD50') * 50) < 1e-9, 'caixa de película conta nos filmes (× 50)');
+  assert.ok(Math.abs(filme.q90 - soma('CXCELHD50') * 50) < 1e-9, 'caixa de película conta nos filmes (× 50)');
+  // pedido de compra em aberto: entra como "a caminho" e reduz a sugestão (kit no pedido vira filmes)
+  B.semEscopoCompras = false;
+  B.compras = [{ id: 71, situacao: { valor: 0 }, itens: [{ produto: { id: 3, codigo: 'CB-1-CC' }, quantidade: 4 }, { produto: { id: 1, codigo: 'CXCELHD50' }, quantidade: 2 }] },
+               { id: 72, situacao: { valor: 1 }, itens: [{ produto: { id: 3, codigo: 'CB-1-CC' }, quantidade: 999 }] }]; // atendido: não conta
+  r = ok(await api('vaiAcabar', { recalcular: true }, adm.sessao));
+  assert.equal(r.semEscopoCompras, false);
+  const cabo2 = r.produtos.find(x => x.codigo === 'CB-1-CC'), filme2 = r.produtos.find(x => x.codigo === 'FPRCEL-HD');
+  assert.equal(cabo2.caminho, 4, 'só o pedido de compra em aberto conta'); assert.equal(filme2.caminho, 100, 'caixa no pedido de compra vira filmes');
+  assert.equal(cabo2.sugestao, Math.max(0, Math.ceil(cabo2.porDia * 315 - B.saldo[3] - 4)));
+  // prazos mudam a conta
+  r = ok(await api('vaiAcabar', { prazo: 30, folga: 10, intervalo: 20 }, adm.sessao));
+  assert.deepEqual([r.prazo, r.folga, r.intervalo], [30, 10, 20]);
+  const cabo3 = r.produtos.find(x => x.codigo === 'CB-1-CC');
+  assert.equal(cabo3.sugestao, Math.max(0, Math.ceil(cabo3.porDia * 60 - B.saldo[3] - 4)));
+  assert.equal(r.comprarAgora, r.produtos.filter(x => x.status === 'agora').length);
   // cancelado no Bling: some na próxima listagem
   const algum = vivos.find(p => (p.itens || []).some(i => i.codigo === 'CB-1-CC'));
   algum.situacao.id = 12; await sql`update config set valor='2000-01-01T00:00:00Z' where chave='RITMO_LISTADO'`;
   await cron(); r = ok(await api('vaiAcabar', { recalcular: true }, adm.sessao));
-  const cabo2 = r.produtos.find(x => x.codigo === 'CB-1-CC'), resto = Object.values(B.pedidos).filter(p => p.situacao.id !== 12).flatMap(p => p.itens || []).filter(i => i.codigo === 'CB-1-CC').reduce((s, i) => s + i.quantidade, 0);
-  assert.ok(resto ? Math.abs(cabo2.porDia - resto / 30) < 1e-9 : !cabo2, 'pedido cancelado deixa de contar');
-  algum.situacao.id = 6;
-  // limite do aviso e o produto na tela "Onde fica"
-  assert.equal(ok(await api('vaiAcabar', { limite: 20 }, adm.sessao)).limite, 20);
+  const cabo4 = r.produtos.find(x => x.codigo === 'CB-1-CC'), resto = soma('CB-1-CC');
+  assert.ok(Math.abs(cabo4.porDia - resto / 90) < 1e-9, 'pedido cancelado deixa de contar');
+  algum.situacao.id = 6; B.compras = [];
+  await sql`delete from config where chave like 'COMPRA_%'`;
   assert.match((await api('vaiAcabar', {}, op.sessao)).erro, /administradores/);
   const pr = ok(await api('ritmoProduto', { produtoId: cabo.id }, op.sessao)); assert.ok(pr.porDia > 0);
   assert.equal(ok(await api('ritmoProduto', { produtoId: '999' }, op.sessao)), null);

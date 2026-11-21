@@ -1113,19 +1113,25 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const s = await sincronizarPedidos();
     return { ok: true, faltam: s.faltam, avisos: await avisarNovos() };
   }
-  // ---- Vai acabar: ritmo de saída (pedidos de venda dos últimos 90 dias) e dias de estoque com o saldo do Bling
-  // A cada agendamento: 1) lista os pedidos (90 dias na 1ª vez; depois os últimos 15 dias a cada 6 h, para pegar cancelamentos),
+  // ---- Comprar (antes "Vai acabar"): ritmo de saída pelos pedidos de venda do Bling (12 meses, para pegar a sazonalidade),
+  // dias de estoque, o que já está a caminho (pedidos de compra em aberto) e a quantidade sugerida para o fornecedor (China: ~6 meses de entrega).
+  // A cada agendamento: 1) lista os pedidos de venda (12 meses na 1ª vez; depois os últimos 15 dias a cada 6 h, para pegar cancelamentos),
   // 2) busca os itens dos que faltam, do mais novo para o mais antigo, 3) a cada 30 min recalcula a tabela ritmo.
-  const RITMO_JANELA = 90, CANCELADO = 12;
+  const RITMO_JANELA = 365, CANCELADO = 12;
   const diaMenos = n => new Date(agora().getTime() - n * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  async function compraCfg() {
+    const n = async (k, p) => { const v = Number(await cfgGet(k)); return Number.isFinite(v) && v > 0 ? v : p; };
+    return { prazo: await n('COMPRA_PRAZO', 180), folga: await n('COMPRA_FOLGA', 45), intervalo: await n('COMPRA_INTERVALO', 90) };
+  }
   async function ritmoPasso(orcamento = 20000) {
     const t0 = Date.now(), tempo = () => Date.now() - t0 < orcamento;
     const out = { listados: 0, lidos: 0 };
-    // 1) lista (por páginas; continua de onde parou)
+    // 1) lista (por páginas; continua de onde parou). Janela nova (ex.: 90 -> 365 dias): lista tudo de novo.
+    const completo = (await cfgGet('RITMO_INICIO')) && Number(await cfgGet('RITMO_JAN')) === RITMO_JANELA;
     const listado = Date.parse((await cfgGet('RITMO_LISTADO')) || '') || 0;
     let pag = Number(await cfgGet('RITMO_PAG')) || 0;
-    if (pag || agora().getTime() - listado > 6 * 3600000) {
-      const desde = (await cfgGet('RITMO_INICIO')) ? diaMenos(15) : diaMenos(RITMO_JANELA);
+    if (pag || !completo || agora().getTime() - listado > 6 * 3600000) {
+      const desde = completo ? diaMenos(15) : diaMenos(RITMO_JANELA);
       if (!pag) pag = 1;
       while (tempo()) {
         const lst = (await bling('get', `/pedidos/vendas?pagina=${pag}&limite=100&dataInicial=${desde}&dataFinal=${hoje()}`)).data || [];
@@ -1134,7 +1140,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                    on conflict (pedido_id) do update set situacao=excluded.situacao, data=coalesce(excluded.data, vendas.data)`, [String(p.id), p.data || null, Number(p.situacao && p.situacao.id) || 0]);
           out.listados++;
         }
-        if (lst.length < 100 || pag >= 200) { pag = 0; await cfgSet('RITMO_LISTADO', agora().toISOString()); if (!(await cfgGet('RITMO_INICIO'))) await cfgSet('RITMO_INICIO', diaMenos(RITMO_JANELA)); break; }
+        if (lst.length < 100 || pag >= 1000) {
+          pag = 0; await cfgSet('RITMO_LISTADO', agora().toISOString());
+          if (!completo) { await cfgSet('RITMO_INICIO', diaMenos(RITMO_JANELA)); await cfgSet('RITMO_JAN', RITMO_JANELA); }
+          break;
+        }
         pag++;
       }
       await cfgSet('RITMO_PAG', pag);
@@ -1152,37 +1162,65 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         out.lidos++;
       }
     }
-    // 3) recalcula a cada 30 min (ou logo que a carga avança bastante)
+    // 3) recalcula a cada 30 min
     const calc = Date.parse((await cfgGet('RITMO_CALC')) || '') || 0;
-    if (agora().getTime() - calc > 30 * 60000 && Date.now() - t0 < orcamento + 15000) out.calculo = await ritmoCalcular();
+    if (agora().getTime() - calc > 30 * 60000) out.calculo = await ritmoCalcular();
     return out;
   }
-  // histórico completo: do dia seguinte ao pedido mais novo ainda não lido até hoje
+  // histórico completo: do dia seguinte ao pedido mais novo ainda não lido até hoje (só conta depois de listar a janela inteira)
   async function ritmoCobertura() {
-    const inicio = await cfgGet('RITMO_INICIO'); if (!inicio) return { dias: 0, desde: null };
+    const inicio = await cfgGet('RITMO_INICIO'); if (!inicio || Number(await cfgGet('RITMO_JAN')) !== RITMO_JANELA) return { dias: 0, desde: null };
     const r = (await q(`select max(data)::text m from vendas where not lido and situacao <> $1`, [CANCELADO]))[0];
     const desde = r.m ? new Date(Date.parse(r.m + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10) : inicio;
     const dias = Math.min(RITMO_JANELA, Math.round((Date.parse(hoje() + 'T12:00:00Z') - Date.parse(desde + 'T12:00:00Z')) / 86400000) + 1);
     return { dias: Math.max(0, dias), desde };
   }
+  // pedidos de compra em aberto no Bling (a caminho do fornecedor). Precisa do escopo "Pedidos de Compra".
+  async function aCaminho(porId, porSku) {
+    const tot = new Map(); let n = 0;
+    try {
+      for (const sit of [0, 3]) { // 0 = em aberto, 3 = em andamento
+        for (let pg = 1; pg <= 20; pg++) {
+          const lst = (await bling('get', `/pedidos/compras?pagina=${pg}&limite=100&valorSituacao=${sit}`)).data || [];
+          for (const pc of lst) {
+            const det = (await bling('get', '/pedidos/compras/' + pc.id)).data || {}; n++;
+            for (const i of det.itens || []) {
+              const p = porId.get(String((i.produto && i.produto.id) || '')) || porSku.get(sku((i.produto && i.produto.codigo) || i.codigo)), qd = Number(i.quantidade) || 0;
+              if (!p || qd <= 0) continue;
+              if (virtual(p)) p.componentes.forEach(c => tot.set(String(c.id), (tot.get(String(c.id)) || 0) + qd * Number(c.q || 1)));
+              else tot.set(p.id, (tot.get(p.id) || 0) + qd);
+            }
+          }
+          if (lst.length < 100) break;
+        }
+      }
+      await cfgSet('COMPRA_CAMINHO_ERRO', '');
+    } catch (e) {
+      await cfgSet('COMPRA_CAMINHO_ERRO', /403|scope|escopo|permiss/i.test(e.message) ? 'ESCOPO' : String(e.message).slice(0, 200));
+      return { tot: new Map(), pedidos: 0, erro: true };
+    }
+    return { tot, pedidos: n };
+  }
   async function ritmoCalcular() {
     const cob = await ritmoCobertura();
     await cfgSet('RITMO_CALC', agora().toISOString());
     if (cob.dias < 7) return { pronto: false, dias: cob.dias };
-    const d30 = Math.min(30, cob.dias), d90 = cob.dias, ini30 = diaMenos(d30 - 1), ini90 = diaMenos(d90 - 1);
-    const vs = await q(`select data::text d, itens from vendas where lido and situacao <> $1 and data >= $2`, [CANCELADO, ini90]);
+    const cf = await compraCfg(), d90 = Math.min(90, cob.dias), d365 = cob.dias, ini90 = diaMenos(d90 - 1), ini365 = diaMenos(d365 - 1);
+    // sazonalidade: o que saiu, um ano atrás, no período que esta compra vai cobrir (até ela chegar, com a folga)
+    const hz = cf.prazo + cf.folga, temAno = cob.dias >= RITMO_JANELA, sazIni = diaMenos(365), sazFim = diaMenos(365 - hz);
+    const vs = await q(`select data::text d, itens from vendas where lido and situacao <> $1 and data >= $2`, [CANCELADO, ini365]);
     const ps = await produtos(''), porId = new Map(ps.map(p => [p.id, p])), porSku = new Map(ps.map(p => [sku(p.codigo), p]));
-    const soma = new Map(); // produto físico -> [q30, q90]
-    const add = (id, n, recente) => { const a = soma.get(id) || [0, 0]; a[1] += n; if (recente) a[0] += n; soma.set(id, a); };
+    const soma = new Map(); // produto físico -> [q90, q365, qSazonal]
+    const add = (id, n, d) => { const a = soma.get(id) || [0, 0, 0]; a[1] += n; if (d >= ini90) a[0] += n; if (temAno && d >= sazIni && d < sazFim) a[2] += n; soma.set(id, a); };
     for (const v of vs) {
-      const recente = v.d >= ini30;
       for (const i of lista(v.itens)) {
         const p = porId.get(i.id) || porSku.get(sku(i.codigo)); if (!p) continue;
-        if (virtual(p)) p.componentes.forEach(c => add(String(c.id), i.q * Number(c.q || 1), recente)); else add(p.id, i.q, recente);
+        if (virtual(p)) p.componentes.forEach(c => add(String(c.id), i.q * Number(c.q || 1), v.d)); else add(p.id, i.q, v.d);
       }
     }
-    // saldo físico total no Bling dos produtos que saíram
-    const ids = [...soma.keys()].filter(id => porId.has(id) && !virtual(porId.get(id)));
+    const cam = await aCaminho(porId, porSku);
+    // saldo físico total no Bling dos produtos que saíram (ou que estão a caminho)
+    const ids = [...new Set([...soma.keys(), ...cam.tot.keys()])].filter(id => porId.has(id) && !virtual(porId.get(id)));
     const saldo = new Map();
     for (let i = 0; i < ids.length; i += 50) {
       const rs = (await bling('get', '/estoques/saldos?' + ids.slice(i, i + 50).map(id => 'idsProdutos[]=' + id).join('&'))).data || [];
@@ -1191,26 +1229,46 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await tx(async qq => {
       await qq('delete from ritmo');
       for (const id of ids) {
-        const p = porId.get(id), [a, b] = soma.get(id), dia = Math.max(a / d30, b / d90), s = saldo.has(id) ? saldo.get(id) : null;
-        await qq(`insert into ritmo(produto_id, codigo, nome, q30, q90, por_dia, saldo, dias, atualizado) values($1,$2,$3,$4,$5,$6,$7,$8,now())`,
-          [id, p.codigo, p.nome, a, b, dia, s, s === null || !dia ? null : Math.max(0, s) / dia]);
+        const p = porId.get(id), [a, b, z] = soma.get(id) || [0, 0, 0];
+        // ritmo/dia: o maior entre a média de 90 dias, a de 12 meses e a do mesmo período do ano passado (sazonalidade)
+        const dia = Math.max(a / d90, b / d365, temAno ? z / hz : 0), s = saldo.has(id) ? saldo.get(id) : null;
+        await qq(`insert into ritmo(produto_id, codigo, nome, q30, q90, q365, qsaz, por_dia, saldo, dias, caminho, atualizado) values($1,$2,$3,0,$4,$5,$6,$7,$8,$9,$10,now())`,
+          [id, p.codigo, p.nome, a, b, z, dia, s, s === null || !dia ? null : Math.max(0, s) / dia, cam.tot.get(id) || 0]);
       }
     });
-    return { pronto: true, dias: cob.dias, produtos: ids.length };
+    return { pronto: true, dias: cob.dias, produtos: ids.length, compras: cam.pedidos, semEscopoCompras: !!cam.erro };
+  }
+  // classifica e sugere: comprar agora (acaba antes da compra chegar, com folga), em breve (até 30 dias depois) ou ok
+  function sugestaoCompra(x, cf) {
+    const lead = cf.prazo + cf.folga, cobre = lead + cf.intervalo;
+    const dias = x.dias, comCaminho = x.porDia ? (Math.max(0, x.saldo || 0) + x.caminho) / x.porDia : null;
+    const sug = x.porDia ? Math.max(0, Math.ceil(x.porDia * cobre - Math.max(0, x.saldo || 0) - x.caminho)) : 0;
+    const base = comCaminho === null ? null : comCaminho; // o que já está a caminho conta para não pedir de novo
+    const status = base === null ? 'ok' : base < lead ? 'agora' : base < lead + 30 ? 'breve' : 'ok';
+    const limite = base === null ? null : new Date(agora().getTime() + (base - lead) * 86400000).toISOString().slice(0, 10);
+    return { ...x, sugestao: sug, status, pedirAte: limite, diasComCaminho: base, diasSemCaminho: dias };
   }
   async function vaiAcabar(d = {}) {
     if (d.limite !== undefined) await cfgSet('RITMO_DIAS', Math.min(120, Math.max(1, Math.round(Number(d.limite)) || 15)));
+    const ajusta = async (k, v, max) => { if (v !== undefined) await cfgSet(k, Math.min(max, Math.max(1, Math.round(Number(v)) || 1))); };
+    await ajusta('COMPRA_PRAZO', d.prazo, 720); await ajusta('COMPRA_FOLGA', d.folga, 365); await ajusta('COMPRA_INTERVALO', d.intervalo, 365);
     if (d.recalcular) await ritmoCalcular();
-    const limite = Number((await cfgGet('RITMO_DIAS')) ?? 15), cob = await ritmoCobertura();
+    const cf = await compraCfg(), cob = await ritmoCobertura();
     const total = (await q('select count(*)::int n, count(*) filter (where lido)::int l from vendas where situacao <> $1', [CANCELADO]))[0];
-    const l = await q(`select r.produto_id id, r.codigo, r.nome, r.q30, r.q90, r.por_dia, r.saldo, r.dias, r.atualizado from ritmo r
-                       join produtos p on p.id = r.produto_id where p.situacao not in ('I','E') order by r.dias asc nulls last, r.por_dia desc`);
-    return { limite, diasHistorico: cob.dias, desde: cob.desde, pedidos: total.n, lidos: total.l, calculado: (await cfgGet('RITMO_CALC')) || '',
-      produtos: l.map(x => ({ ...x, q30: Number(x.q30), q90: Number(x.q90), porDia: Number(x.por_dia), saldo: x.saldo === null ? null : Number(x.saldo), dias: x.dias === null ? null : Number(x.dias) })) };
+    const l = await q(`select r.produto_id id, r.codigo, r.nome, r.q90, r.q365, r.qsaz, r.por_dia, r.saldo, r.dias, r.caminho, r.atualizado from ritmo r
+                       join produtos p on p.id = r.produto_id where p.situacao not in ('I','E')`);
+    const ordem = { agora: 0, breve: 1, ok: 2 };
+    const produtos_ = l.map(x => sugestaoCompra({ id: x.id, codigo: x.codigo, nome: x.nome, q90: Number(x.q90), q365: Number(x.q365), qSazonal: Number(x.qsaz),
+        porDia: Number(x.por_dia), saldo: x.saldo === null ? null : Number(x.saldo), dias: x.dias === null ? null : Number(x.dias), caminho: Number(x.caminho || 0) }, cf))
+      .sort((a, b) => ordem[a.status] - ordem[b.status] || (a.diasComCaminho ?? 1e9) - (b.diasComCaminho ?? 1e9));
+    const erroCam = (await cfgGet('COMPRA_CAMINHO_ERRO')) || '';
+    return { ...cf, limite: Number((await cfgGet('RITMO_DIAS')) ?? 15), diasHistorico: cob.dias, janela: RITMO_JANELA, desde: cob.desde, pedidos: total.n, lidos: total.l,
+      calculado: (await cfgGet('RITMO_CALC')) || '', semEscopoCompras: erroCam === 'ESCOPO', erroCompras: erroCam && erroCam !== 'ESCOPO' ? erroCam : '',
+      comprarAgora: produtos_.filter(x => x.status === 'agora').length, produtos: produtos_ };
   }
   async function ritmoDoProduto(id) {
-    const r = (await q('select por_dia, saldo, dias from ritmo where produto_id=$1', [String(id)]))[0];
-    return r ? { porDia: Number(r.por_dia), saldo: r.saldo === null ? null : Number(r.saldo), dias: r.dias === null ? null : Number(r.dias) } : null;
+    const r = (await q('select por_dia, saldo, dias, caminho from ritmo where produto_id=$1', [String(id)]))[0];
+    return r ? { porDia: Number(r.por_dia), saldo: r.saldo === null ? null : Number(r.saldo), dias: r.dias === null ? null : Number(r.dias), caminho: Number(r.caminho || 0) } : null;
   }
   // pedido que entrou na lista e ainda não foi avisado: manda a notificação (agrupa se forem muitos)
   async function avisarNovos() {

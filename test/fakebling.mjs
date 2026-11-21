@@ -110,6 +110,14 @@ export async function fakeFetch(url, opt = {}) {
   if (m === 'get' && (path.startsWith('/nfe/') ) && B.semEscopoNfe) return R(403, { error: { description: 'insufficient_scope' } });
   if (m === 'get' && path === '/nfe/9001') return R(200, { data: { id: 9001, numero: '000123', situacao: 5, chaveAcesso: CHAVE, xml: '' } });
   if (m === 'get' && path.startsWith('/nfe/documento/' + CHAVE)) return R(200, { data: [{ nome: 'nfe.xml', conteudo: gzipSync(Buffer.from(XML_NFE)).toString('base64') }] });
+  // pedidos de compra (a caminho do fornecedor): B.compras = [{id, situacao, itens}] ; B.semEscopoCompras = true -> 403
+  if (m === 'get' && path.startsWith('/pedidos/compras')) {
+    if (B.semEscopoCompras) return R(403, { error: { description: 'insufficient_scope' } });
+    const cs = B.compras || [];
+    if ((mm = path.match(/^\/pedidos\/compras\/(\d+)$/))) { const c = cs.find(x => String(x.id) === mm[1]); return c ? R(200, { data: c }) : R(404, { error: { description: 'compra' } }); }
+    const sit = +(path.match(/valorSituacao=(\d+)/) || [])[1];
+    return R(200, { data: cs.filter(c => c.situacao.valor === sit).map(c => ({ id: c.id, situacao: c.situacao })) });
+  }
   if (m === 'get' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)$/))) return B.pedidos[mm[1]] ? R(200, { data: B.pedidos[mm[1]] }) : R(404, { error: { description: 'pedido' } });
   if (m === 'get' && (mm = path.match(/^\/produtos\/(\d+)$/))) return R(200, { data: B.produtos[mm[1]] });
   if (m === 'get' && path.startsWith('/estoques/saldos')) {
