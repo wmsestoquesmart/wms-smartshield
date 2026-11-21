@@ -1104,8 +1104,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function cron() {
     if (!(await cfgGet('BLING_REFRESH'))) return { ok: true, pulou: 'Bling não conectado' };
     const r = await cronSeparacao();
-    // a função tem 150 s; a separação usa até ~25
-    try { r.ritmo = await ritmoPasso(45000); } catch (e) { r.ritmo = { erro: e.message }; }
+    try { r.ritmo = await ritmoPasso(25000); } catch (e) { r.ritmo = { erro: e.message }; }
     return r;
   }
   async function cronSeparacao() {
@@ -1126,9 +1125,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const n = async (k, p) => { const v = Number(await cfgGet(k)); return Number.isFinite(v) && v > 0 ? v : p; };
     return { prazo: await n('COMPRA_PRAZO', 180), folga: await n('COMPRA_FOLGA', 45), intervalo: await n('COMPRA_INTERVALO', 90) };
   }
+  // O plano Free do Supabase corta a função com ~2 s de CPU: cada rodada faz pouco (no máximo 4 páginas da lista OU 40 pedidos lidos,
+  // ou só o recálculo) e grava o progresso a cada página, para nunca recomeçar do mesmo ponto.
   async function ritmoPasso(orcamento = 20000) {
     const t0 = Date.now(), tempo = () => Date.now() - t0 < orcamento;
     const out = { listados: 0, lidos: 0 };
+    // recálculo a cada 30 min (sozinho nesta rodada: é a parte que mais usa CPU)
+    const calc = Date.parse((await cfgGet('RITMO_CALC')) || '') || 0;
+    if (agora().getTime() - calc > 30 * 60000) { out.calculo = await ritmoCalcular(); return out; }
     // 1) lista (por páginas; continua de onde parou). Janela nova (ex.: 90 -> 365 dias): lista tudo de novo.
     const completo = (await cfgGet('RITMO_INICIO')) && Number(await cfgGet('RITMO_JAN')) === RITMO_JANELA;
     const listado = Date.parse((await cfgGet('RITMO_LISTADO')) || '') || 0;
@@ -1136,38 +1140,32 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (pag || !completo || agora().getTime() - listado > 6 * 3600000) {
       const desde = completo ? diaMenos(15) : diaMenos(RITMO_JANELA);
       if (!pag) pag = 1;
-      while (tempo()) {
+      for (let n = 0; n < 4 && tempo(); n++) {
         const lst = (await bling('get', `/pedidos/vendas?pagina=${pag}&limite=100&dataInicial=${desde}&dataFinal=${hoje()}`)).data || [];
-        for (const p of lst) {
-          await q(`insert into vendas(pedido_id, data, situacao) values($1,$2,$3)
-                   on conflict (pedido_id) do update set situacao=excluded.situacao, data=coalesce(excluded.data, vendas.data)`, [String(p.id), p.data || null, Number(p.situacao && p.situacao.id) || 0]);
-          out.listados++;
-        }
+        if (lst.length) await q(`insert into vendas(pedido_id, data, situacao)
+            select * from unnest($1::text[], $2::date[], $3::int[])
+            on conflict (pedido_id) do update set situacao=excluded.situacao, data=coalesce(excluded.data, vendas.data)`,
+          [lst.map(p => String(p.id)), lst.map(p => p.data || null), lst.map(p => Number(p.situacao && p.situacao.id) || 0)]);
+        out.listados += lst.length;
         if (lst.length < 100 || pag >= 1000) {
-          pag = 0; await cfgSet('RITMO_LISTADO', agora().toISOString());
+          await cfgSet('RITMO_PAG', 0); await cfgSet('RITMO_LISTADO', agora().toISOString());
           if (!completo) { await cfgSet('RITMO_INICIO', diaMenos(RITMO_JANELA)); await cfgSet('RITMO_JAN', RITMO_JANELA); }
-          break;
+          return out;
         }
-        pag++;
+        await cfgSet('RITMO_PAG', ++pag);
       }
-      await cfgSet('RITMO_PAG', pag);
+      return out;
     }
     // 2) itens dos pedidos ainda não lidos (mais novos primeiro)
-    while (tempo()) {
-      const fila = await q(`select pedido_id from vendas where not lido and situacao <> $1 order by data desc nulls last, pedido_id desc limit 20`, [CANCELADO]);
-      if (!fila.length) break;
-      for (const { pedido_id } of fila) {
-        if (!tempo()) break;
-        let det = null;
-        try { det = (await bling('get', '/pedidos/vendas/' + pedido_id)).data; } catch (e) { if (!/404/.test(e.message)) throw e; }
-        const itens = det ? (det.itens || []).map(i => ({ id: String((i.produto && i.produto.id) || ''), codigo: String(i.codigo || ''), q: Number(i.quantidade) || 0 })).filter(i => i.q > 0) : [];
-        await q('update vendas set itens=$2::text::jsonb, lido=true, data=coalesce(data, $3::date) where pedido_id=$1', [pedido_id, JSON.stringify(itens), (det && det.data) || null]);
-        out.lidos++;
-      }
+    const fila = await q(`select pedido_id from vendas where not lido and situacao <> $1 order by data desc nulls last, pedido_id desc limit 40`, [CANCELADO]);
+    for (const { pedido_id } of fila) {
+      if (!tempo()) break;
+      let det = null;
+      try { det = (await bling('get', '/pedidos/vendas/' + pedido_id)).data; } catch (e) { if (!/404/.test(e.message)) throw e; }
+      const itens = det ? (det.itens || []).map(i => ({ id: String((i.produto && i.produto.id) || ''), codigo: String(i.codigo || ''), q: Number(i.quantidade) || 0 })).filter(i => i.q > 0) : [];
+      await q('update vendas set itens=$2::text::jsonb, lido=true, data=coalesce(data, $3::date) where pedido_id=$1', [pedido_id, JSON.stringify(itens), (det && det.data) || null]);
+      out.lidos++;
     }
-    // 3) recalcula a cada 30 min
-    const calc = Date.parse((await cfgGet('RITMO_CALC')) || '') || 0;
-    if (agora().getTime() - calc > 30 * 60000) out.calculo = await ritmoCalcular();
     return out;
   }
   // histórico completo: do dia seguinte ao pedido mais novo ainda não lido até hoje (só conta depois de listar a janela inteira)
