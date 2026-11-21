@@ -957,6 +957,12 @@ dialog#movs::backdrop{background:rgba(0,0,0,.6)}
 .junto-it{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .junto-it b{flex:none}.junto-it span{flex:1;min-width:0;font-size:14.5px}.junto-it small{flex:none;font-weight:700;font-size:12.5px}.junto-it small.ok{color:var(--sucesso)}.junto-it small.pend{color:var(--warn)}
 .card.junto .pc-bts{margin-top:12px}
+
+/* cores das transportadoras (iguais às do Bling) na faixa e na etiqueta do card */
+.pc.t-azul{--faixa:#1677d2}.pc.t-pac{--faixa:#f6dc72}.pc.t-sedex{--faixa:#fcd116}.pc.t-rodonaves{--faixa:#ff9800}.pc.t-latam{--faixa:#e53935}.pc.t-braspress{--faixa:#24208f}
+html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-braspress{--faixa:#6b66ea}
+.pc[class*=" t-"] .pc-tag{color:color-mix(in srgb,var(--faixa) 52%,var(--ink));background:color-mix(in srgb,var(--faixa) 20%,transparent)}
+.pc[class*=" t-"]::before{width:5px}
 </style>
 </head>
 <body>
@@ -2233,7 +2239,10 @@ function transpCurta(t, cliente) {
 function servicoEnvio(t, cliente) {
   const c = transpCurta(t, cliente); if (!c) return { tag: '', cor: '' };
   const tag = c.includes(' · ') ? c.split(' · ').slice(1).join(' · ') : '';
-  return { tag, cor: /express|sedex|flex|expresso|same ?day|full/i.test(c) ? 'rapido' : 'normal' };
+  // cor do card = cor da transportadora (a mesma usada no Bling): Azul, PAC, SEDEX, Rodonaves, Latam Cargo, Braspress
+  const cor = /azul/i.test(c) ? 't-azul' : /braspress/i.test(c) ? 't-braspress' : /rodonaves/i.test(c) ? 't-rodonaves' : /latam/i.test(c) ? 't-latam'
+    : /sedex/i.test(c) ? 't-sedex' : /\bpac\b/i.test(c) ? 't-pac' : /express|flex|expresso|same ?day|full/i.test(c) ? 'rapido' : 'normal';
+  return { tag: tag || (cor.startsWith('t-') ? c.split(' · ')[0] : ''), cor };
 }
 // "1 pedido" / "9 pedidos" (sem "pedido(s)")
 const plural = (n, um, varios) => `${Number(n).toLocaleString('pt-BR')} ${Number(n) === 1 ? um : varios}`;
