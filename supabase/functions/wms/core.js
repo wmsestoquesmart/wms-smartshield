@@ -1102,7 +1102,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function cron() {
     if (!(await cfgGet('BLING_REFRESH'))) return { ok: true, pulou: 'Bling não conectado' };
     const r = await cronSeparacao();
-    try { r.ritmo = await ritmoPasso(45000); } // a função tem 150 s; a separação usa até ~25 catch (e) { r.ritmo = { erro: e.message }; }
+    // a função tem 150 s; a separação usa até ~25
+    try { r.ritmo = await ritmoPasso(45000); } catch (e) { r.ritmo = { erro: e.message }; }
     return r;
   }
   async function cronSeparacao() {
