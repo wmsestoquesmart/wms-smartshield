@@ -103,6 +103,7 @@ export async function fakeFetch(url, opt = {}) {
   if (m === 'get' && path.startsWith('/logisticas/etiquetas')) {
     if (B.semEscopoLogistica) return R(403, { error: { description: 'insufficient_scope' } });
     const id = (path.match(/idsVendas\[\]=(\d+)/) || [])[1];
+    if ((B.semEtiqueta || []).includes(+id)) return R(200, { data: [] }); // pedido sem frete (ex.: a máquina que vai junto com outro)
     return R(200, { data: [{ id: +id, link: 'https://etq.example/' + id + '.pdf', observacao: '' }] });
   }
   // nota fiscal do pedido (para a DANFE simplificada): pedido 501 e 504 têm a nota 9001, autorizada

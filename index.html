@@ -950,6 +950,13 @@ dialog#movs::backdrop{background:rgba(0,0,0,.6)}
 .pc-chips.linha{flex-wrap:nowrap;min-width:0}.pc-chips.linha>*{flex:none;white-space:nowrap}
 .pc-chips.linha>.pc-chip.tr{flex:0 1 auto;min-width:0;overflow:hidden}.pc-chip.tr .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media (max-width:400px){.pc-chips.linha{gap:5px}.pc-chips.linha>*{padding:0 10px;font-size:13.5px}.pc-chips.linha svg{width:15px;height:15px}}
+
+/* conferência: outro pedido do mesmo cliente (mesma caixa) */
+.card.junto{border:1.5px solid var(--acc-line);background:var(--acc2)}.card.junto h3{display:flex;align-items:center;gap:8px}.card.junto h3 svg{width:20px;height:20px}
+.card.junto.ok{display:flex;align-items:center;justify-content:space-between;gap:10px}.card.junto.ok .note{margin:0}
+.junto-it{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:8px 0;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.junto-it b{flex:none}.junto-it span{flex:1;min-width:0;font-size:14.5px}.junto-it small{flex:none;font-weight:700;font-size:12.5px}.junto-it small.ok{color:var(--sucesso)}.junto-it small.pend{color:var(--warn)}
+.card.junto .pc-bts{margin-top:12px}
 </style>
 </head>
 <body>
@@ -1925,7 +1932,7 @@ function danfePagina(n) {
   const ch = String(n.chave).replace(/(\d{4})(?=\d)/g, '$1 '), cep = String(n.dest.cep || '').replace(/^(\d{5})(\d{3})$/, '$1-$2');
   const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   return `<div class="danfe">
-    <div class="t">DANFE SIMPLIFICADO - ETIQUETA</div>
+    <div class="t">DANFE SIMPLIFICADO - ETIQUETA</div>${n.junto ? `<div class="t" style="border-top:0;font-size:9pt">${esc(n.junto)}</div>` : ''}
     <div class="b"><div class="l">Chave de acesso</div><div class="bar">${code128c(n.chave)}</div><div class="ch">${ch}</div></div>
     <div class="b g"><div><div class="l">Protocolo de autorização</div><div class="v">${esc(n.protocolo)}</div></div><div><div class="l">Data da autorização</div><div class="v">${dt(n.autorizacao)}</div></div>
       <div><div class="l">Tipo</div><div class="v">${n.tipo === 'ENTRADA' ? '0 - ENTRADA' : '1 - SAÍDA'}</div></div><div><div class="l">Número / Série</div><div class="v">${esc(n.numero)} / ${esc(n.serie)}</div></div>
@@ -2493,18 +2500,22 @@ async function desenharRota(box, P, atual) {
 // ============================================================ conferência na bancada (substitui o Checkout do Bling)
 // Bipa cada produto do pedido (a caixa de película aceita o código do filme), confirma o brinde da planilha,
 // e ao concluir: situação no Bling, etiqueta de envio na impressora da bancada e PEDIDO PRONTO na planilha.
-const CONF = { id: null, lidos: {}, brinde: null, brindeOk: false, fim: null };
+const CONF = { id: null, lidos: {}, brinde: null, brindeOk: false, fim: null, junto: null, extras: [] };
 async function telaConferir() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
-  if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, fim: null });
+  if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, fim: null, junto: null, extras: [] });
   if (CONF.brinde === null) { CONF.brinde = { carregando: true }; call('brindeDoPedido', { pedidoId: P.id }).then(b => { CONF.brinde = b; if (S.tela === 'conferir' && !CONF.fim) telaConferir(); }).catch(e => { CONF.brinde = { erro: e.message }; }); }
-  const b = bancadaAtual(), itens = P.confere || [], br = CONF.brinde || {};
-  const feito = v => Number(CONF.lidos[v.codigo] || 0) >= v.qtd, tudo = itens.length && itens.every(feito);
+  const b = bancadaAtual(), br = CONF.brinde || {};
+  const juntosP = SEP.lote ? [] : (P.juntos || []), juntando = CONF.junto === true && CONF.extras.length;
+  const itens = [...(P.confere || []).map(v => ({ ...v, k: v.codigo })), ...(juntando ? CONF.extras.flatMap(x => (x.confere || []).map(v => ({ ...v, k: x.id + '|' + v.codigo, ped: x.numero }))) : [])];
+  const decidir = juntosP.length && CONF.junto === null;
+  const feito = v => Number(CONF.lidos[v.k] || 0) >= v.qtd, tudo = itens.length && itens.every(feito) && !decidir;
   const temBrinde = br.brindes, podeFim = tudo && (!temBrinde || CONF.brindeOk);
   const cx = caixaDoPedido(P.vendidos);
   if (CONF.fim) {
     const f = CONF.fim;
-    $('#app').innerHTML = `<div class="card ${f.etiqueta ? 'bom' : 'alerta'}"><h2 style="margin:0 0 6px">${ic(f.etiqueta ? 'check' : 'alerta')} Pedido #${esc(P.numero)} conferido</h2>
+    $('#app').innerHTML = `<div class="card ${f.etiqueta ? 'bom' : 'alerta'}"><h2 style="margin:0 0 6px">${ic(f.etiqueta ? 'check' : 'alerta')} ${(f.juntos || []).length ? `Pedidos #${esc(P.numero)} e ${f.juntos.map(x => '#' + esc(x.numero)).join(' e ')} conferidos` : `Pedido #${esc(P.numero)} conferido`}</h2>
+        ${(f.juntos || []).length ? `<div class="note" style="margin-bottom:6px">Mesma caixa: ${f.etiqueta ? `1 etiqueta de envio (do pedido #${esc(f.envio)})` : 'sem etiqueta de envio'}${f.danfes ? ` e ${f.danfes === 1 ? 'a DANFE' : f.danfes + ' DANFEs'} do outro pedido, para colar na caixa dele (ex.: a máquina)` : ''}.</div>` : ''}
         <div class="note">${f.etiqueta ? `A etiqueta${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e a DANFE simplificada foram' : ' foi'} para a impressora da <b>bancada ${f.bancada}</b>.` : f.danfe ? `A DANFE simplificada foi para a <b>bancada ${f.bancada}</b>, mas a etiqueta de envio não saiu: veja o aviso abaixo.` : 'A etiqueta não saiu: veja o aviso abaixo e imprima pelo Bling.'}</div>
         ${f.avisos.length ? `<div class="atencao">${ic('alerta')}<span>${f.avisos.map(esc).join('<br>')}</span></div>` : ''}
         ${f.etiqueta || f.danfe ? `<div class="row" style="gap:8px;margin-top:12px"><button class="btn sec" id="outrab" style="margin:0">Mandar para a bancada ${f.bancada === 1 ? 2 : 1}</button><button class="btn sec" id="denovo" style="margin:0">Imprimir de novo</button></div>` : ''}
@@ -2512,47 +2523,70 @@ async function telaConferir() {
     $('#prox').onclick = async () => {
       if (SEP.lote) { try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: SEP.lote.ids }); S.hist = []; return ir('pedido', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
       S.hist = []; ir('separar', false); };
-    const reimp = async n => { try { await call('reimprimirEtiqueta', { pedidoId: P.id, bancada: n }); f.bancada = n; store.set('wms_bancada', String(n)); toast(`Etiqueta mandada para a bancada ${n}`, 'ok'); telaConferir(); } catch (e) { toast(e.message, 'bad'); } };
+    const reimp = async n => { try { await call('reimprimirEtiqueta', { pedidoId: f.envioId || P.id, bancada: n }); f.bancada = n; store.set('wms_bancada', String(n)); toast(`Etiqueta mandada para a bancada ${n}`, 'ok'); telaConferir(); } catch (e) { toast(e.message, 'bad'); } };
     const ob = $('#outrab'); if (ob) ob.onclick = () => reimp(f.bancada === 1 ? 2 : 1);
     const dn = $('#denovo'); if (dn) dn.onclick = () => reimp(f.bancada);
     return;
   }
   const leitura = `<div class="scan"><input id="cfq" placeholder="Bipe cada produto do pedido" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="cfcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`;
-  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>${transpCurta(P.transportadora, P.cliente) || br.envio ? `<span class="transp">${ic('caminhao')} ${esc(transpCurta(P.transportadora, P.cliente) || br.envio)}</span>` : ''}
+  const resumo = x => (x.itens || []).map(i => `${i.qtd > 1 ? i.qtd + '× ' : ''}${esc(nomeCurto(i.nome || i.codigo))}`).join(', ');
+  const cardJunto = !juntosP.length ? '' : decidir ? `<div class="card junto"><h3>${ic('caixa')} Mesma caixa?</h3>
+      <div class="note">${esc(P.cliente)} tem ${juntosP.length === 1 ? 'outro pedido' : 'outros pedidos'} em aberto:</div>
+      ${juntosP.map(x => `<div class="junto-it"><b>#${esc(x.numero)}</b><span>${resumo(x) || 'itens'}</span><small class="${x.status === 'SEPARADO' ? 'ok' : 'pend'}">${x.status === 'SEPARADO' ? 'separado' : 'falta separar'}</small></div>`).join('')}
+      <div class="note">Se vão juntos (ex.: a máquina num pedido e os acessórios no outro), você confere tudo aqui e sai <b>uma etiqueta de envio</b> e a <b>DANFE do outro pedido</b> para colar na caixa dele.</div>
+      <div class="pc-bts"><button class="btn sec" id="jnao">Não</button><button class="btn" id="jsim">Sim, mesma caixa</button></div></div>`
+    : CONF.junto ? `<div class="card junto ok"><div class="note">${ic('caixa')} Na mesma caixa: <b>${CONF.extras.map(x => '#' + esc(x.numero)).join(', ')}</b>. Bipe os produtos de todos.</div><button class="chip" id="jdesf">desfazer</button></div>` : '';
+  $('#app').innerHTML = cardJunto + `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}${juntando ? CONF.extras.map(x => ' + #' + esc(x.numero)).join('') : ''}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>${transpCurta(P.transportadora, P.cliente) || br.envio ? `<span class="transp">${ic('caminhao')} ${esc(transpCurta(P.transportadora, P.cliente) || br.envio)}</span>` : ''}
         ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}</div>` : ''}</div>
-        <span class="st ${tudo ? 'ok' : 'and'}">${itens.filter(feito).length}/${itens.length}</span></div>
+        <span class="st ${tudo ? 'ok' : 'and'}" style="flex:none">${itens.filter(feito).length}/${itens.length}</span></div>
 </div>
     <div class="card"><h3>Bipe os produtos</h3>${leitura}
-      <div class="list" style="margin-top:6px">${itens.map(v => { const n = Number(CONF.lidos[v.codigo] || 0);
-        return `<div class="conf-it${feito(v) ? ' ok' : ''}"><span class="cnt">${n}/${v.qtd}</span><span class="nm"><b>${esc(v.nome || v.codigo)}</b><small>${esc(v.codigo)}</small></span>
-          ${feito(v) ? '' : `<button class="chip mao" data-mao="${esc(v.codigo)}" title="Sem código de barras? Confirme à mão">à mão</button>`}</div>`; }).join('')}</div></div>
+      <div class="list" style="margin-top:6px">${itens.map(v => { const n = Number(CONF.lidos[v.k] || 0);
+        return `<div class="conf-it${feito(v) ? ' ok' : ''}"><span class="cnt">${n}/${v.qtd}</span><span class="nm"><b>${esc(v.nome || v.codigo)}</b><small>${esc(v.codigo)}${juntando ? ` · pedido #${esc(v.ped || P.numero)}` : ''}</small></span>
+          ${feito(v) ? '' : `<button class="chip mao" data-mao="${esc(v.k)}" title="Sem código de barras? Confirme à mão">à mão</button>`}</div>`; }).join('')}</div></div>
     ${br.carregando ? '<div class="card note">Procurando brinde na planilha…</div>' : temBrinde ? `<div class="brinde-box${CONF.brindeOk ? ' ok' : ''}"><div class="note">Brinde da planilha</div><b>${esc(br.brindes)}</b>
         <button class="btn ${CONF.brindeOk ? 'sec' : ''}" id="bok" style="margin-top:10px">${CONF.brindeOk ? ic('check') + ' Brinde colocado' : 'Coloquei o brinde'}</button></div>`
       : br.erro ? `<div class="card alerta note">${ic('alerta')} Não consegui ler a planilha: ${esc(br.erro)}</div>` : br.configurada === false ? '' : '<div class="card note">Sem brinde para este cliente na planilha.</div>'}
     <div class="card">${escolhaBancada(b, 'A etiqueta vai sair na impressora da:')}
-    <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'} style="margin-top:12px">${podeFim ? `Concluir e imprimir na bancada ${b}` : !tudo ? 'Bipe todos os produtos para concluir' : 'Confirme o brinde para concluir'}</button></div>`;
+    <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'} style="margin-top:12px">${podeFim ? `Concluir e imprimir na bancada ${b}` : decidir ? 'Responda: vão na mesma caixa?' : !tudo ? 'Bipe todos os produtos para concluir' : 'Confirme o brinde para concluir'}</button></div>`;
   const q = $('#cfq');
   const lido = t => {
     const c = String(t || '').trim(); if (!c) return; const k = c.replace(/\s+/g, '').toUpperCase();
     const bate = itens.filter(v => v.codigos.some(x => String(x).replace(/\s+/g, '').toUpperCase() === k));
     if (!bate.length) { vibrate([200, 80, 200]); return toast('Esse produto não é deste pedido. Confira!', 'bad'); }
     const v = bate.find(x => !feito(x)); if (!v) { vibrate([200, 80, 200]); return toast(`Já conferiu ${bate[0].qtd === 1 ? 'a única unidade' : `todas as ${bate[0].qtd} unidades`} de ${bate[0].codigo}.`, 'bad'); }
-    CONF.lidos[v.codigo] = Number(CONF.lidos[v.codigo] || 0) + 1; vibrate(feito(v) ? [60, 40, 60] : 50); telaConferir();
+    CONF.lidos[v.k] = Number(CONF.lidos[v.k] || 0) + 1; vibrate(feito(v) ? [60, 40, 60] : 50); telaConferir();
   };
   q.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const v = q.value; q.value = ''; lido(v); } };
   setTimeout(() => focoAuto($('#cfq'), { preventScroll: true }), 60);
   $('#cfcam').onclick = () => abrirCamera(code => lido(code));
   document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaConferir(); });
   document.querySelectorAll('[data-mao]').forEach(x => x.onclick = async () => {
-    const v = itens.find(y => y.codigo === x.dataset.mao);
-    if (!(await confirmar({ titulo: 'Conferir à mão?', ok: `Conferi ${v.qtd - Number(CONF.lidos[v.codigo] || 0)}`, corpo: `<p class="note" style="margin:0">Use só quando o produto não tem código de barras. Confira com atenção: <b>${esc(v.nome || v.codigo)}</b> × ${v.qtd}.</p>` }))) return;
-    CONF.lidos[v.codigo] = v.qtd; telaConferir();
+    const v = itens.find(y => y.k === x.dataset.mao);
+    if (!(await confirmar({ titulo: 'Conferir à mão?', ok: `Conferi ${v.qtd - Number(CONF.lidos[v.k] || 0)}`, corpo: `<p class="note" style="margin:0">Use só quando o produto não tem código de barras. Confira com atenção: <b>${esc(v.nome || v.codigo)}</b> × ${v.qtd}.</p>` }))) return;
+    CONF.lidos[v.k] = v.qtd; telaConferir();
   });
+  const jn = $('#jnao'); if (jn) jn.onclick = () => { CONF.junto = false; telaConferir(); };
+  const jd = $('#jdesf'); if (jd) jd.onclick = () => { CONF.junto = null; CONF.extras = []; Object.keys(CONF.lidos).forEach(k => { if (k.includes('|')) delete CONF.lidos[k]; }); telaConferir(); };
+  const js = $('#jsim'); if (js) js.onclick = async () => {
+    const falta = juntosP.filter(x => x.status !== 'SEPARADO');
+    if (falta.length) {
+      if (!(await confirmar({ titulo: `Separe o pedido #${esc(falta[0].numero)} antes`, ok: `Separar o #${esc(falta[0].numero)} agora`, cancelar: 'Voltar',
+        corpo: `<p class="note" style="margin:0">Para irem na mesma caixa, os dois precisam estar separados. Separe o #${esc(falta[0].numero)}; ao terminar, a conferência dele pergunta de novo e junta com o #${esc(P.numero)}.</p>` }))) return;
+      try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: falta[0].id }); SEP.atual = null; return ir('pedido'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+      return;
+    }
+    try { busy($('#app'), true); CONF.extras = await Promise.all(juntosP.map(x => call('abrirSeparacao', { pedidoId: x.id }))); CONF.junto = true; }
+    catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+    telaConferir();
+  };
   const bok = $('#bok'); if (bok) bok.onclick = () => { CONF.brindeOk = !CONF.brindeOk; telaConferir(); };
   $('#cfim').onclick = async () => {
     if (!podeFim) return;
     try { busy($('#app'), true);
-      CONF.fim = await call('finalizarPedido', { pedidoId: P.id, bancada: b, conferidos: CONF.lidos, brinde: temBrinde && CONF.brindeOk ? br.brindes : '' });
+      const lidosDe = (pre) => Object.fromEntries(Object.entries(CONF.lidos).filter(([k]) => pre ? k.startsWith(pre + '|') : !k.includes('|')).map(([k, n]) => [pre ? k.slice(pre.length + 1) : k, n]));
+      CONF.fim = await call('finalizarPedido', { pedidoId: P.id, bancada: b, conferidos: lidosDe(''), brinde: temBrinde && CONF.brindeOk ? br.brindes : '',
+        juntos: juntando ? CONF.extras.map(x => ({ pedidoId: x.id, conferidos: lidosDe(x.id) })) : [] });
       SEP.pedido = CONF.fim.pedido; vibrate([60, 40, 60, 40, 60]); }
     catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); } finally { busy($('#app'), false); }
     telaConferir();

@@ -949,8 +949,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const filmes = new Map((await produtos('where id = any($1::text[])', [pv.filter(p => virtual(p) && p.componentes.length === 1).map(p => String(p.componentes[0].id))])).map(p => [p.id, p]));
     const confere = vend.map(v => { const p = pv.find(x => sku(x.codigo) === sku(v.codigo)), f = p && virtual(p) && p.componentes.length === 1 ? filmes.get(String(p.componentes[0].id)) : null;
       return { ...v, produtoId: p ? p.id : '', codigos: [v.codigo, p && p.gtin, p && p.gtin_embalagem, f && f.codigo, f && f.gtin, f && f.gtin_embalagem].filter(Boolean) }; });
+    // outros pedidos do mesmo cliente ainda não conferidos: podem ir na mesma caixa (ex.: a máquina num pedido e os acessórios em outro)
+    const juntos = r.conferido_em || !String(r.cliente || '').trim() ? [] : (await qq(`select pedido_id, numero, status, vendidos from separacoes
+        where pedido_id <> $1 and conferido_em is null and not fora_da_lista and lower(trim(cliente)) = lower(trim($2)) order by numero`, [r.pedido_id, r.cliente]))
+      .map(x => ({ id: x.pedido_id, numero: x.numero, status: x.status, itens: lista(x.vendidos).map(v => ({ codigo: v.codigo, nome: v.nome, qtd: v.qtd })) }));
     return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, transportadora: r.transportadora || '',
-      usuario: r.usuario, separadoEm: r.separado_em, conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, linhas, vendidos: vend, confere };
+      usuario: r.usuario, separadoEm: r.separado_em, conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, linhas, vendidos: vend, confere, juntos };
   }
   // ---- expedição pelo celular (substitui o Checkout do Bling)
   // bipar o pedido: número do pedido, número da loja (marketplace) ou o id do Bling
@@ -979,61 +983,81 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // Conferido na bancada: muda a situação no Bling, pede a etiqueta de envio e põe na fila da bancada,
   // dá baixa no brinde e marca PEDIDO PRONTO na planilha. O que falhar vira aviso (o pedido continua conferido).
+  // Pedidos do mesmo cliente na mesma caixa (d.juntos = [{pedidoId, conferidos}]): todos são conferidos juntos,
+  // sai UMA etiqueta de envio (do primeiro pedido que tiver) e a DANFE dos outros pedidos (ex.: a nota da máquina, que vai colada na caixa dela).
   async function finalizarPedido(u, d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
-    const p = await tx(async qq => {
+    const juntos = (Array.isArray(d.juntos) ? d.juntos : []).filter(j => j && j.pedidoId && String(j.pedidoId) !== String(d.pedidoId));
+    const todos = [{ pedidoId: d.pedidoId, conferidos: d.conferidos }, ...juntos];
+    const peds = await tx(async qq => {
       await travar(qq, 601);
-      let p = await montarPedido(d.pedidoId, qq);
-      if (p.status !== 'SEPARADO') {
-        const falta = p.linhas.filter(l => l.separado < l.qtd);
-        if (falta.length) erro(`Ainda falta separar: ${falta.map(l => l.codigo).join(', ')}.`);
-        await qq("update separacoes set status='SEPARADO', separado_em=now(), usuario=$2 where pedido_id=$1", [p.id, u.nome]);
+      const out = [];
+      for (const j of todos) {
+        const p = await montarPedido(j.pedidoId, qq);
+        if (p.conferidoEm && j !== todos[0]) erro(`O pedido #${p.numero} já foi conferido.`);
+        if (p.status !== 'SEPARADO') {
+          const falta = p.linhas.filter(l => l.separado < l.qtd);
+          if (falta.length) erro(`${juntos.length ? `Pedido #${p.numero}: a` : 'A'}inda falta separar: ${falta.map(l => l.codigo).join(', ')}.`);
+          await qq("update separacoes set status='SEPARADO', separado_em=now(), usuario=$2 where pedido_id=$1", [p.id, u.nome]);
+        }
+        const lidos = j.conferidos || {};
+        const falta = p.confere.filter(v => Number(lidos[v.codigo] || 0) < v.qtd);
+        if (falta.length) erro(`Confira todos os itens antes${juntos.length ? ` (pedido #${p.numero})` : ''}: falta ${falta.map(v => v.codigo).join(', ')}.`);
+        await qq('update separacoes set conferido_em=now(), conferido_por=$2 where pedido_id=$1', [p.id, u.nome]);
+        out.push(await montarPedido(p.id, qq));
       }
-      const lidos = d.conferidos || {};
-      const falta = p.confere.filter(v => Number(lidos[v.codigo] || 0) < v.qtd);
-      if (falta.length) erro(`Confira todos os itens antes: falta ${falta.map(v => v.codigo).join(', ')}.`);
-      await qq('update separacoes set conferido_em=now(), conferido_por=$2 where pedido_id=$1', [p.id, u.nome]);
-      return montarPedido(p.id, qq);
+      return out;
     });
-    const avisos = []; let etiqueta = false;
+    const p = peds[0], avisos = []; let etiqueta = false;
+    const tag = x => peds.length > 1 ? `Pedido #${x.numero}: ` : '';
     if (d.brinde && String(d.brinde).trim()) {
       try { const b = await baixarBrinde({ pedido: p.numero, cliente: p.cliente, texto: d.brinde, usuario: u.nome });
         if (b.semMapa && b.semMapa.length) avisos.push('Brinde sem SKU na aba Brindes (não baixou): ' + b.semMapa.join(', ')); }
       catch (e) { avisos.push('Brinde não baixou: ' + e.message); }
     }
-    // nota fiscal do pedido (DANFE simplificada e busca da etiqueta no Melhor Envio)
+    // nota fiscal de cada pedido (DANFE simplificada e busca da etiqueta no Melhor Envio)
     const comDanfe = (await cfgGet('IMPRIMIR_DANFE')) !== '0', comMe = !!(await cfgGet('ME_REFRESH'));
-    let nf = null, nfErro = null;
-    if (comDanfe || comMe) { try { nf = await danfeDoPedido(p.id); } catch (e) { nfErro = e; } }
+    const nfs = new Map(), nfErros = new Map();
+    if (comDanfe || comMe) for (const x of peds) { try { nfs.set(x.id, await danfeDoPedido(x.id)); } catch (e) { nfErros.set(x.id, e); } }
     const sit = await cfgGet('SIT_CONFERIDO');
-    if (sit) { try { await bling('patch', `/pedidos/vendas/${p.id}/situacoes/${sit}`); } catch (e) { avisos.push('Situação no Bling não mudou: ' + e.message); } }
-    let origem = '';
-    if (comMe && nf) {
-      try { const m = await etiquetaMe(nf);
-        if (m) { await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, p.id, p.numero, p.cliente, 'melhorenvio:' + m.id, u.nome]);
-          etiqueta = true; origem = 'Melhor Envio' + (m.servico ? ' · ' + m.servico : ''); } }
-      catch (e) { avisos.push('Melhor Envio: ' + e.message); }
-    }
-    if (!etiqueta) try {
-      const r = ((await bling('get', `/logisticas/etiquetas?formato=PDF&idsVendas[]=${p.id}`)).data || [])[0];
-      if (r && r.link) {
-        await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, p.id, p.numero, p.cliente, r.link, u.nome]);
-        etiqueta = true; origem = 'Bling'; if (r.observacao) avisos.push('Bling: ' + r.observacao);
-      } else avisos.push('Nem o Bling nem o Melhor Envio têm etiqueta para este pedido' + (r && r.observacao ? ': ' + r.observacao : '.'));
-    } catch (e) { avisos.push('Etiqueta: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '')); }
-    let danfe = false;
-    if (comDanfe) {
+    if (sit) for (const x of peds) { try { await bling('patch', `/pedidos/vendas/${x.id}/situacoes/${sit}`); } catch (e) { avisos.push(tag(x) + 'Situação no Bling não mudou: ' + e.message); } }
+    // etiqueta de envio: uma só, do primeiro pedido que tiver (Melhor Envio, senão Bling)
+    let origem = '', envio = null; const semEtq = [];
+    for (const x of peds) {
+      if (etiqueta) break;
+      const nf = nfs.get(x.id);
+      if (comMe && nf) {
+        try { const m = await etiquetaMe(nf);
+          if (m) { await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, 'melhorenvio:' + m.id, u.nome]);
+            etiqueta = true; envio = x; origem = 'Melhor Envio' + (m.servico ? ' · ' + m.servico : ''); continue; } }
+        catch (e) { avisos.push(tag(x) + 'Melhor Envio: ' + e.message); }
+      }
       try {
-        if (!nf) throw nfErro || new Error('nota não encontrada');
-        const dados = nf;
-        await q("insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario,tipo,dados) values($1,$2,$3,$4,'',$5,'DANFE',$6::text::jsonb)",
-          [bancada, p.id, p.numero, p.cliente, u.nome, JSON.stringify(dados)]);
-        danfe = true;
-      } catch (e) { avisos.push('DANFE simplificada: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Notas Fiscais" no app do Bling e reconecte)' : '')); }
+        const r = ((await bling('get', `/logisticas/etiquetas?formato=PDF&idsVendas[]=${x.id}`)).data || [])[0];
+        if (r && r.link) {
+          await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, r.link, u.nome]);
+          etiqueta = true; envio = x; origem = 'Bling'; if (r.observacao) avisos.push(tag(x) + 'Bling: ' + r.observacao);
+        } else semEtq.push(r && r.observacao ? tag(x) + r.observacao : '');
+      } catch (e) { avisos.push(tag(x) + 'Etiqueta: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '')); }
+    }
+    if (!etiqueta && semEtq.length) avisos.push((peds.length > 1 ? 'Nenhum dos pedidos tem etiqueta' : 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido') + (semEtq.filter(Boolean).length ? ': ' + semEtq.filter(Boolean).join('; ') : '.'));
+    // DANFE: pedido sozinho, a dele; pedidos juntos, a dos pedidos que não deram a etiqueta (ex.: a da máquina, colada na caixa dela)
+    let danfe = 0;
+    if (comDanfe) {
+      const alvo = peds.length === 1 ? peds : peds.filter(x => !envio || x.id !== envio.id);
+      for (const x of alvo) {
+        try {
+          const nf = nfs.get(x.id); if (!nf) throw nfErros.get(x.id) || new Error('nota não encontrada');
+          const dados = peds.length > 1 ? { ...nf, junto: `Pedido #${x.numero} · vai junto com #${(envio || p).numero}` } : nf;
+          await q("insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario,tipo,dados) values($1,$2,$3,$4,'',$5,'DANFE',$6::text::jsonb)",
+            [bancada, (envio || p).id, x.numero, x.cliente, u.nome, JSON.stringify(dados)]);
+          danfe++;
+        } catch (e) { avisos.push(tag(x) + 'DANFE simplificada: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Notas Fiscais" no app do Bling e reconecte)' : '')); }
+      }
     }
     try { const j = await planilha('done', p.cliente); if (j && !(j.atualizadas || []).length) avisos.push('Planilha: nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.'); }
     catch (e) { avisos.push(e.message); }
-    return { pedido: p, etiqueta, origem, danfe, bancada, avisos };
+    return { pedido: p, juntos: peds.slice(1), etiqueta, origem, danfe: danfe > 0, danfes: danfe, envio: envio ? envio.numero : '', envioId: envio ? envio.id : '', bancada, avisos };
   }
   // ---- DANFE simplificada (etiqueta): o Bling não gera pela API; o WMS monta a partir do XML da nota autorizada
   async function gunzip64(b64) {
