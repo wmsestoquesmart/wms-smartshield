@@ -1241,7 +1241,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   function sugestaoCompra(x, cf) {
     const lead = cf.prazo + cf.folga, cobre = lead + cf.intervalo;
     const dias = x.dias, comCaminho = x.porDia ? (Math.max(0, x.saldo || 0) + x.caminho) / x.porDia : null;
-    const sug = x.porDia ? Math.max(0, Math.ceil(x.porDia * cobre - Math.max(0, x.saldo || 0) - x.caminho)) : 0;
+    const falta = x.porDia ? Math.max(0, x.porDia * cobre - Math.max(0, x.saldo || 0) - x.caminho) : 0;
+    const sug = x.porCaixa ? Math.ceil(falta / x.porCaixa - 1e-9) * x.porCaixa : Math.ceil(falta - 1e-9); // filme: em caixas inteiras
     const base = comCaminho === null ? null : comCaminho; // o que já está a caminho conta para não pedir de novo
     const status = base === null ? 'ok' : base < lead ? 'agora' : base < lead + 30 ? 'breve' : 'ok';
     const limite = base === null ? null : new Date(agora().getTime() + (base - lead) * 86400000).toISOString().slice(0, 10);
@@ -1256,18 +1257,28 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const total = (await q('select count(*)::int n, count(*) filter (where lido)::int l from vendas where situacao <> $1', [CANCELADO]))[0];
     const l = await q(`select r.produto_id id, r.codigo, r.nome, r.q90, r.q365, r.qsaz, r.por_dia, r.saldo, r.dias, r.caminho, r.atualizado from ritmo r
                        join produtos p on p.id = r.produto_id where p.situacao not in ('I','E')`);
-    const ordem = { agora: 0, breve: 1, ok: 2 };
+    const ordem = { agora: 0, breve: 1, ok: 2 }, cxs = await caixasDosFilmes();
     const produtos_ = l.map(x => sugestaoCompra({ id: x.id, codigo: x.codigo, nome: x.nome, q90: Number(x.q90), q365: Number(x.q365), qSazonal: Number(x.qsaz),
-        porDia: Number(x.por_dia), saldo: x.saldo === null ? null : Number(x.saldo), dias: x.dias === null ? null : Number(x.dias), caminho: Number(x.caminho || 0) }, cf))
+        porDia: Number(x.por_dia), saldo: x.saldo === null ? null : Number(x.saldo), dias: x.dias === null ? null : Number(x.dias), caminho: Number(x.caminho || 0), ...(cxs.get(String(x.id)) || {}) }, cf))
       .sort((a, b) => ordem[a.status] - ordem[b.status] || (a.diasComCaminho ?? 1e9) - (b.diasComCaminho ?? 1e9));
     const erroCam = (await cfgGet('COMPRA_CAMINHO_ERRO')) || '';
     return { ...cf, limite: Number((await cfgGet('RITMO_DIAS')) ?? 15), diasHistorico: cob.dias, janela: RITMO_JANELA, desde: cob.desde, pedidos: total.n, lidos: total.l,
       calculado: (await cfgGet('RITMO_CALC')) || '', semEscopoCompras: erroCam === 'ESCOPO', erroCompras: erroCam && erroCam !== 'ESCOPO' ? erroCam : '',
       comprarAgora: produtos_.filter(x => x.status === 'agora').length, produtos: produtos_ };
   }
+  // filme -> a caixa dele (kit virtual de um componente só; com 25 e 50, vale a maior): a compra é falada em caixas
+  async function caixasDosFilmes() {
+    const m = new Map();
+    for (const k of await produtos("where formato='E' and tipo_estoque='V'")) {
+      if (!virtual(k) || k.componentes.length !== 1 || k.situacao === 'I' || k.situacao === 'E') continue;
+      const c = k.componentes[0], id = String(c.id), n = Number(c.q || 1);
+      if (n > 1 && (!m.has(id) || n > m.get(id).porCaixa)) m.set(id, { porCaixa: n, caixa: k.codigo, caixaNome: k.nome });
+    }
+    return m;
+  }
   async function ritmoDoProduto(id) {
     const r = (await q('select por_dia, saldo, dias, caminho from ritmo where produto_id=$1', [String(id)]))[0];
-    return r ? { porDia: Number(r.por_dia), saldo: r.saldo === null ? null : Number(r.saldo), dias: r.dias === null ? null : Number(r.dias), caminho: Number(r.caminho || 0) } : null;
+    return r ? { porDia: Number(r.por_dia), saldo: r.saldo === null ? null : Number(r.saldo), dias: r.dias === null ? null : Number(r.dias), caminho: Number(r.caminho || 0), ...((await caixasDosFilmes()).get(String(id)) || {}) } : null;
   }
   // pedido que entrou na lista e ainda não foi avisado: manda a notificação (agrupa se forem muitos)
   async function avisarNovos() {

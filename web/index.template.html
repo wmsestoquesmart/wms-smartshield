@@ -989,6 +989,8 @@ html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-bra
 #rcopia:disabled{opacity:.5}
 .pc.cmp .pc-chip b{font-family:inherit;font-weight:800;font-variant-numeric:tabular-nums}
 .mv-filtro{overflow-x:auto;scrollbar-width:none}.mv-filtro .chip{white-space:nowrap;flex:none}
+.cmp-cx{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--mute)}.cmp-cx svg{width:15px;height:15px}
+.pc.cmp .pc-tit{color:var(--ink)}.mv-filtro .chip{padding-left:12px;padding-right:12px}
 </style>
 </head>
 <body>
@@ -3296,13 +3298,16 @@ function nomeCurto(nome) {
 }
 // ============================================================ vai acabar (ritmo de saída e dias de estoque)
 const fmtN = v => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: v < 10 ? 1 : 0 });
+// filme é falado em caixas (ex.: 43 filmes = 0,86 cx de 50); outros produtos em unidades
+const cxN = v => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: v < 10 ? 2 : v < 100 ? 1 : 0 });
+const qtdUn = (x, v, un = true) => { const n = x.porCaixa ? v / x.porCaixa : v, t = n > 0 && n < 0.01 ? '<0,01' : x.porCaixa ? cxN(n) : n < 1 ? cxN(n) : fmtN(n); return t + (un ? (x.porCaixa ? ' cx' : ' un') : ''); };
 const diasTxt = d => d === null ? '—' : d < 1 ? 'menos de 1 dia' : d < 60 ? `~${plural(Math.round(d), 'dia', 'dias')}` : `~${plural(Math.round(d / 30), 'mês', 'meses')}`;
 const mesesTxt = d => d % 30 === 0 ? plural(d / 30, 'mês', 'meses') : plural(d, 'dia', 'dias');
 const ritmoCor = (d, lim) => d === null ? '' : d <= 0.5 ? 'acabou' : d <= lim ? 'perto' : d <= lim * 2 ? 'atencao' : 'ok';
 function ritmoTxt(r, lim = 15) {
   if (!r || !r.porDia) return '';
   const c = ritmoCor(r.dias, lim);
-  return `<div class="rit-linha ${c}">${ic('clock')}<span>${c === 'acabou' ? '<b>Acabou no Bling</b>' : `Acaba em <b>${diasTxt(r.dias)}</b>`} · sai ${fmtN(r.porDia)}/dia</span></div>`;
+  return `<div class="rit-linha ${c}">${ic('clock')}<span>${c === 'acabou' ? '<b>Acabou no Bling</b>' : `Acaba em <b>${diasTxt(r.dias)}</b>`} · sai ${qtdUn(r, r.porDia)}/dia${r.porCaixa ? ` (caixa de ${r.porCaixa})` : ''}</span></div>`;
 }
 const RIT = { busca: '', filtro: 'agora' };
 async function telaRitmo(recalcular) {
@@ -3322,10 +3327,11 @@ async function telaRitmo(recalcular) {
       const atras = x.pedirAte && x.pedirAte < hojeStr, mot = x.diasComCaminho === null ? 'Sem saída no período'
         : `${x.diasSemCaminho !== null && x.diasSemCaminho < 0.5 ? 'Já acabou no Bling' : `Acaba em ${diasTxt(x.diasComCaminho)}`}${x.caminho ? ' (contando o que está a caminho)' : ''}; a compra leva ${mesesTxt(r.prazo)}`;
       return `<div class="pc cmp ${cor[x.status]}"><div class="pc-top"><div class="cmp-c"><b class="pc-tit cmp-tit">${esc(nomeCurto(x.nome || x.codigo))}</b><div class="pc-sub">${esc(x.codigo)}</div></div>
-          <div class="cmp-q"><span>${x.sugestao ? fmtN(x.sugestao) : '—'}</span><small>${x.sugestao ? 'comprar' : 'não precisa'}</small></div></div>
+          <div class="cmp-q"><span>${x.sugestao ? qtdUn(x, x.sugestao, false) : '—'}</span><small>${x.sugestao ? (x.porCaixa ? 'caixas' : 'comprar') : 'não precisa'}</small></div></div>
+        ${x.porCaixa ? `<div class="cmp-cx">${ic('caixa')} Em caixas de ${x.porCaixa} (${esc(x.caixa)})${x.sugestao ? ` · ${fmtN(x.sugestao)} filmes` : ''}</div>` : ''}
         <div class="pc-obs">${esc(mot)}.</div>
         <div class="pc-chips">${x.pedirAte && x.status !== 'ok' ? `<span class="pc-chip forte ${atras || x.status === 'agora' ? 'neg' : ''}">${ic('clock')} ${atras ? `Pedir já (era até ${data(x.pedirAte)})` : `Pedir até ${data(x.pedirAte)}`}</span>` : x.pedirAte ? `<span class="pc-chip">${ic('clock')} Pedir até ${data(x.pedirAte)}</span>` : ''}
-          <span class="pc-chip">Saldo <b>${x.saldo === null ? '?' : fmtN(x.saldo)}</b></span><span class="pc-chip">Sai <b>${fmtN(x.porDia)}</b>/dia</span>${x.caminho ? `<span class="pc-chip pos">${ic('caminhao')} A caminho <b>${fmtN(x.caminho)}</b></span>` : ''}</div></div>`; }).join('')
+          <span class="pc-chip">Saldo <b>${x.saldo === null ? '?' : qtdUn(x, x.saldo)}</b></span><span class="pc-chip">Sai <b>${qtdUn(x, x.porDia)}/dia</b></span>${x.caminho ? `<span class="pc-chip pos">${ic('caminhao')} A caminho <b>${qtdUn(x, x.caminho)}</b></span>` : ''}</div></div>`; }).join('')
       || `<div class="vazio">${r.produtos.length ? (bq ? 'Nenhum produto com esse nome.' : RIT.filtro === 'agora' ? 'Nada para comprar agora.' : 'Nada aqui.') : r.diasHistorico < 7 ? 'Ainda montando o histórico de vendas. Volte mais tarde.' : 'Nenhum produto saiu no período.'}</div>`;
     document.querySelectorAll('[data-rf]').forEach(b => { b.classList.toggle('on', b.dataset.rf === RIT.filtro); b.setAttribute('aria-pressed', b.dataset.rf === RIT.filtro); });
   };
@@ -3350,7 +3356,7 @@ async function telaRitmo(recalcular) {
   $('#rrecalc').onclick = () => telaRitmo(true);
   $('#rcopia').onclick = async () => {
     const l = r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);
-    const txt = `Pedido de compra · Smart Shield · ${new Date().toLocaleDateString('pt-BR')}\n\n` + l.map(x => `${x.codigo} — ${fmtN(x.sugestao)} un — ${x.nome}`).join('\n') + `\n\nTotal: ${plural(l.length, 'item', 'itens')}`;
+    const txt = `Pedido de compra · Smart Shield · ${new Date().toLocaleDateString('pt-BR')}\n\n` + l.map(x => x.porCaixa ? `${x.caixa} — ${fmtN(x.sugestao / x.porCaixa)} cx (${fmtN(x.sugestao)} filmes) — ${x.caixaNome}` : `${x.codigo} — ${fmtN(x.sugestao)} un — ${x.nome}`).join('\n') + `\n\nTotal: ${plural(l.length, 'item', 'itens')}`;
     try { await navigator.clipboard.writeText(txt); }
     catch (e) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e2) {} t.remove(); }
     toast(`Lista copiada (${plural(l.length, 'produto', 'produtos')}). Cole no WhatsApp ou no e-mail do fornecedor.`, 'ok');

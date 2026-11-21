@@ -113,6 +113,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
     - **A caminho:** pedidos de compra do Bling em aberto/andamento (`GET /pedidos/compras`, `valorSituacao` 0 e 3, itens pelo detalhe). Precisa do escopo **Pedidos de Compra** no app do Bling; sem ele, a caminho = 0 e a tela avisa.
     - **Cor:** dias = (saldo + a caminho) / ritmo. Vermelho "comprar agora" se < prazo + folga; amarelo "em breve" se < prazo + folga + 30; verde o resto. "Pedir até" = hoje + (dias − prazo − folga).
     - **Sugestão** = ritmo × (prazo + folga + intervalo) − saldo − a caminho (mínimo 0). "Copiar lista" gera SKU + quantidade dos vermelhos e amarelos.
+    - **Filme em caixas** (unidade usada na empresa): filme mostra saldo, saída/dia, a caminho e sugestão em caixas (43 filmes = 0,86 cx de 50), pela maior caixa de película dele (kit virtual de 1 componente). A sugestão é arredondada para caixas inteiras e a lista copiada sai com o SKU da caixa.
     - Início do admin: "N produtos para comprar agora". Onde fica: "Acaba em ~N meses". Desenho em `docs/superpowers/specs/2026-11-21-ritmo-design.md`.
 18. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 

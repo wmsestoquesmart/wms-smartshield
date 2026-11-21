@@ -763,6 +763,8 @@ await t('comprar: 12 meses de vendas (kit vira filmes, cancelado não conta), a 
   assert.ok(!r.produtos.some(x => x.codigo === 'CXCELHD50'), 'kit virtual não aparece');
   const filme = r.produtos.find(x => x.codigo === 'FPRCEL-HD');
   assert.ok(Math.abs(filme.q90 - soma('CXCELHD50') * 50) < 1e-9, 'caixa de película conta nos filmes (× 50)');
+  assert.equal(filme.porCaixa, 50); assert.equal(filme.caixa, 'CXCELHD50'); assert.equal(filme.sugestao % 50, 0, 'filme: sugestão em caixas inteiras');
+  assert.equal(cabo.porCaixa, undefined, 'cabo não tem caixa');
   // pedido de compra em aberto: entra como "a caminho" e reduz a sugestão (kit no pedido vira filmes)
   B.semEscopoCompras = false;
   B.compras = [{ id: 71, situacao: { valor: 0 }, itens: [{ produto: { id: 3, codigo: 'CB-1-CC' }, quantidade: 4 }, { produto: { id: 1, codigo: 'CXCELHD50' }, quantidade: 2 }] },

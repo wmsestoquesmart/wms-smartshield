@@ -49,6 +49,9 @@ Opção 1: buscar no Bling os pedidos de venda e manter atualizado. Ficaram de f
 - **Início do admin:** "N produtos para comprar agora", só quando N > 0.
 - **Onde fica** (todos): "Acaba em ~N meses · sai X/dia".
 
+## Filme em caixas (pedido do Eduardo, 21/11)
+Na empresa a unidade é a caixa, não o filme. Filme mostra saldo, saída/dia, a caminho e sugestão em caixas (43 filmes = 0,86 cx), pela maior caixa de película dele (kit virtual de 1 componente; com 25 e 50, vale a de 50). A sugestão sai em caixas inteiras e a lista copiada usa o SKU da caixa ("CXCELHD50 — 12 cx (600 filmes)").
+
 ## Fora do escopo
 - Lote mínimo do fornecedor e arredondamento por caixa.
 - Prazo diferente por fornecedor.
