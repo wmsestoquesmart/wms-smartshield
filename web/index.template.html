@@ -1210,7 +1210,7 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
   body.com-lateral .sep-largo .pc-lista>.pc{display:flex;flex-direction:column}
   body.com-lateral .sep-largo .pc-lista>.pc>.pc-bt{margin-top:auto}body.com-lateral .sep-largo .pc-lista>.pc>:nth-last-child(2){margin-bottom:14px}
   body.com-lateral .sep-largo .pc-lista>.vazio-ok{grid-column:1/-1}
-  body.com-lateral .sep-largo .sep-lado .feitos{margin-top:16px}
+  body.com-lateral .sep-largo .sep-lado .fx{margin-top:16px}
   body.com-lateral .sep-largo .sec-cab{margin-top:4px}
 }
 .tp-bloco{margin-top:16px;padding:14px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line)}
@@ -1315,6 +1315,32 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 @media (min-width:1200px){body.com-lateral #app[data-aba=medidas] #ad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:start}
   body.com-lateral #app[data-aba=medidas] #ad>.adsec{max-width:none;margin:0;padding:20px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card2)}
   body.com-lateral #app[data-aba=medidas] #ad>.adsec h3{margin-top:0}}
+
+/* quadro "Separados nas últimas 24 h": neutro como os outros blocos, resumo + barra, os que faltam conferir primeiro */
+.fx{margin-top:24px;padding:4px 14px 6px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line)}
+.fx-cab{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;margin:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.fx-cab:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
+.fx-tit{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.fx-tit b{font-size:16px;font-weight:700;letter-spacing:-.01em}.fx-tit small{font-size:13px;color:var(--mute)}
+.fx-res{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}.fx-res svg{width:14px;height:14px}
+.fx-res.falta{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}.fx-res.ok{color:var(--sucesso);background:color-mix(in srgb,var(--sucesso) 13%,transparent)}
+.fx-ch{flex:none;display:flex;color:var(--mute);transition:transform .2s ease}.fx-ch svg{width:18px;height:18px}.fx.fechado .fx-ch{transform:rotate(-90deg)}
+.fx-barra{height:4px;border-radius:4px;background:color-mix(in srgb,var(--warn) 22%,transparent);overflow:hidden;margin:0 0 6px}.fx-barra i{display:block;height:100%;border-radius:4px;background:var(--sucesso);transition:width .4s cubic-bezier(.22,1,.36,1)}
+.fx.fechado .fx-barra{margin-bottom:10px}
+.fx-lista{display:flex;flex-direction:column}
+.fx-it{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 6px;margin:0 -6px;border-radius:12px;cursor:pointer;transition:background-color .15s ease}
+.fx-it{position:relative}.fx-it+.fx-it::before{content:'';position:absolute;left:6px;right:6px;top:0;height:1px;background:var(--line)}.fx-it:hover{background:var(--card2)}.fx-it:hover::before,.fx-it:hover+.fx-it::before{opacity:0}
+.fx-it:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.fx-ic{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--sucesso);background:color-mix(in srgb,var(--sucesso) 13%,transparent)}.fx-ic svg{width:16px;height:16px}
+.fx-it.falta .fx-ic{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.fx-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fx-l1{display:flex;align-items:baseline;gap:8px;min-width:0}.fx-l1 b{flex:none;font-size:15.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.fx-cli{min-width:0;font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;letter-spacing:.01em}
+.fx-c small{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-d{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.fx-d span{font-size:13px;font-weight:700;color:var(--sucesso)}.fx-it.falta .fx-d span{color:var(--warn)}
+.fx-d small{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.fx-pe{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:4px;padding-top:2px}
+.fx-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 6px;margin:0 -6px;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:10px}
+.fx-link.forte{color:var(--acc-text)}.fx-link svg{width:16px;height:16px}.fx-link:hover{background:var(--card2)}.fx-link:focus-visible{outline:2px solid var(--acc)}
 </style>
 </head>
 <body>
@@ -2671,9 +2697,24 @@ async function telaSeparar(atualizar) {
   const sync = r.ultimaSync ? new Date(r.ultimaSync) : null, recente = sync && Date.now() - sync < 10 * 60e3;
   if (SEP.feitosAberto === undefined) SEP.feitosAberto = store.get('wms_feitos') !== '0';
   const largo = matchMedia('(min-width:1200px)').matches && document.body.classList.contains('com-lateral');
-  const blocoFeitos = !feitos.length ? '' : `<section class="feitos${SEP.feitosAberto ? '' : ' fechado'}"><button class="feitos-cab" id="feitoscab" aria-expanded="${SEP.feitosAberto}"><h3>${ic('check')} Separados nas últimas 24 h</h3><span class="qtd">${feitos.length}</span><span class="feitos-ch">${ic('chevron-down')}</span></button>
-      ${SEP.feitosAberto ? `<div class="pf-lista">${(SEP.verFeitos ? feitos : feitos.slice(0, 3)).map(linhaFeito).join('')}</div>
-      <div class="feitos-bts">${feitos.length > 3 ? `<button class="btn sec" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 3}`} ${ic('chevron-down')}</button>` : ''}<button class="btn sec" id="todosfeitos">Todos os separados ${ic('chevron-right')}</button></div>` : ''}</section>`;
+  // separados nas últimas 24 h: resumo (quantos faltam conferir + barra) e os que faltam conferir primeiro
+  const faltaConf = feitos.filter(p => !p.conferidoEm), ordemFeitos = [...faltaConf, ...feitos.filter(p => p.conferidoEm)];
+  const pctConf = Math.round((feitos.length - faltaConf.length) / Math.max(1, feitos.length) * 100);
+  const linhaFx = p => { const tr = transpCurta(p.transportadora, p.cliente), ok = !!p.conferidoEm;
+    const quem = ok ? `Conferido${p.conferidoPor ? ' por ' + p.conferidoPor : ''} às ${horaCurta(p.conferidoEm)}` : `Separado${p.usuario ? ' por ' + p.usuario : ''}${p.separadoEm ? ' às ' + horaCurta(p.separadoEm) : ''}`;
+    return `<div class="fx-it${ok ? '' : ' falta'}" data-ped="${esc(p.id)}" role="button" tabindex="0" aria-label="Pedido ${esc(p.numero)}, ${ok ? 'conferido' : 'falta conferir'}" title="${esc(quem)}">
+      <span class="fx-ic">${ic(ok ? 'check' : 'clock')}</span>
+      <span class="fx-c"><span class="fx-l1"><b>#${esc(p.numero)}</b><span class="fx-cli">${esc(nomeCliente(p.cliente))}</span></span>
+        <small>${[tr, plural(p.linhas, 'item', 'itens')].filter(Boolean).map(esc).join(' · ')}</small></span>
+      <span class="fx-d"><span>${ok ? 'Conferido' : 'Conferir'}</span><small>${horaCurta(ok ? p.conferidoEm : p.separadoEm)}</small></span></div>`; };
+  const blocoFeitos = !feitos.length ? '' : `<section class="fx${SEP.feitosAberto ? '' : ' fechado'}" aria-label="Separados nas últimas 24 horas">
+      <button type="button" class="fx-cab" id="feitoscab" aria-expanded="${SEP.feitosAberto}">
+        <span class="fx-tit"><b>Separados</b><small>últimas 24 h · ${feitos.length}</small></span>
+        ${faltaConf.length ? `<span class="fx-res falta">${plural(faltaConf.length, 'falta conferir', 'faltam conferir')}</span>` : `<span class="fx-res ok">${ic('check')} Todos conferidos</span>`}
+        <span class="fx-ch">${ic('chevron-down')}</span></button>
+      <div class="fx-barra" role="progressbar" aria-label="Conferidos" aria-valuemin="0" aria-valuemax="${feitos.length}" aria-valuenow="${feitos.length - faltaConf.length}"><i style="width:${pctConf}%"></i></div>
+      ${SEP.feitosAberto ? `<div class="fx-lista">${(SEP.verFeitos ? ordemFeitos : ordemFeitos.slice(0, 4)).map(linhaFx).join('')}</div>
+      <div class="fx-pe">${feitos.length > 4 ? `<button type="button" class="fx-link" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 4}`}</button>` : '<span></span>'}<button type="button" class="fx-link forte" id="todosfeitos">Todos os separados ${ic('chevron-right')}</button></div>` : ''}</section>`;
   // no PC: quantos pedidos de cada transportadora (tocar filtra)
   const corGrupo = g => { const p = todosAbertos.find(x => gp(x) === g); return p ? servicoEnvio(p.transportadora, p.cliente).cor : ''; };
   const blocoTransp = largo && grupos.length ? `<div class="tp-bloco"><h3>Por transportadora</h3>${grupos.map(([g, n]) => { const on = filtroAtivo.includes(g);
@@ -2697,7 +2738,7 @@ async function telaSeparar(atualizar) {
   // passou da largura do PC para a do celular (ou o contrário): redesenha
   if (!telaSeparar.mq) { telaSeparar.mq = matchMedia('(min-width:1200px)'); telaSeparar.mq.addEventListener('change', () => { if (S.tela === 'separar' && SEP.cache) telaSeparar('cache'); }); }
   const fc = $('#feitoscab'); if (fc) fc.onclick = () => { SEP.feitosAberto = !SEP.feitosAberto; store.set('wms_feitos', SEP.feitosAberto ? '1' : '0'); telaSeparar('cache'); };
-  document.querySelectorAll('.pf').forEach(el => el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+  document.querySelectorAll('.pf,.fx-it').forEach(el => el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
   const vf = $('#verfeitos'); if (vf) vf.onclick = () => { SEP.verFeitos = !SEP.verFeitos; telaSeparar('cache'); };
   const tf = $('#todosfeitos'); if (tf) tf.onclick = verSeparados;
   // a busca no Bling é automática (a cada 2 min no servidor): a lista se atualiza sozinha enquanto a tela está aberta
