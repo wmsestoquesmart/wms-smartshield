@@ -2053,11 +2053,14 @@ function sugestoes(input, onPick, opts = {}) {
   input.parentElement.appendChild(box); input.setAttribute('aria-autocomplete', 'list');
   let itens = [], marcado = -1, seq = 0;
   const fechar = () => { box.hidden = true; marcado = -1; itens = []; };
+  // a lista ocupa só a largura do campo de escrever (não passa por baixo do botão da câmera)
+  const alinhar = () => { const pai = box.offsetParent; if (!pai || input.offsetParent !== pai) return;
+    box.style.left = input.offsetLeft + 'px'; box.style.right = Math.max(0, pai.clientWidth - input.offsetLeft - input.offsetWidth) + 'px'; };
   const pintar = (lista, titulo, vazio, limpar) => {
     itens = lista; marcado = -1;
     box.innerHTML = (titulo ? `<div class="t"><span>${titulo}</span>${limpar ? '<button type="button" data-limpar>Limpar</button>' : ''}</div>` : '')
       + (lista.length ? lista.map((p, i) => `<div class="o" role="option" data-o="${i}">${titulo && limpar ? ic('clock') : ic('caixa')}<span><b>${esc(p.nome)}</b><small>${esc(p.codigo || '(sem SKU)')}</small></span></div>`).join('') : `<div class="vazio">${vazio}</div>`);
-    box.hidden = false;
+    box.hidden = false; alinhar();
     box.querySelectorAll('[data-o]').forEach(el => el.addEventListener('pointerdown', e => { e.preventDefault(); escolher(+el.dataset.o); }));
     const lp = box.querySelector('[data-limpar]'); if (lp) lp.addEventListener('pointerdown', e => { e.preventDefault(); store.set('wms_recentes', null); fechar(); });
   };
