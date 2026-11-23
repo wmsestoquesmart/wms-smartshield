@@ -1133,6 +1133,39 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
 #app[data-tela=pedido] .sec-cab{margin-top:6px}
 .sp-chips .cxchip{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}.sp-chips .cxchip.nao{background:var(--bad);border-color:var(--bad);color:#fff}.sp-chips .pc-chip.tr{min-width:0;overflow:hidden}
 .sp-end.semend{background:color-mix(in srgb,var(--warn) 16%,var(--card));color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
+
+/* ===== Conferir na bancada (repaginado) ===== */
+.cf-bipe{background:var(--card);border:2px solid var(--acc-line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.cf-bipe .scan{margin:0}.cf-dica{margin:0;font-size:13px}
+.cf-it{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card2);min-height:60px}
+.cf-it .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center}.cf-it .ck svg{width:16px;height:16px}
+.cf-it.ok{background:color-mix(in srgb,var(--sucesso) 10%,var(--card));border-color:color-mix(in srgb,var(--sucesso) 35%,transparent)}
+.cf-it.ok .ck{background:var(--sucesso);border-color:var(--sucesso);color:#fff}
+.cf-it.parcial{border-color:var(--acc-line)}
+.cf-cnt{flex:none;display:flex;flex-direction:column;align-items:flex-end}.cf-cnt b{font:800 24px/1 var(--font);font-variant-numeric:tabular-nums}.cf-cnt small{font-size:12px;color:var(--mute)}
+.cf-it.ok .cf-cnt b{color:var(--sucesso)}.cf-it.parcial .cf-cnt b{color:var(--acc-text)}
+.cf-mao{align-self:flex-start;padding:4px 0;min-height:32px;font-size:13px;margin-top:2px}
+.cf-brinde{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.cf-brinde:not(.nada):not(.carregando):not(.erro){border:2px solid color-mix(in srgb,var(--warn) 55%,transparent);background:color-mix(in srgb,var(--warn) 8%,var(--card))}
+.cf-brinde.ok{border-color:color-mix(in srgb,var(--sucesso) 45%,transparent)!important;background:color-mix(in srgb,var(--sucesso) 8%,var(--card))!important}
+.cf-brinde-t{display:flex;flex-direction:column;gap:2px}.cf-brinde-t small{font:700 11px var(--font);text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}.cf-brinde-t b{font-size:18px}
+.cf-brinde .btn{margin:0;display:flex;align-items:center;justify-content:center;gap:6px}.cf-brinde .btn svg{width:18px;height:18px}
+.cf-brinde.nada .note,.cf-brinde.erro{display:flex;align-items:center;gap:6px;margin:0}.cf-brinde.nada svg{width:16px;height:16px;color:var(--sucesso)}.cf-brinde.erro{flex-direction:row}.cf-brinde.erro>svg{width:18px;height:18px;color:var(--warn);flex:none}
+.cf-final{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.cf-final .btn{margin:0;min-height:54px;display:flex;align-items:center;justify-content:center;gap:8px}.cf-final .btn svg{width:20px;height:20px}
+.cf-final .banc-esc{margin:0}
+.cf-fim{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 18px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.cf-fim-ic{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--sucesso);color:#fff;animation:cf-pop .35s cubic-bezier(.3,1.6,.5,1) both}.cf-fim-ic svg{width:38px;height:38px}
+.cf-fim.alerta .cf-fim-ic{background:var(--warn)}
+@keyframes cf-pop{from{transform:scale(.4);opacity:0}}
+.cf-fim h2{margin:4px 0 0;font-size:24px}.cf-fim-num{font:800 18px var(--font);color:var(--mute)}
+.cf-fim-imp{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:12px 14px;border-radius:14px;background:var(--card2)}.cf-fim-imp>svg{width:22px;height:22px;flex:none;color:var(--acc-text)}
+.cf-fim-imp span{display:flex;flex-direction:column}.cf-fim-imp small{color:var(--mute);font-size:13px}
+.cf-fim .atencao{text-align:left;width:100%;box-sizing:border-box}
+.cf-fim-bts{width:100%;grid-template-columns:1fr 1fr;margin:0}.cf-fim>.btn{width:100%;margin:0;display:flex;align-items:center;justify-content:center;gap:8px}.cf-fim>.btn svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.cf-fim-ic{animation:none}}
+.cf-mao{text-align:left}.cf-fim h2,.cf-fim b,.cf-fim-num{color:var(--ink)!important}.cf-fim-num{opacity:.6}
+.cf-it .sp-it-c b{color:var(--ink)!important}.cf-final .banc-esc button{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2811,12 +2844,16 @@ async function telaConferir() {
   const cx = caixaDoPedido(P.vendidos);
   if (CONF.fim) {
     const f = CONF.fim;
-    $('#app').innerHTML = `<div class="card ${f.etiqueta ? 'bom' : 'alerta'}"><h2 style="margin:0 0 6px">${ic(f.etiqueta ? 'check' : 'alerta')} ${(f.juntos || []).length ? `Pedidos #${esc(P.numero)} e ${f.juntos.map(x => '#' + esc(x.numero)).join(' e ')} conferidos` : `Pedido #${esc(P.numero)} conferido`}</h2>
-        ${(f.juntos || []).length ? `<div class="note" style="margin-bottom:6px">Mesma caixa: ${f.etiqueta ? `1 etiqueta de envio (do pedido #${esc(f.envio)})` : 'sem etiqueta de envio'}${f.danfes ? ' e a DANFE dele' : ''}; o outro pedido só vai junto na caixa.</div>` : ''}
-        <div class="note">${f.etiqueta ? `A etiqueta${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e a DANFE simplificada foram' : ' foi'} para a impressora da <b>bancada ${f.bancada}</b>.` : f.danfe ? `A DANFE simplificada foi para a <b>bancada ${f.bancada}</b>, mas a etiqueta de envio não saiu: veja o aviso abaixo.` : 'A etiqueta não saiu: veja o aviso abaixo e imprima pelo Bling.'}</div>
+    const nums = [P.numero, ...(f.juntos || []).map(x => x.numero)].map(n => '#' + esc(n)).join(' + ');
+    const saiu = f.etiqueta ? `Etiqueta de envio${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e DANFE simplificada' : ''}` : f.danfe ? 'Só a DANFE simplificada (a etiqueta não saiu)' : 'Nada foi para a impressora';
+    $('#app').innerHTML = `<section class="cf-fim ${f.etiqueta ? 'ok' : 'alerta'}" aria-labelledby="cffim">
+        <span class="cf-fim-ic">${ic(f.etiqueta ? 'check' : 'alerta')}</span>
+        <h2 id="cffim">${(f.juntos || []).length ? 'Pedidos conferidos' : 'Pedido conferido'}</h2><div class="cf-fim-num">${nums}</div>
+        <div class="cf-fim-imp">${ic('nota')}<span><b>${saiu}</b>${f.etiqueta || f.danfe ? `<small>na impressora da bancada ${f.bancada}</small>` : '<small>imprima pelo Bling (veja o aviso abaixo)</small>'}</span></div>
+        ${(f.juntos || []).length ? `<div class="note">Mesma caixa: a etiqueta e a DANFE são do pedido #${esc(f.envio || P.numero)} (o do frete); o outro só vai junto na caixa.</div>` : ''}
         ${f.avisos.length ? `<div class="atencao">${ic('alerta')}<span>${f.avisos.map(esc).join('<br>')}</span></div>` : ''}
-        ${f.etiqueta || f.danfe ? `<div class="row" style="gap:8px;margin-top:12px"><button class="btn sec" id="outrab" style="margin:0">Mandar para a bancada ${f.bancada === 1 ? 2 : 1}</button><button class="btn sec" id="denovo" style="margin:0">Imprimir de novo</button></div>` : ''}
-        <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : 'Próximo pedido'}</button></div>`;
+        ${f.etiqueta || f.danfe ? `<div class="pc-bts cf-fim-bts"><button class="btn sec" id="denovo">Imprimir de novo</button><button class="btn sec" id="outrab">Mandar p/ bancada ${f.bancada === 1 ? 2 : 1}</button></div>` : ''}
+        <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : 'Próximo pedido'} ${ic('seta-dir')}</button></section>`;
     $('#prox').onclick = async () => {
       if (SEP.lote) { try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: SEP.lote.ids }); S.hist = []; return ir('pedido', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
       S.hist = []; ir('separar', false); };
@@ -2833,19 +2870,28 @@ async function telaConferir() {
       <div class="note">Se vão juntos (ex.: a máquina num pedido e os acessórios no outro), você confere tudo aqui e saem só a <b>etiqueta de envio</b> e a <b>DANFE do pedido que tem o frete</b> (o da máquina). O outro pedido só vai junto na caixa.</div>
       <div class="pc-bts"><button class="btn sec" id="jnao">Não</button><button class="btn" id="jsim">Sim, mesma caixa</button></div></div>`
     : CONF.junto ? `<div class="card junto ok"><div class="note">${ic('caixa')} Na mesma caixa: <b>${CONF.extras.map(x => '#' + esc(x.numero)).join(', ')}</b>. Bipe os produtos de todos.</div><button class="chip" id="jdesf">desfazer</button></div>` : '';
-  $('#app').innerHTML = cardJunto + `<div class="card"><div class="row"><div><h2 style="margin:0">#${esc(P.numero)}${juntando ? CONF.extras.map(x => ' + #' + esc(x.numero)).join('') : ''}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>${transpCurta(P.transportadora, P.cliente) || br.envio ? `<span class="transp">${ic('caminhao')} ${esc(transpCurta(P.transportadora, P.cliente) || br.envio)}</span>` : ''}
-        ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}</div>` : ''}</div>
-        <span class="st ${tudo ? 'ok' : 'and'}" style="flex:none">${itens.filter(feito).length}/${itens.length}</span></div>
-</div>
-    <div class="card"><h3>Bipe os produtos</h3>${leitura}
-      <div class="list" style="margin-top:6px">${itens.map(v => { const n = Number(CONF.lidos[v.k] || 0);
-        return `<div class="conf-it${feito(v) ? ' ok' : ''}"><span class="cnt">${n}/${v.qtd}</span><span class="nm"><b>${esc(v.nome || v.codigo)}</b><small>${esc(v.codigo)}${juntando ? ` · pedido #${esc(v.ped || P.numero)}` : ''}</small></span>
-          ${feito(v) ? '' : `<button class="chip mao" data-mao="${esc(v.k)}" title="Sem código de barras? Confirme à mão">à mão</button>`}</div>`; }).join('')}</div></div>
-    ${br.carregando ? '<div class="card note">Procurando brinde na planilha…</div>' : temBrinde ? `<div class="brinde-box${CONF.brindeOk ? ' ok' : ''}"><div class="note">Brinde da planilha</div><b>${esc(br.brindes)}</b>
-        <button class="btn ${CONF.brindeOk ? 'sec' : ''}" id="bok" style="margin-top:10px">${CONF.brindeOk ? ic('check') + ' Brinde colocado' : 'Coloquei o brinde'}</button></div>`
-      : br.erro ? `<div class="card alerta note">${ic('alerta')} Não consegui ler a planilha: ${esc(br.erro)}</div>` : br.configurada === false ? '' : '<div class="card note">Sem brinde para este cliente na planilha.</div>'}
-    <div class="card">${escolhaBancada(b, 'A etiqueta vai sair na impressora da:')}
-    <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'} style="margin-top:12px">${podeFim ? `Concluir e imprimir na bancada ${b}` : decidir ? 'Responda: vão na mesma caixa?' : !tudo ? 'Bipe todos os produtos para concluir' : 'Confirme o brinde para concluir'}</button></div>`;
+  const nConf = itens.filter(feito).length, trp = transpCurta(P.transportadora, P.cliente) || br.envio || '';
+  const brindeHtml = br.carregando ? '<div class="cf-brinde carregando"><span class="note">Procurando brinde na planilha…</span></div>'
+    : temBrinde ? `<section class="cf-brinde${CONF.brindeOk ? ' ok' : ''}" aria-labelledby="cfbr"><div class="cf-brinde-t"><small id="cfbr">Brinde da planilha</small><b>${esc(br.brindes)}</b></div>
+        <button class="btn${CONF.brindeOk ? ' sec' : ''}" id="bok" aria-pressed="${CONF.brindeOk}">${CONF.brindeOk ? ic('check') + ' Brinde colocado' : 'Coloquei o brinde'}</button></section>`
+    : br.erro ? `<div class="cf-brinde erro">${ic('alerta')}<span class="note">Não consegui ler a planilha: ${esc(br.erro)}</span></div>`
+    : br.configurada === false ? '' : `<div class="cf-brinde nada"><span class="note">${ic('check')} Sem brinde para este cliente na planilha.</span></div>`;
+  $('#app').innerHTML = `<div class="sp-cab">
+      <div class="sp-cab-l"><b class="sp-num">#${esc(P.numero)}${juntando ? CONF.extras.map(x => ' + #' + esc(x.numero)).join('') : ''}</b><span class="sp-cli">${esc(nomeCliente(P.cliente))}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</span></div>
+      <div class="pc-chips sp-chips">${cx ? `<span class="pc-chip cxchip${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? 'Caixa ' + esc(cx.id) : 'Não cabe numa caixa (maior: ' + esc(cx.id) + ')'}</span>` : ''}${trp ? `<span class="pc-chip tr">${ic('caminhao')}<span class="tx">${esc(trp)}</span></span>` : ''}</div>
+      <div class="sp-prog"><div class="pc-barra"><i style="width:${itens.length ? Math.round(nConf / itens.length * 100) : 0}%"></i></div><span><b>${nConf}</b> de ${plural(itens.length, 'produto', 'produtos')}</span></div></div>
+    ${cardJunto}
+    <section class="cf-bipe" aria-labelledby="cfbt"><div class="sp-passo"><span>${tudo ? 'Tudo conferido' : 'Conferência'}</span><b id="cfbt">${tudo ? 'Todos os produtos bateram' : 'Bipe cada produto do pedido'}</b></div>
+      ${tudo ? '' : leitura}
+      <div class="sp-lista">${itens.map(v => { const n = Number(CONF.lidos[v.k] || 0), ok = feito(v);
+        return `<div class="cf-it${ok ? ' ok' : n ? ' parcial' : ''}"><span class="ck">${ok ? ic('check') : ''}</span>
+          <span class="sp-it-c"><b>${esc(nomeCurto(v.nome || v.codigo))}</b><small>${esc(v.codigo)}${juntando ? ` · pedido #${esc(v.ped || P.numero)}` : ''}</small>
+            ${ok ? '' : `<button type="button" class="sp-link cf-mao" data-mao="${esc(v.k)}" aria-label="Sem código de barras: conferir à mão">Conferir à mão</button>`}</span>
+          <span class="cf-cnt"><b>${n}</b><small>de ${v.qtd}</small></span></div>`; }).join('')}</div>
+      ${tudo ? '' : '<div class="note cf-dica">A caixa de película aceita o código do filme.</div>'}</section>
+    ${brindeHtml}
+    <section class="cf-final">${escolhaBancada(b, 'A etiqueta vai sair na impressora da:')}
+      <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'}>${podeFim ? `${ic('check')} Concluir e imprimir na bancada ${b}` : decidir ? 'Responda: vão na mesma caixa?' : !tudo ? `Bipe todos os produtos (faltam ${itens.length - nConf})` : 'Confirme o brinde para concluir'}</button></section>`;
   const q = $('#cfq');
   const lido = t => {
     const c = String(t || '').trim(); if (!c) return; const k = c.replace(/\s+/g, '').toUpperCase();
@@ -2854,9 +2900,8 @@ async function telaConferir() {
     const v = bate.find(x => !feito(x)); if (!v) { vibrate([200, 80, 200]); return toast(`Já conferiu ${bate[0].qtd === 1 ? 'a única unidade' : `todas as ${bate[0].qtd} unidades`} de ${bate[0].codigo}.`, 'bad'); }
     CONF.lidos[v.k] = Number(CONF.lidos[v.k] || 0) + 1; vibrate(feito(v) ? [60, 40, 60] : 50); telaConferir();
   };
-  q.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const v = q.value; q.value = ''; lido(v); } };
-  setTimeout(() => focoAuto($('#cfq'), { preventScroll: true }), 60);
-  $('#cfcam').onclick = () => abrirCamera(code => lido(code));
+  if (q) { q.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const v = q.value; q.value = ''; lido(v); } };
+    setTimeout(() => focoAuto($('#cfq'), { preventScroll: true }), 60); $('#cfcam').onclick = () => abrirCamera(code => lido(code)); }
   document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaConferir(); });
   document.querySelectorAll('[data-mao]').forEach(x => x.onclick = async () => {
     const v = itens.find(y => y.k === x.dataset.mao);

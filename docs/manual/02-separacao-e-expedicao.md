@@ -50,19 +50,20 @@ Em Separação, **"Pegar os produtos de vários pedidos numa viagem só"**:
 
 ## Conferir na bancada
 
-Com tudo separado, toque **"Cheguei na bancada: conferir"**.
+Com tudo separado, toque **"Cheguei na bancada: conferir"**. A tela mostra o pedido no topo (caixa de envio, transportadora e "X de N produtos" conferidos) e, logo abaixo:
 
-1. **Bipe cada produto.** A caixa de película aceita o código do filme.
-2. Confirme o **brinde** que está na planilha PEDIDOS.
-3. **Mesma caixa:** se o mesmo cliente tem outro pedido ainda não conferido (ex.: a máquina num pedido e os acessórios em outro), a tela pergunta. **"Sim, mesma caixa"** confere os dois juntos (os dois precisam estar separados). Só o pedido que tem o frete imprime etiqueta e DANFE; o outro vai junto na caixa.
-4. **Concluir.** O WMS então:
+1. **Bipe cada produto.** Cada item mostra quantos já foram bipados ("1 de 2"): fica com borda laranja enquanto falta e verde com ✓ quando completa. A caixa de película aceita o código do filme. Produto sem código de barras: toque **"Conferir à mão"** no item.
+2. **Brinde:** se a planilha PEDIDOS tem brinde para o cliente, aparece um quadro amarelo com o brinde. Coloque na caixa e toque **"Coloquei o brinde"**.
+3. **Mesma caixa:** se o mesmo cliente tem outro pedido ainda não conferido (ex.: a máquina num pedido e os acessórios em outro), a tela pergunta. **"Sim, mesma caixa"** confere os dois juntos (os dois precisam estar separados): sai só a etiqueta e a DANFE do pedido que tem o frete.
+4. Escolha a **bancada** e toque **"Concluir e imprimir"**. O botão só libera com tudo bipado e o brinde confirmado; antes disso ele diz o que falta ("faltam 2").
+5. A tela final mostra **"Pedido conferido"** e o que foi para a impressora (etiqueta de envio e DANFE). Dá para **imprimir de novo** ou **mandar para a outra bancada**. O WMS também:
    - muda a situação do pedido no Bling para a escolhida em Administração › Separação;
-   - pega a **etiqueta de envio** (do Melhor Envio, se o envio for por lá; senão, do Bling) e manda para a impressora da bancada;
+   - pega a **etiqueta de envio** (do Melhor Envio, se o envio for por lá; senão, do Bling);
    - imprime a **DANFE simplificada** 10 × 15 cm, se ligada;
    - dá baixa do brinde no Bling;
    - marca **PEDIDO PRONTO** na planilha.
 
-   Se uma dessas partes falhar, aparece um aviso, mas o pedido fica conferido. Resolva o que falhou à mão (ex.: imprimir a etiqueta pelo Bling).
+   Se uma dessas partes falhar, a tela final fica amarela com o aviso, mas o pedido fica conferido. Resolva o que falhou à mão (ex.: imprimir a etiqueta pelo Bling).
 
 ## Bancada (impressão)
 
