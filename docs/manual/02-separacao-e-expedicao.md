@@ -38,6 +38,17 @@ Para separar cada item:
 4. A quantidade pega é descontada do endereço. Chegou a 0, o produto sai daquele endereço.
 5. Com **todas** as linhas completas, o pedido vira **SEPARADO**.
 
+## Caixa de envio em 3D
+
+Em todo lugar que aparece o botão **"Caixa X · 3D"** (cada pedido na lista da Separação, o lote, o topo do Separar pedido e da conferência na bancada), tocar nele abre a **montagem da caixa em 3D**, igual à da extensão do Checkout:
+
+- a caixa escolhida, com as medidas, e cada produto numa cor (a legenda embaixo diz qual é qual e quantos);
+- dá para girar com o dedo e aproximar com dois dedos;
+- **Montar** mostra item por item, com a frase de onde colocar ("deitada, no fundo da caixa, no canto de trás à esquerda"); a barrinha volta ou avança os passos;
+- se não couber numa caixa só, ou se algum produto não tem medida cadastrada, aparece um aviso.
+
+O botão só abre a caixa: não abre o pedido. Precisa de internet para carregar o 3D na primeira vez.
+
 ## Vários pedidos numa viagem só (lote)
 
 Em Separação, **"Pegar os produtos de vários pedidos numa viagem só"**:

@@ -5,6 +5,8 @@ export function colar(html, url) {
   const raiz = new URL('../', import.meta.url);
   const packer = fs.readFileSync(new URL('extensao/src/packer.js', raiz), 'utf8');
   const catalogo = JSON.stringify(JSON.parse(fs.readFileSync(new URL('extensao/src/catalog.json', raiz), 'utf8')));
-  return html.replace('__API_URL__', url).replace('/*__PACKER__*/', () => packer).replace('/*__CATALOGO__*/[]', () => catalogo);
+  // visual 3D da caixa (o mesmo da extensão): tira os imports e os 'export'; THREE e OrbitControls chegam como variáveis
+  const viewer = fs.readFileSync(new URL('extensao/src/viewer.js', raiz), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
+  return html.replace('__API_URL__', url).replace('/*__PACKER__*/', () => packer).replace('/*__CATALOGO__*/[]', () => catalogo).replace('/*__VIEWER__*/', () => viewer);
 }
 if (process.argv[1] && process.argv[1].endsWith('colar.mjs')) process.stdout.write(colar(fs.readFileSync(process.argv[2], 'utf8'), process.argv[3]));
