@@ -1353,6 +1353,9 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .rsel{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:44px;margin-top:10px;padding:0 2px}
 .rsel .note{margin:0}.rsel-n{font-size:15px}.rsel-n b{font-weight:800;color:var(--acc-text);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.cmp-sel,.cmp-sel svg{transition:none}}
+
+.rit-bts{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)!important}.rit-bts .btn{display:flex;align-items:center;justify-content:center;gap:8px}.rit-bts .btn svg{width:18px;height:18px}
+@media (max-width:420px){.rit-bts{grid-template-columns:1fr!important}}
 </style>
 </head>
 <body>
@@ -1375,6 +1378,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
+  planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
   'tela-cheia': '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>',
   'sair-tela-cheia': '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
@@ -3966,7 +3970,7 @@ async function telaRitmo(recalcular) {
   const barraSel = () => { const n = marcados().length, b = $('#rselbar'); if (!b) return;
     b.innerHTML = n ? `<span class="rsel-n"><b>${n}</b> ${n === 1 ? 'marcado' : 'marcados'}</span><button type="button" class="fx-link" id="rsellimpa">Desmarcar</button>`
       : `<span class="note">Marque os produtos que vai pedir agora.</span>${cont.agora + cont.breve ? `<button type="button" class="fx-link forte" id="rselsug">Marcar vermelhos e amarelos</button>` : ''}`;
-    const cp = $('#rcopia'); cp.disabled = !(n || cont.agora + cont.breve);
+    const cp = $('#rcopia'); cp.disabled = !(n || cont.agora + cont.breve); $('#rexcel').disabled = cp.disabled;
     cp.innerHTML = `${ic('nota')} ${n ? `Copiar ${plural(n, 'marcado', 'marcados')} para o fornecedor` : 'Copiar lista para o fornecedor'}`;
     const lp = $('#rsellimpa'); if (lp) lp.onclick = () => { RIT.sel.clear(); guardarSelCompra(); draw(); };
     const sg = $('#rselsug'); if (sg) sg.onclick = () => { r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0).forEach(x => RIT.sel.add(chave(x))); guardarSelCompra(); draw(); };
@@ -4002,7 +4006,7 @@ async function telaRitmo(recalcular) {
       ${r.semEscopoCompras ? `<div class="atencao">${ic('alerta')}<span>Falta ligar o escopo <b>Pedidos de Compra</b> no app do Bling: enquanto isso, o que está a caminho conta como 0.</span></div>` : r.erroCompras ? `<div class="atencao">${ic('alerta')}<span>Não consegui ler os pedidos de compra: ${esc(r.erroCompras)}. A caminho conta como 0.</span></div>` : ''}
       ${carregando ? `<div class="rit-carga"><div class="note">Buscando 12 meses de pedidos de venda no Bling: ${fmtN(r.lidos)} de ${fmtN(r.pedidos)} (${pct}%). Continua sozinho; enquanto isso, o ritmo usa ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : 'o que já chegou'}.</div><div class="pc-barra"><i style="width:${pct}%"></i></div></div>` : ''}
       <div class="rsel" id="rselbar"></div>
-      <div class="pc-bts" style="grid-template-columns:1fr"><button class="btn" id="rcopia" ${cont.agora + cont.breve ? '' : 'disabled'}>${ic('nota')} Copiar lista para o fornecedor</button></div></div>
+      <div class="pc-bts rit-bts"><button class="btn" id="rcopia" ${cont.agora + cont.breve ? '' : 'disabled'}>${ic('nota')} Copiar lista para o fornecedor</button><button class="btn sec" id="rexcel" ${cont.agora + cont.breve ? '' : 'disabled'}>${ic('planilha')} Baixar Excel</button></div></div>
     <div class="card"><div class="fl-linha"><input id="rbusca" placeholder="Procurar produto" value="${esc(RIT.busca)}" autocomplete="off"><span id="rfbar"></span></div><div class="pc-lista" id="rlista" style="margin-top:10px"></div></div>
     <details class="card rit-aj"><summary><b>Prazos da compra</b> <span class="note">${mesesTxt(r.prazo)} de entrega · ${mesesTxt(r.folga)} de folga · pedido a cada ${mesesTxt(r.intervalo)}</span></summary>
       <div class="rit-g"><label>Prazo de entrega (dias)<input id="rpz" type="number" min="1" max="720" value="${r.prazo}" inputmode="numeric"></label>
@@ -4014,6 +4018,42 @@ async function telaRitmo(recalcular) {
   $('#rbusca').oninput = e => { RIT.busca = e.target.value; draw(); };
   $('#rsalva').onclick = async () => { try { await call('vaiAcabar', { prazo: $('#rpz').value, folga: $('#rfg').value, intervalo: $('#rit').value }); toast('Prazos salvos', 'ok'); telaRitmo(); } catch (e) { toast(e.message, 'bad'); } };
   $('#rrecalc').onclick = () => telaRitmo(true);
+  // Excel (.xlsx) com a mesma lista do "Copiar": os marcados ou, sem marcados, os vermelhos e amarelos
+  $('#rexcel').onclick = async () => {
+    const b = $('#rexcel'); b.disabled = true; const txt0 = b.innerHTML; b.innerHTML = `${ic('planilha')} Gerando…`;
+    try {
+      const sel = marcados(), l = sel.length ? sel : r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);
+      const st = { agora: 'Comprar agora', breve: 'Em breve', ok: 'Ok' }, n2 = v => v === null || v === undefined ? null : Math.round(v * 100) / 100;
+      const linhas = l.map(x => x.porCaixa ? {
+          'SKU': x.caixa, 'Produto': x.caixaNome || x.nome, 'Quantidade': x.sugestao > 0 ? n2(x.sugestao / x.porCaixa) : null, 'Unidade': 'cx',
+          'Filmes': x.sugestao > 0 ? x.sugestao : null, 'Situação': st[x.status] || '', 'Pedir até': x.pedirAte ? new Date(x.pedirAte + 'T12:00:00') : null,
+          'Saldo (cx)': n2(x.saldo === null ? null : x.saldo / x.porCaixa), 'Sai por dia (cx)': n2(x.porDia / x.porCaixa), 'A caminho (cx)': n2((x.caminho || 0) / x.porCaixa), 'SKU do filme': x.codigo }
+        : { 'SKU': x.codigo, 'Produto': x.nome, 'Quantidade': x.sugestao > 0 ? x.sugestao : null, 'Unidade': 'un', 'Filmes': null, 'Situação': st[x.status] || '',
+          'Pedir até': x.pedirAte ? new Date(x.pedirAte + 'T12:00:00') : null, 'Saldo (cx)': null, 'Sai por dia (cx)': null, 'A caminho (cx)': null, 'SKU do filme': '',
+          'Saldo': n2(x.saldo), 'Sai por dia': n2(x.porDia), 'A caminho': n2(x.caminho || 0) });
+      // colunas na ordem: saldo/saída/a caminho na unidade de cada produto (caixas para filme)
+      const cols = ['SKU', 'Produto', 'Quantidade', 'Unidade', 'Filmes', 'Situação', 'Pedir até', 'Saldo', 'Sai por dia', 'A caminho', 'SKU do filme'];
+      const dados = linhas.map(o => cols.map(c => c === 'Saldo' ? (o['Saldo (cx)'] ?? o['Saldo'] ?? null) : c === 'Sai por dia' ? (o['Sai por dia (cx)'] ?? o['Sai por dia'] ?? null) : c === 'A caminho' ? (o['A caminho (cx)'] ?? o['A caminho'] ?? null) : o[c] ?? null));
+      const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
+      const hoje = new Date().toLocaleDateString('pt-BR');
+      const ws = XLSX.utils.aoa_to_sheet([[`Pedido de compra · Smart Shield · ${hoje}`], [], cols, ...dados], { cellDates: true, dateNF: 'dd/mm/yyyy' });
+      ws['!cols'] = [14, 46, 12, 9, 10, 15, 12, 10, 12, 11, 18].map(w => ({ wch: w }));
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: cols.length - 1 } }];
+      ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 2, c: 0 }, e: { r: 2 + dados.length, c: cols.length - 1 } }) };
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Pedido de compra');
+      const nome = `pedido-compra-${new Date().toLocaleDateString('en-CA')}.xlsx`, tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      const CP = window.Capacitor && window.Capacitor.Plugins;
+      if (CP && CP.Filesystem && CP.FileOpener) { // no app do celular: grava e abre (dali dá para compartilhar no WhatsApp)
+        const w = await CP.Filesystem.writeFile({ path: nome, data: XLSX.write(wb, { bookType: 'xlsx', type: 'base64' }), directory: 'CACHE' });
+        await CP.FileOpener.open({ filePath: w.uri, contentType: tipo, openWithDefault: true });
+      } else {
+        const blob = new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: tipo }), a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }
+      toast(`Excel gerado (${plural(l.length, 'produto', 'produtos')}).`, 'ok');
+    } catch (e) { toast('Não consegui gerar o Excel: ' + (e.message || e) + (navigator.onLine ? '' : ' (precisa de internet)'), 'bad'); }
+    finally { b.innerHTML = txt0; b.disabled = false; }
+  };
   $('#rcopia').onclick = async () => {
     // marcados: só eles (com a quantidade sugerida); nada marcado: os vermelhos e amarelos, como antes
     const sel = marcados(), l = sel.length ? sel : r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);

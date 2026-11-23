@@ -28,6 +28,8 @@ Diz o que precisa ser comprado, pensando que o fornecedor está na China e a mer
 
 **Copiar** gera SKU + quantidade **só dos marcados**; sem nada marcado, copia os vermelhos e amarelos, como antes (filme sai com o SKU da caixa). Produto marcado sem quantidade sugerida sai com "___" para preencher.
 
+**Baixar Excel** gera uma planilha (.xlsx) com a mesma lista do Copiar (os marcados ou, sem marcados, os vermelhos e amarelos): SKU, produto, quantidade (filme em caixas, com o total de filmes), situação, "pedir até", saldo, saída por dia e a caminho. No computador o arquivo vai para Downloads; no app do celular ele abre direto (dali dá para compartilhar). Precisa de internet.
+
 O Início do admin mostra "N produtos para comprar agora". Em Endereços › Onde fica aparece "Acaba em ~N meses".
 
 ## Indicadores
