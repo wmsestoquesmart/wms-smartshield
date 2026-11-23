@@ -1006,6 +1006,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // dá baixa no brinde e marca PEDIDO PRONTO na planilha. O que falhar vira aviso (o pedido continua conferido).
   // Pedidos do mesmo cliente na mesma caixa (d.juntos = [{pedidoId, conferidos}]): todos são conferidos juntos.
   // Só o pedido que tem o frete (ex.: o da máquina) imprime: a etiqueta de envio e a DANFE dele. Os outros só vão junto na caixa.
+  // Só estas transportadoras têm etiqueta de envio (Correios, Melhor Envio: Azul e Latam, Shopee, Mercado Livre).
+  // As outras (Braspress, Rodonaves…) saem só com a DANFE. Sem transportadora no pedido: tenta a etiqueta como antes.
+  const ETIQUETA_TRANSP = /correios|sedex|\bpac\b|mini ?envios?|melhor ?envio|\bazul\b|latam|shopee|mercado ?(livre|envios?)/i;
+  const temEtiquetaEnvio = x => !String(x.transportadora || '').trim() || ETIQUETA_TRANSP.test(x.transportadora);
   async function finalizarPedido(u, d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
     const juntos = (Array.isArray(d.juntos) ? d.juntos : []).filter(j => j && j.pedidoId && String(j.pedidoId) !== String(d.pedidoId));
@@ -1044,7 +1048,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (sit) for (const x of peds) { try { await bling('patch', `/pedidos/vendas/${x.id}/situacoes/${sit}`); } catch (e) { avisos.push(tag(x) + 'Situação no Bling não mudou: ' + e.message); } }
     // etiqueta de envio: uma só, do primeiro pedido que tiver (Melhor Envio, senão Bling)
     let origem = '', envio = null; const semEtq = [], errosEtq = [];
-    for (const x of peds) {
+    const comEtq = peds.filter(temEtiquetaEnvio), soDanfe = !comEtq.length; // ex.: Braspress: não tem etiqueta de envio, só a DANFE
+    for (const x of comEtq) {
       if (etiqueta) break;
       const nf = nfs.get(x.id);
       if (comMe && nf) {
@@ -1080,7 +1085,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
     try { const j = await planilha('done', p.cliente); if (j && !(j.atualizadas || []).length) avisos.push('Planilha: nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.'); }
     catch (e) { avisos.push(e.message); }
-    return { pedido: p, juntos: peds.slice(1), etiqueta, origem, danfe: danfe > 0, danfes: danfe, envio: envio ? envio.numero : '', envioId: envio ? envio.id : '', bancada, avisos };
+    return { pedido: p, juntos: peds.slice(1), etiqueta, soDanfe, transportadora: p.transportadora || '', origem, danfe: danfe > 0, danfes: danfe, envio: envio ? envio.numero : '', envioId: envio ? envio.id : '', bancada, avisos };
   }
   // ---- DANFE simplificada (etiqueta): o Bling não gera pela API; o WMS monta a partir do XML da nota autorizada
   async function gunzip64(b64) {

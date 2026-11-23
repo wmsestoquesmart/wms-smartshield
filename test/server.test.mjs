@@ -593,6 +593,19 @@ await t('mesmo cliente em dois pedidos (máquina com frete + acessórios): mesma
   ok(await api('reimprimirEtiqueta', { pedidoId: f.envioId, bancada: 2 }, op.sessao));
   B.semEtiqueta = []; delete B.pedidos[511]; delete B.pedidos[512];
 });
+await t('Braspress (sem etiqueta de envio): sai só a DANFE, sem aviso de etiqueta', async () => {
+  B.pedidos[513] = { id: 513, numero: 1013, numeroLoja: '', data: '2026-11-23', contato: { nome: 'Jonas Gabriel' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'BRASPRESS TRANSPORTES URGENTES LTDA' } }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  await sql`update separacoes set status='SEPARADO' where pedido_id='513'`;
+  const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
+  const f = ok(await api('finalizarPedido', { pedidoId: '513', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.equal(f.etiqueta, false); assert.equal(f.soDanfe, true); assert.equal(f.danfe, true);
+  assert.ok(!f.avisos.some(a => /etiqueta/i.test(a)), 'sem aviso de etiqueta de envio: ' + f.avisos.join(' | '));
+  const imp = await sql`select tipo from impressoes where id > ${antes} order by id`;
+  assert.deepEqual(imp.map(x => x.tipo), ['DANFE'], 'só a DANFE vai para a bancada');
+  delete B.pedidos[513];
+});
 await t('Melhor Envio: conecta pelo app, acha a etiqueta pela chave da nota, gera e imprime na bancada', async () => {
   assert.match((await api('urlMe', {}, adm.sessao)).erro, /Client ID/);
   ok(await api('salvarConfig', { meClientId: 'MECID', meClientSecret: 'MESEC' }, adm.sessao));

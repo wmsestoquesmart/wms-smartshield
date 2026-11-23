@@ -1274,6 +1274,8 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
   body.com-lateral #app[data-aba=sep] #ad>.adsec>.btn:last-child{margin-top:auto}
   body.com-lateral #app[data-aba=sep] #ad>.adsec>:nth-last-child(2){margin-bottom:16px}
 }
+
+.cf-fim-tr{display:block;font-weight:500;margin-top:2px}
 </style>
 </head>
 <body>
@@ -3150,12 +3152,15 @@ async function telaConferir() {
   if (CONF.fim) {
     const f = CONF.fim;
     const nums = [P.numero, ...(f.juntos || []).map(x => x.numero)].map(n => '#' + esc(n)).join(' + ');
-    const saiu = f.etiqueta ? `Etiqueta de envio${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e DANFE simplificada' : ''}` : f.danfe ? 'Só a DANFE simplificada (a etiqueta não saiu)' : 'Nada foi para a impressora';
-    $('#app').innerHTML = `<section class="cf-fim ${f.etiqueta ? 'ok' : 'alerta'}" aria-labelledby="cffim">
-        <span class="cf-fim-ic">${ic(f.etiqueta ? 'check' : 'alerta')}</span>
+    // transportadora sem etiqueta de envio (Braspress, Rodonaves…): só a DANFE, e está tudo certo
+    const bom = f.etiqueta || (f.soDanfe && f.danfe), tr = transpCurta(f.transportadora, P.cliente);
+    const saiu = f.etiqueta ? `Etiqueta de envio${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e DANFE simplificada' : ''}`
+      : f.danfe ? (f.soDanfe ? `DANFE simplificada${tr ? ` <small class="cf-fim-tr">${esc(tr)} não usa etiqueta de envio</small>` : ''}` : 'Só a DANFE simplificada (a etiqueta não saiu)') : 'Nada foi para a impressora';
+    $('#app').innerHTML = `<section class="cf-fim ${bom ? 'ok' : 'alerta'}" aria-labelledby="cffim">
+        <span class="cf-fim-ic">${ic(bom ? 'check' : 'alerta')}</span>
         <h2 id="cffim">${(f.juntos || []).length ? 'Pedidos conferidos' : 'Pedido conferido'}</h2><div class="cf-fim-num">${nums}</div>
         <div class="cf-fim-imp">${ic('nota')}<span><b>${saiu}</b>${f.etiqueta || f.danfe ? `<small>na impressora da bancada ${f.bancada}</small>` : '<small>imprima pelo Bling (veja o aviso abaixo)</small>'}</span></div>
-        ${(f.juntos || []).length ? `<div class="note">Mesma caixa: a etiqueta e a DANFE são do pedido #${esc(f.envio || P.numero)} (o do frete); o outro só vai junto na caixa.</div>` : ''}
+        ${(f.juntos || []).length && f.etiqueta ? `<div class="note">Mesma caixa: a etiqueta e a DANFE são do pedido #${esc(f.envio || P.numero)} (o do frete); o outro só vai junto na caixa.</div>` : ''}
         ${f.avisos.length ? `<div class="atencao">${ic('alerta')}<span>${f.avisos.map(esc).join('<br>')}</span></div>` : ''}
         ${f.etiqueta || f.danfe ? `<div class="pc-bts cf-fim-bts"><button class="btn sec" id="denovo">Imprimir de novo</button><button class="btn sec" id="outrab">Mandar p/ bancada ${f.bancada === 1 ? 2 : 1}</button></div>` : ''}
         <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : 'Próximo pedido'} ${ic('seta-dir')}</button></section>`;
