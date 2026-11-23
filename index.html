@@ -3437,6 +3437,59 @@ const comPrazo = (p, ms, msg) => Promise.race([p, new Promise((_, n) => setTimeo
 // Etiqueta em PDF -> imagem 10 x 15 cm. Alguns PDFs (ex.: Melhor Envio) vêm numa folha A4 com a etiqueta num canto:
 // abre o PDF aqui mesmo, recorta só o que está impresso e ajusta na etiqueta da térmica (gira se estiver deitada).
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+// ---- Etiqueta em ZPL (Shopee pelo Bling: um .zip com o arquivo de impressora térmica).
+// O ZPL da Shopee é uma imagem guardada na impressora (~DG ... :Z64:) e chamada com ^XG; aqui ela vira PNG e sai como as outras.
+const b64bytes = b => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+async function inflar(bytes, fmt) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream(fmt))).arrayBuffer()); }
+async function abrirZip(u) { // lê o índice do fim do .zip (funciona também quando o tamanho não vem no cabeçalho do arquivo)
+  const dv = new DataView(u.buffer, u.byteOffset, u.byteLength); let e = u.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('arquivo .zip inválido');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = [];
+  for (let k = 0; k < n; k++) {
+    const met = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const nome = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl)), ini = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), dado = u.subarray(ini, ini + csz);
+    if (!nome.endsWith('/')) out.push({ nome, dados: met === 8 ? await inflar(dado, 'deflate-raw') : dado });
+    p += 46 + nl + el + cl;
+  }
+  return out;
+}
+async function graficoZpl(dado, total, porLinha) { // dados de um ~DG/^GF: Z64 (zlib), B64 ou hexadecimal simples
+  let bits;
+  const m = dado.match(/^:(Z64|B64):([A-Za-z0-9+/=\s]+)/);
+  if (m) { const raw = b64bytes(m[2].replace(/\s+/g, '')); bits = m[1] === 'Z64' ? await inflar(raw, 'deflate') : raw; }
+  else { const hex = dado.replace(/[^0-9A-Fa-f]/g, ''); if (hex.length < total * 2) throw new Error('ZPL com compressão que o WMS não lê'); bits = new Uint8Array(total); for (let i = 0; i < total; i++) bits[i] = parseInt(hex.substr(i * 2, 2), 16); }
+  const w = porLinha * 8, h = Math.floor(Math.min(total, bits.length) / porLinha), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const on = bits[y * porLinha + (x >> 3)] & (0x80 >> (x & 7)), i = (y * w + x) * 4, v = on ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+  g.putImageData(im, 0, 0); return cv;
+}
+async function etiquetaZplImgs(base64) {
+  let u = b64bytes(base64), textos = [];
+  if (u[0] === 0x50 && u[1] === 0x4b) textos = (await abrirZip(u)).filter(f => !/\.(png|jpe?g|pdf)$/i.test(f.nome)).map(f => new TextDecoder('latin1').decode(f.dados));
+  else textos = [new TextDecoder('latin1').decode(u)];
+  const imgs = [];
+  for (const zpl of textos) {
+    const graf = {}; // imagens guardadas (~DG nome,total,bytes por linha,dados)
+    for (const m of zpl.matchAll(/~DG([^,]+),(\d+),(\d+),([^~^]*)/g)) graf[m[1].trim().toUpperCase()] = await graficoZpl(m[4], +m[2], +m[3]);
+    for (const bloco of zpl.split(/\^XZ/i)) {
+      const pecas = []; let fo = [0, 0];
+      for (const c of bloco.matchAll(/\^(FO|FT)(\d+),(\d+)|\^XG([^,^]+)(?:,(\d+),(\d+))?|\^GF[ABC]?,(\d+),(\d+),(\d+),([^^~]*)/g)) {
+        if (c[1]) fo = [+c[2], +c[3]];
+        else if (c[4]) { const gr = graf[c[4].trim().toUpperCase()]; if (gr) pecas.push({ cv: gr, x: fo[0], y: fo[1], k: Math.max(1, +(c[5] || 1)) }); }
+        else pecas.push({ cv: await graficoZpl(c[10], +c[8], +c[9]), x: fo[0], y: fo[1], k: 1 });
+      }
+      if (!pecas.length) continue;
+      const W = Math.max(...pecas.map(p => p.x + p.cv.width * p.k)), H = Math.max(...pecas.map(p => p.y + p.cv.height * p.k));
+      const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
+      o.fillStyle = '#fff'; o.fillRect(0, 0, W, H); o.imageSmoothingEnabled = false;
+      for (const p of pecas) o.drawImage(p.cv, p.x, p.y, p.cv.width * p.k, p.cv.height * p.k);
+      imgs.push(out.toDataURL('image/png'));
+    }
+  }
+  if (!imgs.length) throw new Error('Etiqueta em ZPL só com texto (sem imagem): imprima pelo Bling');
+  return imgs;
+}
+const ehZpl = a => /zip|zpl|text\/plain|octet/i.test(a.tipo || '') || /^(UEsDB|fkRH|XlhB|fkRHUj)/.test(a.base64 || ''); // PK.. (zip), ~DG, ^XA
 async function etiquetaPdfImgs(base64) {
   await carregarScript(PDFJS + 'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
   const bin = atob(base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -3517,6 +3570,7 @@ function telaBancada() {
             const a = await comPrazo(call('arquivoEtiqueta', { id: x.id }), 30000, 'demorou demais para baixar o arquivo');
             if (a.tipo === 'danfe') danfes.push(danfePagina(a.dados));
             else {
+              if (ehZpl(a) && !/^JVBER/.test(a.base64)) { imgs.push(...await comPrazo(etiquetaZplImgs(a.base64), 30000, 'a etiqueta ZPL demorou')); ok.push(x); continue; } // Shopee: ZPL vira imagem
               let im = null; try { im = await comPrazo(etiquetaPdfImgs(a.base64), 45000, 'PDF demorou'); } catch (e) { im = null; }
               if (im) imgs.push(...im);
               else { // não deu para abrir o PDF aqui: manda o PDF como veio, num trabalho separado, e espera a impressora
