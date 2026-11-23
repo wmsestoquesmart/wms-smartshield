@@ -604,6 +604,8 @@ await t('Braspress (sem etiqueta de envio): sai só a DANFE, sem aviso de etique
   assert.ok(!f.avisos.some(a => /etiqueta/i.test(a)), 'sem aviso de etiqueta de envio: ' + f.avisos.join(' | '));
   const imp = await sql`select tipo from impressoes where id > ${antes} order by id`;
   assert.deepEqual(imp.map(x => x.tipo), ['DANFE'], 'só a DANFE vai para a bancada');
+  const sp = ok(await api('separados', { dias: 30 }, op.sessao)), x = sp.find(y => y.id === '513');
+  assert.ok(x && x.conferidoEm && x.conferidoPor, 'lista de separados traz o pedido com quem conferiu'); assert.ok(sp.every(y => y.separadoEm), 'só separados');
   delete B.pedidos[513];
 });
 await t('Melhor Envio: conecta pelo app, acha a etiqueta pela chave da nota, gera e imprime na bancada', async () => {

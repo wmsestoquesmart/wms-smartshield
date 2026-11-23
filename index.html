@@ -923,10 +923,10 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .hm-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.hm-cab h3{margin:0!important}
 .hm-ver{display:inline-flex;align-items:center;gap:2px;background:none;border:0;color:var(--acc);font:700 14.5px var(--font);padding:8px 4px 8px 10px;margin:-8px -4px -8px 0;min-height:40px;cursor:pointer;border-radius:10px}
 .hm-ver svg{width:16px;height:16px}.hm-ver:active{opacity:.6}
-dialog:is(#movs,#filtros,#cx3d){width:min(560px,calc(100vw - 32px));max-height:min(760px,calc(100dvh - 48px));border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--bg);color:var(--ink);padding:0;display:none;flex-direction:column;overflow:hidden}
-dialog:is(#movs,#filtros,#cx3d)[open]{display:flex;animation:mv-in .22s cubic-bezier(.2,.8,.2,1)}
-dialog:is(#movs,#filtros,#cx3d).saindo{animation:mv-out .18s ease-in forwards}
-dialog:is(#movs,#filtros,#cx3d)::backdrop{background:rgba(0,0,0,.6)}
+dialog:is(#movs,#filtros,#cx3d,#seps){width:min(560px,calc(100vw - 32px));max-height:min(760px,calc(100dvh - 48px));border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--bg);color:var(--ink);padding:0;display:none;flex-direction:column;overflow:hidden}
+dialog:is(#movs,#filtros,#cx3d,#seps)[open]{display:flex;animation:mv-in .22s cubic-bezier(.2,.8,.2,1)}
+dialog:is(#movs,#filtros,#cx3d,#seps).saindo{animation:mv-out .18s ease-in forwards}
+dialog:is(#movs,#filtros,#cx3d,#seps)::backdrop{background:rgba(0,0,0,.6)}
 @keyframes mv-in{from{opacity:0;transform:translateY(16px) scale(.98)}}
 @keyframes mv-out{to{opacity:0;transform:translateY(16px) scale(.98)}}
 .mv-cab{position:relative;display:flex;align-items:center;justify-content:space-between;padding:16px 16px 6px 20px}.mv-cab h2{margin:0;font-size:22px}
@@ -938,14 +938,14 @@ dialog:is(#movs,#filtros,#cx3d)::backdrop{background:rgba(0,0,0,.6)}
 .hm-obs{font-style:italic}.mv-lista>*{flex:none}
 .mv-mais{margin:6px 0 0}
 @media (max-width:767px){
-  dialog:is(#movs,#filtros,#cx3d){width:100vw;max-width:100vw;max-height:88dvh;margin:auto 0 0;border-radius:22px 22px 0 0;border-width:1px 0 0}
-  dialog:is(#movs,#filtros,#cx3d)[open]{animation:mv-sobe .26s cubic-bezier(.2,.8,.2,1)}
-  dialog:is(#movs,#filtros,#cx3d).saindo{animation:mv-desce .18s ease-in forwards}
+  dialog:is(#movs,#filtros,#cx3d,#seps){width:100vw;max-width:100vw;max-height:88dvh;margin:auto 0 0;border-radius:22px 22px 0 0;border-width:1px 0 0}
+  dialog:is(#movs,#filtros,#cx3d,#seps)[open]{animation:mv-sobe .26s cubic-bezier(.2,.8,.2,1)}
+  dialog:is(#movs,#filtros,#cx3d,#seps).saindo{animation:mv-desce .18s ease-in forwards}
   .mv-cab{padding-top:10px}.mv-cab::before{content:"";position:absolute;left:50%;top:7px;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--line2)}
 }
 @keyframes mv-sobe{from{transform:translateY(100%)}}
 @keyframes mv-desce{to{transform:translateY(100%)}}
-@media (prefers-reduced-motion:reduce){dialog:is(#movs,#filtros,#cx3d)[open],dialog:is(#movs,#filtros,#cx3d).saindo{animation:none}}
+@media (prefers-reduced-motion:reduce){dialog:is(#movs,#filtros,#cx3d,#seps)[open],dialog:is(#movs,#filtros,#cx3d,#seps).saindo{animation:none}}
 
 /* card da separação: caixa, transportadora e itens sempre numa linha só (a transportadora encolhe com "…") */
 .pc-chips.linha{flex-wrap:nowrap;min-width:0}.pc-chips.linha>*{flex:none;white-space:nowrap}
@@ -1276,6 +1276,22 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 }
 
 .cf-fim-tr{display:block;font-weight:500;margin-top:2px}
+
+/* pedidos separados: linha com quem separou e conferiu; lista completa */
+.pf-l1{display:flex;align-items:baseline;gap:8px;min-width:0}.pf-l1 b{flex:none}
+.pf-quem{font-size:12.5px!important;color:var(--mute)}
+.pf-st.falta svg{width:14px;height:14px}
+.feitos-bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.feitos-bts .btn{flex:1 1 auto;margin:0;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:46px;padding:0 14px;font-size:15px}.feitos-bts .btn svg{width:17px;height:17px}
+.feitos #verfeitos{margin:0}
+dialog#seps{width:min(640px,calc(100vw - 32px))}
+.seps-busca{display:flex;gap:8px;align-items:center;padding:0 16px 10px}.seps-busca>.busca{flex:1}.seps-busca input{min-height:46px}
+#seps .mv-lista{padding:0 16px 16px}#seps .pf{border-bottom:1px solid var(--line);padding:12px 4px;border-radius:0}#seps .pf:hover{background:var(--card2)}
+#seps .mv-dia{display:flex;justify-content:space-between;align-items:center}#seps .mv-dia span{font-weight:700;color:var(--mute)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* peso na janela da caixa 3D */
+#cx3d .mv-cab{gap:12px}.cx3d-peso{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;padding:6px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.cx3d-peso small{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}.cx3d-peso b{font:800 18px/1.15 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cx3d-semp{margin:0}
 </style>
 </head>
 <body>
@@ -2626,12 +2642,45 @@ function imprimirEtiquetas(enderecos) {
 })(typeof window !== 'undefined' ? window : globalThis);
 
 const CATALOGO = [{"sku":"CXCELUVHD25","name":"Celular Fortis Uv - Transparente 25Un","dims":[140,215,25],"weight":550},{"sku":"CXTABFOSCO25","name":"Tablet Fosco 25Un","dims":[200,305,15],"weight":1000},{"sku":"CXTABHD25","name":"Tablet Transparente 25Un","dims":[200,305,15],"weight":1000},{"sku":"FPRCEL-BLUE050","name":"Celular Anti-Blue 50Un","dims":[125,185,25],"weight":650},{"sku":"CXCEL-BCO50","name":"Celular Branco Para Impressão 50Un","dims":[125,190,30],"weight":880},{"sku":"FPRCEL-STICKERS-GONDEN30","name":"Celular Golden Lines 30Un","dims":[130,190,15],"weight":420},{"sku":"CXCELHD50","name":"Celular Transparente 50Un","dims":[125,185,25],"weight":650},{"sku":"CXCELFOSCO50","name":"Celular Fosco 50Un","dims":[125,185,25],"weight":650},{"sku":"CXCELUV-FOSCO25","name":"Celular Fortis Uv - Fosco 25Un","dims":[140,215,25],"weight":550},{"sku":"CXCELUV-PRIVFOSCO25","name":"Celular Fortis Uv - Privacidade Fosco 25Un","dims":[140,215,25],"weight":550},{"sku":"CXCELUV-PRIVHD25","name":"Celular Fortis Uv - Privacidade Lisa 25Un","dims":[140,215,25],"weight":550},{"sku":"CXTAB-MCFOSCO","name":"Macbook Fosco 25Un","dims":[220,360,15],"weight":1200},{"sku":"BASIC-FOSCO","name":"Celular Básic - Fosco 50Un","dims":[140,185,25],"weight":670},{"sku":"BASIC-HD","name":"Celular Básic - Transparente 50Un","dims":[140,185,25],"weight":670},{"sku":"CXCEL-EPUPRIVLISA25","name":"Celular Epu Ultra - Privacidade Lisa 25Un","dims":[125,185,15],"weight":400},{"sku":"CXCEL-EPUPRIVFOSCA25","name":"Celular Epu Ultra - Privacidade Fosca 25Un","dims":[125,185,15],"weight":400},{"sku":"CXCEL-JAPOPRIV25","name":"Celular Japonesa - Privacidade Fosca 25Un","dims":[130,190,15],"weight":400},{"sku":"CXCEL-NEOFOSCO50","name":"Celular Neogrip - Fosca 50Un","dims":[125,195,25],"weight":650},{"sku":"CXCEL-NEOHD50","name":"Celular Neogrip - Transparente 50Un","dims":[125,195,25],"weight":650},{"sku":"CX-STICKERS-AURORA50","name":"Recorte Celular Tipo:Stickers Aurora 50Un","dims":[125,195,25],"weight":690},{"sku":"CXCEL-JAPOHD5","name":"Celular Japonesa - Transparente 25Un","dims":[130,190,15],"weight":500},{"sku":"CXCELL-CROMA","name":"Celular Cromática 50Un","dims":[125,195,25],"weight":690},{"sku":"TAB-COREA25","name":"Macbook Coreana Transparente 25Un","dims":[235,380,15],"weight":1500},{"sku":"CXCEL-COREATRANSP","name":"Celular Coreana Transparente 50Un","dims":[125,185,25],"weight":720},{"sku":"LIMPATELA250","name":"Limpa Telas 250ml","dims":[67,146,0],"weight":275},{"sku":"SCARP-30","name":"Carregador GaN 30W","dims":[83,120,42],"weight":150},{"sku":"CB-1-CC","name":"Cabo USB-C 60W 1m","dims":[82,122,26],"weight":60},{"sku":"CB-2-CC","name":"Cabo USB-C 60W 2m","dims":[82,122,26],"weight":80},{"sku":"CB-1-CL","name":"Cabo Lightning 27W 1m","dims":[82,122,26],"weight":60},{"sku":"UVMAQUINA","name":"Máquina / Estufa UV","dims":[150,247,100]}];
+const ESTRUTURA = {
+  'FPRCEL-HD': { kit: 'CXCELHD50', per: 50 },
+  'FPRCEL-MATTE': { kit: 'CXCELFOSCO50', per: 50 },
+  'FPRCEL-VIRGEM': { kit: 'CXCEL-BCO50', per: 50 },
+  'FPRCEL-BLUE': { kit: 'FPRCEL-BLUE050', per: 50 },
+  'FPRCEL-BASICHD': { kit: 'BASIC-HD', per: 50 },
+  'FPRCEL-BASICFOSCO': { kit: 'BASIC-FOSCO', per: 50 },
+  'FPRCEL-NEOHD': { kit: 'CXCEL-NEOHD50', per: 50 },
+  'FPRCEL-NEOFOSCO': { kit: 'CXCEL-NEOFOSCO50', per: 50 },
+  'FPRCELL-COREIA': { kit: 'CXCEL-COREATRANSP', per: 50 },
+  'FPRCEL-STICKERS-AURORA': { kit: 'CX-STICKERS-AURORA50', per: 50 },
+  'FPRCEL-CROMA': { kit: 'CXCELL-CROMA', per: 50 },
+  'FPRCEL-STICKERS-HOLOG': { kit: 'FPRCEL-STICKERS-GONDEN30', per: 30 },
+  'FPRCEL-EPUPRIVHD': { kit: 'CXCEL-EPUPRIVLISA25', per: 25 },
+  'FPRCEL-EPUPRIVFOSCO': { kit: 'CXCEL-EPUPRIVFOSCA25', per: 25 },
+  'FPRCEL-JAPON': { kit: 'CXCEL-JAPOPRIV25', per: 25 },
+  'FPRCEL-JAPON-HD': { kit: 'CXCEL-JAPOHD5', per: 25 },
+  'FPRCEL-UVHD': { kit: 'CXCELUVHD25', per: 25 },
+  'FPRCEL-UVFOSCO': { kit: 'CXCELUV-FOSCO25', per: 25 },
+  'FPRCEL-UVPRIVFOSCO': { kit: 'CXCELUV-PRIVFOSCO25', per: 25 },
+  'FPRCEL-UVPRIVHD': { kit: 'CXCELUV-PRIVHD25', per: 25 },
+  'FPRTAB-HD': { kit: 'CXTABHD25', per: 25 },
+  'FPRTAB-MATTE': { kit: 'CXTABFOSCO25', per: 25 },
+  'FPRTAB-MACFOSCO': { kit: 'CXTAB-MCFOSCO', per: 25 },
+}; // filme avulso -> { kit: caixa de película, per: filmes por caixa } (tabela da extensão)
 const CAIXAS = [{ id: '11', dims: [205, 150, 70] }, { id: '22', dims: [260, 190, 90] }, { id: '33', dims: [355, 150, 190] }, { id: '44', dims: [335, 210, 60] }, { id: '55', dims: [372, 262, 255] }];
 function caixaDoPedido(vendidos) {
   if (!window.Packer || !vendidos || !vendidos.length) return null;
-  const porSku = new Map(CATALOGO.map(c => [String(c.sku).replace(/\s+/g, '').toUpperCase(), c])), itens = [], faltam = [];
-  for (const v of vendidos) {
-    const c = porSku.get(String(v.codigo).replace(/\s+/g, '').toUpperCase());
+  const nsku = x => String(x || '').replace(/\s+/g, '').toUpperCase();
+  const porSku = new Map(CATALOGO.map(c => [nsku(c.sku), c])), itens = [], faltam = [], semPeso = [];
+  // filme avulso (sem medida própria): vai dentro da caixa de película dele, como na extensão (43 filmes = 1 caixa de 50)
+  const linhas = [], kits = new Map();
+  for (const v of vendidos) { const k = nsku(v.codigo), st = ESTRUTURA[k];
+    if (!porSku.has(k) && st && porSku.has(nsku(st.kit))) kits.set(nsku(st.kit), (kits.get(nsku(st.kit)) || 0) + Number(v.qtd) / st.per); else linhas.push(v); }
+  for (const [k, n] of kits) linhas.push({ codigo: porSku.get(k).sku, qtd: Math.ceil(n - 1e-9) });
+  let gramas = 0;
+  for (const v of linhas) {
+    const c = porSku.get(nsku(v.codigo));
+    if (c && c.weight > 0) gramas += c.weight * Math.round(v.qtd); else semPeso.push(v.codigo || v.nome);
     const d = c && c.dims.map(Number), zeros = d ? d.filter(x => !(x > 0)).length : 3;
     if (!d || zeros > 1) { faltam.push(v.codigo || v.nome); continue; }
     const dims = zeros === 1 ? (() => { const nz = d.filter(x => x > 0); return [Math.min(...nz), Math.min(...nz), Math.max(...nz)]; })() : d;
@@ -2640,7 +2689,7 @@ function caixaDoPedido(vendidos) {
   if (!itens.length) return null;
   const r = Packer.chooseBox(itens, CAIXAS, 0);
   const cores = {}; [...new Set(itens.map(i => i.sku))].forEach((s, i) => cores[s] = CORES_3D[i % CORES_3D.length]);
-  return { id: r.box.id, ok: r.ok, faltam, res: r, cores, itens };
+  return { id: r.box.id, ok: r.ok, faltam, res: r, cores, itens, gramas, semPeso };
 }
 // Transportadora curta: "Azul Cargo Express · e-commerce" -> "Azul · e-commerce"; "CORREIOS E TELEGRAFOS · PAC CONTRATO AG" -> "Correios · PAC".
 // Tira o nome do cliente quando o Bling manda ele no lugar da transportadora (pedidos da Shopee).
@@ -2822,11 +2871,14 @@ async function abrirCaixa3D(vendidos, info) {
   let d = $('#cx3d'); if (!d) { d = document.createElement('dialog'); d.id = 'cx3d'; d.setAttribute('aria-labelledby', 'cx3dt'); document.body.appendChild(d); }
   const r = c.res, cont = {}; c.itens.forEach(i => { (cont[i.sku] = cont[i.sku] || { n: 0, it: i }).n++; });
   const dimTxt = b => b.dims.map(v => +(v / 10).toFixed(1)).join(' × ') + ' cm';
+  const kg = g => (g / 1000).toLocaleString('pt-BR', { minimumFractionDigits: g < 10000 ? 2 : 1, maximumFractionDigits: g < 10000 ? 2 : 1 }) + ' kg';
   d.innerHTML = `<div class="mv-cab"><div><h2 id="cx3dt">${c.ok ? 'Caixa ' + esc(c.id) : 'Não cabe numa caixa só'}</h2><div class="note">${c.ok ? dimTxt(r.box) + ' · ' : ''}${plural(c.itens.length, 'item', 'itens')}${info ? ' · ' + esc(info) : ''}</div></div>
+      ${c.gramas > 0 ? `<div class="cx3d-peso" title="Soma do peso dos produtos (sem a caixa)"><small>Peso</small><b>${c.semPeso.length ? '≈ ' : ''}${kg(c.gramas)}</b></div>` : ''}
       <button type="button" class="mv-x" id="cx3dx" aria-label="Fechar">${ic('x')}</button></div>
     <div class="cx3d-corpo">
       ${c.ok ? '' : `<div class="atencao">${ic('alerta')}<span>Na maior caixa (${esc(c.id)}) não cabe tudo: ${plural((r.left || []).length, 'item fica', 'itens ficam')} de fora. Use duas caixas.</span></div>`}
       ${c.faltam.length ? `<div class="atencao">${ic('alerta')}<span>Sem medida cadastrada (fora do cálculo): ${c.faltam.map(esc).join(', ')}</span></div>` : ''}
+      ${c.semPeso.length && c.gramas > 0 ? `<div class="note cx3d-semp">Peso sem: ${[...new Set(c.semPeso)].map(esc).join(', ')} (sem peso cadastrado).</div>` : ''}
       <div class="cx3d-palco" id="cx3dp"><div class="note cx3d-car">Carregando o 3D…</div></div>
       <div class="cx3d-ctrl"><button type="button" class="btn sec" id="cx3dplay" aria-label="Montar item por item">${ic('seta-dir')} Montar</button><input type="range" id="cx3dpasso" min="0" max="0" value="0" aria-label="Passo da montagem"></div>
       <div class="cx3d-passo" id="cx3dtxt" aria-live="polite"></div>
@@ -2854,6 +2906,48 @@ const caixaTxt = v => { const c = caixaDoPedido(v); return c ? ` · <span class=
 // Lista: pedidos do Bling nas situações "a separar". Pedido: uma linha por vez, na ordem do caminho.
 // Cada linha: 1) bipar a etiqueta do endereço  2) bipar o produto  3) confirmar a quantidade.
 const SEP = { pedido: null, atual: null, passo: 'endereco', endereco: '', produto: '', lote: null, escolher: false, sel: null };
+// pedido já separado (bloco verde e lista "Todos os separados"): número, cliente, caixa/transportadora, quem separou e a conferência
+const horaCurta = x => x ? new Date(x).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+function linhaSeparado(p) {
+  const tr = transpCurta(p.transportadora, p.cliente), cx = caixaDoPedido(p.vendidos);
+  const quem = [p.usuario ? `Separado por ${esc(p.usuario)}${p.separadoEm ? ' às ' + horaCurta(p.separadoEm) : ''}` : p.separadoEm ? 'Separado às ' + horaCurta(p.separadoEm) : '',
+    p.conferidoEm ? `conferido${p.conferidoPor ? ' por ' + esc(p.conferidoPor) : ''} às ${horaCurta(p.conferidoEm)}` : ''].filter(Boolean).join(' · ');
+  return `<div class="pf" data-ped="${esc(p.id)}" role="button" tabindex="0" aria-label="Abrir o pedido ${esc(p.numero)}"><div class="pf-c">
+      <div class="pf-l1"><b>#${esc(p.numero)}</b><span class="pf-cli">${esc(nomeCliente(p.cliente))}</span></div>
+      <small>${[cx ? 'Caixa ' + cx.id : '', tr, plural(p.linhas, 'item', 'itens')].filter(Boolean).map(esc).join(' · ')}</small>
+      ${quem ? `<small class="pf-quem">${quem}</small>` : ''}</div>
+    ${p.conferidoEm ? `<span class="pf-st ok">${ic('check')} Conferido</span>` : `<span class="pf-st falta">${ic('clock')} Falta conferir</span>`}</div>`;
+}
+// todos os pedidos separados (até 30 dias): busca, filtro e separados por dia; tocar abre o pedido
+async function verSeparados() {
+  let d = $('#seps'); if (!d) { d = document.createElement('dialog'); d.id = 'seps'; d.setAttribute('aria-labelledby', 'sepst'); document.body.appendChild(d); }
+  let l = null, filtro = 'todos', termo = '';
+  d.innerHTML = `<div class="mv-cab"><div><h2 id="sepst">Pedidos separados</h2><div class="note">Últimos 30 dias</div></div><button type="button" class="mv-x" id="sepsx" aria-label="Fechar">${ic('x')}</button></div>
+    <div class="seps-busca"><label class="sr" for="sepsq">Procurar pedido</label><div class="busca" style="margin:0">${ic('lupa')}<input id="sepsq" type="search" placeholder="Pedido ou cliente" autocomplete="off"></div><span id="sepsfb"></span></div>
+    <div class="mv-lista" id="sepsl"><div class="note">Carregando…</div></div>`;
+  const fechar = () => { d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
+  $('#sepsx').onclick = fechar; d.oncancel = e => { e.preventDefault(); fechar(); }; d.onclick = e => { if (e.target === d) fechar(); };
+  const diaDe = x => { const t = new Date(x).toDateString(); return t === new Date().toDateString() ? 'Hoje' : t === new Date(Date.now() - 864e5).toDateString() ? 'Ontem'
+    : (s => s.charAt(0).toUpperCase() + s.slice(1))(new Date(x).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })); };
+  const nomes = { todos: 'Todos', conf: 'Conferidos', falta: 'Falta conferir' };
+  const barra = () => { $('#sepsfb').innerHTML = filtroBtn('sepsfil', filtro === 'todos' ? '' : nomes[filtro], filtro !== 'todos');
+    $('#sepsfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Conferência', opcoes: Object.entries(nomes).map(([k, t]) => [k, t, !l ? null : k === 'todos' ? l.length : l.filter(p => !!p.conferidoEm === (k === 'conf')).length]), valor: filtro, padrao: 'todos' }],
+      e => { filtro = e.st; barra(); draw(); }); };
+  const draw = () => {
+    if (!l) return;
+    const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), t = n(termo.trim());
+    const v = l.filter(p => (filtro === 'todos' || !!p.conferidoEm === (filtro === 'conf')) && (!t || n(p.numero).includes(t) || n(p.numeroLoja).includes(t) || n(p.cliente).includes(t)));
+    let dia = '', h = '';
+    v.forEach(p => { const dd = diaDe(p.separadoEm); if (dd !== dia) { dia = dd; h += `<div class="mv-dia">${esc(dd)}<span>${v.filter(x => diaDe(x.separadoEm) === dd).length}</span></div>`; } h += linhaSeparado(p); });
+    $('#sepsl').innerHTML = h || `<div class="vazio">${t ? `Nenhum pedido separado com "${esc(termo.trim())}".` : 'Nenhum pedido separado aqui.'}</div>`;
+    $('#sepsl').querySelectorAll('[data-ped]').forEach(el => { el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
+      el.onclick = async () => { try { busy($('#sepsl'), true); SEP.lote = null; SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); await endsRota().catch(() => {}); SEP.atual = null; d.close(); ir('pedido'); }
+        catch (e) { toast(e.message, 'bad'); } finally { busy($('#sepsl'), false); } }; });
+  };
+  $('#sepsq').oninput = e => { termo = e.target.value; draw(); };
+  barra(); d.showModal();
+  try { l = await call('separados', { dias: 30 }); barra(); draw(); } catch (e) { mostrarErro($('#sepsl'), e, () => verSeparados()); }
+}
 async function telaSeparar(atualizar) {
   let r;
   if (atualizar === 'cache' && SEP.cache) r = SEP.cache;
@@ -2881,17 +2975,14 @@ async function telaSeparar(atualizar) {
       ${and ? `<div class="pc-info"><span>${esc(p.usuario)}</span><span><b>${p.feitas}</b> de ${plural(p.linhas, 'item', 'itens')}</span></div><div class="pc-barra"><i style="width:${pct(p)}%"></i></div>` : ''}
       ${SEP.escolher ? '' : `<button class="btn pc-bt">${and && p.feitas ? 'Continuar separação' : 'Iniciar separação'} ${ic('seta-dir')}</button>`}</div>`; };
   // separados: linha compacta dentro do bloco verde
-  const linhaFeito = p => { const tr = transpCurta(p.transportadora, p.cliente), cx = caixaDoPedido(p.vendidos);
-    return `<div class="pf" data-ped="${esc(p.id)}" role="button" tabindex="0"><div class="pf-c"><b>#${esc(p.numero)}</b><span class="pf-cli">${esc(nomeCliente(p.cliente))}</span>
-      <small>${[cx ? 'Caixa ' + cx.id : '', tr, plural(p.linhas, 'item', 'itens')].filter(Boolean).map(esc).join(' · ')}</small></div>
-      ${p.conferidoEm ? `<span class="pf-st ok">${ic('check')} Conferido</span>` : '<span class="pf-st falta">Falta conferir</span>'}</div>`; };
+  const linhaFeito = p => linhaSeparado(p);
   const andando = todosAbertos.filter(p => p.status === 'SEPARANDO').length, conferidos = feitos.filter(p => p.conferidoEm).length;
   const sync = r.ultimaSync ? new Date(r.ultimaSync) : null, recente = sync && Date.now() - sync < 10 * 60e3;
   if (SEP.feitosAberto === undefined) SEP.feitosAberto = store.get('wms_feitos') !== '0';
   const largo = matchMedia('(min-width:1200px)').matches && document.body.classList.contains('com-lateral');
   const blocoFeitos = !feitos.length ? '' : `<section class="feitos${SEP.feitosAberto ? '' : ' fechado'}"><button class="feitos-cab" id="feitoscab" aria-expanded="${SEP.feitosAberto}"><h3>${ic('check')} Separados nas últimas 24 h</h3><span class="qtd">${feitos.length}</span><span class="feitos-ch">${ic('chevron-down')}</span></button>
       ${SEP.feitosAberto ? `<div class="pf-lista">${(SEP.verFeitos ? feitos : feitos.slice(0, 3)).map(linhaFeito).join('')}</div>
-      ${feitos.length > 3 ? `<button class="btn sec" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 3}`}</button>` : ''}` : ''}</section>`;
+      <div class="feitos-bts">${feitos.length > 3 ? `<button class="btn sec" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 3}`}</button>` : ''}<button class="btn sec" id="todosfeitos">${ic('nota')} Todos os separados</button></div>` : ''}</section>`;
   // no PC: quantos pedidos de cada transportadora (tocar filtra)
   const corGrupo = g => { const p = todosAbertos.find(x => gp(x) === g); return p ? servicoEnvio(p.transportadora, p.cliente).cor : ''; };
   const blocoTransp = largo && grupos.length ? `<div class="tp-bloco"><h3>Por transportadora</h3>${grupos.map(([g, n]) => { const on = filtroAtivo.includes(g);
@@ -2916,6 +3007,7 @@ async function telaSeparar(atualizar) {
   const fc = $('#feitoscab'); if (fc) fc.onclick = () => { SEP.feitosAberto = !SEP.feitosAberto; store.set('wms_feitos', SEP.feitosAberto ? '1' : '0'); telaSeparar('cache'); };
   document.querySelectorAll('.pf').forEach(el => el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
   const vf = $('#verfeitos'); if (vf) vf.onclick = () => { SEP.verFeitos = !SEP.verFeitos; telaSeparar('cache'); };
+  const tf = $('#todosfeitos'); if (tf) tf.onclick = verSeparados;
   // a busca no Bling é automática (a cada 2 min no servidor): a lista se atualiza sozinha enquanto a tela está aberta
   clearInterval(SEP.relogio); SEP.relogio = setInterval(async () => {
     if (S.tela !== 'separar') return clearInterval(SEP.relogio);

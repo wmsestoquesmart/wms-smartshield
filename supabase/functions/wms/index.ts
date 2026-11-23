@@ -954,6 +954,16 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         vendidos: lista(r.vendidos) };
     }) };
   }
+  // Pedidos já separados (o banco guarda 30 dias): os mais novos primeiro, com quem separou e quem conferiu
+  async function separados(d) {
+    const dias = Math.min(30, Math.max(1, Number(d && d.dias) || 30));
+    const rs = await q(`select pedido_id, numero, numero_loja, cliente, data, usuario, transportadora, separado_em, conferido_em, conferido_por, itens, vendidos
+                        from separacoes where status = 'SEPARADO' and coalesce(separado_em, conferido_em) > now() - make_interval(days => $1)
+                        order by coalesce(separado_em, conferido_em) desc limit 500`, [dias]);
+    return rs.map(r => { const it = lista(r.itens);
+      return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, usuario: r.usuario || '', transportadora: r.transportadora || '',
+        separadoEm: r.separado_em || r.conferido_em, conferidoEm: r.conferido_em || null, conferidoPor: r.conferido_por || '', linhas: it.length, unidades: it.reduce((t, l) => t + l.qtd, 0), vendidos: lista(r.vendidos) }; });
+  }
   async function montarPedido(id, qq = q) {
     const r = (await qq('select * from separacoes where pedido_id=$1', [String(id)]))[0];
     if (!r) erro('Esse pedido não está na lista de separação. Atualize a lista.');
@@ -1946,6 +1956,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         guardarRecebimento: d => guardarRecebimento(u, d),
         quantidadeEndereco: d => quantidadeEndereco(u, d),
         etiquetas: d => etiquetas(d),
+        separados: d => separados(d),
         separacao: d => listaSeparacao(d),
         abrirSeparacao: d => abrirSeparacao(u, d),
         ritmoProduto: d => ritmoDoProduto(d.produtoId),

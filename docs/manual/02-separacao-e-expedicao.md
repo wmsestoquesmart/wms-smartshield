@@ -13,7 +13,7 @@ O caminho de um pedido: **Bling → lista de separação → separar nas pratele
 - No topo, em destaque, **quantos pedidos há para separar**.
 - **Filtro por transportadora** (Correios, Azul, Shopee, Mercado Livre, Braspress…). Dá para marcar várias. A escolha fica guardada no aparelho.
 - Cada pedido mostra número, cliente, transportadora e, se alguém já está separando, **"nome · 2 de 3"** com uma barrinha.
-- Os **separados nas últimas 24 h** ficam num bloco verde à parte, 3 por vez ("Ver mais"), marcados **conferido** ou **falta conferir**.
+- Os **separados nas últimas 24 h** ficam num bloco verde à parte, 3 por vez ("Ver mais"), marcados **conferido** ou **falta conferir**, com quem separou, quem conferiu e a hora. **Todos os separados** abre a lista dos últimos 30 dias, separada por dia, com busca por número ou cliente e filtro Conferidos / Falta conferir; tocar abre o pedido.
 - **No computador (tela larga):** os pedidos aparecem lado a lado, em grade. A coluna da esquerda mostra **Por transportadora** (quantos pedidos de cada uma; tocar filtra, "Mostrar todas" limpa) e o bloco dos separados nas últimas 24 h. No celular a tela continua igual.
 
 ## Separar um pedido
@@ -50,6 +50,8 @@ Em todo lugar que aparece o botão **"Caixa X · 3D"** (cada pedido na lista da 
 
 O botão só abre a caixa: não abre o pedido. Precisa de internet para carregar o 3D na primeira vez.
 
+- No canto de cima aparece o **peso** dos produtos (sem a caixa). Com "≈" quando algum produto não tem peso cadastrado.
+- Filme avulso (ex.: 30 folhas de UV privacidade lisa) entra como as caixas de película dele (30 folhas = 2 caixas de 25), como na extensão.
 ## Vários pedidos numa viagem só (lote)
 
 Em Separação, **"Pegar os produtos de vários pedidos numa viagem só"**:
