@@ -608,6 +608,22 @@ await t('Braspress (sem etiqueta de envio): sai só a DANFE, sem aviso de etique
   assert.ok(x && x.conferidoEm && x.conferidoPor, 'lista de separados traz o pedido com quem conferiu'); assert.ok(sp.every(y => y.separadoEm), 'só separados');
   delete B.pedidos[513];
 });
+await t('Shopee e Mercado Livre: só a etiqueta de envio, sem DANFE', async () => {
+  for (const [id, tr] of [[514, 'Shopee Xpress'], [515, 'MERCADO ENVIOS']]) {
+    B.pedidos[id] = { id, numero: 1000 + id, numeroLoja: '', data: '2026-11-23', contato: { nome: 'Cliente ' + id }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+      transporte: { contato: { nome: tr } }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  }
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id in ('514','515')`;
+  for (const id of ['514', '515']) {
+    const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
+    const f = ok(await api('finalizarPedido', { pedidoId: id, bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+    assert.equal(f.etiqueta, true); assert.equal(f.danfe, false); assert.equal(f.semDanfe, true);
+    assert.ok(!f.avisos.some(a => /DANFE/i.test(a)), 'sem aviso de DANFE');
+    assert.deepEqual((await sql`select tipo from impressoes where id > ${antes} order by id`).map(x => x.tipo), ['ETIQUETA'], id + ': só a etiqueta');
+  }
+  delete B.pedidos[514]; delete B.pedidos[515];
+});
 await t('medidas: admin cadastra medida e peso; vendidos sem medida aparecem; operador não altera', async () => {
   let m = ok(await api('medidas', {}, op.sessao));
   assert.ok(m.vendidos.some(v => v.codigo === 'CB-1-CC'), 'produtos vendidos nos pedidos dos últimos 30 dias');

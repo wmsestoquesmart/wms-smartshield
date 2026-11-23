@@ -3339,7 +3339,7 @@ async function telaConferir() {
     const nums = [P.numero, ...(f.juntos || []).map(x => x.numero)].map(n => '#' + esc(n)).join(' + ');
     // transportadora sem etiqueta de envio (Braspress, Rodonaves…): só a DANFE, e está tudo certo
     const bom = f.etiqueta || (f.soDanfe && f.danfe), tr = transpCurta(f.transportadora, P.cliente);
-    const saiu = f.etiqueta ? `Etiqueta de envio${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e DANFE simplificada' : ''}`
+    const saiu = f.etiqueta ? `Etiqueta de envio${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e DANFE simplificada' : f.semDanfe ? `<small class="cf-fim-tr">${esc(tr || 'Shopee e Mercado Livre')}: só a etiqueta, sem DANFE</small>` : ''}`
       : f.danfe ? (f.soDanfe ? `DANFE simplificada${tr ? ` <small class="cf-fim-tr">${esc(tr)} não usa etiqueta de envio</small>` : ''}` : 'Só a DANFE simplificada (a etiqueta não saiu)') : 'Nada foi para a impressora';
     $('#app').innerHTML = `<section class="cf-fim ${bom ? 'ok' : 'alerta'}" aria-labelledby="cffim">
         <span class="cf-fim-ic">${ic(bom ? 'check' : 'alerta')}</span>

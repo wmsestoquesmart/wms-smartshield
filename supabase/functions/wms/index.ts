@@ -1042,6 +1042,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // As outras (Braspress, Rodonaves…) saem só com a DANFE. Sem transportadora no pedido: tenta a etiqueta como antes.
   const ETIQUETA_TRANSP = /correios|sedex|\bpac\b|mini ?envios?|melhor ?envio|\bazul\b|latam|shopee|mercado ?(livre|envios?)/i;
   const temEtiquetaEnvio = x => !String(x.transportadora || '').trim() || ETIQUETA_TRANSP.test(x.transportadora);
+  // Shopee e Mercado Livre: só a etiqueta de envio (a DANFE simplificada não é impressa)
+  const SO_ETIQUETA = /shopee|mercado ?(livre|envios?)/i;
+  const semDanfe = x => SO_ETIQUETA.test(String(x.transportadora || ''));
   async function finalizarPedido(u, d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
     const juntos = (Array.isArray(d.juntos) ? d.juntos : []).filter(j => j && j.pedidoId && String(j.pedidoId) !== String(d.pedidoId));
@@ -1102,8 +1105,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (peds.length === 1 || !etiqueta) avisos.push(...errosEtq); else avisos.push(...errosEtq.filter(a => /Melhor Envio/.test(a) && a.startsWith(tag(envio))));
     if (!etiqueta && semEtq.length) avisos.push((peds.length > 1 ? 'Nenhum dos pedidos tem etiqueta' : 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido') + (semEtq.filter(Boolean).length ? ': ' + semEtq.filter(Boolean).join('; ') : '.'));
     // DANFE: só a do pedido do envio (o que tem o frete); sem etiqueta nenhuma, a do pedido aberto na conferência
-    let danfe = 0;
-    if (comDanfe) {
+    let danfe = 0; const pulaDanfe = semDanfe(envio || p);
+    if (comDanfe && !pulaDanfe) {
       const alvo = [envio || p];
       for (const x of alvo) {
         try {
@@ -1117,7 +1120,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
     try { const j = await planilha('done', p.cliente); if (j && !(j.atualizadas || []).length) avisos.push('Planilha: nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.'); }
     catch (e) { avisos.push(e.message); }
-    return { pedido: p, juntos: peds.slice(1), etiqueta, soDanfe, transportadora: p.transportadora || '', origem, danfe: danfe > 0, danfes: danfe, envio: envio ? envio.numero : '', envioId: envio ? envio.id : '', bancada, avisos };
+    return { pedido: p, juntos: peds.slice(1), etiqueta, soDanfe, semDanfe: pulaDanfe, transportadora: p.transportadora || '', origem, danfe: danfe > 0, danfes: danfe, envio: envio ? envio.numero : '', envioId: envio ? envio.id : '', bancada, avisos };
   }
   // ---- DANFE simplificada (etiqueta): o Bling não gera pela API; o WMS monta a partir do XML da nota autorizada
   async function gunzip64(b64) {
