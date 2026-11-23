@@ -14,6 +14,7 @@ O caminho de um pedido: **Bling → lista de separação → separar nas pratele
 - **Filtro por transportadora** (Correios, Azul, Shopee, Mercado Livre, Braspress…). Dá para marcar várias. A escolha fica guardada no aparelho.
 - Cada pedido mostra número, cliente, transportadora e, se alguém já está separando, **"nome · 2 de 3"** com uma barrinha.
 - Os **separados nas últimas 24 h** ficam num bloco verde à parte, 3 por vez ("Ver mais"), marcados **conferido** ou **falta conferir**.
+- **No computador (tela larga):** os pedidos aparecem lado a lado, em grade. A coluna da esquerda mostra **Por transportadora** (quantos pedidos de cada uma; tocar filtra, "Mostrar todas" limpa) e o bloco dos separados nas últimas 24 h. No celular a tela continua igual.
 
 ## Separar um pedido
 

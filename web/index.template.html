@@ -1197,6 +1197,35 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
   body.com-lateral .hcont.meia .anel{align-self:center;width:clamp(130px,12.5vw,200px);height:clamp(130px,12.5vw,200px);margin:0}
   body.com-lateral .hcont.meia .anel b{font-size:clamp(28px,2.8vw,44px)}body.com-lateral .hcont.meia .anel b small{font-size:.45em}
 }
+
+/* Separação no computador largo: pedidos em grade, transportadoras e separados na coluna da esquerda */
+@media (min-width:1200px){
+  body.com-lateral #app[data-tela=separar].sep-largo>:not(:first-child){max-width:none}
+  body.com-lateral #app[data-tela=separar].sep-largo>:first-child{grid-row:1 / span 4;max-height:calc(100vh - 112px);overflow:auto;overscroll-behavior:contain;padding:2px 4px 8px 2px;margin:-2px -4px 0 -2px;scrollbar-width:thin}
+  body.com-lateral .sep-largo .pc-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:14px;align-items:stretch}
+  body.com-lateral .sep-largo .pc-lista>.pc{display:flex;flex-direction:column}
+  body.com-lateral .sep-largo .pc-lista>.pc>.pc-bt{margin-top:auto}body.com-lateral .sep-largo .pc-lista>.pc>:nth-last-child(2){margin-bottom:14px}
+  body.com-lateral .sep-largo .pc-lista>.vazio-ok{grid-column:1/-1}
+  body.com-lateral .sep-largo .sep-lado .feitos{margin-top:16px}
+  body.com-lateral .sep-largo .sec-cab{margin-top:4px}
+}
+.tp-bloco{margin-top:16px;padding:14px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line)}
+.tp-bloco h3{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tp-l{--faixa:var(--line2);display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:6px 10px;margin:0 0 4px;border-radius:12px;border:1px solid transparent;background:none;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;text-align:left;transition:background-color .15s ease,border-color .15s ease}
+.tp-l i{flex:none;width:10px;height:10px;border-radius:3px;background:var(--faixa)}
+.tp-l span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-l b{font:700 15px var(--mono);font-variant-numeric:tabular-nums}
+.tp-l:hover{background:var(--card2)}.tp-l.on{background:var(--acc2);border-color:var(--acc-line)}
+.tp-l:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tp-l.rapido{--faixa:var(--laranja)}.tp-l.normal{--faixa:var(--warn)}
+.tp-l.t-azul{--faixa:#1677d2}.tp-l.t-pac{--faixa:#f6dc72}.tp-l.t-sedex{--faixa:#fcd116}.tp-l.t-rodonaves{--faixa:#ff9800}.tp-l.t-latam{--faixa:#e53935}.tp-l.t-braspress{--faixa:#24208f}
+html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t-braspress{--faixa:#6b66ea}
+.tp-limpa{display:block;width:100%;min-height:40px;margin-top:4px;border:0;background:none;color:var(--acc-text);font:inherit;font-size:14px;font-weight:700;cursor:pointer;border-radius:10px}.tp-limpa:hover{background:var(--acc2)}
+
+/* etiqueta do card nunca espreme o número do pedido */
+.pc-top .pc-tit{flex:1 0 auto;max-width:100%;overflow-wrap:normal}.pc-top .pc-tag{min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+/* Separação em monitor largo: usa a largura toda */
+@media (min-width:1700px){body.com-lateral:has(#app[data-tela=separar]) :is(main,#tit){max-width:1800px}}
 </style>
 </head>
 <body>
@@ -2390,7 +2419,7 @@ function servicoEnvio(t, cliente) {
   // cor do card = cor da transportadora (a mesma usada no Bling): Azul, PAC, SEDEX, Rodonaves, Latam Cargo, Braspress
   const cor = /azul/i.test(c) ? 't-azul' : /braspress/i.test(c) ? 't-braspress' : /rodonaves/i.test(c) ? 't-rodonaves' : /latam/i.test(c) ? 't-latam'
     : /sedex/i.test(c) ? 't-sedex' : /\bpac\b/i.test(c) ? 't-pac' : /express|flex|expresso|same ?day|full/i.test(c) ? 'rapido' : 'normal';
-  return { tag: tag || (cor.startsWith('t-') ? c.split(' · ')[0] : ''), cor };
+  return { tag: tag || (cor.startsWith('t-') ? grupoTransp(t, cliente) : ''), cor };
 }
 // "1 pedido" / "9 pedidos" (sem "pedido(s)")
 const plural = (n, um, varios) => `${Number(n).toLocaleString('pt-BR')} ${Number(n) === 1 ? um : varios}`;
@@ -2486,18 +2515,31 @@ async function telaSeparar(atualizar) {
   const andando = todosAbertos.filter(p => p.status === 'SEPARANDO').length, conferidos = feitos.filter(p => p.conferidoEm).length;
   const sync = r.ultimaSync ? new Date(r.ultimaSync) : null, recente = sync && Date.now() - sync < 10 * 60e3;
   if (SEP.feitosAberto === undefined) SEP.feitosAberto = store.get('wms_feitos') !== '0';
+  const largo = matchMedia('(min-width:1200px)').matches && document.body.classList.contains('com-lateral');
+  const blocoFeitos = !feitos.length ? '' : `<section class="feitos${SEP.feitosAberto ? '' : ' fechado'}"><button class="feitos-cab" id="feitoscab" aria-expanded="${SEP.feitosAberto}"><h3>${ic('check')} Separados nas últimas 24 h</h3><span class="qtd">${feitos.length}</span><span class="feitos-ch">${ic('chevron-down')}</span></button>
+      ${SEP.feitosAberto ? `<div class="pf-lista">${(SEP.verFeitos ? feitos : feitos.slice(0, 3)).map(linhaFeito).join('')}</div>
+      ${feitos.length > 3 ? `<button class="btn sec" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 3}`}</button>` : ''}` : ''}</section>`;
+  // no PC: quantos pedidos de cada transportadora (tocar filtra)
+  const corGrupo = g => { const p = todosAbertos.find(x => gp(x) === g); return p ? servicoEnvio(p.transportadora, p.cliente).cor : ''; };
+  const blocoTransp = largo && grupos.length ? `<div class="tp-bloco"><h3>Por transportadora</h3>${grupos.map(([g, n]) => { const on = filtroAtivo.includes(g);
+    return `<button type="button" class="tp-l ${corGrupo(g)}${on ? ' on' : ''}" data-tp="${esc(g)}" aria-pressed="${on}"><i></i><span>${esc(g)}</span><b>${n}</b></button>`; }).join('')}
+    ${filtroAtivo.length ? `<button type="button" class="tp-limpa" id="tplimpa">Mostrar todas</button>` : ''}</div>` : '';
   $('#app').innerHTML = `<div class="sep-lado"><div class="sep-sync${recente ? '' : ' velho'}"><i></i>${sync ? (recente ? `Sincronizado com o Bling · ${sync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : `Última busca no Bling · ${fdata(r.ultimaSync)}`) : 'Buscando os pedidos no Bling…'}</div>
     <div class="sep-kpis"><div class="on"><b>${todosAbertos.length}</b><span>para separar</span></div><div><b>${andando}</b><span>em andamento</span></div><div><b>${conferidos}</b><span>conferidos 24 h</span></div></div>
     ${grupos.length > 1 || (grupos.length === 1 && grupos[0][0] !== 'Sem transportadora') ? `<div class="fl-barra">${filtroBtn('sepfil', !filtroAtivo.length ? '' : filtroAtivo.length === 1 ? filtroAtivo[0] : `${filtroAtivo[0]} +${filtroAtivo.length - 1}`, filtroAtivo.length > 0)}</div>` : ''}
     ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote${filtroAtivo.length ? ` (só ${esc(filtroAtivo.join(', '))}: troque em Filtros)` : ''}. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
         <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
-      : `<button class="btn btn-trac" id="lote">${ic('caixa')} Separar vários pedidos juntos</button>`) : ''}</div>
+      : `<button class="btn btn-trac" id="lote">${ic('caixa')} Separar vários pedidos juntos</button>`) : ''}${blocoTransp}${largo ? blocoFeitos : ''}</div>
     <div class="sec-cab"><h3>A separar</h3><span class="qtd">${abertos.length}</span></div>
     <div class="pc-lista">${abertos.map(card).join('') || `<div class="card vazio-ok">${ic('check')} Nenhum pedido esperando separação${filtroAtivo.length ? ' nessas transportadoras' : ''}.</div>`}</div>
     ${SEP.escolher ? `<button class="btn lote-bar" id="lfaz" ${SEP.sel.size ? '' : 'disabled'}>${SEP.sel.size ? `Separar ${plural(SEP.sel.size, 'pedido', 'pedidos')} juntos` : 'Escolha os pedidos'}</button>` : ''}
-    ${feitos.length ? `<section class="feitos${SEP.feitosAberto ? '' : ' fechado'}"><button class="feitos-cab" id="feitoscab" aria-expanded="${SEP.feitosAberto}"><h3>${ic('check')} Separados nas últimas 24 h</h3><span class="qtd">${feitos.length}</span><span class="feitos-ch">${ic('chevron-down')}</span></button>
-      ${SEP.feitosAberto ? `<div class="pf-lista">${(SEP.verFeitos ? feitos : feitos.slice(0, 3)).map(linhaFeito).join('')}</div>
-      ${feitos.length > 3 ? `<button class="btn sec" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 3}`}</button>` : ''}` : ''}</section>` : ''}`;
+    ${largo ? '' : blocoFeitos}`;
+  $('#app').classList.toggle('sep-largo', largo);
+  document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const g = b.dataset.tp; SEP.filtro.has(g) ? SEP.filtro.delete(g) : SEP.filtro.add(g);
+    store.set('wms_transp', JSON.stringify([...SEP.filtro])); SEP.sel = null; telaSeparar('cache'); });
+  const tl = $('#tplimpa'); if (tl) tl.onclick = () => { SEP.filtro.clear(); store.set('wms_transp', '[]'); SEP.sel = null; telaSeparar('cache'); };
+  // passou da largura do PC para a do celular (ou o contrário): redesenha
+  if (!telaSeparar.mq) { telaSeparar.mq = matchMedia('(min-width:1200px)'); telaSeparar.mq.addEventListener('change', () => { if (S.tela === 'separar' && SEP.cache) telaSeparar('cache'); }); }
   const fc = $('#feitoscab'); if (fc) fc.onclick = () => { SEP.feitosAberto = !SEP.feitosAberto; store.set('wms_feitos', SEP.feitosAberto ? '1' : '0'); telaSeparar('cache'); };
   document.querySelectorAll('.pf').forEach(el => el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
   const vf = $('#verfeitos'); if (vf) vf.onclick = () => { SEP.verFeitos = !SEP.verFeitos; telaSeparar('cache'); };
