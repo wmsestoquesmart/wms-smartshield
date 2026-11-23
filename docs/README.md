@@ -7,6 +7,8 @@ O WMS cuida do que acontece **dentro do estoque**: onde cada produto fica, a sep
 
 ## Manual da equipe (como usar)
 
+Tudo num arquivo só para imprimir ou mandar: [Manual-do-WMS.pdf](Manual-do-WMS.pdf). Depois de mudar o manual, gere de novo com `python scripts/manual-pdf.py . docs/Manual-do-WMS.pdf`.
+
 | Página | Para quem |
 |---|---|
 | [Primeiros passos](manual/01-primeiros-passos.md): entrar, instalar o app, menu, configurações | todos |
