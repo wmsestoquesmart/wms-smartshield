@@ -893,10 +893,10 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .hm-bts .btn{margin:0;min-height:44px;padding:8px 10px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px}.hm-bts .btn svg{width:17px;height:17px}
 
 /* troca de tema: círculo saindo do botão (View Transitions) e o ícone girando */
-#tema svg{transition:transform .2s ease}#tema:active svg{transform:scale(.85)}
-#tema.gira svg{animation:tema-gira .6s cubic-bezier(.34,1.56,.64,1)}
+#tema .ti{display:grid;place-items:center;transition:transform .2s ease}#tema:active .ti{transform:scale(.85)}
+#tema.gira .ti{animation:tema-gira .6s cubic-bezier(.34,1.56,.64,1)}
 @keyframes tema-gira{from{transform:rotate(-120deg) scale(.3);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){#tema.gira svg{animation:none}}
+@media (prefers-reduced-motion:reduce){#tema.gira .ti{animation:none}}
 
 /* Início no celular: tudo numa tela só (movimentações mostram quantas couberem) */
 .hm[hidden]{display:none!important}
@@ -1034,23 +1034,25 @@ html.trocando *,html.trocando *::before,html.trocando *::after{transition:none!i
 /* abertura do app: o símbolo da Smart (vetor) entra da esquerda até o meio, balança de leve e cresce até a tela ficar laranja, revelando o WMS */
 #abertura{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:var(--bg);pointer-events:none;overflow:hidden;
   animation:ab-fundo 2.1s linear forwards}
-/* O símbolo é desenhado 4x maior e começa reduzido (0.25): no zoom ele só volta ao tamanho real, sem esticar a imagem (fica nítido).
+/* O símbolo é desenhado 2x maior e começa reduzido (0.5): no zoom ele volta ao tamanho real antes de esticar, e a camada laranja cobre o resto.
+   (4x pesava ~14 MB de textura e travava os primeiros quadros no celular.)
    No fim, uma camada laranja cobre a tela e tudo some. Só transform/opacity: quem anima é a placa de vídeo, sem travar com o app carregando. */
-#abertura svg{position:absolute;left:50%;top:50%;width:calc(min(34vw,150px) * 4);height:calc(min(34vw,150px) * 4 * 1.29036);margin:calc(min(34vw,150px) * -2.58072) 0 0 calc(min(34vw,150px) * -2);display:block;transform-origin:50% 53.5%;backface-visibility:hidden;
+#ablogo{position:absolute;left:50%;top:50%;width:calc(min(34vw,150px) * 2);height:calc(min(34vw,150px) * 2 * 1.29036);margin:calc(min(34vw,150px) * -1.29036) 0 0 calc(min(34vw,150px) * -1);transform-origin:50% 53.5%;backface-visibility:hidden;
   animation:ab-logo 2.1s both}
+#ablogo svg{display:block;width:100%;height:100%}
 #abcheia{position:absolute;inset:0;background:#ff4e00;opacity:0;animation:ab-cheia 2.1s linear both}
 @keyframes ab-logo{
-  0%{transform:translate3d(-85vw,0,0) rotate(0) scale(.25);animation-timing-function:cubic-bezier(.16,1,.3,1)}
-  26%{transform:translate3d(0,0,0) rotate(0) scale(.25);animation-timing-function:ease-in-out}
-  32%{transform:translate3d(0,0,0) rotate(-6deg) scale(.2575);animation-timing-function:ease-in-out}
-  38%{transform:translate3d(0,0,0) rotate(4.5deg) scale(.2575);animation-timing-function:ease-in-out}
-  43%{transform:translate3d(0,0,0) rotate(-2.5deg) scale(.255);animation-timing-function:ease-in-out}
-  47%{transform:translate3d(0,0,0) rotate(1deg) scale(.25);animation-timing-function:ease-in-out}
-  51%{transform:translate3d(0,0,0) rotate(0) scale(.25);animation-timing-function:cubic-bezier(.55,0,.9,.4)}
-  80%,100%{transform:translate3d(0,0,0) rotate(0) scale(2.2)}}
+  0%{transform:translate3d(-85vw,0,0) rotate(0) scale(.5);animation-timing-function:cubic-bezier(.16,1,.3,1)}
+  26%{transform:translate3d(0,0,0) rotate(0) scale(.5);animation-timing-function:ease-in-out}
+  32%{transform:translate3d(0,0,0) rotate(-6deg) scale(.515);animation-timing-function:ease-in-out}
+  38%{transform:translate3d(0,0,0) rotate(4.5deg) scale(.515);animation-timing-function:ease-in-out}
+  43%{transform:translate3d(0,0,0) rotate(-2.5deg) scale(.51);animation-timing-function:ease-in-out}
+  47%{transform:translate3d(0,0,0) rotate(1deg) scale(.5);animation-timing-function:ease-in-out}
+  51%{transform:translate3d(0,0,0) rotate(0) scale(.5);animation-timing-function:cubic-bezier(.55,0,.9,.4)}
+  80%,100%{transform:translate3d(0,0,0) rotate(0) scale(4.4)}}
 @keyframes ab-cheia{0%,66%{opacity:0}78%,100%{opacity:1}}
 html.sem-abertura #abertura{display:none}
-@keyframes ab-fundo{0%,86%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes ab-fundo{0%,86%{opacity:1}100%{opacity:0}}
 
 /* desempenho: sem desfoque de fundo (pesado no celular); fundo quase sólido no lugar */
 header,body.com-lateral header,#gaveta,#barra:not([hidden]){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -1060,7 +1062,7 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
 </style>
 </head>
 <body>
-<div id="abertura" aria-hidden="true"><svg id="absvg" viewBox="0 0 465.998 601.307" shape-rendering="geometricPrecision"><path fill="#ff4e00" fill-rule="nonzero" d="M48.68 435.11 C93.65 492.69 149.06 539.48 213.34 574.19 L213.34 574.19 C225.61 580.81 240.39 580.81 252.65 574.19 L252.65 574.19 C316.94 539.48 372.34 492.69 417.32 435.11 C434.43 411.95 443.84 383.34 443.84 354.54 L443.84 63.31 C443.84 52.60 436.28 43.37 425.78 41.27 L425.78 41.27 C298.53 15.79 167.49 15.79 40.24 41.27 L40.24 41.27 C29.72 43.37 22.15 52.61 22.15 63.34 L22.15 354.54 C22.15 383.34 31.57 411.95 48.68 435.11 M202.82 593.68 L195.56 589.76 C131.27 555.04 75.19 506.91 31.13 448.63 L30.96 448.40 C10.87 421.83 0.00 389.43 0.00 356.12 L0.00 63.32 C0.00 42.05 15.02 23.72 35.88 19.54 L35.88 19.54 C166.01 -6.52 300.01 -6.51 430.13 19.55 L430.13 19.55 C450.99 23.72 466.00 42.04 466.00 63.31 L466.00 364.10 C466.00 392.23 456.82 419.60 439.85 442.04 L439.85 442.04 C392.51 504.66 332.26 556.38 263.18 593.68 L263.18 593.68 C244.34 603.85 221.65 603.85 202.82 593.68"/><path fill="#ff4e00" fill-rule="nonzero" d="M364.71 158.80 L275.74 107.44 L234.42 83.57 C231.60 81.93 228.11 81.93 225.29 83.57 L99.68 156.12 C95.73 158.40 95.73 164.10 99.68 166.38 L132.11 185.09 C134.94 186.72 138.42 186.72 141.24 185.09 L225.29 136.55 C228.12 134.92 231.60 134.92 234.42 136.55 L318.83 185.27 C321.66 186.90 323.40 189.92 323.40 193.18 L323.40 242.58 L235.10 191.59 C232.28 189.96 228.80 189.96 225.98 191.59 L193.54 210.30 C189.59 212.58 189.59 218.28 193.54 220.56 L323.40 295.57 L364.72 271.69 C367.54 270.06 369.28 267.05 369.28 263.79 L369.28 166.71 C369.28 163.45 367.54 160.43 364.71 158.80"/><path fill="#ff4e00" fill-rule="nonzero" d="M366.31 372.16 L333.88 353.45 C331.06 351.82 327.58 351.82 324.76 353.45 L240.71 401.99 C237.88 403.63 234.40 403.63 231.58 402.00 L147.17 353.27 C144.34 351.64 142.60 348.63 142.60 345.37 L142.60 295.96 L230.90 346.96 C233.72 348.59 237.20 348.59 240.02 346.96 L272.45 328.24 C276.40 325.97 276.41 320.27 272.46 317.99 L142.60 242.97 L101.28 266.85 C98.46 268.48 96.72 271.50 96.72 274.76 L96.72 371.84 C96.72 375.10 98.46 378.11 101.29 379.74 L190.26 431.10 L231.58 454.98 C234.40 456.61 237.88 456.61 240.71 454.98 L366.32 382.42 C370.27 380.14 370.26 374.44 366.31 372.16"/></svg><i id="abcheia"></i></div>
+<div id="abertura" aria-hidden="true"><div id="ablogo"><svg id="absvg" viewBox="0 0 465.998 601.307" shape-rendering="geometricPrecision"><path fill="#ff4e00" fill-rule="nonzero" d="M48.68 435.11 C93.65 492.69 149.06 539.48 213.34 574.19 L213.34 574.19 C225.61 580.81 240.39 580.81 252.65 574.19 L252.65 574.19 C316.94 539.48 372.34 492.69 417.32 435.11 C434.43 411.95 443.84 383.34 443.84 354.54 L443.84 63.31 C443.84 52.60 436.28 43.37 425.78 41.27 L425.78 41.27 C298.53 15.79 167.49 15.79 40.24 41.27 L40.24 41.27 C29.72 43.37 22.15 52.61 22.15 63.34 L22.15 354.54 C22.15 383.34 31.57 411.95 48.68 435.11 M202.82 593.68 L195.56 589.76 C131.27 555.04 75.19 506.91 31.13 448.63 L30.96 448.40 C10.87 421.83 0.00 389.43 0.00 356.12 L0.00 63.32 C0.00 42.05 15.02 23.72 35.88 19.54 L35.88 19.54 C166.01 -6.52 300.01 -6.51 430.13 19.55 L430.13 19.55 C450.99 23.72 466.00 42.04 466.00 63.31 L466.00 364.10 C466.00 392.23 456.82 419.60 439.85 442.04 L439.85 442.04 C392.51 504.66 332.26 556.38 263.18 593.68 L263.18 593.68 C244.34 603.85 221.65 603.85 202.82 593.68"/><path fill="#ff4e00" fill-rule="nonzero" d="M364.71 158.80 L275.74 107.44 L234.42 83.57 C231.60 81.93 228.11 81.93 225.29 83.57 L99.68 156.12 C95.73 158.40 95.73 164.10 99.68 166.38 L132.11 185.09 C134.94 186.72 138.42 186.72 141.24 185.09 L225.29 136.55 C228.12 134.92 231.60 134.92 234.42 136.55 L318.83 185.27 C321.66 186.90 323.40 189.92 323.40 193.18 L323.40 242.58 L235.10 191.59 C232.28 189.96 228.80 189.96 225.98 191.59 L193.54 210.30 C189.59 212.58 189.59 218.28 193.54 220.56 L323.40 295.57 L364.72 271.69 C367.54 270.06 369.28 267.05 369.28 263.79 L369.28 166.71 C369.28 163.45 367.54 160.43 364.71 158.80"/><path fill="#ff4e00" fill-rule="nonzero" d="M366.31 372.16 L333.88 353.45 C331.06 351.82 327.58 351.82 324.76 353.45 L240.71 401.99 C237.88 403.63 234.40 403.63 231.58 402.00 L147.17 353.27 C144.34 351.64 142.60 348.63 142.60 345.37 L142.60 295.96 L230.90 346.96 C233.72 348.59 237.20 348.59 240.02 346.96 L272.45 328.24 C276.40 325.97 276.41 320.27 272.46 317.99 L142.60 242.97 L101.28 266.85 C98.46 268.48 96.72 271.50 96.72 274.76 L96.72 371.84 C96.72 375.10 98.46 378.11 101.29 379.74 L190.26 431.10 L231.58 454.98 C234.40 456.61 237.88 456.61 240.71 454.98 L366.32 382.42 C370.27 380.14 370.26 374.44 366.31 372.16"/></svg></div><i id="abcheia"></i></div>
 <header><button id="menu" type="button" aria-label="Abrir menu" aria-controls="gaveta" aria-expanded="false" style="display:none"></button><button id="back" style="display:none" aria-label="Voltar"></button><a href="#" id="marca" aria-label="WMS Smart Shield: ir para o Início"><span>WMS</span><i class="logo" aria-hidden="true"></i></a><button id="tema" type="button"></button></header>
 <div id="scrim"></div><nav id="gaveta" aria-label="Menu"></nav>
 <div id="tit"><h1 id="ttl"></h1></div>
@@ -1188,7 +1190,7 @@ function mostrarErro(el, e, tentar) {
 function temaAtual() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'claro' : 'escuro'; }
 function pintarTema() {
   const claro = temaAtual() === 'claro', b = $('#tema');
-  b.innerHTML = ic(claro ? 'lua' : 'sol'); b.title = b.ariaLabel = claro ? 'Usar tema escuro' : 'Usar tema claro';
+  b.innerHTML = '<span class="ti">' + ic(claro ? 'lua' : 'sol') + '</span>'; b.title = b.ariaLabel = claro ? 'Usar tema escuro' : 'Usar tema claro';
   b.setAttribute('aria-label', b.title);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = claro ? '#f4f4f0' : '#0f0f0f';
 }
