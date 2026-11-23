@@ -18,3 +18,4 @@ Os registros 0001 a 0012 foram escritos em 23/11/2026, **depois** das decisões,
 | [0010](0010-app-android-capacitor.md) | App Android como casca (Capacitor) que abre a tela da Vercel | Aceita |
 | [0011](0011-melhor-envio-por-token-pessoal.md) | Melhor Envio conectado por token pessoal | Aceita |
 | [0012](0012-mesma-caixa.md) | Mesma caixa: só o pedido com frete imprime | Aceita |
+| [0013](0013-produto-principal.md) | Produto principal: cópias de anúncio e kits aparecem pelo produto de verdade | Aceita |

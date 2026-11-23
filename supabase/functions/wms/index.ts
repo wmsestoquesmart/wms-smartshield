@@ -368,6 +368,47 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return rs.map(p => ({ ...p, componentes: Array.isArray(p.componentes) ? p.componentes : JSON.parse(p.componentes || '[]'), valor: Number(p.valor || 0) }));
   }
   const virtual = p => p.formato === 'E' && p.tipo_estoque === 'V' && p.componentes.length > 0;
+  // ---- Produto principal (os anúncios da Shopee viram cópias no Bling: BASIC-FOSCO-V1, KIT-2-ESPG-V3…, sem padrão de nome).
+  // Pela estrutura, não pelo nome:
+  //  - filme = SKU que começa com FPR (filme para recorte); caixa de película = kit virtual de 1 filme.
+  //    Entre caixas do mesmo filme com a mesma quantidade, a principal é a ligada no WMS (senão a mais antiga);
+  //    as outras (cópias de anúncio) aparecem como a principal.
+  //  - qualquer outro kit virtual (kit de acessórios, cópia de anúncio de acessório) aparece como o que tem dentro: KIT-2-ESPG-V1 = 2× ESP-G.
+  const ehFilme = f => !f || !String(f.codigo || '').trim() || /^FPR/i.test(String(f.codigo).trim()); // filme sem SKU (MacBook) ou não sincronizado: continua caixa
+  let CANON = null;
+  async function canonMapa() {
+    const ver = (await q("select count(*)::int as n, coalesce(max(atualizado_em)::text, '') as m from produtos"))[0], chave = ver.n + '|' + ver.m; // refaz quando os produtos mudam
+    if (CANON && CANON.chave === chave) return CANON;
+    const kits = (await produtos("where formato='E' and tipo_estoque='V'")).filter(virtual);
+    const ids = new Set(); kits.forEach(k => k.componentes.forEach(c => ids.add(String(c.id))));
+    const comps = new Map((ids.size ? await produtos('where id = any($1::text[])', [[...ids]]) : []).map(p => [p.id, p]));
+    const grupos = new Map(), principal = new Map(), porSku = new Map(), ativo = k => k.situacao !== 'I' && k.situacao !== 'E';
+    for (const k of kits) {
+      if (k.componentes.length !== 1 || !ehFilme(comps.get(String(k.componentes[0].id)))) continue;
+      const g = String(k.componentes[0].id) + '|' + Number(k.componentes[0].q || 1); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(k);
+    }
+    for (const ks of grupos.values()) {
+      const ord = [...ks].sort((a, b) => (ativo(b) - ativo(a)) || (b.visivel - a.visivel) || (Number(a.id) - Number(b.id)));
+      for (const k of ks) principal.set(k.id, k.visivel && ativo(k) ? k : ord[0]);
+    }
+    for (const k of kits) {
+      if (principal.has(k.id)) { const pp = principal.get(k.id); porSku.set(sku(k.codigo), { codigo: pp.codigo, nome: pp.nome, mult: 1 }); continue; }
+      porSku.set(sku(k.codigo), { comps: k.componentes.map(c => { const cp = comps.get(String(c.id)); return { codigo: cp ? cp.codigo : 'ID ' + c.id, nome: cp ? cp.nome : '(componente não sincronizado)', q: Number(c.q || 1) }; }) });
+    }
+    return (CANON = { chave, principal, porSku, comps });
+  }
+  // itens vendidos com o produto principal (cópias de anúncio viram a principal; kit de acessórios vira os componentes)
+  async function vendidosCanon(v) {
+    const m = await canonMapa(), out = new Map();
+    const soma = (codigo, nome, qtd) => { const k = sku(codigo), a = out.get(k); if (a) a.qtd = Math.round((a.qtd + qtd) * 1000) / 1000; else out.set(k, { codigo, nome, qtd }); };
+    for (const x of v || []) {
+      const e = m.porSku.get(sku(x.codigo)), q0 = Number(x.qtd) || 0;
+      if (!e) soma(x.codigo, x.nome, q0);
+      else if (e.comps) e.comps.forEach(c => soma(c.codigo, c.nome, q0 * c.q));
+      else soma(e.codigo, e.nome, q0);
+    }
+    return [...out.values()];
+  }
   async function valorDe(p, ps) {
     if (!virtual(p)) return p.valor;
     const ids = p.componentes.map(c => String(c.id));
@@ -858,10 +899,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       if (!p && it.codigo) p = (await produtos("where upper(replace(codigo,' ','')) = $1 limit 1", [sku(it.codigo)]))[0];
       // Caixa de película (kit de um filme só): aparece SEMPRE como caixa (1, 2 caixas), com os filmes ao lado.
       // Sem endereço próprio, a caixa é pega no endereço do filme (endProduto) e lá desconta em filmes.
-      if (p && virtual(p) && p.componentes.length === 1) {
-        const f = (await produtos('where id=$1', [String(p.componentes[0].id)]))[0];
-        const propria = (await q('select 1 from produto_enderecos where produto_id=$1 limit 1', [p.id])).length;
-        add(p, '', '', qtd, { porCaixa: Number(p.componentes[0].q) || 1, filme: f ? f.codigo : '', endProduto: !propria && f ? f.id : '' });
+      const umSo = p && virtual(p) && p.componentes.length === 1, f1 = umSo ? (await produtos('where id=$1', [String(p.componentes[0].id)]))[0] : null;
+      if (umSo && ehFilme(f1)) {
+        const pp = (await canonMapa()).principal.get(p.id) || p; // cópia de anúncio (ex.: BASIC-FOSCO-V1) vira a caixa principal (BASIC-FOSCO)
+        const propria = (await q('select 1 from produto_enderecos where produto_id=$1 limit 1', [pp.id])).length;
+        add(pp, '', '', qtd, { porCaixa: Number(p.componentes[0].q) || 1, filme: f1 ? f1.codigo : '', endProduto: !propria && f1 ? f1.id : '' });
         continue;
       }
       // Outro kit virtual: se o próprio kit tem endereço, separa o kit. Sem endereço próprio, separa os componentes.
@@ -947,6 +989,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const sync = d && d.atualizar ? await sincronizarPedidos() : { faltam: 0 };
     const rs = await q(`select * from separacoes where status <> 'SEPARADO' or separado_em > now() - interval '1 day'
                         order by (status = 'SEPARADO'), separado_em desc nulls last, data nulls last, numero`);
+    for (const r of rs) r.vendidos = await vendidosCanon(lista(r.vendidos));
     return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, pedidos: rs.map(r => {
       const it = lista(r.itens), li = objeto(r.lidos);
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
@@ -960,6 +1003,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const rs = await q(`select pedido_id, numero, numero_loja, cliente, data, usuario, transportadora, separado_em, conferido_em, conferido_por, itens, vendidos
                         from separacoes where status = 'SEPARADO' and coalesce(separado_em, conferido_em) > now() - make_interval(days => $1)
                         order by coalesce(separado_em, conferido_em) desc limit 500`, [dias]);
+    for (const r of rs) r.vendidos = await vendidosCanon(lista(r.vendidos));
     return rs.map(r => { const it = lista(r.itens);
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, usuario: r.usuario || '', transportadora: r.transportadora || '',
         separadoEm: r.separado_em || r.conferido_em, conferidoEm: r.conferido_em || null, conferidoPor: r.conferido_por || '', linhas: it.length, unidades: it.reduce((t, l) => t + l.qtd, 0), vendidos: lista(r.vendidos) }; });
@@ -972,7 +1016,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                           from separacoes s, jsonb_array_elements(s.vendidos) v
                           where coalesce(s.data::timestamp, s.criado_em) > now() - interval '30 days' and coalesce(v->>'codigo','') <> ''
                           group by 1 order by 3 desc, 1`);
-    return { cadastradas: cad, vendidos: vend };
+    const ag = new Map();
+    for (const v of vend) for (const c of await vendidosCanon([{ codigo: v.codigo, nome: v.nome, qtd: 1 }])) { const k = skuMed(c.codigo), a = ag.get(k); if (a) a.pedidos += v.pedidos; else ag.set(k, { codigo: c.codigo, nome: c.nome, pedidos: v.pedidos }); }
+    return { cadastradas: cad, vendidos: [...ag.values()].sort((a, b) => b.pedidos - a.pedidos || a.codigo.localeCompare(b.codigo)) };
   }
   async function salvarMedida(u, d) {
     const sku = skuMed(d.sku); if (!sku) erro('Informe o SKU.');
@@ -998,14 +1044,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     linhas.forEach(l => delete l._k);
     // conferência na bancada: cada item vendido com os códigos que valem para ele
     // (caixa de película: a etiqueta da caixa é o código do filme que tem dentro)
-    const vend = lista(r.vendidos), pv = vend.length ? await produtos('where upper(replace(codigo,\' \',\'\')) = any($1::text[])', [vend.map(v => sku(v.codigo))]) : [];
+    const vend = await vendidosCanon(lista(r.vendidos)), pv = vend.length ? await produtos('where upper(replace(codigo,\' \',\'\')) = any($1::text[])', [vend.map(v => sku(v.codigo))]) : [];
     const filmes = new Map((await produtos('where id = any($1::text[])', [pv.filter(p => virtual(p) && p.componentes.length === 1).map(p => String(p.componentes[0].id))])).map(p => [p.id, p]));
     const confere = vend.map(v => { const p = pv.find(x => sku(x.codigo) === sku(v.codigo)), f = p && virtual(p) && p.componentes.length === 1 ? filmes.get(String(p.componentes[0].id)) : null;
       return { ...v, produtoId: p ? p.id : '', codigos: [v.codigo, p && p.gtin, p && p.gtin_embalagem, f && f.codigo, f && f.gtin, f && f.gtin_embalagem].filter(Boolean) }; });
     // outros pedidos do mesmo cliente ainda não conferidos: podem ir na mesma caixa (ex.: a máquina num pedido e os acessórios em outro)
     const juntos = r.conferido_em || !String(r.cliente || '').trim() ? [] : (await qq(`select pedido_id, numero, status, vendidos from separacoes
         where pedido_id <> $1 and conferido_em is null and not fora_da_lista and lower(trim(cliente)) = lower(trim($2)) order by numero`, [r.pedido_id, r.cliente]))
-      .map(x => ({ id: x.pedido_id, numero: x.numero, status: x.status, itens: lista(x.vendidos).map(v => ({ codigo: v.codigo, nome: v.nome, qtd: v.qtd })) }));
+      .map(x => ({ id: x.pedido_id, numero: x.numero, status: x.status, itens: lista(x.vendidos) }));
+    for (const x of juntos) x.itens = (await vendidosCanon(x.itens)).map(v => ({ codigo: v.codigo, nome: v.nome, qtd: v.qtd }));
     return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, transportadora: r.transportadora || '',
       usuario: r.usuario, separadoEm: r.separado_em, conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, linhas, vendidos: vend, confere, juntos };
   }
@@ -1331,9 +1378,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // filme -> a caixa dele (kit virtual de um componente só; com 25 e 50, vale a maior): a compra é falada em caixas
   async function caixasDosFilmes() {
-    const m = new Map();
+    const m = new Map(), cn = await canonMapa();
     for (const k of await produtos("where formato='E' and tipo_estoque='V'")) {
       if (!virtual(k) || k.componentes.length !== 1 || k.situacao === 'I' || k.situacao === 'E') continue;
+      if (!cn.principal.has(k.id) || cn.principal.get(k.id).id !== k.id) continue; // só caixa de película principal (não acessório, não cópia de anúncio)
       const c = k.componentes[0], id = String(c.id), n = Number(c.q || 1);
       if (n > 1 && (!m.has(id) || n > m.get(id).porCaixa)) m.set(id, { porCaixa: n, caixa: k.codigo, caixaNome: k.nome });
     }
@@ -1342,7 +1390,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // ---- aba Produtos: todos os produtos ativos com a quantidade do Bling (saldo físico total), como a lista do Bling.
   // Kit virtual: o que dá para montar com os componentes. Filme: também em caixas.
   async function listarProdutos() {
-    const ps = (await produtos("where situacao not in ('I','E') order by nome")), porId = new Map(ps.map(p => [p.id, p]));
+    const cn = await canonMapa();
+    const ps = (await produtos("where situacao not in ('I','E') order by nome")).filter(p => !virtual(p) || (cn.principal.has(p.id) && cn.principal.get(p.id).id === p.id)), porId = new Map(ps.map(p => [p.id, p]));
     const fis = new Set(); ps.forEach(p => virtual(p) ? p.componentes.forEach(c => fis.add(String(c.id))) : fis.add(p.id));
     const ids = [...fis], saldo = new Map();
     for (let i = 0; i < ids.length; i += 50) {

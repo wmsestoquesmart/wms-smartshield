@@ -628,6 +628,26 @@ await t('Shopee e Mercado Livre: só a etiqueta de envio, sem DANFE', async () =
   }
   delete B.pedidos[514]; delete B.pedidos[515];
 });
+await t('cópias de anúncio da Shopee: caixa vira a principal e kit de acessórios vira os componentes, em todo lugar', async () => {
+  await sql`insert into produtos(id,codigo,nome,formato,tipo_estoque,componentes,situacao,visivel) values
+    ('21','CXCELHD50-V1','Caixa de Película Transparente 50un Anúncio Shopee','E','V','[{"id":"2","q":50}]','A',false),
+    ('22','KIT-2-PLAQ-V1','Kit 2 Plaquinhas Anúncio Shopee','E','V','[{"id":"4","q":2}]','A',false)
+    on conflict (id) do nothing`;
+  B.pedidos[516] = { id: 516, numero: 1016, numeroLoja: 'SHP-1', data: '2026-11-23', contato: { nome: 'Cliente Shopee' }, situacao: { id: 6 }, transporte: { contato: { nome: 'Shopee Xpress' } },
+    itens: [{ codigo: 'CXCELHD50-V1', descricao: 'Caixa de Película Transparente 50un Anúncio Shopee', quantidade: 2, produto: { id: 21 } },
+            { codigo: 'KIT-2-PLAQ-V1', descricao: 'Kit 2 Plaquinhas Anúncio Shopee', quantidade: 1, produto: { id: 22 } }] };
+  const lsep = ok(await api('separacao', { atualizar: true }, op.sessao)), ped = lsep.pedidos.find(x => x.id === '516');
+  assert.deepEqual(ped.vendidos.map(v => [v.codigo, v.qtd]).sort(), [['CXCELHD50', 2], ['PLAQUINHA', 2]], 'na lista: a caixa principal e os componentes do kit');
+  const P = ok(await api('abrirSeparacao', { pedidoId: '516' }, op.sessao));
+  const cx = P.linhas.find(l => l.porCaixa), lp = P.linhas.find(l => l.codigo === 'PLAQUINHA');
+  assert.equal(cx.codigo, 'CXCELHD50', 'linha da caixa com o SKU principal'); assert.equal(cx.qtd, 2); assert.equal(cx.porCaixa, 50);
+  assert.ok(lp && lp.qtd === 2, 'kit de acessórios vira 2 plaquinhas'); assert.ok(!P.linhas.some(l => /-V1$/.test(l.codigo)), 'nenhuma cópia de anúncio nas linhas');
+  assert.ok(P.confere.find(v => v.codigo === 'CXCELHD50').codigos.includes('FPRCEL-HD'), 'na conferência a caixa principal aceita o código do filme');
+  const prods = ok(await api('listarProdutos', {}, op.sessao)).produtos;
+  assert.ok(!prods.some(p => /-V1$/.test(p.codigo)), 'aba Produtos sem cópias de anúncio'); assert.ok(!prods.some(p => p.codigo === 'KIT-2-PLAQ-V1'));
+  assert.equal(prods.find(p => p.codigo === 'FPRCEL-HD').caixa, 'CXCELHD50', 'filme em caixas pela caixa principal');
+  delete B.pedidos[516];
+});
 await t('medidas: admin cadastra medida e peso; vendidos sem medida aparecem; operador não altera', async () => {
   let m = ok(await api('medidas', {}, op.sessao));
   assert.ok(m.vendidos.some(v => v.codigo === 'CB-1-CC'), 'produtos vendidos nos pedidos dos últimos 30 dias');
