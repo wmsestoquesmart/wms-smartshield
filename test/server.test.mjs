@@ -621,6 +621,10 @@ await t('Shopee e Mercado Livre: só a etiqueta de envio, sem DANFE', async () =
     assert.equal(f.etiqueta, true); assert.equal(f.danfe, false); assert.equal(f.semDanfe, true);
     assert.ok(!f.avisos.some(a => /DANFE/i.test(a)), 'sem aviso de DANFE');
     assert.deepEqual((await sql`select tipo from impressoes where id > ${antes} order by id`).map(x => x.tipo), ['ETIQUETA'], id + ': só a etiqueta');
+    // DANFE antiga (de antes da regra) não sai no "Imprimir de novo"
+    await sql`insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario,tipo,dados,status) values(1,${id},${'1' + id},'x','','teste','DANFE','{}'::jsonb,'IMPRESSA')`;
+    ok(await api('reimprimirEtiqueta', { pedidoId: id, bancada: 2 }, op.sessao));
+    assert.deepEqual((await sql`select tipo from impressoes where pedido_id=${id} and status='PENDENTE' order by id`).map(x => x.tipo), ['ETIQUETA'], id + ': reimprime só a etiqueta');
   }
   delete B.pedidos[514]; delete B.pedidos[515];
 });

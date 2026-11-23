@@ -1599,8 +1599,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // manda a etiqueta do pedido (a última) para a bancada escolhida e imprime de novo
   async function reimprimirEtiqueta(d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
+    // Shopee e Mercado Livre: só a etiqueta (a DANFE gravada antes da regra não sai de novo)
+    const sp = (await q('select transportadora from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0], soEtq = !!sp && semDanfe(sp);
     const r = await q(`update impressoes set bancada=$2, status='PENDENTE', impresso_em=null, tentativas=0, erro=''
-                       where id in (select max(id) from impressoes where pedido_id=$1 group by tipo) returning id`, [String(d.pedidoId), bancada]);
+                       where id in (select max(id) from impressoes where pedido_id=$1 group by tipo) and not ($3 and tipo='DANFE') returning id`, [String(d.pedidoId), bancada, soEtq]);
     if (!r.length) erro('Este pedido não tem etiqueta do Bling para imprimir. Imprima pelo Bling.');
     return { ok: true, bancada };
   }
