@@ -1095,6 +1095,44 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
 .lg-dica{text-align:center;margin-top:12px}
 @media (prefers-reduced-motion:reduce){.lg-passo.entra,.lg-dots.treme{animation:none}}
 @media (max-height:700px){.lg{gap:12px;padding-top:0}.lg-topo h1{font-size:24px}.lg-simb{width:38px;height:49px}.lg-pin{padding:14px 14px 12px}.lg-pin .pinpad{gap:8px}.lg-pin .pinpad button{height:54px}.lg-dots{margin:12px 0 2px}}
+
+/* ===== Separar pedido (repaginado) ===== */
+.sp-cab{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.sp-cab-l{display:flex;flex-direction:column;gap:2px}.sp-num{font:800 26px/1.1 var(--font);letter-spacing:-.02em}.sp-cli{color:var(--mute);font-size:14.5px;text-transform:uppercase;letter-spacing:.02em}
+.sp-chips{margin:0}.sp-chips .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-prog{display:flex;align-items:center;gap:10px}.sp-prog .pc-barra{flex:1;margin:0}.sp-prog span{flex:none;font-size:14px;color:var(--mute)}.sp-prog b{color:var(--ink)}
+.sp-medida{margin:0;font-size:13px}
+.sp-alvo{background:var(--card);border:2px solid var(--acc-line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.sp-passo{display:flex;flex-direction:column;gap:4px}.sp-passo span{font:700 12px var(--font);text-transform:uppercase;letter-spacing:.08em;color:var(--acc-text)}.sp-passo b{font-size:17px}
+.sp-barra{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.sp-barra i{height:5px;border-radius:9px;background:var(--line2)}.sp-barra i.f{background:var(--acc)}
+.sp-placa{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:stretch}
+.sp-end,.sp-qtd{border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.sp-end{background:var(--ink);color:var(--bg)}.sp-end small,.sp-qtd small{font:700 11px var(--font);text-transform:uppercase;letter-spacing:.08em;opacity:.7}
+.sp-end b{font:800 clamp(24px,8vw,34px)/1.05 var(--font);letter-spacing:.01em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.sp-end b.sem{font-size:22px}
+.sp-end em{font-style:normal;font-weight:700;font-size:13.5px;color:var(--acc)}
+.sp-ou{font-size:13px;opacity:.75}
+.sp-qtd{background:var(--acc2);border:1px solid var(--acc-line);min-width:92px;align-items:center;text-align:center}
+.sp-qtd b{font:800 40px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--acc-text)}.sp-qtd span{font-weight:700;font-size:14px;color:var(--acc-text)}.sp-qtd em{font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
+.sp-prod{display:flex;flex-direction:column;gap:2px}.sp-prod b{font-size:17px}.sp-prod span{color:var(--mute);font-size:14px}
+.sp-acao .scan{margin:0}
+.sp-aviso{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--warn-bg,color-mix(in srgb,var(--warn) 14%,transparent));font-size:14.5px}.sp-aviso svg{width:18px;height:18px;flex:none;color:var(--warn);margin-top:1px}
+.sp-ok{display:flex;align-items:center;gap:8px;color:var(--sucesso);font-size:14.5px}.sp-ok svg{width:18px;height:18px}
+.sp-alvo label{margin:0}.sp-alvo .btn{margin:0}
+.sp-link{background:none;border:0;color:var(--mute);font:600 14.5px var(--font);text-decoration:underline;text-underline-offset:3px;padding:8px;min-height:40px;cursor:pointer;align-self:center}
+.sp-mapa-bt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;min-height:56px}
+.sp-mapa-bt>svg:first-child{width:22px;height:22px;color:var(--acc-text);flex:none}.sp-mapa-bt span{flex:1;display:flex;flex-direction:column}.sp-mapa-bt small{color:var(--mute);font-size:13px}
+.sp-mapa-bt>svg:last-child{width:18px;height:18px;color:var(--mute);transition:transform .2s ease}.sp-mapa-bt.aberto>svg:last-child{transform:rotate(180deg)}
+.sp-rota{padding:10px}
+.sp-lista{display:flex;flex-direction:column;gap:8px}
+.sp-it{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;min-height:60px}
+.sp-it:disabled{cursor:default}.sp-it.atual{border:2px solid var(--acc-line);padding:11px 13px}
+.sp-it .ck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center}.sp-it .ck svg{width:16px;height:16px}
+.sp-it.ok .ck{background:var(--sucesso);border-color:var(--sucesso);color:#fff}.sp-it.ok .sp-it-c b{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1.5px}
+.sp-it-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.sp-it-c b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-it-c small{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-it-q{flex:none;display:flex;flex-direction:column;align-items:flex-end}.sp-it-q b{font:800 20px/1 var(--font);font-variant-numeric:tabular-nums}.sp-it-q small{font-size:12px;color:var(--mute)}
+#app[data-tela=pedido] .sec-cab{margin-top:6px}
+.sp-chips .cxchip{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}.sp-chips .cxchip.nao{background:var(--bad);border-color:var(--bad);color:#fff}.sp-chips .pc-chip.tr{min-width:0;overflow:hidden}
+.sp-end.semend{background:color-mix(in srgb,var(--warn) 16%,var(--card));color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
 </style>
 </head>
 <body>
@@ -2588,32 +2626,56 @@ function telaPedido() {
       <div class="pc-chips linha">${caixaChip(x.vendidos)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}</div>
       <div class="pc-obs">${x.vendidos.map(v => `${esc(v.codigo)} × ${v.qtd.toLocaleString('pt-BR')}`).join(' · ')}</div>
       ${x.conferidoEm ? '' : x.status === 'SEPARADO' ? `<button class="btn pc-bt" data-confl="${esc(x.id)}">Conferir ${ic('seta-dir')}</button>` : '<div class="pc-info"><span>Falta separar</span></div>'}</div>`; }).join('') : '';
-  $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">${P.lote ? 'Lote · ' + esc(P.numero) : '#' + esc(P.numero)}</h2><div class="note">${esc(P.cliente)}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</div>
-      ${cx ? `<div class="caixa${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? `Caixa <b>${esc(cx.id)}</b>` : `Não cabe numa caixa só (maior: ${esc(cx.id)})`}${cx.faltam.length ? `<small> · sem medida: ${cx.faltam.map(esc).join(', ')}</small>` : ''}</div>` : ''}</div>
-      <span class="st ${feito ? 'ok' : 'and'}">${P.linhas.length - falta.length}/${P.linhas.length}</span></div></div>
-    <div class="card"><div class="rota-cab"><b>${feito || !L ? `Volte para a bancada ${bancadaAtual()}` : 'Rota'}</b><small id="rotainfo"></small></div><div class="rota" id="rota"><div class="note">Carregando o mapa…</div></div></div>
+  // ---- cabeçalho: pedido, cliente, caixa, transportadora e progresso
+  const feitas = P.linhas.length - falta.length, trp = P.lote ? '' : transpCurta(P.transportadora, P.cliente);
+  const R0 = rotaPedido(P), paradas = R0.ordem.filter(l => l.produtoId && l.enderecos.length && l.separado < l.qtd).length;
+  if (SEP.mapa === undefined) SEP.mapa = store.get('wms_mapa') === '1';
+  const unC = (l, n = l.qtd) => l.porCaixa ? (n === 1 ? 'cx' : 'cx') : 'un';
+  // endereço onde pegar (o principal primeiro); prateleira dividida mostra a posição A/B
+  const eAlvo = L && L.enderecos.length ? L.enderecos[0] : null, eOutros = L ? L.enderecos.slice(1) : [];
+  const metaTxt = e => e && e.dividido && e.metade ? `Posição ${POSICAO[e.metade]} · ${POSICAO[e.metade] === 'A' ? '1ª' : '2ª'} metade, à ${ladoTxt(e.codigo, POSICAO[e.metade])}` : '';
+  const placa = !L ? '' : `<div class="sp-placa">
+      <div class="sp-end${eAlvo ? '' : ' semend'}">${eAlvo ? `<small>Endereço</small><b>${esc(eAlvo.dividido ? eAlvo.completo : eAlvo.codigo)}</b>${metaTxt(eAlvo) ? `<em>${esc(metaTxt(eAlvo))}</em>` : ''}${eOutros.length ? `<span class="sp-ou">ou ${eOutros.map(e => esc(e.completo || e.codigo)).join(', ')}</span>` : ''}`
+        : `<small>Endereço</small><b class="sem">${foraWms ? 'Fora do WMS' : 'Sem endereço'}</b>`}</div>
+      <div class="sp-qtd"><small>Pegar</small><b>${nf(L.qtd)}</b><span>${unC(L)}</span>${L.porCaixa ? `<em>${filmes(L)}</em>` : ''}</div></div>
+    <div class="sp-prod"><b>${esc(nomeCurto(L.nome || L.codigo))}</b><span>${esc(L.codigo)}${eAlvo && eAlvo.quantidade !== null && eAlvo.quantidade !== undefined ? ` · ${nf(eAlvo.quantidade)} nesta prateleira` : ''}</span></div>
+    ${P.lote ? porTxt(L) : ''}`;
+  const passoN = SEP.passo === 'qtd' ? 2 : 1;
+  const passoTit = SEP.passo === 'qtd' ? 'Pegue e confirme a quantidade' : SEP.passo === 'semend' ? 'Pegue onde ele estiver' : SEP.passo === 'mao' ? 'Confira à mão' : 'Vá até a prateleira e bipe a etiqueta';
+  const alvo = !L ? '' : `<section class="sp-alvo" aria-labelledby="sppasso">
+      <div class="sp-passo"><span>Passo ${passoN} de 2</span><b id="sppasso">${passoTit}</b><div class="sp-barra"><i class="f"></i><i class="${passoN === 2 ? 'f' : ''}"></i></div></div>
+      ${placa}
+      ${SEP.passo === 'endereco' ? `<div class="sp-acao">${leitura.html}</div>` : ''}
+      ${SEP.passo === 'semend' ? `<div class="sp-aviso">${ic('alerta')}<span>${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e depois guarde numa prateleira (Endereços).</span></div><button class="btn" id="spula">Peguei, confirmar a quantidade</button>` : ''}
+      ${SEP.passo === 'mao' ? `<div class="sp-aviso">${ic('alerta')}<span>Este item não está no WMS (sem cadastro sincronizado). Confira à mão.</span></div><button class="btn" id="smao">Conferi ${un(L)} à mão</button>` : ''}
+      ${SEP.passo === 'qtd' ? `${SEP.endereco ? `<div class="sp-ok">${ic('check')}<span>Etiqueta <b>${esc(SEP.endereco)}</b> confirmada</span></div>` : ''}
+          <label for="sqtd">Quantidade separada</label><div class="step"><button data-sq="-1" aria-label="Menos">${ic('minus')}</button><input id="sqtd" type="number" inputmode="numeric" value="${L.qtd}"><button data-sq="1" aria-label="Mais">${ic('plus')}</button></div>
+          <button class="btn" id="sok">Separei ${L.porCaixa ? un(L) : nf(L.qtd) + ' un'}</button>
+          ${SEP.endereco ? '<button type="button" class="sp-link" id="svolta">Bipar a etiqueta de novo</button>' : ''}` : ''}
+    </section>`;
+  $('#app').innerHTML = `<div class="sp-cab">
+      <div class="sp-cab-l"><b class="sp-num">${P.lote ? 'Lote · ' + esc(P.numero) : '#' + esc(P.numero)}</b><span class="sp-cli">${esc(nomeCliente(P.cliente))}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</span></div>
+      <div class="pc-chips sp-chips">${cx ? `<span class="pc-chip cxchip${cx.ok ? '' : ' nao'}">${ic('caixa')} ${cx.ok ? 'Caixa ' + esc(cx.id) : 'Não cabe numa caixa (maior: ' + esc(cx.id) + ')'}</span>` : ''}${trp ? `<span class="pc-chip tr">${ic('caminhao')}<span class="tx">${esc(trp)}</span></span>` : ''}</div>
+      <div class="sp-prog"><div class="pc-barra"><i style="width:${P.linhas.length ? Math.round(feitas / P.linhas.length * 100) : 0}%"></i></div><span><b>${feitas}</b> de ${plural(P.linhas.length, 'item', 'itens')}</span></div>
+      ${cx && cx.faltam.length ? `<div class="note sp-medida">Sem medida para calcular a caixa: ${cx.faltam.map(esc).join(', ')}</div>` : ''}</div>
     ${feito && P.lote ? `<div class="card ${P.pedidos.every(x => x.conferidoEm) ? 'bom' : ''}"><h2 style="margin:0 0 6px">${P.pedidos.every(x => x.conferidoEm) ? ic('check') + ' Lote concluído' : 'Na bancada: monte cada pedido'}</h2>
         <div class="note">Separe os produtos em uma caixa para cada pedido, como na lista, e toque em <b>Conferir</b> para bipar os produtos dele e imprimir a etiqueta.</div>
         <div class="pc-lista" style="margin-top:12px">${montar}</div></div>`
     : feito ? `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Pedido separado</h2><div class="note">Por ${esc(P.usuario)} · ${fdata(P.separadoEm)}.${P.conferidoEm ? ` Conferido por ${esc(P.conferidoPor)} · ${fdata(P.conferidoEm)}.` : ''}</div>
         ${P.conferidoEm ? `${escolhaBancada(bancadaAtual(), 'Imprimir a etiqueta de novo na:')}<button class="btn sec" id="reetq">Imprimir a etiqueta de novo</button>` : '<button class="btn" id="irconf">Conferir na bancada</button>'}
         ${S.usuario.admin ? '<button class="btn sec" id="reabre">Reabrir separação</button>' : ''}</div>`
-    : L ? `<div class="alvo"><div class="note">Separe</div><div class="pede">${esc(L.nome)}</div><div class="sku note">${esc(L.codigo)}</div>
-        <div class="row" style="margin-top:10px;align-items:flex-end"><div class="q">${L.qtd.toLocaleString('pt-BR')}</div>${L.porCaixa ? `<div class="note" style="margin:0 0 6px 8px;font-size:15px"><b>${L.qtd === 1 ? 'caixa' : 'caixas'}</b> · ${filmes(L)}</div>` : ''}</div>
-        <div class="passo">${passos.map((x, i) => `<i class="${i < ip ? 'f' : ''}"></i>`).join('')}</div>
-        <div style="font-size:16px;line-height:1.5">${msg}</div>
-        ${SEP.passo === 'endereco' ? `<div style="margin-top:12px">${leitura.html}</div>` : ''}
-        ${SEP.passo === 'semend' ? '<button class="btn" id="spula">Peguei, confirmar a quantidade</button>' : ''}
-        ${SEP.passo === 'mao' ? `<button class="btn" id="smao">Conferi ${L.qtd} à mão</button>` : ''}
-        ${SEP.passo === 'qtd' ? `<label for="sqtd">Quantidade separada</label><div class="step"><button data-sq="-1" aria-label="Menos">${ic('minus')}</button><input id="sqtd" type="number" inputmode="numeric" value="${L.qtd}"><button data-sq="1" aria-label="Mais">${ic('plus')}</button></div>
-          <button class="btn" id="sok">Separei ${un(L)}</button>` : ''}
-        ${SEP.passo === 'qtd' && SEP.endereco ? '<button class="btn sec" id="svolta">Bipar a etiqueta de novo</button>' : ''}</div>`
+    : L ? alvo
     : `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Tudo separado</h2><div class="note">Leve tudo para a <b>bancada ${bancadaAtual()}</b> pelo caminho do mapa e confira bipando os produtos.</div><button class="btn" id="sconc">Cheguei na bancada: conferir</button></div>`}
-    <h3 style="margin:18px 4px 8px">${P.lote ? 'Produtos do lote' : 'Itens do pedido'}</h3>
-    <div class="card list">${ordem.map(l => { const ok = l.separado >= l.qtd;
-      return `<div class="linha${l.chave === SEP.atual && !feito ? ' atual' : ''}" data-lin="${esc(l.chave)}"><span class="ck${ok ? ' f' : ''}">${ok ? ic('check') : ''}</span><div><b>${esc(l.codigo || l.nome)}</b> <small class="note">× ${un(l)}${l.porCaixa ? ' · ' + filmes(l) : ''}</small><br><small class="note">${l.enderecos.length ? l.enderecos.map(e => esc(e.completo || e.codigo)).join(' · ') : 'sem endereço'}</small>${porTxt(l)}</div></div>`; }).join('')}</div>`;
+    <button type="button" class="sp-mapa-bt${SEP.mapa ? ' aberto' : ''}" id="vermapa" aria-expanded="${SEP.mapa}" aria-controls="sprota">${ic('map-pin')}<span><b>${SEP.mapa ? 'Esconder o mapa' : 'Ver rota no mapa'}</b><small>${feito || !L ? `Volte para a bancada ${bancadaAtual()}` : `${plural(paradas, 'parada', 'paradas')} · cerca de ${R0.metros} m`}</small></span>${ic('chevron-down')}</button>
+    ${SEP.mapa ? '<div class="card sp-rota" id="sprota"><div class="rota" id="rota"><div class="note">Carregando o mapa…</div></div></div>' : ''}
+    <div class="sec-cab"><h3>${P.lote ? 'Produtos do lote' : 'Itens do pedido'}</h3><span class="qtd">${feitas}/${P.linhas.length}</span></div>
+    <div class="sp-lista">${ordem.map(l => { const ok = l.separado >= l.qtd, at = l.chave === SEP.atual && !feito, e = l.enderecos[0];
+      return `<button type="button" class="sp-it${ok ? ' ok' : ''}${at ? ' atual' : ''}" data-lin="${esc(l.chave)}" ${feito ? 'disabled' : ''}><span class="ck">${ok ? ic('check') : ''}</span>
+        <span class="sp-it-c"><b>${esc(nomeCurto(l.nome || l.codigo))}</b><small>${esc(l.codigo)}${e ? ` · ${esc(e.completo || e.codigo)}` : ' · sem endereço'}</small>${porTxt(l)}</span>
+        <span class="sp-it-q"><b>${nf(l.qtd)}</b><small>${unC(l)}</small></span></button>`; }).join('')}</div>`;
   if (L && !feito && SEP.passo === 'endereco') leitura.bind();
-  desenharRota($('#rota'), P, L && !feito ? L.chave : null).then(r => { const i = $('#rotainfo'); if (i && r) i.textContent = r; });
+  if (SEP.mapa) desenharRota($('#rota'), P, L && !feito ? L.chave : null);
+  const vm = $('#vermapa'); if (vm) vm.onclick = () => { SEP.mapa = !SEP.mapa; store.set('wms_mapa', SEP.mapa ? '1' : '0'); telaPedido(); };
   async function lido(t) {
     if (SEP.passo === 'endereco') {
       if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira.', 'bad'); }

@@ -17,12 +17,24 @@ O caminho de um pedido: **Bling → lista de separação → separar nas pratele
 
 ## Separar um pedido
 
-1. Toque no pedido. Abre a **rota no mapa**: sai da bancada, entra em cada rua até a prateleira mais funda e volta, pelo lado mais curto.
-2. Em cada linha, vá até a prateleira e **bipe a etiqueta do endereço** (não o produto). Confirme a quantidade.
-   - Se a prateleira tem **dois produtos** (posições A e B), a tela diz qual metade pegar e exige a etiqueta exata. Com um produto só, vale qualquer etiqueta daquela prateleira.
-   - Se bipar o produto em vez do endereço, ele é conferido do mesmo jeito.
-   - **Produto sem endereço:** confirme à mão.
-3. **Caixa de película** aparece sempre como caixa ("2 caixas", com os filmes ao lado). Se ela não tem endereço próprio, a tela manda pegar no endereço do filme.
+Toque no pedido. A tela mostra, de cima para baixo:
+
+- **O pedido:** número, cliente, caixa de envio, transportadora e quantos itens já foram separados (barrinha "1 de 3 itens").
+- **O cartão do item da vez**, com o passo em que você está ("Passo 1 de 2" ou "Passo 2 de 2"):
+  - em destaque, a **placa do endereço** (ex.: `R1-LA-P1-2`) e, ao lado, **quanto pegar** ("2 un", ou "1 cx · 50 filmes" na caixa de película);
+  - embaixo, o nome do produto, o código e quantos há naquela prateleira, se informado;
+  - se a prateleira tem **dois produtos** (posições A e B), a placa diz qual pegar ("Posição A · 1ª metade, à esquerda");
+  - se o produto tem outros endereços, aparecem como "ou R2-…".
+- **"Ver rota no mapa":** o mapa fica escondido para a tela ficar limpa. Toque para abrir a rota (sai da bancada, entra em cada rua até a prateleira mais funda e volta, pelo lado mais curto). A escolha fica guardada no aparelho.
+- **A lista dos itens:** cada um com o endereço e a quantidade. O da vez fica com borda laranja e os já separados ficam riscados, com um check verde. Tocar num item muda o item da vez.
+
+Para separar cada item:
+
+1. **Passo 1:** vá até a prateleira e **bipe a etiqueta do endereço** (não o produto).
+   - Prateleira com dois produtos exige a etiqueta exata (A ou B). Com um produto só, vale qualquer etiqueta daquela prateleira.
+   - **Produto sem endereço:** a placa fica amarela ("Sem endereço"). Pegue onde ele estiver, toque "Peguei, confirmar a quantidade" e depois guarde numa prateleira em Endereços.
+2. **Passo 2:** a tela confirma a etiqueta ("Etiqueta R1-LA-P1-2 confirmada"). Confira a quantidade (− e +) e toque **"Separei 2 un"**. Se bipou a prateleira errada, use "Bipar a etiqueta de novo". Item com 1 unidade já é confirmado no bipe.
+3. **Caixa de película** aparece sempre como caixa ("1 cx · 50 filmes"). Se ela não tem endereço próprio, a tela manda pegar no endereço do filme.
 4. A quantidade pega é descontada do endereço. Chegou a 0, o produto sai daquele endereço.
 5. Com **todas** as linhas completas, o pedido vira **SEPARADO**.
 
