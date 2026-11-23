@@ -1341,6 +1341,18 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .fx-pe{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:4px;padding-top:2px}
 .fx-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 6px;margin:0 -6px;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:10px}
 .fx-link.forte{color:var(--acc-text)}.fx-link svg{width:16px;height:16px}.fx-link:hover{background:var(--card2)}.fx-link:focus-visible{outline:2px solid var(--acc)}
+
+/* Comprar: caixinha de marcar do WMS (não a do navegador); tocar no card marca */
+.pc.cmp{cursor:pointer;-webkit-tap-highlight-color:transparent}.pc.cmp:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cmp-sel{flex:none;align-self:flex-start;box-sizing:border-box;width:26px;height:26px;margin-top:1px;border-radius:8px;border:2px solid var(--line2);background:var(--card);display:flex;align-items:center;justify-content:center;color:transparent;transition:background-color .15s ease,border-color .15s ease,transform .12s ease}
+.cmp-sel svg{width:16px;height:16px;stroke-width:3;transform:scale(.6);opacity:0;transition:transform .16s cubic-bezier(.2,.9,.3,1.3),opacity .12s ease}
+.pc.cmp:hover .cmp-sel{border-color:var(--acc-line)}
+.pc.cmp.on .cmp-sel{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.pc.cmp.on .cmp-sel svg{transform:none;opacity:1}
+.pc.cmp:active .cmp-sel{transform:scale(.9)}
+.pc.cmp.on{border-color:var(--acc-line);background:color-mix(in srgb,var(--acc) 5%,var(--card))}
+.rsel{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:44px;margin-top:10px;padding:0 2px}
+.rsel .note{margin:0}.rsel-n{font-size:15px}.rsel-n b{font-weight:800;color:var(--acc-text);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.cmp-sel,.cmp-sel svg{transition:none}}
 </style>
 </head>
 <body>
@@ -4280,39 +4292,60 @@ function ritmoTxt(r, lim = 15) {
   const c = ritmoCor(r.dias, lim);
   return `<div class="rit-linha ${c}">${ic('clock')}<span>${c === 'acabou' ? '<b>Acabou no Bling</b>' : `Acaba em <b>${diasTxt(r.dias)}</b>`} · sai ${qtdUn(r, r.porDia)}/dia${r.porCaixa ? ` (caixa de ${r.porCaixa})` : ''}</span></div>`;
 }
-const RIT = { busca: '', filtro: 'agora' };
+const RIT = { busca: '', filtro: 'agora', sel: new Set((() => { try { return JSON.parse(store.get('wms_cmp_sel') || '[]'); } catch (e) { return []; } })()) };
+const guardarSelCompra = () => store.set('wms_cmp_sel', JSON.stringify([...RIT.sel]));
 async function telaRitmo(recalcular) {
   $('#app').innerHTML = '<div class="card note">Carregando…</div>';
   let r; try { r = await call('vaiAcabar', recalcular ? { recalcular: true } : {}); } catch (e) { return mostrarErro($('#app'), e, () => telaRitmo()); }
   const carregando = r.lidos < r.pedidos, pct = r.pedidos ? Math.round(r.lidos / r.pedidos * 100) : 0, lead = r.prazo + r.folga;
   const cont = { agora: 0, breve: 0, ok: 0 }; r.produtos.forEach(x => cont[x.status]++);
-  if (!cont[RIT.filtro] && RIT.filtro !== 'todos') RIT.filtro = cont.agora ? 'agora' : cont.breve ? 'breve' : 'todos';
+  if (!cont[RIT.filtro] && RIT.filtro !== 'todos' && RIT.filtro !== 'marcados') RIT.filtro = cont.agora ? 'agora' : cont.breve ? 'breve' : 'todos';
   const dt = x => x ? new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   const data = x => x ? new Date(x + 'T12:00:00').toLocaleDateString('pt-BR') : '';
   const hojeStr = new Date().toLocaleDateString('en-CA');
   const cor = { agora: 'perto', breve: 'atencao', ok: 'ok' };
+  const chave = x => String(x.id || x.codigo);
+  { const existe = new Set(r.produtos.map(chave)); [...RIT.sel].forEach(k => { if (!existe.has(k)) RIT.sel.delete(k); }); guardarSelCompra(); }
+  const marcados = () => r.produtos.filter(x => RIT.sel.has(chave(x)));
+  const barraSel = () => { const n = marcados().length, b = $('#rselbar'); if (!b) return;
+    b.innerHTML = n ? `<span class="rsel-n"><b>${n}</b> ${n === 1 ? 'marcado' : 'marcados'}</span><button type="button" class="fx-link" id="rsellimpa">Desmarcar</button>`
+      : `<span class="note">Marque os produtos que vai pedir agora.</span>${cont.agora + cont.breve ? `<button type="button" class="fx-link forte" id="rselsug">Marcar vermelhos e amarelos</button>` : ''}`;
+    const cp = $('#rcopia'); cp.disabled = !(n || cont.agora + cont.breve);
+    cp.innerHTML = `${ic('nota')} ${n ? `Copiar ${plural(n, 'marcado', 'marcados')} para o fornecedor` : 'Copiar lista para o fornecedor'}`;
+    const lp = $('#rsellimpa'); if (lp) lp.onclick = () => { RIT.sel.clear(); guardarSelCompra(); draw(); };
+    const sg = $('#rselsug'); if (sg) sg.onclick = () => { r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0).forEach(x => RIT.sel.add(chave(x))); guardarSelCompra(); draw(); };
+  };
   const draw = () => {
     const bq = RIT.busca.trim().toUpperCase();
-    const l = r.produtos.filter(x => (RIT.filtro === 'todos' || x.status === RIT.filtro) && (!bq || (x.codigo + ' ' + x.nome).toUpperCase().includes(bq)));
+    const l = r.produtos.filter(x => (RIT.filtro === 'todos' || (RIT.filtro === 'marcados' ? RIT.sel.has(chave(x)) : x.status === RIT.filtro)) && (!bq || (x.codigo + ' ' + x.nome).toUpperCase().includes(bq)));
     $('#rlista').innerHTML = l.map(x => {
       const atras = x.pedirAte && x.pedirAte < hojeStr, mot = x.diasComCaminho === null ? 'Sem saída no período'
         : `${x.diasSemCaminho !== null && x.diasSemCaminho < 0.5 ? 'Já acabou no Bling' : `Acaba em ${diasTxt(x.diasComCaminho)}`}${x.caminho ? ' (contando o que está a caminho)' : ''}; a compra leva ${mesesTxt(r.prazo)}`;
-      return `<div class="pc cmp ${cor[x.status]}"><div class="pc-top"><div class="cmp-c"><b class="pc-tit cmp-tit">${esc(nomeCurto(x.nome || x.codigo))}</b><div class="pc-sub">${esc(x.codigo)}</div></div>
+      const on = RIT.sel.has(chave(x));
+      return `<div class="pc cmp ${cor[x.status]}${on ? ' on' : ''}" data-cmp="${esc(chave(x))}" role="checkbox" aria-checked="${on}" tabindex="0" aria-label="Marcar ${esc(nomeCurto(x.nome || x.codigo))}"><div class="pc-top"><span class="cmp-sel" aria-hidden="true">${ic('check')}</span><div class="cmp-c"><b class="pc-tit cmp-tit">${esc(nomeCurto(x.nome || x.codigo))}</b><div class="pc-sub">${esc(x.codigo)}</div></div>
           <div class="cmp-q"><span>${x.sugestao ? qtdUn(x, x.sugestao, false) : '—'}</span><small>${x.sugestao ? (x.porCaixa ? 'caixas' : 'comprar') : 'não precisa'}</small></div></div>
         ${x.porCaixa ? `<div class="cmp-cx">${ic('caixa')} Em caixas de ${x.porCaixa} (${esc(x.caixa)})${x.sugestao ? ` · ${fmtN(x.sugestao)} filmes` : ''}</div>` : ''}
         <div class="pc-obs">${esc(mot)}.</div>
         <div class="pc-chips">${x.pedirAte && x.status !== 'ok' ? `<span class="pc-chip forte ${atras || x.status === 'agora' ? 'neg' : ''}">${ic('clock')} ${atras ? `Pedir já (era até ${data(x.pedirAte)})` : `Pedir até ${data(x.pedirAte)}`}</span>` : x.pedirAte ? `<span class="pc-chip">${ic('clock')} Pedir até ${data(x.pedirAte)}</span>` : ''}
           <span class="pc-chip">Saldo <b>${x.saldo === null ? '?' : qtdUn(x, x.saldo)}</b></span><span class="pc-chip">Sai <b>${qtdUn(x, x.porDia)}/dia</b></span>${x.caminho ? `<span class="pc-chip pos">${ic('caminhao')} A caminho <b>${qtdUn(x, x.caminho)}</b></span>` : ''}</div></div>`; }).join('')
       || `<div class="vazio">${r.produtos.length ? (bq ? 'Nenhum produto com esse nome.' : RIT.filtro === 'agora' ? 'Nada para comprar agora.' : 'Nada aqui.') : r.diasHistorico < 7 ? 'Ainda montando o histórico de vendas. Volte mais tarde.' : 'Nenhum produto saiu no período.'}</div>`;
-    const nomes = { agora: 'Comprar agora', breve: 'Em breve', todos: 'Todos' };
+    const nomes = { agora: 'Comprar agora', breve: 'Em breve', marcados: 'Só os marcados', todos: 'Todos' };
     $('#rfbar').innerHTML = filtroBtn('rfil', nomes[RIT.filtro], RIT.filtro !== 'todos');
-    $('#rfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Mostrar', opcoes: [['agora', 'Comprar agora', cont.agora], ['breve', 'Em breve', cont.breve], ['todos', 'Todos', r.produtos.length]], valor: RIT.filtro, padrao: 'todos' }], e => { RIT.filtro = e.st; draw(); });
+    $('#rfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Mostrar', opcoes: () => [['agora', 'Comprar agora', cont.agora], ['breve', 'Em breve', cont.breve], ['marcados', 'Só os marcados', marcados().length], ['todos', 'Todos', r.produtos.length]], valor: RIT.filtro, padrao: 'todos' }], e => { RIT.filtro = e.st; draw(); });
+    // tocar no card marca ou desmarca (as caixinhas são do WMS, não as do navegador)
+    $('#rlista').querySelectorAll('[data-cmp]').forEach(c => {
+      const troca = () => { const k = c.dataset.cmp; RIT.sel.has(k) ? RIT.sel.delete(k) : RIT.sel.add(k); guardarSelCompra();
+        const on = RIT.sel.has(k); c.classList.toggle('on', on); c.setAttribute('aria-checked', on); barraSel(); };
+      c.onclick = troca; c.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); troca(); } };
+    });
+    barraSel();
   };
   $('#app').innerHTML = `<div class="card rit-cab">
       <div class="rit-res"><span class="num">${cont.agora}</span><span>${cont.agora === 1 ? 'produto para' : 'produtos para'} <b>comprar agora</b>${cont.breve ? ` · ${cont.breve} em breve` : ''}</span></div>
       <div class="note">Vermelho: o estoque (com o que está a caminho) acaba antes de uma compra feita hoje chegar (${mesesTxt(r.prazo)} + ${mesesTxt(r.folga)} de folga). Amarelo: até 30 dias depois disso. A quantidade cobre até a próxima compra (+${mesesTxt(r.intervalo)}).</div>
       ${r.semEscopoCompras ? `<div class="atencao">${ic('alerta')}<span>Falta ligar o escopo <b>Pedidos de Compra</b> no app do Bling: enquanto isso, o que está a caminho conta como 0.</span></div>` : r.erroCompras ? `<div class="atencao">${ic('alerta')}<span>Não consegui ler os pedidos de compra: ${esc(r.erroCompras)}. A caminho conta como 0.</span></div>` : ''}
       ${carregando ? `<div class="rit-carga"><div class="note">Buscando 12 meses de pedidos de venda no Bling: ${fmtN(r.lidos)} de ${fmtN(r.pedidos)} (${pct}%). Continua sozinho; enquanto isso, o ritmo usa ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : 'o que já chegou'}.</div><div class="pc-barra"><i style="width:${pct}%"></i></div></div>` : ''}
+      <div class="rsel" id="rselbar"></div>
       <div class="pc-bts" style="grid-template-columns:1fr"><button class="btn" id="rcopia" ${cont.agora + cont.breve ? '' : 'disabled'}>${ic('nota')} Copiar lista para o fornecedor</button></div></div>
     <div class="card"><div class="fl-linha"><input id="rbusca" placeholder="Procurar produto" value="${esc(RIT.busca)}" autocomplete="off"><span id="rfbar"></span></div><div class="pc-lista" id="rlista" style="margin-top:10px"></div></div>
     <details class="card rit-aj"><summary><b>Prazos da compra</b> <span class="note">${mesesTxt(r.prazo)} de entrega · ${mesesTxt(r.folga)} de folga · pedido a cada ${mesesTxt(r.intervalo)}</span></summary>
@@ -4326,11 +4359,13 @@ async function telaRitmo(recalcular) {
   $('#rsalva').onclick = async () => { try { await call('vaiAcabar', { prazo: $('#rpz').value, folga: $('#rfg').value, intervalo: $('#rit').value }); toast('Prazos salvos', 'ok'); telaRitmo(); } catch (e) { toast(e.message, 'bad'); } };
   $('#rrecalc').onclick = () => telaRitmo(true);
   $('#rcopia').onclick = async () => {
-    const l = r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);
-    const txt = `Pedido de compra · Smart Shield · ${new Date().toLocaleDateString('pt-BR')}\n\n` + l.map(x => x.porCaixa ? `${x.caixa} — ${fmtN(x.sugestao / x.porCaixa)} cx (${fmtN(x.sugestao)} filmes) — ${x.caixaNome}` : `${x.codigo} — ${fmtN(x.sugestao)} un — ${x.nome}`).join('\n') + `\n\nTotal: ${plural(l.length, 'item', 'itens')}`;
+    // marcados: só eles (com a quantidade sugerida); nada marcado: os vermelhos e amarelos, como antes
+    const sel = marcados(), l = sel.length ? sel : r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);
+    const semQtd = l.filter(x => !(x.sugestao > 0)).length;
+    const txt = `Pedido de compra · Smart Shield · ${new Date().toLocaleDateString('pt-BR')}\n\n` + l.map(x => x.porCaixa ? (x.sugestao > 0 ? `${x.caixa} — ${fmtN(x.sugestao / x.porCaixa)} cx (${fmtN(x.sugestao)} filmes) — ${x.caixaNome}` : `${x.caixa} — ___ cx — ${x.caixaNome}`) : `${x.codigo} — ${x.sugestao > 0 ? fmtN(x.sugestao) : '___'} un — ${x.nome}`).join('\n') + `\n\nTotal: ${plural(l.length, 'item', 'itens')}`;
     try { await navigator.clipboard.writeText(txt); }
     catch (e) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e2) {} t.remove(); }
-    toast(`Lista copiada (${plural(l.length, 'produto', 'produtos')}). Cole no WhatsApp ou no e-mail do fornecedor.`, 'ok');
+    toast(`Lista copiada (${plural(l.length, 'produto', 'produtos')})${semQtd ? `; ${semQtd} sem quantidade sugerida (___ para preencher)` : ''}. Cole no WhatsApp ou no e-mail do fornecedor.`, 'ok');
   };
 }
 // ============================================================ produtos (quantidade do Bling, como a lista do Bling)

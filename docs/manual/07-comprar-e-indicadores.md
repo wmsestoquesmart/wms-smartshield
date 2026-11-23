@@ -24,7 +24,9 @@ Diz o que precisa ser comprado, pensando que o fornecedor está na China e a mer
 
 **Filme em caixas:** filme aparece em caixas (43 filmes = 0,86 caixa de 50), pela maior caixa de película dele. A sugestão é arredondada para caixas inteiras.
 
-**Copiar lista** gera SKU + quantidade dos vermelhos e amarelos (filme sai com o SKU da caixa).
+**Marcar o que vai pedir agora:** toque no produto para marcar (a caixinha fica laranja); toque de novo para desmarcar. "Marcar vermelhos e amarelos" marca os sugeridos de uma vez; "Desmarcar" limpa. A marcação fica guardada no aparelho, e o filtro tem "Só os marcados".
+
+**Copiar** gera SKU + quantidade **só dos marcados**; sem nada marcado, copia os vermelhos e amarelos, como antes (filme sai com o SKU da caixa). Produto marcado sem quantidade sugerida sai com "___" para preencher.
 
 O Início do admin mostra "N produtos para comprar agora". Em Endereços › Onde fica aparece "Acaba em ~N meses".
 
