@@ -1226,6 +1226,33 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .pc-top .pc-tit{flex:1 0 auto;max-width:100%;overflow-wrap:normal}.pc-top .pc-tag{min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
 /* Separação em monitor largo: usa a largura toda */
 @media (min-width:1700px){body.com-lateral:has(#app[data-tela=separar]) :is(main,#tit){max-width:1800px}}
+
+/* menu: títulos dos grupos (Para todos / Só administrador) */
+#gaveta .grp{font:700 11px/1 var(--font);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);padding:12px 12px 6px}
+#gaveta .grp:first-of-type{padding-top:2px}
+@media (max-width:767px){#gaveta .grp{display:none}}
+@media (min-width:1024px){
+  /* menu do computador cabe sem rolar: itens mais baixos e sem barra de rolagem visível */
+  body.com-lateral #gaveta{padding:14px 12px;scrollbar-width:none}body.com-lateral #gaveta::-webkit-scrollbar{display:none}
+  body.com-lateral #gaveta .quem{padding:2px 8px 8px;margin-bottom:2px}
+  body.com-lateral #gaveta a{min-height:42px;margin:2px 0;font-size:15px}
+  body.com-lateral #gaveta a .i{width:20px;height:20px}
+  body.com-lateral #gaveta .grp{padding:14px 10px 6px}
+  body.com-lateral #gaveta .fim{padding-top:10px}
+}
+@media (min-width:1024px) and (max-height:820px){body.com-lateral #gaveta a{min-height:38px;margin:1px 0}body.com-lateral #gaveta .grp{padding:10px 10px 4px}}
+/* Administração › Separação no computador: os três blocos lado a lado */
+@media (min-width:1200px){
+  body.com-lateral #app[data-aba=sep] #ad{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:start}
+  body.com-lateral #app[data-aba=sep] #ad>.adsec{max-width:none;margin:0;padding:20px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card2)}
+  body.com-lateral #app[data-aba=sep] #ad>.adsec h3{margin-top:0}
+  body.com-lateral #app[data-aba=sep] #ad .campos2{grid-template-columns:1fr 1fr}
+}
+/* Aprovações sem nada: a mensagem fica no meio da tela */
+#app[data-tela=aprov]>.ap-vazio{grid-column:1/-1;justify-content:center;min-height:calc(100dvh - 300px);gap:10px;padding:32px 24px}
+#app[data-tela=aprov]>.ap-vazio svg{width:44px;height:44px;padding:14px;box-sizing:content-box;border-radius:50%;background:color-mix(in srgb,var(--sucesso) 13%,transparent)}
+#app[data-tela=aprov]>.ap-vazio b{font-size:20px}#app[data-tela=aprov]>.ap-vazio .note{max-width:420px;font-size:15px;line-height:1.5}
+@media (min-width:1024px){body.com-lateral #app[data-tela=aprov]>.ap-vazio{min-height:calc(100vh - 200px)}}
 </style>
 </head>
 <body>
@@ -1397,9 +1424,9 @@ function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch
 // ============================================================ menu lateral
 function itensMenu() {
   const a = S.usuario && S.usuario.admin;
-  return [['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['receb', 'Recebimento', 'nota'], ['saida', 'Saída rápida', 'saida'], ['estoque', a ? 'Entrada e saldo' : 'Entrada rápida', 'entrada'],
+  return [...(a ? [['#', 'Para todos']] : []), ['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['receb', 'Recebimento', 'nota'], ['saida', 'Saída rápida', 'saida'], ['estoque', a ? 'Entrada e saldo' : 'Entrada rápida', 'entrada'],
     ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'], ['produtos', 'Produtos', 'caixa'],
-    ...(a ? [['ritmo', 'Comprar', 'nota'], ['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
+    ...(a ? [['#', 'Só administrador'], ['ritmo', 'Comprar', 'nota'], ['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
 }
 function pintarBarra() {
   const b = $('#barra'), u = S.usuario;
@@ -1418,7 +1445,7 @@ function pintarMenu() {
   m.style.display = u ? '' : 'none'; if (!u) { fecharMenu(); g.innerHTML = ''; return; }
   const atual = S.tela === 'contar' ? 'contagem' : S.tela === 'pedido' ? 'separar' : S.tela;
   g.innerHTML = `<div class="quem"><span class="av">${esc((u.nome || '?').trim().charAt(0).toUpperCase())}</span><span><b>${esc(u.nome)}</b><small>${u.admin ? 'Administrador' : 'Usuário'}</small></span></div>
-    ${itensMenu().map(i => i === '-' ? '<div class="sep"></div>' : `<a href="#" data-menu="${i[0]}" class="${i[0] === atual ? 'on' : ''}"${i[0] === atual ? ' aria-current="page"' : ''}>${ic(i[2])}<span>${i[1]}</span>${i[0] === 'aprov' && S.npend ? `<span class="badge">${S.npend}</span>` : ''}</a>`).join('')}
+    ${itensMenu().map(i => i === '-' ? '<div class="sep"></div>' : i[0] === '#' ? `<div class="grp" role="presentation">${esc(i[1])}</div>` : `<a href="#" data-menu="${i[0]}" class="${i[0] === atual ? 'on' : ''}"${i[0] === atual ? ' aria-current="page"' : ''}>${ic(i[2])}<span>${i[1]}</span>${i[0] === 'aprov' && S.npend ? `<span class="badge">${S.npend}</span>` : ''}</a>`).join('')}
     <div class="fim"><a href="#" data-menu="config" class="${atual === 'config' ? 'on' : ''}"${atual === 'config' ? ' aria-current="page"' : ''}>${ic('engrenagem')}<span>Configurações</span></a><a href="#" id="msair">${ic('sair')}<span>Sair</span></a></div>`;
   g.querySelectorAll('[data-menu]').forEach(a => a.onclick = e => { e.preventDefault(); fecharMenu(); S.hist = []; if (S.tela === a.dataset.menu) return render(); ir(a.dataset.menu, false); });
   $('#msair').onclick = e => { e.preventDefault(); fecharMenu(); sair(); };
