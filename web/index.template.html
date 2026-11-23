@@ -1062,7 +1062,7 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
 
 /* ===== Entrar ===== */
 #app[data-tela=login]{max-width:460px;margin:0 auto}
-.lg{display:flex;flex-direction:column;gap:22px;padding-top:6px;min-height:calc(100dvh - 150px);justify-content:center}
+.lg{display:flex;flex-direction:column;gap:22px;padding-top:6px;justify-content:center}
 .lg-topo{display:flex;align-items:center;gap:14px}.lg-topo h1{margin:0;font-size:28px;letter-spacing:-.02em;line-height:1.1}.lg-topo .note{margin-top:2px}
 .lg-simb{flex:none;width:46px;height:59px;display:block}.lg-simb svg{width:100%;height:100%;display:block}
 .lg-passo h2{margin:0 0 12px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
@@ -1094,7 +1094,7 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
 @keyframes lg-roda{to{transform:rotate(360deg)}}
 .lg-dica{text-align:center;margin-top:12px}
 @media (prefers-reduced-motion:reduce){.lg-passo.entra,.lg-dots.treme{animation:none}}
-@media (max-height:700px){.lg{gap:14px}.lg-topo h1{font-size:24px}.lg-simb{width:38px;height:49px}.lg-pin .pinpad button{height:56px}.lg-dots{margin:14px 0 4px}}
+@media (max-height:700px){.lg{gap:12px;padding-top:0}.lg-topo h1{font-size:24px}.lg-simb{width:38px;height:49px}.lg-pin{padding:14px 14px 12px}.lg-pin .pinpad{gap:8px}.lg-pin .pinpad button{height:54px}.lg-dots{margin:12px 0 2px}}
 </style>
 </head>
 <body>
@@ -1353,6 +1353,13 @@ document.addEventListener('keydown', e => {
 const CORES_AV = ['#ff4e00', '#2563eb', '#16a34a', '#c026d3', '#d97706', '#0891b2', '#e11d48', '#7c3aed'];
 const corAvatar = nome => { let h = 0; for (const c of String(nome)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return CORES_AV[h % CORES_AV.length]; };
 const avatar = (nome, cls = '') => `<span class="lg-av ${cls}" style="--av:${corAvatar(nome)}" aria-hidden="true">${esc((String(nome).trim()[0] || '?').toUpperCase())}</span>`;
+// a tela de entrar ocupa só a altura que sobra (sem rolagem); se não couber (tela muito baixa), aí sim rola
+function caberLogin() {
+  const lg = document.querySelector('.lg'); if (!lg || S.tela !== 'login') return;
+  lg.style.minHeight = ''; const sobra = innerHeight - document.documentElement.scrollHeight;
+  if (sobra > 0) lg.style.minHeight = (lg.offsetHeight + sobra) + 'px';
+}
+addEventListener('resize', () => { clearTimeout(caberLogin.t); caberLogin.t = setTimeout(caberLogin, 120); });
 function telaLogin() {
   const ultimo = store.get('wms_ultimo') || '';
   let sel = EST.usuarios.length === 1 ? EST.usuarios[0].id : '', pin = '', msg = '', ocupado = false;
@@ -1380,6 +1387,7 @@ function telaLogin() {
     document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { sel = b.dataset.u; pin = ''; msg = ''; draw(true); });
     document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tecla(b.dataset.k));
     const t = $('#lgtroca'); if (t) t.onclick = () => { sel = ''; pin = ''; msg = ''; draw(true); };
+    caberLogin();
   };
   // atualiza só os pontos e botões (sem redesenhar a tela a cada número)
   const miolo = () => {
