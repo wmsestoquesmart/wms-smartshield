@@ -1059,9 +1059,46 @@ header,body.com-lateral header,#gaveta,#barra:not([hidden]){-webkit-backdrop-fil
 header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
 #gaveta{background:var(--card)!important}
 #barra:not([hidden]){background:color-mix(in srgb,var(--card) 97%,transparent)!important}
+
+/* ===== Entrar ===== */
+#app[data-tela=login]{max-width:460px;margin:0 auto}
+.lg{display:flex;flex-direction:column;gap:22px;padding-top:6px;min-height:calc(100dvh - 150px);justify-content:center}
+.lg-topo{display:flex;align-items:center;gap:14px}.lg-topo h1{margin:0;font-size:28px;letter-spacing:-.02em;line-height:1.1}.lg-topo .note{margin-top:2px}
+.lg-simb{flex:none;width:46px;height:59px;display:block}.lg-simb svg{width:100%;height:100%;display:block}
+.lg-passo h2{margin:0 0 12px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.lg-passo.entra{animation:lg-entra .26s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lg-entra{from{opacity:0;transform:translate3d(0,10px,0)}}
+.lg-us{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+.lg-u{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 12px 16px;min-height:132px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:transform var(--m-out) ease,border-color var(--m-out) ease}
+.lg-u:active{transform:scale(.97)}.lg-u:focus-visible{outline:3px solid var(--acc-line);outline-offset:2px}
+.lg-nm{font-weight:700;font-size:17px;text-align:center;overflow-wrap:anywhere}
+.lg-ult{margin-top:-4px;font:700 10.5px var(--font);text-transform:uppercase;letter-spacing:.05em;color:var(--acc-text);background:var(--acc2);padding:3px 7px;border-radius:999px}
+.lg-av{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--av);color:#fff;font:800 24px/1 var(--font);flex:none}
+.lg-av.gr{width:52px;height:52px;font-size:22px}
+.lg-pin{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 16px 16px}
+.lg-quem{display:flex;align-items:center;gap:12px}.lg-quem h2{margin:0;font-size:20px;font-weight:800;text-transform:none;letter-spacing:-.01em;color:var(--ink)}.lg-quem>div{flex:1;min-width:0}
+.lg-troca{flex:none;min-height:40px}
+.lg-dots{display:flex;justify-content:center;gap:14px;margin:22px 0 6px}
+.lg-dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--line2);transition:transform .15s cubic-bezier(.3,1.7,.5,1),background-color .12s,border-color .12s}
+.lg-dots i.opc{border-style:dashed}
+.lg-dots i.f{background:var(--acc);border-color:var(--acc);border-style:solid;transform:scale(1.12)}
+.lg-dots.erro i{border-color:var(--bad)}
+.lg-dots.treme{animation:lg-treme .4s cubic-bezier(.36,.07,.19,.97)}
+@keyframes lg-treme{10%,90%{transform:translate3d(-2px,0,0)}20%,80%{transform:translate3d(4px,0,0)}30%,50%,70%{transform:translate3d(-7px,0,0)}40%,60%{transform:translate3d(7px,0,0)}}
+.lg-msg{min-height:22px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--bad);font-weight:600;font-size:14.5px;text-align:center}.lg-msg svg{width:16px;height:16px;flex:none}
+.lg-pin .pinpad{margin-top:6px}
+.lg-pin .pinpad button:disabled{opacity:.4;cursor:default}
+.lg-ok{transition:background-color .15s,color .15s,border-color .15s}
+.lg-ok.pronto{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.lg-ok.pronto:disabled{opacity:.85}
+.lg-gira{display:inline-block;width:22px;height:22px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:lg-roda .7s linear infinite}
+@keyframes lg-roda{to{transform:rotate(360deg)}}
+.lg-dica{text-align:center;margin-top:12px}
+@media (prefers-reduced-motion:reduce){.lg-passo.entra,.lg-dots.treme{animation:none}}
+@media (max-height:700px){.lg{gap:14px}.lg-topo h1{font-size:24px}.lg-simb{width:38px;height:49px}.lg-pin .pinpad button{height:56px}.lg-dots{margin:14px 0 4px}}
 </style>
 </head>
 <body>
+<template id="tpl-simbolo"><svg viewBox="0 0 465.998 601.307" aria-hidden="true"><path fill="#ff4e00" fill-rule="nonzero" d="M48.68 435.11 C93.65 492.69 149.06 539.48 213.34 574.19 L213.34 574.19 C225.61 580.81 240.39 580.81 252.65 574.19 L252.65 574.19 C316.94 539.48 372.34 492.69 417.32 435.11 C434.43 411.95 443.84 383.34 443.84 354.54 L443.84 63.31 C443.84 52.60 436.28 43.37 425.78 41.27 L425.78 41.27 C298.53 15.79 167.49 15.79 40.24 41.27 L40.24 41.27 C29.72 43.37 22.15 52.61 22.15 63.34 L22.15 354.54 C22.15 383.34 31.57 411.95 48.68 435.11 M202.82 593.68 L195.56 589.76 C131.27 555.04 75.19 506.91 31.13 448.63 L30.96 448.40 C10.87 421.83 0.00 389.43 0.00 356.12 L0.00 63.32 C0.00 42.05 15.02 23.72 35.88 19.54 L35.88 19.54 C166.01 -6.52 300.01 -6.51 430.13 19.55 L430.13 19.55 C450.99 23.72 466.00 42.04 466.00 63.31 L466.00 364.10 C466.00 392.23 456.82 419.60 439.85 442.04 L439.85 442.04 C392.51 504.66 332.26 556.38 263.18 593.68 L263.18 593.68 C244.34 603.85 221.65 603.85 202.82 593.68"/><path fill="#ff4e00" fill-rule="nonzero" d="M364.71 158.80 L275.74 107.44 L234.42 83.57 C231.60 81.93 228.11 81.93 225.29 83.57 L99.68 156.12 C95.73 158.40 95.73 164.10 99.68 166.38 L132.11 185.09 C134.94 186.72 138.42 186.72 141.24 185.09 L225.29 136.55 C228.12 134.92 231.60 134.92 234.42 136.55 L318.83 185.27 C321.66 186.90 323.40 189.92 323.40 193.18 L323.40 242.58 L235.10 191.59 C232.28 189.96 228.80 189.96 225.98 191.59 L193.54 210.30 C189.59 212.58 189.59 218.28 193.54 220.56 L323.40 295.57 L364.72 271.69 C367.54 270.06 369.28 267.05 369.28 263.79 L369.28 166.71 C369.28 163.45 367.54 160.43 364.71 158.80"/><path fill="#ff4e00" fill-rule="nonzero" d="M366.31 372.16 L333.88 353.45 C331.06 351.82 327.58 351.82 324.76 353.45 L240.71 401.99 C237.88 403.63 234.40 403.63 231.58 402.00 L147.17 353.27 C144.34 351.64 142.60 348.63 142.60 345.37 L142.60 295.96 L230.90 346.96 C233.72 348.59 237.20 348.59 240.02 346.96 L272.45 328.24 C276.40 325.97 276.41 320.27 272.46 317.99 L142.60 242.97 L101.28 266.85 C98.46 268.48 96.72 271.50 96.72 274.76 L96.72 371.84 C96.72 375.10 98.46 378.11 101.29 379.74 L190.26 431.10 L231.58 454.98 C234.40 456.61 237.88 456.61 240.71 454.98 L366.32 382.42 C370.27 380.14 370.26 374.44 366.31 372.16"/></svg></template>
 <div id="abertura" aria-hidden="true"><div id="ablogo"><svg id="absvg" viewBox="0 0 465.998 601.307" shape-rendering="geometricPrecision"><path fill="#ff4e00" fill-rule="nonzero" d="M48.68 435.11 C93.65 492.69 149.06 539.48 213.34 574.19 L213.34 574.19 C225.61 580.81 240.39 580.81 252.65 574.19 L252.65 574.19 C316.94 539.48 372.34 492.69 417.32 435.11 C434.43 411.95 443.84 383.34 443.84 354.54 L443.84 63.31 C443.84 52.60 436.28 43.37 425.78 41.27 L425.78 41.27 C298.53 15.79 167.49 15.79 40.24 41.27 L40.24 41.27 C29.72 43.37 22.15 52.61 22.15 63.34 L22.15 354.54 C22.15 383.34 31.57 411.95 48.68 435.11 M202.82 593.68 L195.56 589.76 C131.27 555.04 75.19 506.91 31.13 448.63 L30.96 448.40 C10.87 421.83 0.00 389.43 0.00 356.12 L0.00 63.32 C0.00 42.05 15.02 23.72 35.88 19.54 L35.88 19.54 C166.01 -6.52 300.01 -6.51 430.13 19.55 L430.13 19.55 C450.99 23.72 466.00 42.04 466.00 63.31 L466.00 364.10 C466.00 392.23 456.82 419.60 439.85 442.04 L439.85 442.04 C392.51 504.66 332.26 556.38 263.18 593.68 L263.18 593.68 C244.34 603.85 221.65 603.85 202.82 593.68"/><path fill="#ff4e00" fill-rule="nonzero" d="M364.71 158.80 L275.74 107.44 L234.42 83.57 C231.60 81.93 228.11 81.93 225.29 83.57 L99.68 156.12 C95.73 158.40 95.73 164.10 99.68 166.38 L132.11 185.09 C134.94 186.72 138.42 186.72 141.24 185.09 L225.29 136.55 C228.12 134.92 231.60 134.92 234.42 136.55 L318.83 185.27 C321.66 186.90 323.40 189.92 323.40 193.18 L323.40 242.58 L235.10 191.59 C232.28 189.96 228.80 189.96 225.98 191.59 L193.54 210.30 C189.59 212.58 189.59 218.28 193.54 220.56 L323.40 295.57 L364.72 271.69 C367.54 270.06 369.28 267.05 369.28 263.79 L369.28 166.71 C369.28 163.45 367.54 160.43 364.71 158.80"/><path fill="#ff4e00" fill-rule="nonzero" d="M366.31 372.16 L333.88 353.45 C331.06 351.82 327.58 351.82 324.76 353.45 L240.71 401.99 C237.88 403.63 234.40 403.63 231.58 402.00 L147.17 353.27 C144.34 351.64 142.60 348.63 142.60 345.37 L142.60 295.96 L230.90 346.96 C233.72 348.59 237.20 348.59 240.02 346.96 L272.45 328.24 C276.40 325.97 276.41 320.27 272.46 317.99 L142.60 242.97 L101.28 266.85 C98.46 268.48 96.72 271.50 96.72 274.76 L96.72 371.84 C96.72 375.10 98.46 378.11 101.29 379.74 L190.26 431.10 L231.58 454.98 C234.40 456.61 237.88 456.61 240.71 454.98 L366.32 382.42 C370.27 380.14 370.26 374.44 366.31 372.16"/></svg></div><i id="abcheia"></i></div>
 <header><button id="menu" type="button" aria-label="Abrir menu" aria-controls="gaveta" aria-expanded="false" style="display:none"></button><button id="back" style="display:none" aria-label="Voltar"></button><a href="#" id="marca" aria-label="WMS Smart Shield: ir para o Início"><span>WMS</span><i class="logo" aria-hidden="true"></i></a><button id="tema" type="button"></button></header>
 <div id="scrim"></div><nav id="gaveta" aria-label="Menu"></nav>
@@ -1311,26 +1348,63 @@ document.addEventListener('keydown', e => {
   const k = /^[0-9]$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'apagar' : e.key === 'Enter' ? 'ok' : null;
   if (!k) return; e.preventDefault(); LOGIN(k);
 });
+// Entrar: 1) escolher quem é (cartões com a inicial; o último a entrar vem primeiro) 2) "Olá, fulano" + PIN.
+// Erro aparece logo abaixo dos pontos (não some), com tremida e vibração. 6 dígitos entram sozinhos.
+const CORES_AV = ['#ff4e00', '#2563eb', '#16a34a', '#c026d3', '#d97706', '#0891b2', '#e11d48', '#7c3aed'];
+const corAvatar = nome => { let h = 0; for (const c of String(nome)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return CORES_AV[h % CORES_AV.length]; };
+const avatar = (nome, cls = '') => `<span class="lg-av ${cls}" style="--av:${corAvatar(nome)}" aria-hidden="true">${esc((String(nome).trim()[0] || '?').toUpperCase())}</span>`;
 function telaLogin() {
-  let sel = store.get('wms_ultimo') || '', pin = '';
-  if (!EST.usuarios.some(u => u.id === sel)) sel = EST.usuarios.length === 1 ? EST.usuarios[0].id : '';
-  const draw = () => {
-    $('#app').innerHTML = `<div class="card"><h3>Quem é você?</h3><div class="chips">${EST.usuarios.map(u => `<button class="chip${u.id === sel ? ' on' : ''}" data-u="${u.id}">${esc(u.nome)}</button>`).join('')}</div></div>
-      <div class="card" style="${sel ? '' : 'opacity:.4;pointer-events:none'}"><h3>PIN</h3><div class="dots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < pin.length ? 'f' : ''}"></i>`).join('')}</div>
-      <div class="note so-pc" style="margin:-4px 0 8px;text-align:center">Pode digitar o PIN no teclado e apertar Enter.</div><div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'apagar', 0, 'ok'].map(k => `<button data-k="${k}" ${k === 'apagar' ? 'aria-label="Apagar"' : k === 'ok' ? 'aria-label="Entrar"' : ''}>${k === 'apagar' ? ic('apagar') : k === 'ok' ? ic('check') : k}</button>`).join('')}</div></div>`;
-    document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { sel = b.dataset.u; pin = ''; draw(); });
+  const ultimo = store.get('wms_ultimo') || '';
+  let sel = EST.usuarios.length === 1 ? EST.usuarios[0].id : '', pin = '', msg = '', ocupado = false;
+  const us = [...EST.usuarios].sort((a, b) => (b.id === ultimo) - (a.id === ultimo) || a.nome.localeCompare(b.nome));
+  const h = new Date().getHours(), saud = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const dia = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const simbolo = ($('#tpl-simbolo') || {}).innerHTML || '';
+  const u = () => EST.usuarios.find(x => x.id === sel);
+  const pontos = () => [0, 1, 2, 3, 4, 5].map(i => `<i class="${i < pin.length ? 'f' : ''}${i >= 4 ? ' opc' : ''}"></i>`).join('');
+  const draw = (anim) => {
+    const x = u();
+    $('#app').innerHTML = `<div class="lg">
+      <div class="lg-topo"><span class="lg-simb">${simbolo}</span><div><h1>${saud}</h1><div class="note">${esc(dia.charAt(0).toUpperCase() + dia.slice(1))}</div></div></div>
+      ${!x ? `<section class="lg-passo${anim ? ' entra' : ''}" aria-labelledby="lgq"><h2 id="lgq">Quem vai entrar?</h2>
+          <div class="lg-us">${us.map(p => `<button type="button" class="lg-u" data-u="${p.id}">${avatar(p.nome)}<span class="lg-nm">${esc(p.nome)}</span>${p.id === ultimo ? '<span class="lg-ult">último acesso</span>' : ''}</button>`).join('')}</div></section>`
+      : `<section class="lg-passo lg-pin${anim ? ' entra' : ''}" aria-labelledby="lgo">
+          <div class="lg-quem">${avatar(x.nome, 'gr')}<div><h2 id="lgo">Olá, ${esc(x.nome.split(' ')[0])}</h2><div class="note">Digite seu PIN</div></div>
+            ${EST.usuarios.length > 1 ? '<button type="button" class="chip lg-troca" id="lgtroca">Trocar</button>' : ''}</div>
+          <div class="lg-dots${msg ? ' erro' : ''}" id="lgdots" role="img" aria-label="${pin.length} de 4 a 6 números digitados">${pontos()}</div>
+          <div class="lg-msg" id="lgmsg" role="alert">${msg ? ic('alerta') + esc(msg) : ''}</div>
+          <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}
+            <button type="button" data-k="apagar" aria-label="Apagar" ${pin ? '' : 'disabled'}>${ic('apagar')}</button><button type="button" data-k="0">0</button>
+            <button type="button" data-k="ok" class="lg-ok${pin.length >= 4 ? ' pronto' : ''}" aria-label="Entrar" ${pin.length >= 4 && !ocupado ? '' : 'disabled'}>${ocupado ? '<span class="lg-gira" aria-hidden="true"></span>' : ic('seta-dir')}</button></div>
+          <div class="note so-pc lg-dica">Pode digitar o PIN no teclado e apertar Enter.</div></section>`}</div>`;
+    document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { sel = b.dataset.u; pin = ''; msg = ''; draw(true); });
     document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tecla(b.dataset.k));
+    const t = $('#lgtroca'); if (t) t.onclick = () => { sel = ''; pin = ''; msg = ''; draw(true); };
+  };
+  // atualiza só os pontos e botões (sem redesenhar a tela a cada número)
+  const miolo = () => {
+    const d = $('#lgdots'); if (!d) return draw();
+    d.innerHTML = pontos(); d.classList.toggle('erro', !!msg); d.setAttribute('aria-label', `${pin.length} de 4 a 6 números digitados`);
+    $('#lgmsg').innerHTML = msg ? ic('alerta') + esc(msg) : '';
+    const ok = $('[data-k=ok]'); ok.disabled = pin.length < 4 || ocupado; ok.classList.toggle('pronto', pin.length >= 4);
+    ok.innerHTML = ocupado ? '<span class="lg-gira" aria-hidden="true"></span>' : ic('seta-dir');
+    $('[data-k=apagar]').disabled = !pin;
   };
   const tecla = k => {
-    if (!sel) return toast('Escolha primeiro quem é você', 'bad');
-    if (k === 'apagar') pin = pin.slice(0, -1); else if (k === 'ok') return entrar(); else if (pin.length < 6) pin += k;
-    draw();
+    if (!u()) return; if (ocupado) return;
+    if (k === 'apagar') pin = pin.slice(0, -1); else if (k === 'ok') return entrar(); else if (pin.length < 6) { pin += k; vibrate(8); }
+    msg = ''; miolo();
+    if (pin.length === 6) entrar();
   };
   LOGIN = tecla;
   const entrar = async () => {
-    if (pin.length < 4) return toast('PIN tem de 4 a 6 números', 'bad');
-    try { busy($('#app'), true); const r = await call('login', { id: sel, pin }); store.set('wms_ultimo', sel); entrou(r); }
-    catch (e) { pin = ''; draw(); toast(e.message, 'bad'); vibrate(200); } finally { busy($('#app'), false); }
+    if (pin.length < 4) { msg = 'O PIN tem de 4 a 6 números.'; return miolo(); }
+    ocupado = true; miolo();
+    try { const r = await call('login', { id: sel, pin }); store.set('wms_ultimo', sel); entrou(r); }
+    catch (e) {
+      ocupado = false; pin = ''; msg = /PIN incorreto/i.test(e.message) ? 'PIN incorreto. Tente de novo.' : e.message; miolo(); vibrate([60, 40, 60]);
+      const d = $('#lgdots'); if (d) { d.classList.remove('treme'); void d.offsetWidth; d.classList.add('treme'); }
+    }
   };
   draw();
 }
