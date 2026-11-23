@@ -1181,6 +1181,22 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
 .cx3d-leg{display:flex;flex-direction:column;gap:6px}.cx3d-leg>div{display:flex;align-items:center;gap:10px;font-size:14.5px}
 .cx3d-leg .sw{width:16px;height:16px;border-radius:5px;flex:none}.cx3d-leg span:not(.sw){display:block;line-height:1.35}.cx3d-leg small{display:block;color:var(--mute);font-size:12.5px}
 @media (min-width:768px){dialog#cx3d{width:min(760px,calc(100vw - 32px))}}
+
+/* Início no computador: Aprovações com detalhes, Contagem com o anel grande, textos de apoio no pé dos cards (celular não muda) */
+.so-desk{display:none}
+@media (min-width:1024px){
+  body.com-lateral .dash .meia{min-height:100%}
+  body.com-lateral .haprov #dApr2,body.com-lateral .hcont.meia .anelbox>div:last-child{margin-top:auto}
+  body.com-lateral .so-desk{display:flex}
+  body.com-lateral .apr-det{flex-direction:column;gap:0;margin:10px 0 14px}
+  body.com-lateral .ad-l{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
+  body.com-lateral .ad-l:last-child{border-bottom:0}
+  body.com-lateral .ad-l span{display:flex;align-items:center;gap:8px;min-width:0}.ad-l svg{width:16px;height:16px;flex:none}
+  body.com-lateral .ad-l b{font:600 15px/1 var(--mono);color:var(--ink);white-space:nowrap}
+  body.com-lateral .hcont.meia .anelbox{flex:1;flex-direction:column;align-items:stretch;gap:12px}
+  body.com-lateral .hcont.meia .anel{align-self:center;width:clamp(130px,12.5vw,200px);height:clamp(130px,12.5vw,200px);margin:0}
+  body.com-lateral .hcont.meia .anel b{font-size:clamp(28px,2.8vw,44px)}body.com-lateral .hcont.meia .anel b small{font-size:.45em}
+}
 </style>
 </head>
 <body>
@@ -1691,7 +1707,7 @@ async function telaHome() {
       <div class="hero-num"><span class="num" id="dSep">…</span><span class="hero-un" id="dSepUn"></span></div>
       <div class="hero-linha"><div class="hero-chips" id="dSepChips"></div><small class="note" id="dSep2">&nbsp;</small></div>
       <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>
-    ${u.admin ? `<button class="card dc meia haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><small class="note" id="dApr2">&nbsp;</small></button>${cont(true)}`
+    ${u.admin ? `<button class="card dc meia haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><div class="apr-det so-desk" id="dAprDet"></div><small class="note" id="dApr2">&nbsp;</small></button>${cont(true)}`
       : `${cont(false)}<div class="hacoes larga"><button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
     ${u.admin ? `<button class="card toda hritmo" id="cRit" data-go="ritmo" hidden>${ic('alerta')}<span id="dRit"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<div class="card toda hmov"><div class="hm-cab"><h3>Últimas movimentações</h3><button type="button" class="hm-ver" id="verMov">Ver todas ${ic('chevron-right')}</button></div>
@@ -1724,6 +1740,12 @@ async function telaHome() {
     S.npend = p.length; put('dApr', String(p.length)); pintarMenu();
     put('dApr2', p.length ? (p.length === 1 ? 'ajuste esperando você' : 'ajustes esperando você') : `${ic('check')} Nada esperando`);
     const c = $('#cApr'); if (c) c.classList.toggle('tem', p.length > 0);
+    // só no computador: de onde vem o que está esperando e há quanto tempo
+    const nc = p.filter(x => x.tipo === 'CONTAGEM').length, ns = p.filter(x => x.tipo === 'SAIDA').length, ne = p.filter(x => x.tipo === 'ENTRADA').length;
+    const velho = p.length ? Math.min(...p.map(x => new Date(x.data).getTime())) : 0, hh = velho ? (Date.now() - velho) / 36e5 : 0;
+    const ha = !velho ? '—' : hh < 1 ? 'menos de 1 h' : hh < 48 ? Math.floor(hh) + ' h' : Math.floor(hh / 24) + ' dias';
+    const lin = (t, v, ic_) => `<div class="ad-l"><span>${ic(ic_)}${t}</span><b>${v}</b></div>`;
+    put('dAprDet', lin('Contagens com diferença', nc, 'check') + lin('Saídas de operadores', ns, 'saida') + lin('Entradas de operadores', ne, 'entrada') + lin('Esperando há', ha, 'clock'));
   }).catch(e => falha('dApr', e));
   call('vaiAcabar').then(r => {
     const n = r.comprarAgora, c = $('#cRit'); if (!c || !n) return;
