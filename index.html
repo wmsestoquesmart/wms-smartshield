@@ -1253,6 +1253,27 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 #app[data-tela=aprov]>.ap-vazio svg{width:44px;height:44px;padding:14px;box-sizing:content-box;border-radius:50%;background:color-mix(in srgb,var(--sucesso) 13%,transparent)}
 #app[data-tela=aprov]>.ap-vazio b{font-size:20px}#app[data-tela=aprov]>.ap-vazio .note{max-width:420px;font-size:15px;line-height:1.5}
 @media (min-width:1024px){body.com-lateral #app[data-tela=aprov]>.ap-vazio{min-height:calc(100vh - 200px)}}
+
+/* campo que abre uma lista (no lugar do select nativo) */
+.campo-esc{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--field);color:var(--ink);font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.campo-esc>span:not(.sitcor){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.campo-esc>svg:last-child{width:18px;height:18px;flex:none;color:var(--mute)}
+.campo-esc.vazio{font-weight:500;color:var(--mute)}.campo-esc.vazio>svg:first-child{width:16px;height:16px;flex:none}
+.campo-esc .sitcor{width:11px;height:11px}
+.campo-esc:hover{border-color:var(--hover-line)}.campo-esc:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sitop{width:100%;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;text-align:left;padding:4px 8px;border-radius:0;transition:background-color .12s ease}
+.sitop:hover{background:var(--card2)}.sitop.on{background:var(--acc2);color:var(--acc-text);font-weight:700}
+.sitop:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.sitmk{width:20px;height:20px;flex:none;display:flex;align-items:center;justify-content:center}.sitmk svg{width:18px;height:18px}
+.sitcor.nenhuma{background:none;border:1.5px dashed var(--mute);box-sizing:border-box}.sitcor.sem{background:var(--line2)}
+.adsep{height:1px;background:var(--line2);margin:18px 0 4px}
+/* Administração › Separação no computador: cards da mesma altura, o botão de salvar no pé de cada um */
+@media (min-width:1200px){
+  body.com-lateral #app[data-aba=sep] #ad{align-items:stretch}
+  body.com-lateral #app[data-aba=sep] #ad>.adsec{display:flex;flex-direction:column}
+  body.com-lateral #app[data-aba=sep] #ad>.adsec>.btn:last-child{margin-top:auto}
+  body.com-lateral #app[data-aba=sep] #ad>.adsec>:nth-last-child(2){margin-bottom:16px}
+}
 </style>
 </head>
 <body>
@@ -4320,7 +4341,7 @@ async function telaAdmin(aba) {
       // Três blocos com divisória: quais pedidos entram, conferência na bancada e avisos.
       // O que se configura uma vez (planilha, Firebase) mostra só a situação e fica recolhido em "Trocar…".
       const cf = await call('config'); let ss = await call('situacoesVenda');
-      const v = { dias: cf.sepDias, diasAnd: cf.sepDiasAndamento, atraso: cf.atrasoHoras || 24 };
+      const v = { dias: cf.sepDias, diasAnd: cf.sepDiasAndamento, atraso: cf.atrasoHoras || 24, sconf: String(cf.sitConferido || '') };
       const guardar = () => { // mantém o que foi digitado quando a tela se redesenha
         const n = id => { const e = $('#' + id); return e && e.value !== '' ? +e.value : null; };
         v.dias = n('sdias') ?? v.dias; v.diasAnd = n('sdiasand') ?? v.diasAnd; v.atraso = n('satraso') ?? v.atraso;
@@ -4340,30 +4361,32 @@ async function telaAdmin(aba) {
             <button class="btn" id="ssalva">Salvar</button></section>
 
           <section class="adsec"><h3>Conferência na bancada</h3>
-            <label for="sconf">Depois de conferido, o pedido vai para</label>
-            <select id="sconf"><option value="">Não mudar a situação no Bling</option>${ss.map(x => `<option value="${esc(x.id)}" ${String(cf.sitConferido) === String(x.id) ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
+            <label id="sconfl">Depois de conferido, o pedido vai para</label>
+            ${(() => { const x = ss.find(y => String(y.id) === v.sconf); return `<button type="button" class="campo-esc${x ? '' : ' vazio'}" id="sconfb" aria-labelledby="sconfl sconfb" aria-haspopup="dialog">
+              ${x ? ponto(x.cor) : ic('x')}<span>${x ? esc(x.nome) : 'Não mudar a situação no Bling'}</span>${ic('chevron-down')}</button>`; })()}
             <label class="ucheck"><input type="checkbox" id="cdanfe" ${cf.imprimirDanfe !== false ? 'checked' : ''}><span><b>Imprimir a DANFE simplificada</b><small>Etiqueta 10 × 15 cm que sai logo depois da etiqueta de envio.</small></span></label>
             <div class="estado ${cf.planilhaUrl && cf.temPlanilhaToken ? 'ok' : 'pend'}"><span class="et">${cf.planilhaUrl && cf.temPlanilhaToken ? ic('check') + ' Planilha PEDIDOS ligada' : ic('ponto') + ' Planilha PEDIDOS não ligada'}</span><small>Mostra o brinde do cliente e marca PEDIDO PRONTO ao concluir.</small></div>
             <details class="troca"${cf.planilhaUrl && cf.temPlanilhaToken ? '' : ' open'}><summary>${cf.planilhaUrl ? 'Trocar a planilha' : 'Ligar a planilha'}</summary>
               <label for="purl">URL do script (a mesma da extensão)</label><input id="purl" value="${esc(cf.planilhaUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
               <label for="ptok">Token${cf.temPlanilhaToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off"></details>
-            <button class="btn" id="csalva">Salvar conferência</button>
-            <p class="note">Precisa dos escopos "Pedidos de Venda" (com alteração de situação), "Logísticas" e "Notas Fiscais" no app do Bling.</p></section>
+            <p class="note">Precisa dos escopos "Pedidos de Venda" (com alteração de situação), "Logísticas" e "Notas Fiscais" no app do Bling.</p>
+            <button class="btn" id="csalva">Salvar conferência</button></section>
 
           <section class="adsec"><h3>Avisos</h3>
             <div class="estado ok"><span class="et">${ic('check')} Busca automática no Bling a cada 2 minutos</span><small>${cf.ultimaBuscaPedidos ? 'Última busca: ' + fdata(cf.ultimaBuscaPedidos) + '.' : 'Ainda não rodou.'} Pedido novo vira notificação nos celulares com o app.</small></div>
             <div class="estado ${cf.fcmProjeto ? 'ok' : 'pend'}"><span class="et">${cf.fcmProjeto ? `${ic('check')} Notificação no celular ligada` : ic('ponto') + ' Notificação no celular desligada'}</span><small>${cf.fcmProjeto ? `${cf.celulares} celular${cf.celulares === 1 ? '' : 'es'} com o app registrado${cf.celulares === 1 ? '' : 's'} · Firebase ${esc(cf.fcmProjeto)}` : 'Configure o Firebase abaixo.'}</small></div>
             ${cf.fcmProjeto ? '<button class="btn sec" id="fcmteste">Mandar notificação de teste</button>' : ''}
-            <label for="satraso">Avisar pedido atrasado depois de</label>
-            <div class="comund" style="max-width:220px"><input id="satraso" type="number" inputmode="numeric" min="1" max="240" value="${v.atraso}"><span>horas sem conferir</span></div>
-            <p class="note">Conta da data do pedido. Aparece um aviso no WMS de todos.</p>
-            <button class="btn" id="asalva">Salvar aviso</button>
             <details class="troca"${cf.fcmProjeto ? '' : ' open'}><summary>${cf.fcmProjeto ? 'Trocar a conta do Firebase' : 'Configurar o Firebase'}</summary>
               <label for="fcmconta">Conta de serviço (conteúdo do arquivo .json)</label>
               <textarea id="fcmconta" rows="3" autocomplete="off" spellcheck="false" placeholder='{ "type": "service_account", ... }'></textarea>
               <p class="note">No Firebase: engrenagem › Configurações do projeto › Contas de serviço › Gerar nova chave privada. Abra o arquivo, copie tudo e cole aqui.</p>
               <button class="btn sec" id="fcmsalva">Salvar conta de serviço</button>
-              ${cf.fcmProjeto ? '<button class="link perigo" id="fcmdesl">Desligar a notificação no celular</button>' : ''}</details></section>`;
+              ${cf.fcmProjeto ? '<button class="link perigo" id="fcmdesl">Desligar a notificação no celular</button>' : ''}</details>
+            <div class="adsep"></div>
+            <label for="satraso">Avisar pedido atrasado depois de</label>
+            <div class="comund" style="max-width:220px"><input id="satraso" type="number" inputmode="numeric" min="1" max="240" value="${v.atraso}"><span>horas sem conferir</span></div>
+            <p class="note">Conta da data do pedido. Aparece um aviso no WMS de todos.</p>
+            <button class="btn" id="asalva">Salvar aviso</button></section>`;
         const salvarSits = async msg => {
           guardar();
           try { ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias: v.dias || 3, diasAndamento: v.diasAnd || 15, atrasoHoras: v.atraso || 24 });
@@ -4372,13 +4395,29 @@ async function telaAdmin(aba) {
         $('#ssalva').onclick = () => salvarSits('Situações salvas');
         $('#asalva').onclick = () => salvarSits('Aviso salvo');
         $('#sitesc').onclick = () => escolherSituacoes();
-        $('#csalva').onclick = async () => { guardar(); try { const n = await call('salvarConfig', { sitConferido: $('#sconf').value, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, imprimirDanfe: $('#cdanfe').checked });
+        $('#sconfb').onclick = () => escolherConferido();
+        $('#csalva').onclick = async () => { guardar(); try { const n = await call('salvarConfig', { sitConferido: v.sconf, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, imprimirDanfe: $('#cdanfe').checked });
           Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, imprimirDanfe: n.imprimirDanfe }); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         $('#fcmsalva').onclick = async () => { const t = $('#fcmconta').value.trim(); if (!t) return toast('Cole o conteúdo do arquivo .json', 'bad');
           guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmConta: t })); toast('Firebase ligado', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         const ft = $('#fcmteste'); if (ft) ft.onclick = async () => { ft.disabled = true; try { const r = await call('testarNotificacao'); toast(`Notificação mandada para ${r.enviados} celular${r.enviados === 1 ? '' : 'es'}`, 'ok'); } catch (e) { toast(e.message, 'bad'); } ft.disabled = false; };
         const fd = $('#fcmdesl'); if (fd) fd.onclick = async () => { if (!(await confirmar({ titulo: 'Desligar a notificação no celular?', ok: 'Desligar', perigo: true, corpo: '<p class="note" style="margin:0">Os pedidos continuam sendo buscados, mas os celulares param de receber o aviso de pedido novo.</p>' }))) return;
           guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmDesligar: true })); draw(); } catch (e) { toast(e.message, 'bad'); } };
+      };
+      // "depois de conferido vai para": lista de uma escolha só, com a cor de cada situação
+      const escolherConferido = () => {
+        guardar();
+        let d = $('#sits'); if (!d) { d = document.createElement('dialog'); d.id = 'sits'; d.setAttribute('aria-labelledby', 'sitst'); document.body.appendChild(d); }
+        const op = (id, nome, cor) => `<button type="button" class="sitrow sitop${v.sconf === id ? ' on' : ''}" role="radio" aria-checked="${v.sconf === id}" data-sc="${esc(id)}">
+            <span class="sitmk">${v.sconf === id ? ic('check') : ''}</span>${cor === null ? `<span class="sitcor nenhuma" aria-hidden="true"></span>` : cor ? ponto(cor) : '<span class="sitcor sem" aria-hidden="true"></span>'}<span>${esc(nome)}</span></button>`;
+        d.innerHTML = `<div class="ucab2"><div><h2 id="sitst">Depois de conferido</h2><div class="note">Situação que o pedido recebe no Bling quando a bancada conclui.</div></div>
+            <button type="button" class="ufecha" id="sitsx" aria-label="Fechar">${ic('x')}</button></div>
+          <div class="sitlista" role="radiogroup" aria-labelledby="sitst">${op('', 'Não mudar a situação no Bling', null)}${ss.map(x => op(String(x.id), x.nome, x.cor || '')).join('')}</div>
+          <p class="note" style="text-align:center;margin-top:12px">Depois toque em <b>Salvar conferência</b> para valer.</p>`;
+        const fechar = () => { d.close(); draw(); };
+        d.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { v.sconf = b.dataset.sc; fechar(); });
+        $('#sitsx').onclick = fechar; d.oncancel = e => { e.preventDefault(); fechar(); }; d.onclick = e => { if (e.target === d) fechar(); };
+        d.showModal(); const on = d.querySelector('.sitop.on'); if (on) { on.focus(); on.scrollIntoView({ block: 'nearest' }); }
       };
       // lista das situações com caixinhas (no lugar dos 16 botões soltos)
       const escolherSituacoes = () => {
