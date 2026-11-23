@@ -1,0 +1,67 @@
+# Separação e expedição
+
+O caminho de um pedido: **Bling → lista de separação → separar nas prateleiras → conferir na bancada → etiqueta impressa → PEDIDO PRONTO**.
+
+## De onde vêm os pedidos
+
+- O WMS busca no Bling, **sozinho a cada 2 minutos**, os pedidos de venda nas situações escolhidas em **Administração › Separação**. Não existe botão de atualizar: a lista se atualiza sozinha.
+- Pedido novo gera **notificação** nos celulares com o app.
+- Se um pedido sai dessas situações no Bling antes de ser separado (cancelado, por exemplo), ele some da lista.
+
+## A tela Separação
+
+- No topo, em destaque, **quantos pedidos há para separar**.
+- **Filtro por transportadora** (Correios, Azul, Shopee, Mercado Livre, Braspress…). Dá para marcar várias. A escolha fica guardada no aparelho.
+- Cada pedido mostra número, cliente, transportadora e, se alguém já está separando, **"nome · 2 de 3"** com uma barrinha.
+- Os **separados nas últimas 24 h** ficam num bloco verde à parte, 3 por vez ("Ver mais"), marcados **conferido** ou **falta conferir**.
+
+## Separar um pedido
+
+1. Toque no pedido. Abre a **rota no mapa**: sai da bancada, entra em cada rua até a prateleira mais funda e volta, pelo lado mais curto.
+2. Em cada linha, vá até a prateleira e **bipe a etiqueta do endereço** (não o produto). Confirme a quantidade.
+   - Se a prateleira tem **dois produtos** (posições A e B), a tela diz qual metade pegar e exige a etiqueta exata. Com um produto só, vale qualquer etiqueta daquela prateleira.
+   - Se bipar o produto em vez do endereço, ele é conferido do mesmo jeito.
+   - **Produto sem endereço:** confirme à mão.
+3. **Caixa de película** aparece sempre como caixa ("2 caixas", com os filmes ao lado). Se ela não tem endereço próprio, a tela manda pegar no endereço do filme.
+4. A quantidade pega é descontada do endereço. Chegou a 0, o produto sai daquele endereço.
+5. Com **todas** as linhas completas, o pedido vira **SEPARADO**.
+
+## Vários pedidos numa viagem só (lote)
+
+Em Separação, **"Pegar os produtos de vários pedidos numa viagem só"**:
+
+1. Escolha os pedidos. O lote já parte dos pedidos do filtro de transportadora; há também **"Só de uma transportadora"**.
+2. O mesmo produto vira uma linha só com a soma, mostrando quanto é de cada pedido. A rota passa uma vez em cada prateleira.
+3. Ao confirmar uma linha, a quantidade é dividida na ordem dos pedidos e o endereço é descontado uma vez.
+4. Cada pedido que fica completo já vira SEPARADO.
+5. Na bancada, **monte cada pedido separado**: cada um é conferido sozinho e sai com a sua etiqueta.
+
+## Conferir na bancada
+
+Com tudo separado, toque **"Cheguei na bancada: conferir"**.
+
+1. **Bipe cada produto.** A caixa de película aceita o código do filme.
+2. Confirme o **brinde** que está na planilha PEDIDOS.
+3. **Mesma caixa:** se o mesmo cliente tem outro pedido ainda não conferido (ex.: a máquina num pedido e os acessórios em outro), a tela pergunta. **"Sim, mesma caixa"** confere os dois juntos (os dois precisam estar separados). Só o pedido que tem o frete imprime etiqueta e DANFE; o outro vai junto na caixa.
+4. **Concluir.** O WMS então:
+   - muda a situação do pedido no Bling para a escolhida em Administração › Separação;
+   - pega a **etiqueta de envio** (do Melhor Envio, se o envio for por lá; senão, do Bling) e manda para a impressora da bancada;
+   - imprime a **DANFE simplificada** 10 × 15 cm, se ligada;
+   - dá baixa do brinde no Bling;
+   - marca **PEDIDO PRONTO** na planilha.
+
+   Se uma dessas partes falhar, aparece um aviso, mas o pedido fica conferido. Resolva o que falhou à mão (ex.: imprimir a etiqueta pelo Bling).
+
+## Bancada (impressão)
+
+O PC de cada bancada fica aberto na tela **Bancada** (Configurações › "Usar este computador para imprimir as etiquetas", ou o endereço terminado em `#bancada`). Ele olha a fila a cada 3 segundos e imprime etiqueta e DANFE de cada pedido conferido naquela bancada.
+
+Para imprimir sem abrir a janela de impressão, o Chrome desse PC precisa ser aberto com a opção `--kiosk-printing` e a impressora térmica como padrão. Veja [Problemas comuns](10-problemas-comuns.md).
+
+## Pedido atrasado
+
+Pedido não conferido há mais de **24 horas** (ajustável em Administração › Separação), contando da data do pedido, gera um aviso na tela e notificação no aparelho (se permitida). O mesmo pedido só avisa de novo depois de 2 horas. O aviso não aparece no meio da Administração, das Configurações, da Bancada e da conferência.
+
+## Reabrir uma separação (admin)
+
+Se algo foi separado errado, o admin pode reabrir o pedido: ele volta para "separando" com as linhas zeradas.

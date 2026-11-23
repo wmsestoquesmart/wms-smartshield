@@ -10,6 +10,10 @@ Smart Shield vende, para lojistas de celular, máquinas de corte de película e 
 - Volume: cerca de 100 pedidos por dia, uma estação de expedição e conferência no **Checkout do Bling** com leitor de código de barras.
 - Uma **planilha Google "PEDIDOS"** controla a fase de cada pedido. A coluna `FASE` passa de `EXPEDIÇÃO` para `PEDIDO PRONTO`, e as colunas `BRINDES` e `FORMA DE ENVIO` também são usadas.
 
+## Documentação
+
+`docs/README.md` é o índice: manual da equipe (`docs/manual/`), documentação técnica (`docs/tecnico/`) e registros de decisão (`docs/decisoes/`, numerados 0001…). Ao mudar como uma tela funciona, atualize a página do manual dela no mesmo commit. Decisão nova ou que substitui outra: novo registro em `docs/decisoes/` (o antigo fica, marcado como substituído).
+
 ## O que existe neste repositório
 
 | Pasta | O que é | Onde roda |

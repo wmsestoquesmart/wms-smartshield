@@ -1,0 +1,37 @@
+# Endereços
+
+O WMS guarda **onde** cada produto fica e, se informado, **quanto tem** em cada lugar. Essa quantidade é auxiliar: o saldo oficial continua no Bling.
+
+## Como se lê um endereço
+
+`R1-LA-P2-3` = **Rua 1**, **Lado A** (LA = esquerda, LB = direita), **Profundidade 2** (prateleira, contando da frente para o fundo), **Nível 3** (altura, de 1 a 3).
+
+O WMS também entende `r1 la p2 3`, `R1LAP23` e `R1.LA.P2.3`.
+
+**Dois produtos na mesma prateleira:** cada um fica numa posição, **A** ou **B**, e o código ganha a letra no fim: `R3-LA-P2-2A`. A é a metade mais perto da P1 (de frente para a prateleira, no LA a A fica à esquerda; no LB, à direita).
+
+## Abas
+
+- **Onde fica / Guardar:** busque um produto ou endereço. Mostra o que está lá, a quantidade e o histórico. Daqui se **guarda** um produto num endereço, **tira**, muda a quantidade, escolhe a posição A/B e o endereço principal.
+- **Mapa:** as ruas e prateleiras, com vista 3D. O admin cria endereços aqui. Há também o botão que **tira dos endereços os produtos com saldo zero no Bling**.
+- **Sem endereço:** produtos ligados que ainda não têm lugar. Dá para guardar ali mesmo.
+- **Etiquetas** (admin): imprime as etiquetas.
+
+## Principal e reserva
+
+- Cada produto tem um endereço **principal** (onde se pega no dia a dia) e pode ter outros de **reserva**.
+- O primeiro endereço vira o principal. Quando o principal é tirado, o próximo no caminho assume.
+
+## Regras
+
+- Só o admin **cria e exclui** endereços, e só dá para excluir endereço **vazio**.
+- Qualquer usuário guarda e tira produtos.
+- A separação desconta a quantidade do endereço; chegou a 0, o produto sai dele.
+- Produto com saldo **zero no Bling** sai de todos os endereços (caixa de película: pelo saldo dos filmes). Isso roda ao atualizar a separação e no botão do Mapa.
+- Tudo fica no **histórico do endereço**: guardar, tirar, quantidade, posição, principal, separação (com o pedido), saldo zerado, criar e excluir.
+
+## Etiquetas
+
+- Tamanho 100 × 21,4 mm, 7 por folha de 100 × 150 mm (impressora térmica), código de barras com o código do endereço.
+- A seta aponta para cima: a etiqueta vai na **viga da frente, abaixo dos produtos**.
+- Por padrão saem as etiquetas A e B de todas as localizações.

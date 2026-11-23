@@ -1,0 +1,44 @@
+# Estoque no dia a dia
+
+Regra de ouro: **o saldo oficial é o do Bling.** Tudo o que muda quantidade no Bling passa pelas telas abaixo, e o que um operador lança espera um admin aprovar.
+
+## Saída rápida
+
+Para o que sai do estoque **sem documento no Bling**: uso interno, perda, demonstração, brinde avulso ou outro.
+
+> **Nunca** use para itens que já estão numa nota fiscal ou pedido de venda. O Bling já baixa esses; lançar aqui baixa em dobro.
+
+1. Busque o produto (nome, SKU ou código de barras).
+2. Quantidade e motivo. O motivo **"Outro" exige observação**.
+3. Confirmar.
+   - **Admin:** vai direto para o Bling.
+   - **Operador:** fica **pendente** em Aprovações e só vai para o Bling quando um admin aprovar. Se recusada, aparece como recusada.
+
+O histórico de saídas fica na própria tela (o admin vê de todos, com quem fez). Erro do Bling aparece como um **X**; toque nele para ver o motivo.
+
+Caixa de película: a baixa cai nos filmes (caixas × filmes por caixa), porque a caixa é um kit virtual no Bling.
+
+## Entrada rápida (operador)
+
+Mesma ideia da saída, ao contrário: soma no estoque e espera a aprovação de um admin.
+
+## Entrada e saldo (admin)
+
+- **Entrada:** soma no Bling com motivo (compra, devolução, produção ou outro com observação). Caixa de película entra nos filmes.
+- **Acertar saldo:** você informa o **total certo** e o WMS lança **só a diferença**. Se o saldo do Bling mudou desde que a tela mostrou (uma venda no meio), ele recusa e pede para conferir de novo. Caixa de película não tem acerto: acerte o filme.
+
+Entrada e acerto não mexem na quantidade das prateleiras (essa fica em Endereços › Onde fica).
+
+## Produtos
+
+Lista dos produtos com a quantidade do Bling lida na hora, o endereço principal e busca. Filtros: todos do Bling ou só os ativos no WMS; Todos / Com estoque / Zerados.
+
+- Caixa de película mostra quantas caixas dá para montar com os filmes. O filme aparece também em caixas.
+- Tocar no produto abre o detalhe:
+  - **Corrigir quantidade:** você informa o que contou. Vira uma contagem e vai para **Aprovações**; o Bling só muda quando o admin aprova.
+  - **Dar saída:** abre a Saída rápida já com o produto (caixa cai no filme).
+  - Kit não tem correção: há um botão para abrir o componente.
+
+## Valores em reais
+
+O WMS mostra o valor do produto (custo do fornecedor no Bling; sem custo, o preço de venda) só nas telas dele. **Todo lançamento no Bling vai com valor zero**, para não mexer no custo médio. Veja [decisão 0006](../decisoes/0006-lancamentos-com-valor-zero.md).

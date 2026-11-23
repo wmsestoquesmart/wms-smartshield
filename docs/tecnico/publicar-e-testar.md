@@ -1,0 +1,34 @@
+# Testar e publicar
+
+## Gerar os arquivos
+
+Depois de mudar `core.js`, `wrapper.ts`, `web/index.template.html`, `extensao/src/packer.js` ou `extensao/src/catalog.json`:
+
+```bash
+scripts/build.sh
+```
+
+Gera `supabase/functions/wms/index.ts` e `index.html`. Nunca edite esses dois à mão.
+
+## Testar (sempre antes de publicar)
+
+Precisa de um Postgres local na porta 5433 (usuário `postgres`, sem senha).
+
+```bash
+cd test && npm i
+node server.test.mjs            # servidor + banco de verdade + Bling simulado (fakebling.mjs)
+node devserver.mjs &            # tela + API local em http://localhost:8787
+python3 ui.py                   # fluxo da tela no Chrome (Playwright); capturas em test/shots/
+```
+
+## Publicar
+
+1. **Banco:** cole o SQL novo no SQL Editor do Supabase (só `add column if not exists` / `create table if not exists`; nunca apague dados sem perguntar).
+2. **Servidor:** `supabase functions deploy wms --no-verify-jwt` (com o CLI logado) ou cole `index.ts` no editor do painel e clique em "Deploy updates". Confira com `POST {"acao":"estado"}`.
+3. **Tela:** commit do `index.html` na `main`. A Vercel publica sozinha (o `.vercelignore` publica só a tela).
+4. **App Android:** push em `app/` dispara o GitHub Actions, que monta, assina (chave no cache do Actions ou nos segredos `ANDROID_KEYSTORE`/`ANDROID_KEYSTORE_PASSWORD`) e publica o APK em Releases e na raiz do site, com `versao-app.json`. O app compara o `versionCode` (número da execução do workflow) e oferece a atualização. Mudanças só na tela **não** precisam de APK novo: o app abre a tela da Vercel.
+5. **Extensão:** `extensao/build.sh` gera `dist/`. No PC da expedição, substitua os arquivos na mesma pasta e recarregue em `chrome://extensions`.
+
+## Ordem quando a mudança mexe em tudo
+
+Banco → servidor → tela. Assim a tela nova nunca chama uma ação que o servidor ainda não tem, e o servidor novo nunca usa uma coluna que o banco ainda não tem.

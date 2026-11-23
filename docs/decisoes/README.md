@@ -1,0 +1,20 @@
+# Decisões
+
+Cada arquivo registra uma decisão: o contexto, o que foi decidido, o que foi descartado e as consequências. Não apague registros antigos: quando uma decisão mudar, escreva um novo e marque o antigo como "Substituída por NNNN".
+
+Os registros 0001 a 0012 foram escritos em 23/11/2026, **depois** das decisões, a partir do histórico do git, do `CLAUDE.md` e das conversas registradas. A data de cada um é a do commit que implementou a decisão. Onde as alternativas não ficaram registradas na época, o texto diz isso.
+
+| Nº | Decisão | Situação |
+|---|---|---|
+| [0001](0001-bling-e-o-estoque-oficial.md) | O Bling é o estoque oficial; o WMS não guarda saldo | Aceita |
+| [0002](0002-supabase-e-vercel.md) | Supabase (função + Postgres) e Vercel no lugar do Apps Script | Aceita |
+| [0003](0003-core-sem-dependencia-de-plataforma.md) | Toda a lógica num `core.js` sem Deno nem Node | Aceita |
+| [0004](0004-operador-nao-lanca-direto.md) | Saída e entrada de operador passam por aprovação | Aceita |
+| [0005](0005-contagem-cega-e-aprovacao.md) | Contagem cega; toda diferença vai para aprovação; lança a diferença | Aceita (substitui o ajuste automático) |
+| [0006](0006-lancamentos-com-valor-zero.md) | Lançamentos no Bling com valor zero | Aceita |
+| [0007](0007-enderecamento.md) | Formato de endereço e posições A/B | Aceita |
+| [0008](0008-separacao-pela-etiqueta-do-endereco.md) | Separar bipando a etiqueta do endereço, não o produto | Aceita |
+| [0009](0009-expedicao-pelo-celular.md) | Conferência e etiqueta pelo celular no lugar do Checkout do Bling | Aceita |
+| [0010](0010-app-android-capacitor.md) | App Android como casca (Capacitor) que abre a tela da Vercel | Aceita |
+| [0011](0011-melhor-envio-por-token-pessoal.md) | Melhor Envio conectado por token pessoal | Aceita |
+| [0012](0012-mesma-caixa.md) | Mesma caixa: só o pedido com frete imprime | Aceita |

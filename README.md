@@ -1,15 +1,21 @@
 # WMS Smart Shield
 
-WMS interno da Smart Shield. O Bling continua sendo o estoque oficial; o WMS cuida do que ele não cobre:
+WMS interno da Smart Shield. O Bling continua sendo o estoque oficial; o WMS cuida do que acontece dentro do estoque:
 
-- **Saída rápida:** uso interno, perda, demonstração e brinde avulso, com baixa direto no Bling.
-- **Brinde automático:** baixa do brinde quando a extensão do Checkout confirma "Brinde colocado".
-- **Contagem cíclica:** contagem cega, com ajuste automático para diferenças pequenas e aprovação do administrador para as grandes.
-- **Relatório de perdas** em R$.
+- **Separação e expedição:** pedidos do Bling chegam sozinhos, separação pela etiqueta do endereço (um pedido ou vários numa viagem), conferência pelo celular, etiqueta de envio e DANFE impressas na bancada.
+- **Endereços:** onde cada produto fica, mapa, etiquetas.
+- **Contagem cíclica cega:** toda diferença vai para a aprovação do admin.
+- **Saída e entrada rápida, recebimento pela NF-e do fornecedor, Produtos, Comprar e Indicadores.**
+- **Brinde automático** pela extensão do Checkout do Bling.
 
 - **Tela:** https://wms-smartshield.vercel.app (Vercel, publica sozinha a cada push na `main`)
+- **App Android:** https://wms-smartshield.vercel.app/WMS-Smart-Shield.apk
 - **Servidor e banco:** Supabase (Edge Function `wms` + Postgres)
-- **Contexto completo, regras e pendências:** [CLAUDE.md](CLAUDE.md)
+
+## Documentação
+
+- [Manual da equipe, documentação técnica e decisões](docs/README.md)
+- [CLAUDE.md](CLAUDE.md): regras de negócio, infraestrutura e pendências (contexto do Claude Code)
 
 ```bash
 scripts/build.sh                      # gera index.html e supabase/functions/wms/index.ts
