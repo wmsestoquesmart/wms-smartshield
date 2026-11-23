@@ -608,6 +608,19 @@ await t('Braspress (sem etiqueta de envio): sai só a DANFE, sem aviso de etique
   assert.ok(x && x.conferidoEm && x.conferidoPor, 'lista de separados traz o pedido com quem conferiu'); assert.ok(sp.every(y => y.separadoEm), 'só separados');
   delete B.pedidos[513];
 });
+await t('medidas: admin cadastra medida e peso; vendidos sem medida aparecem; operador não altera', async () => {
+  let m = ok(await api('medidas', {}, op.sessao));
+  assert.ok(m.vendidos.some(v => v.codigo === 'CB-1-CC'), 'produtos vendidos nos pedidos dos últimos 30 dias');
+  assert.match((await api('salvarMedida', { sku: 'cb-1-cc', c: 100, l: 50, a: 20, peso: 80 }, op.sessao)).erro, /administradores/);
+  assert.match((await api('salvarMedida', { sku: 'CB-1-CC', c: 100, l: 0, a: 0 }, adm.sessao)).erro, /duas medidas/);
+  m = ok(await api('salvarMedida', { sku: ' cb-1-cc ', c: '100', l: 50, a: 20, peso: '80' }, adm.sessao));
+  const x = m.cadastradas.find(y => y.sku === 'CB-1-CC');
+  assert.deepEqual([x.c, x.l, x.a, x.peso], [100, 50, 20, 80]); assert.ok(x.nome, 'pega o nome do produto'); assert.equal(x.atualizadoPor, 'Danilo');
+  m = ok(await api('salvarMedida', { sku: 'CB-1-CC', c: 110, l: 50, a: 0, peso: 80 }, adm.sessao));
+  assert.equal(m.cadastradas.find(y => y.sku === 'CB-1-CC').c, 110, 'atualiza (e aceita objeto redondo)');
+  m = ok(await api('salvarMedida', { sku: 'CB-1-CC', apagar: true }, adm.sessao));
+  assert.ok(!m.cadastradas.some(y => y.sku === 'CB-1-CC'));
+});
 await t('Melhor Envio: conecta pelo app, acha a etiqueta pela chave da nota, gera e imprime na bancada', async () => {
   assert.match((await api('urlMe', {}, adm.sessao)).erro, /Client ID/);
   ok(await api('salvarConfig', { meClientId: 'MECID', meClientSecret: 'MESEC' }, adm.sessao));

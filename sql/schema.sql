@@ -278,3 +278,17 @@ alter table ritmo  enable row level security;
 alter table ritmo add column if not exists q365    double precision not null default 0; -- saiu em 12 meses (ou no histórico que há)
 alter table ritmo add column if not exists qsaz    double precision not null default 0; -- saiu no mesmo período do ano passado (até a compra chegar)
 alter table ritmo add column if not exists caminho double precision not null default 0; -- em pedidos de compra em aberto
+
+-- Medidas (23/11/2026): medida e peso de cada produto para o cálculo da caixa de envio e do peso (Administração › Medidas).
+-- Somam-se ao cadastro padrão da extensão (extensao/src/catalog.json); o daqui vale mais.
+create table if not exists medidas (
+  sku           text primary key,        -- SKU em maiúsculas, sem espaços
+  nome          text not null default '',
+  c             int not null default 0,  -- comprimento em mm
+  l             int not null default 0,  -- largura em mm
+  a             int not null default 0,  -- altura em mm (0 em uma medida = objeto redondo)
+  peso          int not null default 0,  -- gramas
+  atualizado_em timestamptz not null default now(),
+  atualizado_por text not null default ''
+);
+alter table medidas enable row level security;

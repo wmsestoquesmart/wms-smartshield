@@ -538,8 +538,8 @@ button.link.perigo{color:var(--bad);margin-top:10px;min-height:44px}
 .uir{flex:none;color:var(--mute);display:flex}.uir svg{width:18px;height:18px}
 .ucheck{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;font-weight:400;cursor:pointer}.ucheck input{width:22px;height:22px;flex:none;margin:2px 0 0}
 .ucheck span{display:flex;flex-direction:column;gap:2px}.ucheck small{color:var(--mute);font-size:14px;line-height:1.4}
-dialog#usr,dialog#sits{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
-dialog#usr::backdrop,dialog#sits::backdrop{background:rgba(0,0,0,.6)}
+dialog#usr,dialog#sits,dialog#mdd{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
+dialog#usr::backdrop,dialog#sits::backdrop,dialog#mdd::backdrop{background:rgba(0,0,0,.6)}
 .ucab2{display:flex;align-items:center;gap:12px;margin-bottom:16px}.ucab2>div{flex:1;min-width:0}.ucab2 h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
 .ufecha{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--card2);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}.ufecha svg{width:18px;height:18px}
 .uaviso{display:flex;gap:8px;align-items:center;color:var(--warn);font-weight:600;font-size:14px;margin-bottom:10px}.uaviso svg{width:18px;height:18px;flex:none}
@@ -1292,6 +1292,21 @@ dialog#seps{width:min(640px,calc(100vw - 32px))}
 #cx3d .mv-cab{gap:12px}.cx3d-peso{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;padding:6px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
 .cx3d-peso small{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}.cx3d-peso b{font:800 18px/1.15 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
 .cx3d-semp{margin:0}
+
+/* Administração › Medidas */
+.md-sec h3{display:flex;align-items:center;gap:8px}.md-sec h3 svg{width:18px;height:18px}.md-sec h3 .qtd{font:700 12px var(--font);padding:2px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mute)}
+.md-lista{margin-top:10px;border-top:1px solid var(--line)}
+.md-it{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.md-it:hover{background:var(--card2)}.md-it:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.md-it>svg:last-child{width:18px;height:18px;flex:none;color:var(--mute)}
+.md-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.md-c b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.md-c small{font:12.5px var(--mono);color:var(--mute)}
+.md-v{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.md-v b{font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}.md-v small{font-size:12.5px;color:var(--mute)}
+.md-falta{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:700;color:var(--acc-text);background:var(--acc2);padding:6px 10px;border-radius:999px}.md-falta svg{width:15px;height:15px}
+.md-campos{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+#mdd .link.perigo{display:block;margin:12px auto 0}
+@media (min-width:1200px){body.com-lateral #app[data-aba=medidas] #ad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:start}
+  body.com-lateral #app[data-aba=medidas] #ad>.adsec{max-width:none;margin:0;padding:20px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card2)}
+  body.com-lateral #app[data-aba=medidas] #ad>.adsec h3{margin-top:0}}
 </style>
 </head>
 <body>
@@ -1527,7 +1542,7 @@ async function iniciar() {
   try {
     EST = await call('estado');
     if (!EST.temUsuarios) { S.tela = 'setup'; return render(); }
-    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); return render(); } catch (e) {} }
+    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; setTimeout(carregarMedidas, 800); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); return render(); } catch (e) {} }
     S.tela = 'login'; render();
   } catch (e) { $('#app').innerHTML = `<div class="card err">Não consegui carregar: ${esc(e.message)}</div>`; }
 }
@@ -1698,7 +1713,7 @@ async function baixarAtualizacao(C) {
     d.close(); toast('Não consegui baixar a atualização: ' + (e.message || e), 'bad');
   } finally { if (ouvinte) ouvinte.remove(); }
 }
-function entrou(r) { setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
+function entrou(r) { setTimeout(carregarMedidas, 800); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
 
 // ============================================================ início
 // No celular o Início cabe numa tela só: mostra só as movimentações que cabem acima da barra de baixo (pelo menos 1)
@@ -2666,12 +2681,17 @@ const ESTRUTURA = {
   'FPRTAB-HD': { kit: 'CXTABHD25', per: 25 },
   'FPRTAB-MATTE': { kit: 'CXTABFOSCO25', per: 25 },
   'FPRTAB-MACFOSCO': { kit: 'CXTAB-MCFOSCO', per: 25 },
-}; // filme avulso -> { kit: caixa de película, per: filmes por caixa } (tabela da extensão)
+};
+// medidas cadastradas no WMS (Administração › Medidas): guardadas no aparelho para o cálculo sair na hora
+let MEDIDAS = []; try { MEDIDAS = JSON.parse(store.get('wms_medidas') || '[]'); } catch (e) { MEDIDAS = []; }
+const catalogoMedidas = () => { const m = new Map(CATALOGO.map(c => [String(c.sku).replace(/\s+/g, '').toUpperCase(), c]));
+  for (const x of MEDIDAS) m.set(x.sku, { sku: x.sku, name: x.nome || x.sku, dims: [x.c, x.l, x.a], weight: x.peso || 0, wms: true }); return m; };
+async function carregarMedidas() { try { const r = await call('medidas'); MEDIDAS = r.cadastradas; store.set('wms_medidas', JSON.stringify(MEDIDAS)); return r; } catch (e) { return null; } } // filme avulso -> { kit: caixa de película, per: filmes por caixa } (tabela da extensão)
 const CAIXAS = [{ id: '11', dims: [205, 150, 70] }, { id: '22', dims: [260, 190, 90] }, { id: '33', dims: [355, 150, 190] }, { id: '44', dims: [335, 210, 60] }, { id: '55', dims: [372, 262, 255] }];
 function caixaDoPedido(vendidos) {
   if (!window.Packer || !vendidos || !vendidos.length) return null;
   const nsku = x => String(x || '').replace(/\s+/g, '').toUpperCase();
-  const porSku = new Map(CATALOGO.map(c => [nsku(c.sku), c])), itens = [], faltam = [], semPeso = [];
+  const porSku = catalogoMedidas(), itens = [], faltam = [], semPeso = [];
   // filme avulso (sem medida própria): vai dentro da caixa de película dele, como na extensão (43 filmes = 1 caixa de 50)
   const linhas = [], kits = new Map();
   for (const v of vendidos) { const k = nsku(v.codigo), st = ESTRUTURA[k];
@@ -4432,7 +4452,7 @@ async function telaAprov() {
 async function telaAdmin(aba) {
   aba = aba || store.get('wms_admin_aba') || 'bling'; store.set('wms_admin_aba', aba); $('#app').dataset.aba = aba;
   if (aba === 'ext') aba = 'bling'; // a Extensão do Checkout agora fica em Integrações
-  const abas = { bling: 'Integrações', prods: 'Produtos', users: 'Usuários', brindes: 'Brindes', sep: 'Separação', regras: 'Regras' };
+  const abas = { bling: 'Integrações', prods: 'Produtos', users: 'Usuários', brindes: 'Brindes', sep: 'Separação', medidas: 'Medidas', regras: 'Regras' };
   guardaAbas(() => { $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === aba ? 'on' : ''}" data-t="${k}">${v}</button>`).join('')}</div><div id="ad" class="card note">Carregando…</div>`; });
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => telaAdmin(b.dataset.t));
   const box = () => $('#ad');
@@ -4700,6 +4720,61 @@ async function telaAdmin(aba) {
         };
       };
       draw(await call('usuarios'));
+    } else if (aba === 'medidas') {
+      // Medida e peso de cada produto (caixa de envio e peso na Separação e na Conferência).
+      // Em cima, o que foi vendido nos últimos 30 dias e está sem medida; embaixo, tudo o que tem medida, com busca.
+      let r = await carregarMedidas(); if (!r) r = await call('medidas');
+      let termo = '';
+      const nsku = x => String(x || '').replace(/\s+/g, '').toUpperCase();
+      const mm = v => Number(v || 0).toLocaleString('pt-BR');
+      const draw = () => {
+        const cat = catalogoMedidas(), temMed = k => { const c = cat.get(k); return c && c.dims.filter(x => Number(x) > 0).length >= 2; };
+        const vira = k => { const st = ESTRUTURA[k]; return !cat.has(k) && st && cat.has(nsku(st.kit)) ? st : null; }; // filme avulso: usa a caixa dele
+        const faltam = r.vendidos.filter(v => !temMed(nsku(v.codigo)) && !vira(nsku(v.codigo)));
+        const semPeso = [...cat.values()].filter(c => !(c.weight > 0));
+        const t = termo.trim().toLowerCase();
+        const todos = [...cat.values()].filter(c => !t || c.sku.toLowerCase().includes(t) || String(c.name || '').toLowerCase().includes(t)).sort((a, b) => a.sku.localeCompare(b.sku));
+        const linha = (sku, nome, c, sub) => `<button type="button" class="md-it" data-md="${esc(sku)}" data-nome="${esc(nome || '')}">
+            <span class="md-c"><b>${esc(nome || sku)}</b><small>${esc(sku)}${sub ? ' · ' + sub : ''}</small></span>
+            ${c && c.dims.filter(x => Number(x) > 0).length >= 2 ? `<span class="md-v"><b>${c.dims.map(mm).join(' × ')}</b><small>mm${c.weight > 0 ? ' · ' + mm(c.weight) + ' g' : ' · sem peso'}</small></span>` : `<span class="md-falta">${ic('plus')} Cadastrar</span>`}
+            ${ic('chevron-right')}</button>`;
+        box().innerHTML = `<section class="adsec md-sec"><h3>${faltam.length ? `${ic('alerta')} Vendidos sem medida` : `${ic('check')} Todos os vendidos têm medida`}</h3>
+            <p class="note">Produtos dos pedidos dos últimos 30 dias. Sem medida, ficam fora do cálculo da caixa e do peso.</p>
+            ${faltam.length ? `<div class="md-lista">${faltam.map(v => linha(nsku(v.codigo), v.nome, null, plural(v.pedidos, 'pedido', 'pedidos'))).join('')}</div>` : ''}</section>
+          <section class="adsec md-sec"><h3>Com medida <span class="qtd">${cat.size}</span></h3>
+            <p class="note">Comprimento × largura × altura em milímetros e peso em gramas. Os que vêm da extensão também podem ser corrigidos aqui.${semPeso.length ? ` ${plural(semPeso.length, 'produto está', 'produtos estão')} sem peso.` : ''}</p>
+            <div class="busca">${ic('lupa')}<input id="mdq" type="search" placeholder="Procurar por SKU ou nome" value="${esc(termo)}" autocomplete="off" aria-label="Procurar medida"></div>
+            <div class="md-lista">${todos.map(c => linha(c.sku, c.name, c, c.wms ? 'do WMS' : 'padrão')).join('') || '<div class="vazio">Nada com esse nome.</div>'}</div>
+            <button class="btn sec" id="mdnovo">${ic('plus')} Outro produto</button></section>`;
+        const q_ = $('#mdq'); q_.oninput = () => { termo = q_.value; const p = q_.selectionStart; draw(); const n = $('#mdq'); n.focus(); n.setSelectionRange(p, p); };
+        box().querySelectorAll('[data-md]').forEach(b => b.onclick = () => editar(b.dataset.md, b.dataset.nome));
+        $('#mdnovo').onclick = () => editar('', '');
+      };
+      const editar = (sku, nome) => {
+        const c = sku ? catalogoMedidas().get(sku) : null, doWms = c && c.wms;
+        let d = $('#mdd'); if (!d) { d = document.createElement('dialog'); d.id = 'mdd'; d.setAttribute('aria-labelledby', 'mddt'); document.body.appendChild(d); }
+        const v = i => c ? (Number(c.dims[i]) || '') : '';
+        d.innerHTML = `<div class="ucab2"><div><h2 id="mddt">${sku ? esc(nome || (c && c.name) || sku) : 'Medida de um produto'}</h2>${sku ? `<div class="note">${esc(sku)}</div>` : ''}</div>
+            <button type="button" class="ufecha" id="mddx" aria-label="Fechar">${ic('x')}</button></div>
+          ${sku ? '' : '<label for="mdsku">SKU no Bling</label><input id="mdsku" autocomplete="off" autocapitalize="characters" placeholder="Ex.: ESP-P">'}
+          <div class="md-campos"><div><label for="mdc">Comprimento</label><div class="comund"><input id="mdc" type="number" inputmode="numeric" min="0" value="${v(0)}"><span>mm</span></div></div>
+            <div><label for="mdl">Largura</label><div class="comund"><input id="mdl" type="number" inputmode="numeric" min="0" value="${v(1)}"><span>mm</span></div></div>
+            <div><label for="mda">Altura</label><div class="comund"><input id="mda" type="number" inputmode="numeric" min="0" value="${v(2)}"><span>mm</span></div></div>
+            <div><label for="mdp">Peso</label><div class="comund"><input id="mdp" type="number" inputmode="numeric" min="0" value="${c && c.weight > 0 ? c.weight : ''}"><span>g</span></div></div></div>
+          <p class="note">Meça o produto já embalado, como vai na caixa. Objeto redondo (rolo, tubo): deixe uma das medidas em 0.</p>
+          <button class="btn" id="mdok">Salvar medida</button>
+          ${doWms ? `<button class="link perigo" id="mddel">${CATALOGO.some(x => String(x.sku).replace(/\s+/g, '').toUpperCase() === sku) ? 'Voltar para a medida padrão da extensão' : 'Apagar esta medida'}</button>` : ''}`;
+        const fechar = () => d.close();
+        $('#mddx').onclick = fechar; d.onclick = e => { if (e.target === d) fechar(); };
+        $('#mdok').onclick = async () => {
+          const k = sku || nsku($('#mdsku').value); if (!k) return toast('Informe o SKU.', 'bad');
+          try { r = await call('salvarMedida', { sku: k, nome, c: $('#mdc').value || 0, l: $('#mdl').value || 0, a: $('#mda').value || 0, peso: $('#mdp').value || 0 });
+            MEDIDAS = r.cadastradas; store.set('wms_medidas', JSON.stringify(MEDIDAS)); fechar(); toast('Medida salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
+        };
+        const del = $('#mddel'); if (del) del.onclick = async () => { try { r = await call('salvarMedida', { sku, apagar: true }); MEDIDAS = r.cadastradas; store.set('wms_medidas', JSON.stringify(MEDIDAS)); fechar(); toast('Medida apagada', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+        d.showModal(); setTimeout(() => { const f = $('#mdsku') || $('#mdc'); if (f) f.focus(); }, 50);
+      };
+      box().classList.remove('note'); draw();
     } else if (aba === 'brindes') {
       let l = (await call('brindes')).map(b => ({ texto: b.texto, codigo: b.codigo, quantidade: b.quantidade || 1 }));
       const draw = () => {

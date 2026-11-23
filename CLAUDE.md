@@ -31,7 +31,7 @@ Smart Shield vende, para lojistas de celular, máquinas de corte de película e 
 | `legado/planilha-pedidos/` | Apps Script da planilha PEDIDOS, que a extensão usa (lookup e marcar PEDIDO PRONTO) | Google |
 
 Depois de mudar `core.js`, `wrapper.ts` ou `web/index.template.html`, **rode `scripts/build.sh`** para gerar `index.ts` e `index.html`.
-O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa (`extensao/src/packer.js`) e o cadastro padrão de medidas (`extensao/src/catalog.json`): a separação mostra a caixa de envio (11 a 55) com a mesma regra da extensão.
+O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa (`extensao/src/packer.js`) e o cadastro padrão de medidas (`extensao/src/catalog.json`): a separação mostra a caixa de envio (11 a 55) com a mesma regra da extensão. Também cola a tabela filme avulso → caixa de película (`DEFAULT_STRUCTURE` de `extensao/src/config.js`). **Medidas** (23/11/2026, Administração › Medidas, tabela `medidas`, só admin altera): medida e peso cadastrados no WMS somam-se ao cadastro padrão e valem mais; a tela guarda no aparelho (`wms_medidas`). A caixa 3D mostra o peso dos produtos (sem a caixa).
 
 ## Infraestrutura
 

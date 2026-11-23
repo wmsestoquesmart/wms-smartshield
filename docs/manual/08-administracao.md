@@ -50,6 +50,16 @@ Liga o **texto do brinde** que aparece na planilha/Checkout (ex.: "espátula", "
 - **Conferência na bancada:** para qual situação o pedido vai depois de conferido; URL e token do script da planilha PEDIDOS; liga/desliga a DANFE simplificada.
 - **Avisos:** depois de quantas horas avisar pedido atrasado (padrão 24); conta de serviço do Firebase (notificações no celular) e botão **Mandar notificação de teste**.
 
+## Medidas
+
+Medida (comprimento × largura × altura, em mm) e peso (g) de cada produto. É o que o WMS usa para escolher a **caixa de envio**, montar a **caixa em 3D** e somar o **peso**.
+
+- Em cima, **Vendidos sem medida**: produtos dos pedidos dos últimos 30 dias que ainda não têm medida. Toque em **Cadastrar**, meça o produto já embalado, como vai na caixa, e salve. Objeto redondo (rolo, tubo): deixe uma das medidas em 0.
+- Embaixo, **Com medida**: tudo o que já tem medida, com busca. "padrão" é o cadastro que veio da extensão; "do WMS" foi cadastrado aqui. Tocar corrige; o que é cadastrado aqui vale mais que o padrão.
+- Filme avulso (folhas soltas) não precisa de medida: entra como as caixas de película dele.
+- Só o administrador cadastra; a medida vale na hora para todos os aparelhos.
+- A extensão do Checkout ainda usa as medidas dela (do Chrome da expedição).
+
 ## Regras
 
 - **Produtos contados por dia** (padrão 8). A tela mostra em quantos dias o ciclo completo passa por todos os produtos ligados.

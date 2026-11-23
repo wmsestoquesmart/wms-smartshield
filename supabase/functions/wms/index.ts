@@ -964,6 +964,28 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, usuario: r.usuario || '', transportadora: r.transportadora || '',
         separadoEm: r.separado_em || r.conferido_em, conferidoEm: r.conferido_em || null, conferidoPor: r.conferido_por || '', linhas: it.length, unidades: it.reduce((t, l) => t + l.qtd, 0), vendidos: lista(r.vendidos) }; });
   }
+  // Medidas cadastradas no WMS e os produtos vendidos nos pedidos dos últimos 30 dias (a tela mostra quais estão sem medida)
+  const skuMed = x => String(x || '').replace(/\s+/g, '').toUpperCase();
+  async function medidas() {
+    const cad = await q('select sku, nome, c, l, a, peso, atualizado_em as "atualizadoEm", atualizado_por as "atualizadoPor" from medidas order by sku');
+    const vend = await q(`select v->>'codigo' as codigo, max(v->>'nome') as nome, count(distinct s.pedido_id)::int as pedidos
+                          from separacoes s, jsonb_array_elements(s.vendidos) v
+                          where coalesce(s.data::timestamp, s.criado_em) > now() - interval '30 days' and coalesce(v->>'codigo','') <> ''
+                          group by 1 order by 3 desc, 1`);
+    return { cadastradas: cad, vendidos: vend };
+  }
+  async function salvarMedida(u, d) {
+    const sku = skuMed(d.sku); if (!sku) erro('Informe o SKU.');
+    if (d.apagar) { await q('delete from medidas where sku=$1', [sku]); return medidas(); }
+    const n = (v, max) => { const x = Math.round(Number(String(v ?? '').replace(',', '.'))); if (!(x >= 0) || x > max) erro('Medida inválida.'); return x; };
+    const c = n(d.c, 3000), l = n(d.l, 3000), a = n(d.a, 3000), peso = n(d.peso, 200000);
+    if ([c, l, a].filter(x => x > 0).length < 2) erro('Preencha pelo menos duas medidas (comprimento, largura e altura, em mm).');
+    const p = (await q('select nome from produtos where upper(replace(codigo, \' \', \'\'))=$1 limit 1', [sku]))[0];
+    await q(`insert into medidas(sku, nome, c, l, a, peso, atualizado_por) values($1,$2,$3,$4,$5,$6,$7)
+             on conflict (sku) do update set nome=excluded.nome, c=excluded.c, l=excluded.l, a=excluded.a, peso=excluded.peso, atualizado_em=now(), atualizado_por=excluded.atualizado_por`,
+      [sku, String(d.nome || (p && p.nome) || '').slice(0, 200), c, l, a, peso, u.nome]);
+    return medidas();
+  }
   async function montarPedido(id, qq = q) {
     const r = (await qq('select * from separacoes where pedido_id=$1', [String(id)]))[0];
     if (!r) erro('Esse pedido não está na lista de separação. Atualize a lista.');
@@ -1957,6 +1979,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         quantidadeEndereco: d => quantidadeEndereco(u, d),
         etiquetas: d => etiquetas(d),
         separados: d => separados(d),
+        medidas: () => medidas(),
         separacao: d => listaSeparacao(d),
         abrirSeparacao: d => abrirSeparacao(u, d),
         ritmoProduto: d => ritmoDoProduto(d.produtoId),
@@ -1982,6 +2005,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         salvarUsuario: d => salvarUsuario(d),
         removerUsuario: d => removerUsuario(u, d),
         brindes: () => listarBrindes(),
+        salvarMedida: d => salvarMedida(u, d),
         salvarBrindes: d => salvarBrindes(d.lista),
         config: () => configPublica(),
         produtosAdmin: () => produtosAdmin(),
