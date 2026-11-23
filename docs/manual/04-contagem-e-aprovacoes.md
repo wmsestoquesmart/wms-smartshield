@@ -14,6 +14,8 @@ Como contar:
 2. Digite a quantidade. A contagem é **cega**: o saldo do Bling só aparece **depois** de confirmar, para não influenciar.
 3. Se bater, pronto. Se der diferença (qualquer uma, pequena ou grande), ela vai para **Aprovações**.
 
+- **Película:** o filme de uma caixa ligada entra na contagem com o nome da caixa. Conte **em caixas** (pode usar vírgula: 12,6 = 12 caixas e 30 filmes de uma caixa de 50); o WMS converte para filmes e compara com o Bling.
+
 ## Aprovações (admin)
 
 Aqui ficam três tipos de pendência:

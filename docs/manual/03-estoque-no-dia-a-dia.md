@@ -2,6 +2,10 @@
 
 Regra de ouro: **o saldo oficial é o do Bling.** Tudo o que muda quantidade no Bling passa pelas telas abaixo, e o que um operador lança espera um admin aprovar.
 
+## Película (filme) é sempre em caixas
+
+O filme para recorte (SKU que começa com FPR) aparece **sempre como a caixa dele**, com o nome da caixa (ex.: "CAIXA DE PELÍCULA PARA CELULAR BÁSIC - FOSCO 50UN") e a quantidade em caixas com vírgula: **1,2 cx (30 filmes)**. Procurar pela caixa ou pelo filme acha o mesmo item. Ao digitar a quantidade, escolha **Caixas** (pode usar vírgula: 0,2) ou **Filmes**. No Bling, a baixa e a entrada são sempre em filmes.
+
 ## Saída rápida
 
 Para o que sai do estoque **sem documento no Bling**: uso interno, perda, demonstração, brinde avulso ou outro.

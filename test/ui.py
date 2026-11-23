@@ -60,7 +60,7 @@ async def main():
         await pg.click('[data-k="ok"]'); await expect(pg.locator('#dCont')).to_be_visible()
         await menu(pg, 'saida'); await pg.fill('#cod', '7898976428323'); await pg.press('#cod', 'Enter')
         await expect(pg.locator('.sel')).to_contain_text('CABO USB-C')
-        await pg.click('[data-q="1"]'); await pg.click('[data-m="Uso interno"]'); await pg.click('#dar')
+        await pg.click('[data-qdqtd="1"]'); await pg.click('[data-m="Uso interno"]'); await pg.click('#dar')
         await expect(pg.locator('#conf')).to_contain_text('sem nota fiscal'); await shot(pg, '05a_confirma_saida'); await pg.click('#csim')
         await expect(pg.locator('#toast')).to_contain_text('enviada para aprovação')
         await expect(pg.locator('#hist .it').first).to_contain_text('CB-1-CC'); await shot(pg, '05_saida_hist')
@@ -74,7 +74,8 @@ async def main():
         idx = await pg.evaluate("LISTA.findIndex(x=>x.codigo==='FPRCEL-HD')")
         await pg.click(f'[data-c="{idx}"]'); await pg.click('#ok'); await expect(pg.locator('#conf')).to_contain_text('Contou zero')
         await pg.click('#cnao'); await expect(pg.locator('#resultado')).to_be_empty()
-        await pg.fill('#cx', '400'); await pg.fill('#un', '0'); await pg.dispatch_event('#un', 'input')
+        await expect(pg.locator('#app')).to_contain_text('CAIXA DE PELÍCULA'); await pg.fill('#cx', '8'); await pg.dispatch_event('#cx', 'input')  # filme conta em caixas
+        await expect(pg.locator('#tot')).to_have_text('400')
         await pg.click('#ok'); await expect(pg.locator('#resultado')).to_contain_text('aprovação'); await shot(pg, '06_contagem_pendente')
         # admin aprova
         await menu(pg, 'sair'); await pg.click('text=Danilo')
@@ -86,16 +87,17 @@ async def main():
         await pg.click('[data-ap]'); await expect(pg.locator('#conf')).to_contain_text('Dar a baixa'); await pg.click('#csim'); await expect(pg.locator('text=Nada esperando aprovação')).to_be_visible()
         await menu(pg, 'saida'); await expect(pg.locator('#hist .it').first).to_contain_text('Eduardo'); await shot(pg, '08_historico_saidas')  # admin vê de todos
         await expect(pg.locator('#histmais')).to_be_hidden()
-        await pg.fill('#cod', 'CXCELHD50'); await pg.press('#cod', 'Enter')  # caixa na saída também vira o filme
-        await expect(pg.locator('.aviso-caixa')).to_contain_text('a baixa'); await expect(pg.locator('#res .sel')).to_contain_text('FILME PARA RECORTE')
-        await pg.click('[data-q="1"]'); await expect(pg.locator('#eqcx')).to_contain_text('2 filmes')
+        await pg.fill('#cod', 'CXCELHD50'); await pg.press('#cod', 'Enter')  # caixa e filme são um item só: nome da caixa, baixa em filmes
+        await expect(pg.locator('#res .sel')).to_contain_text('CAIXA DE PELÍCULA'); await expect(pg.locator('#res .sel')).to_contain_text('FPRCEL-HD')
+        await pg.click('[data-qdqtd="1"]'); await expect(pg.locator('#qtdeq')).to_contain_text('100 filmes'); await expect(pg.locator('#dar')).to_contain_text('2 cx (100 filmes)')
+        await pg.click('[data-unqtd="un"]'); await expect(pg.locator('#qtd')).to_have_value('100'); await pg.click('[data-unqtd="cx"]'); await shot(pg, '08d_saida_caixas')
         assert await pg.locator('[data-menu=rel]').count() == 0, 'relatório de perdas saiu do menu'
         # entrada e acerto de saldo (admin)
         await menu(pg, 'estoque'); await pg.fill('#cod', 'CB-1-CC'); await pg.press('#cod', 'Enter')
         await expect(pg.locator('.saldobox .saldo')).to_be_visible(); s0 = int(await pg.locator('.saldobox .saldo').inner_text())
-        await pg.click('[data-modo=entrada]'); await pg.evaluate("document.querySelector('#cod').dataset.fica = '1'"); await pg.click('[data-q="1"]')
+        await pg.click('[data-modo=entrada]'); await pg.evaluate("document.querySelector('#cod').dataset.fica = '1'"); await pg.click('[data-qdqtd="1"]')
         assert await pg.evaluate("document.querySelector('#cod').dataset.fica === '1'"), 'o + não redesenha a tela (não pisca)'
-        await pg.click('[data-q="-1"]'); await pg.click('[data-q="1"]'); await pg.click('[data-m="Devolução de cliente"]'); await pg.click('#lanca')
+        await pg.click('[data-qdqtd="-1"]'); await pg.click('[data-qdqtd="1"]'); await pg.click('[data-m="Devolução de cliente"]'); await pg.click('#lanca')
         await expect(pg.locator('#conf')).to_contain_text('+2'); await shot(pg, '08a_entrada_confirma'); await pg.click('#csim')
         await expect(pg.locator('.saldobox .saldo')).to_have_text(str(s0 + 2)); await expect(pg.locator('#hist .it').first).to_contain_text('+2')
         await pg.click('[data-modo=acerto]'); await pg.fill('#novo', str(s0 - 1)); await expect(pg.locator('#dif')).to_contain_text('saída de 3')
@@ -103,8 +105,9 @@ async def main():
         await expect(pg.locator('.saldobox .saldo')).to_have_text(str(s0 - 1)); await shot(pg, '08b_acerto')
         # caixa de película: vira o filme (estoque físico)
         await pg.fill('#cod', 'CXCELHD50'); await pg.press('#cod', 'Enter')
-        await expect(pg.locator('.aviso-caixa')).to_contain_text('CXCELHD50'); await expect(pg.locator('#res .sel')).to_contain_text('FILME PARA RECORTE')
-        await pg.click('[data-modo=entrada]'); await pg.fill('#qtd', '100'); await pg.dispatch_event('#qtd', 'change'); await expect(pg.locator('#eqcx')).to_contain_text('2 caixa')
+        await expect(pg.locator('#res .sel')).to_contain_text('CAIXA DE PELÍCULA')
+        await pg.click('[data-modo=entrada]'); await pg.fill('#qtd', '2'); await pg.dispatch_event('#qtd', 'change'); await expect(pg.locator('#qtdeq')).to_contain_text('100 filmes')
+        await expect(pg.locator('.saldobox')).to_contain_text('cx')
         await shot(pg, '08c_caixa_vira_filme')
         # Endereços: produto sem endereço pode ser guardado ali mesmo
         await pg.evaluate("call('gerarEnderecos', { rua: 1, profundidades: 2, niveis: 2, lados: ['LA'] })")

@@ -96,10 +96,13 @@ await t('busca por GTIN bipado, por SKU e por nome', async () => {
   assert.equal(ok(await api('buscarProduto', { termo: '7898976428323' }, op.sessao))[0].codigo, 'CB-1-CC');
   assert.equal(ok(await api('buscarProduto', { termo: 'fprcel-hd' }, op.sessao))[0].codigo, 'FPRCEL-HD');
   assert.equal(ok(await api('buscarProduto', { termo: 'limpa' }, op.sessao)).length, 1);
-  const f = ok(await api('buscarProduto', { termo: 'FPRCEL-HD' }, op.sessao))[0]; assert.deepEqual(f.pack, { qtd: 50, kit: 'CXCELHD50' });
+  const f = ok(await api('buscarProduto', { termo: 'FPRCEL-HD' }, op.sessao))[0]; assert.equal(f.pack.qtd, 50); assert.equal(f.pack.kit, 'CXCELHD50');
+  assert.equal(f.nome, 'CAIXA DE PELÍCULA PARA CELULAR TRANSPARENTE 50UN', 'o filme aparece com o nome da caixa');
   // Endereços: a etiqueta da caixa é o código do filme; bipar o filme acha a caixa (e o filme continua na lista)
   assert.deepEqual(ok(await api('buscarProduto', { termo: 'FPRCEL-HD', caixas: true }, op.sessao)).map(x => x.codigo), ['CXCELHD50', 'FPRCEL-HD']);
-  const k = ok(await api('buscarProduto', { termo: 'CXCELHD50' }, op.sessao))[0]; assert.equal(k.kit, true); assert.equal(k.valor, 105, 'kit vale 50 × custo do filme');
+  // saída/entrada: bipar a caixa acha o filme (um item só, com o nome da caixa); a baixa é em filmes
+  const u = ok(await api('buscarProduto', { termo: 'CXCELHD50' }, op.sessao)); assert.deepEqual(u.map(x => x.codigo), ['FPRCEL-HD']);
+  const k = ok(await api('buscarProduto', { termo: 'CXCELHD50', caixas: true }, op.sessao))[0]; assert.equal(k.kit, true); assert.equal(k.valor, 105, 'kit vale 50 × custo do filme');
 });
 const idDe = async c => (await sql`select id from produtos where codigo=${c}`)[0].id;
 await t('saída do operador espera aprovação; aprovada, baixa no Bling', async () => {
@@ -146,7 +149,8 @@ await t('contagem do dia: só produtos com estoque próprio, nunca kit', async (
   assert.ok(l.length >= 3 && !l.some(x => x.codigo === 'CXCELHD50'));
   assert.ok(!l.some(x => !x.codigo), 'produto sem SKU não entra na contagem');
   assert.deepEqual(ok(await api('contagemDoDia', {}, adm.sessao)).map(x => x.codigo), l.map(x => x.codigo), 'mesma lista para todos');
-  assert.deepEqual(l.find(x => x.codigo === 'FPRCEL-HD').pack, { qtd: 50, kit: 'CXCELHD50' });
+  const fh = l.find(x => x.codigo === 'FPRCEL-HD'); assert.equal(fh.pack.qtd, 50); assert.equal(fh.pack.kit, 'CXCELHD50');
+  assert.equal(fh.nome, 'CAIXA DE PELÍCULA PARA CELULAR TRANSPARENTE 50UN', 'na contagem o filme aparece como a caixa (conta em caixas)');
 });
 await t('contagem que bate', async () => { assert.equal(ok(await api('registrarContagem', { codigo: 'LIMPATELA250', contado: 125 }, op.sessao)).status, 'OK'); });
 await t('diferença pequena também vai para aprovação (nada é ajustado sozinho)', async () => {
@@ -635,17 +639,32 @@ await t('cópias de anúncio da Shopee: caixa vira a principal e kit de acessór
     on conflict (id) do nothing`;
   B.pedidos[516] = { id: 516, numero: 1016, numeroLoja: 'SHP-1', data: '2026-11-23', contato: { nome: 'Cliente Shopee' }, situacao: { id: 6 }, transporte: { contato: { nome: 'Shopee Xpress' } },
     itens: [{ codigo: 'CXCELHD50-V1', descricao: 'Caixa de Película Transparente 50un Anúncio Shopee', quantidade: 2, produto: { id: 21 } },
-            { codigo: 'KIT-2-PLAQ-V1', descricao: 'Kit 2 Plaquinhas Anúncio Shopee', quantidade: 1, produto: { id: 22 } }] };
+            { codigo: 'KIT-2-PLAQ-V1', descricao: 'Kit 2 Plaquinhas Anúncio Shopee', quantidade: 1, produto: { id: 22 } },
+            { codigo: 'FPRCEL-HD', descricao: 'FILME AVULSO', quantidade: 30, produto: { id: 2 } }] }; // 30 filmes = 0,6 cx de 50
   const lsep = ok(await api('separacao', { atualizar: true }, op.sessao)), ped = lsep.pedidos.find(x => x.id === '516');
-  assert.deepEqual(ped.vendidos.map(v => [v.codigo, v.qtd]).sort(), [['CXCELHD50', 2], ['PLAQUINHA', 2]], 'na lista: a caixa principal e os componentes do kit');
+  assert.deepEqual(ped.vendidos.map(v => [v.codigo, v.qtd]).sort(), [['CXCELHD50', 2.6], ['PLAQUINHA', 2]], 'na lista: a caixa principal (com o filme avulso: 2 + 0,6 cx) e os componentes do kit');
   const P = ok(await api('abrirSeparacao', { pedidoId: '516' }, op.sessao));
   const cx = P.linhas.find(l => l.porCaixa), lp = P.linhas.find(l => l.codigo === 'PLAQUINHA');
-  assert.equal(cx.codigo, 'CXCELHD50', 'linha da caixa com o SKU principal'); assert.equal(cx.qtd, 2); assert.equal(cx.porCaixa, 50);
+  assert.equal(cx.codigo, 'CXCELHD50', 'linha da caixa com o SKU principal'); assert.equal(cx.qtd, 2.6, 'filme avulso entra na linha da caixa, em caixas com vírgula'); assert.equal(cx.porCaixa, 50);
+  assert.equal(P.linhas.filter(l => l.porCaixa).length, 1, 'uma linha só para a caixa');
   assert.ok(lp && lp.qtd === 2, 'kit de acessórios vira 2 plaquinhas'); assert.ok(!P.linhas.some(l => /-V1$/.test(l.codigo)), 'nenhuma cópia de anúncio nas linhas');
   assert.ok(P.confere.find(v => v.codigo === 'CXCELHD50').codigos.includes('FPRCEL-HD'), 'na conferência a caixa principal aceita o código do filme');
   const prods = ok(await api('listarProdutos', {}, op.sessao)).produtos;
   assert.ok(!prods.some(p => /-V1$/.test(p.codigo)), 'aba Produtos sem cópias de anúncio'); assert.ok(!prods.some(p => p.codigo === 'KIT-2-PLAQ-V1'));
   assert.equal(prods.find(p => p.codigo === 'FPRCEL-HD').caixa, 'CXCELHD50', 'filme em caixas pela caixa principal');
+  // contagem: filme de caixa ligada entra mesmo desligado (com o nome da caixa); saídas e aprovações marcam a caixa
+  const vis = await sql`select id, visivel from produtos where id in ('1','2')`;
+  await sql`update produtos set visivel=true where id='1'`; await sql`update produtos set visivel=false where id='2'`;
+  await sql`delete from config where chave like 'CONTAGEM_%'`;
+  const cont = ok(await api('contagemDoDia', {}, op.sessao)), fl = cont.find(x => x.codigo === 'FPRCEL-HD');
+  assert.ok(fl, 'filme de caixa ligada entra na contagem'); assert.equal(fl.pack.qtd, 50);
+  for (const r of vis) await sql`update produtos set visivel=${r.visivel} where id=${r.id}`;
+  await sql`delete from config where chave like 'CONTAGEM_%'`;
+  ok(await api('saida', { produtoId: '2', quantidade: 10, motivo: 'Uso interno' }, op.sessao));
+  const pd = ok(await api('pendentes', {}, adm.sessao)).find(x => x.codigo === 'FPRCEL-HD' && x.tipo === 'SAIDA');
+  assert.equal(pd.porCaixa, 50); assert.equal(pd.quantidade, 10, 'a quantidade continua em filmes (a tela mostra 0,2 cx)');
+  assert.equal(ok(await api('minhasSaidas', {}, op.sessao)).find(x => x.codigo === 'FPRCEL-HD').porCaixa, 50);
+  ok(await api('decidir', { id: pd.id, aprovar: false }, adm.sessao));
   delete B.pedidos[516];
 });
 await t('medidas: admin cadastra medida e peso; vendidos sem medida aparecem; operador não altera', async () => {
@@ -868,8 +887,8 @@ await t('comprar: 12 meses de vendas (kit vira filmes, cancelado não conta), a 
 await t('aba Produtos: quantidade do Bling (kit pelo componente) e correção vai para Aprovações', async () => {
   const l = ok(await api('listarProdutos', {}, op.sessao)).produtos;
   const cabo = l.find(x => x.codigo === 'CB-1-CC'), kit = l.find(x => x.codigo === 'CXCELHD50'), filme = l.find(x => x.codigo === 'FPRCEL-HD');
-  assert.equal(cabo.saldo, B.saldo[3]); assert.equal(kit.kit, true); assert.equal(kit.saldo, Math.floor(B.saldo[2] / 50), 'kit: o que dá para montar');
-  assert.equal(filme.porCaixa, 50);
+  assert.equal(cabo.saldo, B.saldo[3]); assert.equal(kit, undefined, 'a caixa não aparece separada: aparece pelo filme');
+  assert.equal(filme.porCaixa, 50); assert.equal(filme.nome, 'CAIXA DE PELÍCULA PARA CELULAR TRANSPARENTE 50UN', 'filme com o nome da caixa'); assert.equal(filme.saldo, B.saldo[2], 'saldo em filmes (a tela mostra em caixas)');
   const antes = (await sql`select count(*)::int n from contagens where status='PENDENTE'`)[0].n;
   const r = ok(await api('corrigirQuantidade', { produtoId: cabo.id, quantidade: B.saldo[3] + 1, obs: 'contei na prateleira' }, op.sessao));
   assert.equal(r.status, 'PENDENTE'); assert.equal(r.diferenca, 1);
@@ -877,7 +896,7 @@ await t('aba Produtos: quantidade do Bling (kit pelo componente) e correção va
   assert.equal(c.codigo, 'CB-1-CC'); assert.match(c.obs, /aba Produtos · contei/); assert.equal((await sql`select count(*)::int n from contagens where status='PENDENTE'`)[0].n, antes + 1);
   assert.ok(ok(await api('pendentes', {}, adm.sessao)).some(x => x.id === c.id), 'aparece em Aprovações');
   assert.equal(ok(await api('corrigirQuantidade', { produtoId: cabo.id, quantidade: B.saldo[3] }, op.sessao)).status, 'OK', 'igual ao Bling: nada a aprovar');
-  assert.match((await api('corrigirQuantidade', { produtoId: kit.id, quantidade: 3 }, op.sessao)).erro, /Kit/);
+  assert.match((await api('corrigirQuantidade', { produtoId: '1', quantidade: 3 }, op.sessao)).erro, /Kit/);
   await sql`delete from contagens where id=${c.id}`;
 });
 await t('filme desligado de uma caixa ligada aparece na busca (a baixa da caixa cai nele)', async () => {
