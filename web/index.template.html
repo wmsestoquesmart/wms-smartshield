@@ -4135,21 +4135,13 @@ async function telaRitmo(recalcular) {
     const b = $('#rexcel'); b.disabled = true; const txt0 = b.innerHTML; b.innerHTML = `${ic('planilha')} Gerando…`;
     try {
       const sel = marcados(), l = sel.length ? sel : r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);
-      const st = { agora: 'Comprar agora', breve: 'Em breve', ok: 'Ok' }, n2 = v => v === null || v === undefined ? null : Math.round(v * 100) / 100;
-      const linhas = l.map(x => x.porCaixa ? {
-          'SKU': x.caixa, 'Produto': x.caixaNome || x.nome, 'Quantidade': x.sugestao > 0 ? n2(x.sugestao / x.porCaixa) : null, 'Unidade': 'cx',
-          'Filmes': x.sugestao > 0 ? x.sugestao : null, 'Situação': st[x.status] || '', 'Pedir até': x.pedirAte ? new Date(x.pedirAte + 'T12:00:00') : null,
-          'Saldo (cx)': n2(x.saldo === null ? null : x.saldo / x.porCaixa), 'Sai por dia (cx)': n2(x.porDia / x.porCaixa), 'A caminho (cx)': n2((x.caminho || 0) / x.porCaixa), 'SKU do filme': x.codigo }
-        : { 'SKU': x.codigo, 'Produto': x.nome, 'Quantidade': x.sugestao > 0 ? x.sugestao : null, 'Unidade': 'un', 'Filmes': null, 'Situação': st[x.status] || '',
-          'Pedir até': x.pedirAte ? new Date(x.pedirAte + 'T12:00:00') : null, 'Saldo (cx)': null, 'Sai por dia (cx)': null, 'A caminho (cx)': null, 'SKU do filme': '',
-          'Saldo': n2(x.saldo), 'Sai por dia': n2(x.porDia), 'A caminho': n2(x.caminho || 0) });
-      // colunas na ordem: saldo/saída/a caminho na unidade de cada produto (caixas para filme)
-      const cols = ['SKU', 'Produto', 'Quantidade', 'Unidade', 'Filmes', 'Situação', 'Pedir até', 'Saldo', 'Sai por dia', 'A caminho', 'SKU do filme'];
-      const dados = linhas.map(o => cols.map(c => c === 'Saldo' ? (o['Saldo (cx)'] ?? o['Saldo'] ?? null) : c === 'Sai por dia' ? (o['Sai por dia (cx)'] ?? o['Sai por dia'] ?? null) : c === 'A caminho' ? (o['A caminho (cx)'] ?? o['A caminho'] ?? null) : o[c] ?? null));
+      // só o nome do produto e a quantidade de filmes (filme em filmes; outro produto em unidades)
+      const cols = ['Produto', 'Quantidade de filmes'];
+      const dados = l.map(x => [x.nome, x.sugestao > 0 ? Math.round(x.sugestao) : null]);
       const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
       const hoje = new Date().toLocaleDateString('pt-BR');
       const ws = XLSX.utils.aoa_to_sheet([[`Pedido de compra · Smart Shield · ${hoje}`], [], cols, ...dados], { cellDates: true, dateNF: 'dd/mm/yyyy' });
-      ws['!cols'] = [14, 46, 12, 9, 10, 15, 12, 10, 12, 11, 18].map(w => ({ wch: w }));
+      ws['!cols'] = [60, 22].map(w => ({ wch: w }));
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: cols.length - 1 } }];
       ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 2, c: 0 }, e: { r: 2 + dados.length, c: cols.length - 1 } }) };
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Pedido de compra');
