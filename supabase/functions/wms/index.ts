@@ -953,6 +953,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     t = String(t || '');
     if (ehShopee(loja, t)) return 'Shopee'; // só o nome do marketplace
     if (ehML(loja, t)) return 'Mercado Livre';
+    if (/loggi/i.test(t)) return 'Loggi'; // "LOGGI · Econômico (Dropoff)" -> Loggi
     return t;
   }
   async function transporteDe(det) {
