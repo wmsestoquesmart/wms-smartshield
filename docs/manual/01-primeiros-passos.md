@@ -10,7 +10,8 @@
 
 1. Toque no seu nome (o último que entrou aparece primeiro).
 2. Digite o seu **PIN** (4 a 6 dígitos). Com 6 dígitos ele entra sozinho.
-3. **5 PINs errados** bloqueiam aquele usuário por 5 minutos.
+3. **5 PINs errados** bloqueiam aquele usuário por 5 minutos. Se continuar errando, o bloqueio cresce: 10 erros seguidos bloqueiam por 1 hora e 20 por 24 horas. Para desbloquear na hora, um administrador abre o usuário em Administração › Usuários e salva de novo.
+4. **Internet caiu no meio?** Se aparecer "Sem conexão… pode ter ido", confira (no histórico ou no Bling) antes de repetir. Repetir a mesma coisa é seguro: o WMS reconhece a repetição e não lança em dobro. Se o WMS não abrir, aparece "Tentar de novo" e ele tenta sozinho a cada 15 segundos.
 4. A sessão dura **6 horas sem uso**. Usando, ela se renova.
 
 Quem cria usuários e troca PIN é o admin, em **Administração › Usuários**. Sempre precisa existir pelo menos um admin ativo.

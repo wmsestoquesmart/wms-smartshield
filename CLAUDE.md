@@ -127,6 +127,31 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
 17e. **Filme sempre em caixa** (23/11/2026, decisão 0014): filme = SKU `FPR…` não kit; caixa principal = `canonMapa().caixaDoFilme` (tamanho do kit no Bling). Em toda tela o filme aparece com o nome da caixa e em `1,2 cx (30 filmes)` (`cxTxt`/`qtdCx`/`campoQtd` na tela; `packDe`/`comCaixa` no servidor); no Bling tudo continua em filmes. Busca: caixa e filme são um item só (Endereços continua a caixa). Contagem: filme de caixa ligada entra mesmo desligado e conta só em caixas. Separação: filme avulso vira a caixa (qtd com vírgula). Saída/Entrada/Acerto: Caixas ou Filmes (`wms_un_filme`).
 17f. **Ajustes distribuídos** (24/11/2026): Administração só com Integrações e Usuários. As outras configurações abrem pela engrenagem "Ajustes" no título da tela (só admin; `GRUPOS_CFG`, tela `ajustes`): Separação (Pedidos e bancada, Brindes), Contagem do dia (produtos por dia) e Produtos (sincronizar, ligar/desligar, Medidas). Onde este arquivo diz "Administração › Separação/Produtos/Medidas/Brindes/Regras", leia "Ajustes" da tela correspondente.
 17g. **Permissões por usuário** (24/11/2026; `usuarios.permissoes` jsonb, null = padrão): admin pode tudo. Para o operador, o admin liga/desliga em Administração › Usuários telas (`separar, receb, saida, estoque, contagem, end, produtos, ritmo, indic, aprov`) e ações (`direto` lança no Bling sem aprovação/acerta saldo/dá entrada do recebimento, `saldo` vê o saldo do Bling, `enderecos` cria/exclui endereços e etiquetas). Padrão: as 7 primeiras telas, sem ações. O servidor confere (`pode`/`exige`, `PERM_DE_ACAO` libera funções de admin pela permissão); a tela esconde menu, barra e botões (`pode()`).
+17h. **Proteções contra lançamento em dobro** (24/11/2026, decisão 0015):
+    - **Envio único:** `UMA_VEZ` + `_envio` + tabela `envios`. A tela reusa o código quando a mesma ação repete depois de erro de rede.
+    - **Aprovação:** PENDENTE vira LANCANDO antes do Bling.
+    - **Contagem:** nova substitui a pendente (SUBSTITUIDO); aprovar recusa se houve ACERTO/AJUSTE/contagem aprovada depois.
+    - **Recebimento:** item a item (LANCANDO/lancado), em partes de 60 s.
+    - **Kit:** `lancar` desfaz os componentes já lançados se um falhar.
+    - **`finalizarPedido`:** pedido já conferido não imprime de novo.
+    - **Brinde:**
+      - só conclui sabendo do brinde;
+      - texto exato ou o mais longo, com 4 letras ou mais;
+      - limite de 20;
+      - chave por item.
+    - **Bancada:**
+      - `reservarImpressao` por aparelho (`wms_dev`);
+      - a cada 8 s parada e 3 s imprimindo;
+      - só no computador.
+    - **Permissões:** o servidor confere a tela de cada ação (`TELA_DE_ACAO`). `listarProdutos` sem saldo para quem não tem "saldo".
+    - **PIN:** bloqueio que cresce (`tentativas.total`).
+    - **Saldo zerado:** pula produto guardado há menos de 24 h.
+    - **Tela:**
+      - `call` com tempo limite (`LENTAS`);
+      - resposta de outra tela é ignorada (`DA_TELA` + `S.ver`);
+      - câmera contínua na conferência e no recebimento;
+      - `iniciar` com "Tentar de novo".
+    - **Cron:** o Comprar só roda quando a separação pulou; `limpezaDiaria`.
 18. O retorno do OAuth do Bling **não pode servir HTML**, porque o Supabase entrega como texto puro. Ele faz um 302 de volta para a tela com `?bling=ok|erro&msg=`.
 
 ## Como testar (sempre antes de publicar)

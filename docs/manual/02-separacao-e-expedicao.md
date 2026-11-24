@@ -69,7 +69,8 @@ Com tudo separado, toque **"Cheguei na bancada: conferir"**. A tela mostra o ped
 1. **Bipe cada produto.** Cada item mostra quantos já foram bipados ("1 de 2"): fica com borda laranja enquanto falta e verde com ✓ quando completa. A caixa de película aceita o código do filme. Produto sem código de barras: toque **"Conferir à mão"** no item.
 2. **Brinde:** se a planilha PEDIDOS tem brinde para o cliente, aparece um quadro amarelo com o brinde. Coloque na caixa e toque **"Coloquei o brinde"**.
 3. **Mesma caixa:** se o mesmo cliente tem outro pedido ainda não conferido (ex.: a máquina num pedido e os acessórios em outro), a tela pergunta. **"Sim, mesma caixa"** confere os dois juntos (os dois precisam estar separados): sai só a etiqueta e a DANFE do pedido que tem o frete.
-4. Escolha a **bancada** e toque **"Concluir e imprimir"**. O botão só libera com tudo bipado e o brinde confirmado; antes disso ele diz o que falta ("faltam 2").
+4. Escolha a **bancada** e toque **"Concluir e imprimir"**. O botão só libera com tudo bipado e o brinde confirmado; antes disso ele diz o que falta ("faltam 2", "Procurando o brinde na planilha…"). Se a planilha estiver fora do ar, aparece "Conferi o brinde por fora" (confira na planilha e toque nele) e "Tentar ler de novo". Concluir de novo um pedido já conferido não imprime de novo: use **Imprimir de novo**.
+   - Pelo celular, a câmera da conferência lê **um produto atrás do outro** sem fechar; feche quando terminar. O botão voltar do Android, com a câmera aberta, só fecha a câmera.
 5. A tela final mostra **"Pedido conferido"** e o que foi para a impressora (etiqueta de envio e DANFE). Dá para **imprimir de novo** ou **mandar para a outra bancada**. O WMS também:
    - muda a situação do pedido no Bling para a escolhida em Administração › Separação;
    - pega a **etiqueta de envio** (do Melhor Envio, se o envio for por lá; senão, do Bling). Só **Correios, Melhor Envio (Azul, Latam), Loggi, Shopee e Mercado Livre** têm etiqueta de envio; as outras transportadoras (Braspress, Rodonaves…) saem **só com a DANFE**, sem aviso. **Shopee e Mercado Livre** saem **só com a etiqueta de envio**, sem a DANFE simplificada (a etiqueta da Shopee já traz a DANFE no pé). A etiqueta da Shopee vem do Bling no formato da impressora térmica (ZPL); a Bancada converte e imprime sozinha;
@@ -81,7 +82,7 @@ Com tudo separado, toque **"Cheguei na bancada: conferir"**. A tela mostra o ped
 
 ## Bancada (impressão)
 
-O PC de cada bancada fica aberto na tela **Bancada** (Configurações › "Usar este computador para imprimir as etiquetas", ou o endereço terminado em `#bancada`). Ele olha a fila a cada 3 segundos e imprime etiqueta e DANFE de cada pedido conferido naquela bancada.
+O PC de cada bancada fica aberto na tela **Bancada** (Configurações › "Usar este computador para imprimir as etiquetas", ou o endereço terminado em `#bancada`). Ele olha a fila a cada 8 segundos (a cada 3 enquanto está imprimindo) e imprime etiqueta e DANFE de cada pedido conferido naquela bancada. Cada etiqueta é **reservada** pelo PC que vai imprimir: dois PCs na mesma bancada não imprimem em dobro. A tela Bancada é só no computador: no app do celular ela não abre, e o botão "Usar este computador…" não aparece no celular.
 
 Para imprimir sem abrir a janela de impressão, o Chrome desse PC precisa ser aberto com a opção `--kiosk-printing` e a impressora térmica como padrão. Veja [Problemas comuns](10-problemas-comuns.md).
 

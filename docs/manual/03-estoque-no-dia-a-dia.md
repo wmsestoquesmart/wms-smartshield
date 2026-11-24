@@ -17,6 +17,7 @@ Para o que sai do estoque **sem documento no Bling**: uso interno, perda, demons
 3. Confirmar.
    - **Admin:** vai direto para o Bling.
    - **Operador:** fica **pendente** em Aprovações e só vai para o Bling quando um admin aprovar. Se recusada, aparece como recusada.
+   - Quem vê o saldo do Bling também vê quanto está **livre**. O que está reservado para pedidos de venda em aberto o Bling não deixa tirar; a tela avisa antes de mandar.
 
 O histórico de saídas fica na própria tela (o admin vê de todos, com quem fez). Erro do Bling aparece como um **X**; toque nele para ver o motivo.
 
@@ -35,7 +36,9 @@ Entrada e acerto não mexem na quantidade das prateleiras (essa fica em Endereç
 
 ## Produtos
 
-Lista dos produtos com a quantidade do Bling lida na hora, o endereço principal e busca. Filtros: todos do Bling ou só os ativos no WMS; Todos / Com estoque / Zerados.
+Lista dos produtos com a quantidade do Bling lida na hora, o endereço principal e busca. Filtros: todos do Bling ou só os ativos no WMS; Todos / Com estoque / Zerados. No computador a lista fica em grade.
+
+A quantidade só aparece para quem tem a permissão **Ver o saldo do Bling** (admin sempre tem). Para os outros, a lista mostra nome e endereço, e a correção vai para aprovação sem mostrar o número do Bling: assim a contagem continua cega.
 
 - Caixa de película mostra quantas caixas dá para montar com os filmes. O filme aparece também em caixas.
 - Tocar no produto abre o detalhe:

@@ -12,5 +12,7 @@
 | Produto não aparece na busca | Produto desligado no WMS, ou não sincronizado | Administração › Produtos: sincronizar e ligar |
 | Brinde não baixou | Texto do brinde não está ligado a um SKU | Administração › Brindes |
 | Celular não recebe aviso de pedido novo | App sem permissão de notificação, ou conta do Firebase não configurada | Permitir notificação no Android; Administração › Separação › Mandar notificação de teste |
-| Usuário bloqueado | 5 PINs errados | Esperar 5 minutos |
+| Usuário bloqueado | 5 PINs errados (10 seguidos: 1 hora; 20: 24 horas) | Esperar, ou o admin abre o usuário em Administração › Usuários e salva de novo |
+| "Sem conexão… pode ter ido" | A internet caiu depois de mandar | Conferir no histórico ou no Bling; repetir a mesma coisa não lança em dobro |
+| Contagem aprovada recusada com "já foi acertado depois" | O saldo do produto foi acertado ou contado de novo depois dessa contagem | Recusar e contar de novo |
 | Extensão perdeu as configurações | Foi carregada de outra pasta | Ver [Extensão](09-extensao-do-checkout.md#atualizar-sem-perder-as-configurações) |

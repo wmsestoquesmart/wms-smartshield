@@ -15,7 +15,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
 (function(){var t=null;try{t=localStorage.getItem('wms_tema')}catch(e){}
@@ -1499,6 +1498,13 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .cv-q{align-items:flex-end;text-align:right}.cv-q b{font:800 22px/1.1 var(--font)}.cv.cv-ok .cv-q b{color:var(--mute)}
 .cv-lista>.vazio{padding:32px 0;text-align:center}
 @media (prefers-reduced-motion:reduce){.rk-t{transition:none}}
+
+/* revisão 24/11: leitura contínua da câmera, produtos em grade no computador, saldo livre */
+.cam-cont{position:absolute;left:12px;right:12px;top:12px;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font-size:13.5px;text-align:center;z-index:2}
+.saldobox .livre{display:flex;gap:6px;align-items:flex-start;margin-top:6px;color:var(--warn)}.saldobox .livre svg{width:16px;height:16px;flex:none;margin-top:2px}.saldobox .livre b{color:var(--ink)}
+.cf-brinde.erro{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.cf-brinde.erro .cf-brinde-t{flex:1 1 220px;display:flex;flex-direction:column;gap:4px}
+.cf-brinde.erro .cf-brinde-t small{display:flex;align-items:center;gap:6px;color:var(--warn);font-weight:700}.cf-brinde.erro .cf-brinde-t svg{width:16px;height:16px}
+@media (min-width:1100px){ body.com-lateral #plista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px} body.com-lateral #plista>.prd{margin:0} body.com-lateral #plista>.vazio{grid-column:1/-1} }
 </style>
 </head>
 <body>
@@ -1601,14 +1607,43 @@ let S = { sessao: store.get('wms_sessao'), usuario: null, tela: 'home', hist: []
 
 // Endereço do servidor (Supabase Edge Function). Trocado na publicação.
 const API = 'https://xxfingldqplbralrrvtt.supabase.co/functions/v1/wms?forceFunctionRegion=us-east-1';
+// Ações que lançam no Bling ou mudam o estoque: cada confirmação leva um código (_envio). Se a internet cair
+// e a pessoa repetir a MESMA coisa, vai o mesmo código e o servidor devolve o resultado da 1ª vez (não lança em dobro).
+const UMA_VEZ = ['saida', 'entrada', 'registrarContagem', 'corrigirQuantidade', 'finalizarPedido', 'acertarSaldo', 'concluirRecebimento', 'decidir'];
+const ENVIO_PEND = new Map();
+// leituras que desenham uma tela: se a pessoa já foi para outra tela, a resposta atrasada é ignorada
+const DA_TELA = new Set(['separacao', 'contagemDoDia', 'abrirSeparacao', 'abrirLote', 'vaiAcabar', 'listarProdutos', 'recebimentos', 'abrirRecebimento', 'pendentes',
+  'indicadores', 'separados', 'minhasSaidas', 'ultimosEstoque', 'usuarios', 'produtosAdmin', 'semEndereco', 'etiquetas', 'historicoEndereco']);
+// tempo máximo de espera (ms); as que falam muito com o Bling esperam mais
+const LENTAS = { finalizarPedido: 90000, concluirRecebimento: 90000, sincronizar: 60000, listarProdutos: 60000, vaiAcabar: 60000, liberarSemSaldo: 60000,
+  separacao: 45000, indicadores: 45000, decidir: 45000, arquivoEtiqueta: 40000, testarNotificacao: 30000, saldoProduto: 30000 };
+let SAINDO = false;
 async function call(acao, dados) {
-  let r;
+  dados = dados || {};
+  const ver = S.ver;
+  let assin = null;
+  if (UMA_VEZ.includes(acao)) {
+    assin = acao + '|' + JSON.stringify(dados);
+    let e = ENVIO_PEND.get(assin);
+    if (!e || Date.now() - e.t > 600000) e = { k: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2), t: Date.now() };
+    ENVIO_PEND.set(assin, e); dados = { ...dados, _envio: e.k };
+  }
+  const talvez = assin ? ' Se você tinha confirmado, pode ter ido: confira antes de repetir (repetir a mesma coisa não lança em dobro).' : '';
+  const ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), LENTAS[acao] || 25000) : 0;
+  let res, r;
   try {
-    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao, dados: dados || {}, sessao: S.sessao }) });
-    r = await res.json();
-  } catch (e) { throw new Error('Sem conexão com o servidor. Confira a internet e tente de novo.'); }
+    res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao, dados, sessao: S.sessao }), signal: ctl ? ctl.signal : undefined });
+  } catch (e) {
+    clearTimeout(tm);
+    throw new Error((e && e.name === 'AbortError' ? 'O servidor demorou demais para responder.' : navigator.onLine === false ? 'Sem internet neste aparelho. Confira o Wi-Fi ou os dados móveis.' : 'Sem conexão com o servidor. Confira a internet e tente de novo.') + talvez);
+  }
+  try { r = await res.json(); }
+  catch (e) { throw new Error((e && e.name === 'AbortError' ? 'O servidor demorou demais para responder.' : `O servidor do WMS está com problema (código ${res.status}). Tente de novo em instantes.`) + talvez); }
+  finally { clearTimeout(tm); }
+  if (assin && !(r && /ainda está sendo processado/.test(r.erro || ''))) ENVIO_PEND.delete(assin); // o servidor respondeu: a próxima vez é outra confirmação
+  if (r && r.erro === 'SESSAO') { if (!SAINDO) sair(); throw new Error('Sua sessão expirou. Entre de novo.'); }
+  if (DA_TELA.has(acao) && ver !== S.ver) { const e = new Error(''); e.mudou = true; throw e; } // já está em outra tela
   if (r && r.ok) return r.r;
-  if (r && r.erro === 'SESSAO') { sair(); throw new Error('Sua sessão expirou. Entre de novo.'); }
   throw new Error((r && r.erro) || 'Erro desconhecido');
 }
 // Janela de confirmação. Devolve true se a pessoa confirmar. O foco começa em "Cancelar"
@@ -1625,7 +1660,7 @@ function confirmar({ titulo, corpo, ok, cancelar, perigo }) {
 }
 // Erro ao carregar uma tela: mostra a mensagem e um botão para tentar de novo.
 function mostrarErro(el, e, tentar) {
-  if (!el) return; el.classList.remove('card', 'note', 'loading');
+  if (!el || (e && e.mudou)) return; // a pessoa já foi para outra tela el.classList.remove('card', 'note', 'loading');
   el.innerHTML = `<div class="card"><div class="err" style="font-weight:600">${ic('alerta')} ${esc(e && e.message || e)}</div><button class="btn sec" type="button">Tentar de novo</button></div>`;
   el.querySelector('button').onclick = tentar;
 }
@@ -1664,7 +1699,7 @@ const corAtual = () => document.documentElement.getAttribute('data-cor') || 'ver
 function mudarCor(c) { if (c === 'verde') document.documentElement.removeAttribute('data-cor'); else document.documentElement.setAttribute('data-cor', c); store.set('wms_cor', c); }
 $('#back').innerHTML = ic('chevron-left');
 pintarTema();
-function toast(msg, kind) { const t = $('#toast'); t.innerHTML = (kind === 'ok' ? ic('check') : kind === 'bad' ? ic('alerta') : '') + esc(msg); t.className = 'on ' + (kind || ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', kind === 'bad' ? 5000 : 2600); }
+function toast(msg, kind) { if (msg === '' || msg === undefined) return; const t = $('#toast'); t.innerHTML = (kind === 'ok' ? ic('check') : kind === 'bad' ? ic('alerta') : '') + esc(msg); t.className = 'on ' + (kind || ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', kind === 'bad' ? 5000 : 2600); }
 function busy(el, on) { if (el) el.classList.toggle('loading', on); }
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
 
@@ -1720,11 +1755,12 @@ $('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
 try {
   const AppNativo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
   if (AppNativo) AppNativo.addListener('backButton', () => {
+    if ($('#cam').classList.contains('on')) { $('#camclose').click(); return; } // câmera aberta: o voltar só fecha a câmera
     const d = document.querySelector('dialog[open]'); if (d) { const c = d.querySelector('#cnao'); if (c) c.click(); else d.close(); return; }
     if (S.hist.length && !['home', 'login', 'setup'].includes(S.tela)) $('#back').click(); else AppNativo.minimizeApp();
   });
 } catch (e) { /* navegador comum */ }
-function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar(); }
+function sair() { if (SAINDO) return; SAINDO = true; S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar().finally(() => { SAINDO = false; }); }
 
 // Configurações distribuídas: cada função tem a engrenagem dela (Administração fica só com o geral: Integrações e Usuários)
 const GRUPOS_CFG = {
@@ -1735,6 +1771,8 @@ const GRUPOS_CFG = {
 const CFG_DA_TELA = { separar: 'separar', contagem: 'contagem', produtos: 'produtos' };
 const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', ritmo: 'Comprar', produtos: 'Produtos', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
 function render() {
+  S.ver = (S.ver || 0) + 1; // resposta atrasada de outra tela não desenha por cima desta
+  if ($('#cam').classList.contains('on')) $('#camclose').click(); // trocou de tela com a câmera aberta: fecha
   $('#app').classList.remove('loading', 'sep-largo'); $('#app').style.removeProperty('--sep-h'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
   $('#ttl').textContent = S.tela === 'ajustes' ? (GRUPOS_CFG[S.cfgGrupo] || {}).titulo || 'Ajustes' : TITULOS[S.tela] || 'WMS';
   { const g = CFG_DA_TELA[S.tela], b = $('#titcfg'); b.hidden = !(g && S.usuario && S.usuario.admin);
@@ -1757,7 +1795,12 @@ async function iniciar() {
     if (!EST.temUsuarios) { S.tela = 'setup'; return render(); }
     if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; setTimeout(carregarMedidas, 800); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); return render(); } catch (e) {} }
     S.tela = 'login'; render();
-  } catch (e) { $('#app').innerHTML = `<div class="card err">Não consegui carregar: ${esc(e.message)}</div>`; }
+  } catch (e) {
+    $('#app').innerHTML = `<div class="card"><div class="err" style="font-weight:600">${ic('alerta')} Não consegui abrir o WMS: ${esc(e.message)}</div>
+      <p class="note">Tento de novo sozinho em 15 segundos.</p><button class="btn" id="initent">Tentar de novo agora</button></div>`;
+    clearTimeout(iniciar.t); iniciar.t = setTimeout(() => { if ($('#initent')) iniciar(); }, 15000);
+    $('#initent').onclick = () => { clearTimeout(iniciar.t); $('#app').innerHTML = '<div class="card note">Abrindo…</div>'; iniciar(); };
+  }
 }
 function telaSetup() {
   $('#app').innerHTML = `<div class="card"><h2>${ic('ola')} Bem-vindo</h2><p class="note">Crie o primeiro administrador. Ele cadastra os outros usuários depois.</p>
@@ -1849,7 +1892,7 @@ async function vigiarAtrasos() {
   clearTimeout(ATRASO_T); ATRASO_T = setTimeout(vigiarAtrasos, 5 * 60000);
   if (!S.usuario || document.querySelector('dialog[open]')) return;
   // não interrompe quem está configurando, imprimindo ou no meio da conferência: avisa quando sair dessas telas
-  if (['admin', 'config', 'bancada', 'conferir', 'login', 'setup'].includes(S.tela)) { clearTimeout(ATRASO_T); ATRASO_T = setTimeout(vigiarAtrasos, 30000); return; }
+  if (['admin', 'ajustes', 'config', 'bancada', 'conferir', 'pedido', 'contar', 'receb', 'login', 'setup'].includes(S.tela)) { clearTimeout(ATRASO_T); ATRASO_T = setTimeout(vigiarAtrasos, 30000); return; }
   if (vigiarAtrasos.rodando) return; // duas checagens ao mesmo tempo abririam dois avisos
   vigiarAtrasos.rodando = true;
   try { await avisarAtrasos(); } finally { vigiarAtrasos.rodando = false; }
@@ -2126,7 +2169,9 @@ function saldoHtml(saldo, erro, pack) {
   if (!saldo) return '<span class="note">Lendo o saldo no Bling…</span>';
   const n = saldo.saldo;
   if (pack && pack.qtd > 1 && !saldo.kit) return `<span class="rot">Saldo no Bling agora</span><span class="saldo">${fmtCx(n / pack.qtd)}</span><span class="rot">cx</span><div class="note" style="flex-basis:100%">${plural(n, 'filme', 'filmes')} · caixa de ${pack.qtd}</div>`;
-  return `<span class="rot">Saldo no Bling agora</span><span class="saldo">${n.toLocaleString('pt-BR')}</span><span class="rot">${saldo.kit ? (n === 1 ? 'caixa' : 'caixas') : 'un.'}</span>`
+  const res = saldo.livre !== undefined && saldo.livre < n ? `<div class="note livre" style="flex-basis:100%">${ic('alerta')} Livres: <b>${pack && pack.qtd > 1 && !saldo.kit ? cxTxt(saldo.livre, pack.qtd) : saldo.livre.toLocaleString('pt-BR')}</b>. O resto está reservado para pedidos de venda em aberto, e o Bling não deixa tirar.</div>` : '';
+  if (res && pack && pack.qtd > 1 && !saldo.kit) return `<span class="rot">Saldo no Bling agora</span><span class="saldo">${fmtCx(n / pack.qtd)}</span><span class="rot">cx</span><div class="note" style="flex-basis:100%">${plural(n, 'filme', 'filmes')} · caixa de ${pack.qtd}</div>` + res;
+  return `<span class="rot">Saldo no Bling agora</span><span class="saldo">${n.toLocaleString('pt-BR')}</span><span class="rot">${saldo.kit ? (n === 1 ? 'caixa' : 'caixas') : 'un.'}</span>` + res
     + (saldo.kit ? `<div class="note" style="flex-basis:100%">Calculado pelos componentes: ${saldo.componentes.map(c => `${esc(c.codigo || c.nome)} ${c.saldo.toLocaleString('pt-BR')} (${c.q} por caixa)`).join(', ')}.</div>` : '');
 }
 // ============================================================ entrada e acerto de saldo (admin)
@@ -2277,7 +2322,7 @@ function telaConfig() {
         <div class="note" style="margin-top:10px">O tema e a cor valem só para este aparelho. Cada celular ou computador guarda a sua escolha.</div></div>
       <div class="card"><h3>Bancada de expedição</h3><div class="note">Este celular confere na bancada escolhida, e a etiqueta sai no PC dela.</div>
         <div class="chips" style="margin-top:8px">${[1, 2].map(n => `<button class="chip ${n === bancadaAtual() ? 'on' : ''}" data-bc="${n}">Bancada ${n}</button>`).join('')}</div>
-        <button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button></div>
+        ${TOQUE ? '' : '<button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button>'}</div>
       <div class="card"><h3>App Android</h3><div class="note">Instale o WMS como app no celular (abre direto, com a câmera liberada). Na primeira vez o Android pede para permitir "instalar apps desconhecidos".</div>
         <a class="btn sec" id="baixaapp" href="${window.Capacitor ? API + (API.includes('?') ? '&' : '?') + 'baixar=apk' : 'WMS-Smart-Shield.apk'}" ${window.Capacitor ? '' : 'download'} style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ic('entrada')} Baixar o app (APK)</a></div>
       <div class="card"><h3>Aviso de pedido atrasado</h3><div class="note">O aviso sempre aparece dentro do WMS. Para receber também como notificação do aparelho (com o WMS em segundo plano), permita aqui.</div>
@@ -2288,7 +2333,7 @@ function telaConfig() {
     document.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { mudarTema(b.dataset.tm); draw(); });
     document.querySelectorAll('.cores [data-cx]').forEach(b => b.onclick = () => { mudarCor(b.dataset.cx); draw(); pintarMenu(); });
     document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.bc); draw(); });
-    $('#modobanc').onclick = () => ir('bancada');
+    { const mb = $('#modobanc'); if (mb) mb.onclick = () => ir('bancada'); }
     const ba = $('#baixaapp'), CP = window.Capacitor && window.Capacitor.Plugins;
     if (ba && CP && CP.Filesystem && CP.FileOpener) ba.onclick = e => { e.preventDefault(); baixarAtualizacao(CP); }; // no app: baixa e instala sem sair
     const nb = $('#notif'); if (nb) nb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} draw(); };
@@ -2386,7 +2431,7 @@ function campoLeitura(onCode, placeholder, onPick, opts) {
       const i = $('#cod');
       if (onPick) sugestoes(i, onPick, opts);
       i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (i.value.trim()) onCode(i.value.trim()); } });
-      $('#camb').onclick = () => abrirCamera(code => { i.value = code; onCode(code); });
+      $('#camb').onclick = () => abrirCamera(code => { const c = $('#cod') || i; c.value = code; onCode(code); }, { continuo: !!(opts && opts.camContinua) });
       setTimeout(() => focoAuto(i), 50);
     },
   };
@@ -2418,22 +2463,30 @@ function controlesCamera(track, view) {
     const f = document.createElement('div'); f.className = 'foco'; f.style.left = (ev.clientX - r.left) + 'px'; f.style.top = (ev.clientY - r.top) + 'px'; view.appendChild(f); setTimeout(() => f.remove(), 800);
     focar(x, y); };
 }
-async function abrirCamera(onCode) {
+async function abrirCamera(onCode, opts = {}) {
   const box = $('#cam'), view = $('#camview');
+  if (camStop) { try { camStop(); } catch (e) {} camStop = null; }
   box.classList.add('on'); view.innerHTML = '';
-  let done = false;
-  const fim = code => { if (done) return; done = true; fechar(); vibrate(80); onCode(code); };
-  const fechar = () => { box.classList.remove('on'); if (camStop) { try { camStop(); } catch (e) {} camStop = null; } view.innerHTML = ''; view.onclick = null; $('#camctl').innerHTML = ''; };
+  let done = false, cancelado = false, ult = '', ultT = 0;
+  // contínuo (conferência, recebimento): lê um atrás do outro sem fechar; o mesmo código só conta de novo depois de 1,5 s
+  const fim = code => {
+    if (done || cancelado) return;
+    if (opts.continuo) { const t = Date.now(); if (code === ult && t - ultT < 1500) return; ult = code; ultT = t; vibrate(80); onCode(code); return; }
+    done = true; fechar(); vibrate(80); onCode(code);
+  };
+  const fechar = () => { cancelado = true; box.classList.remove('on'); if (camStop) { try { camStop(); } catch (e) {} camStop = null; } view.innerHTML = ''; view.onclick = null; $('#camctl').innerHTML = ''; };
   $('#camclose').onclick = fechar;
   try {
     if ('BarcodeDetector' in window) {
       const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code', 'itf'] });
       const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.muted = true; view.appendChild(v);
       view.insertAdjacentHTML('beforeend', '<div class="frame"></div>');
+      if (opts.continuo) view.insertAdjacentHTML('beforeend', '<div class="cam-cont">Leitura contínua: aponte para o próximo. Feche quando terminar.</div>');
       const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
-      v.srcObject = st; await v.play(); controlesCamera(st.getVideoTracks()[0], view);
+      if (cancelado) { st.getTracks().forEach(t => t.stop()); return; } // fechou antes de a câmera abrir
       let on = true; camStop = () => { on = false; st.getTracks().forEach(t => t.stop()); };
-      const loop = async () => { if (!on) return; try { const r = await det.detect(v); if (r.length) return fim(r[0].rawValue); } catch (e) {} requestAnimationFrame(loop); };
+      v.srcObject = st; await v.play(); if (cancelado) return; controlesCamera(st.getVideoTracks()[0], view);
+      const loop = async () => { if (!on) return; try { const r = await det.detect(v); if (r.length) { fim(r[0].rawValue); if (done) return; } } catch (e) {} requestAnimationFrame(loop); };
       loop();
     } else {
       // iPhone/Safari: biblioteca de leitura
@@ -2442,9 +2495,11 @@ async function abrirCamera(onCode) {
       const h = new Html5Qrcode('reader');
       await h.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 280, height: 140 } }, txt => fim(txt));
       camStop = () => h.stop().catch(() => {});
+      if (cancelado) { camStop(); camStop = null; return; }
       const hv = view.querySelector('video'); controlesCamera(hv && hv.srcObject && hv.srcObject.getVideoTracks ? hv.srcObject.getVideoTracks()[0] : null, view);
     }
   } catch (e) {
+    if (cancelado) return;
     fechar(); toast('Câmera indisponível aqui. Use o leitor ou digite o código.', 'bad');
   }
 }
@@ -2524,6 +2579,8 @@ function telaSaida() {
         if (!motivo) return toast('Escolha o motivo', 'bad');
         if (motivo === 'Outro' && !obs) { toast('Explique o motivo em "Observação"', 'bad'); return $('#obs').focus(); }
         const adm = pode('direto');
+        if (adm && saldo && !saldo.kit && saldo.livre !== undefined && qtd > saldo.livre)
+          return toast(`O Bling só deixa tirar ${prod.pack && prod.pack.qtd > 1 ? cxTxt(saldo.livre, prod.pack.qtd) : saldo.livre}: o resto está reservado para pedidos de venda em aberto.`, 'bad');
         const sim = await confirmar({ titulo: adm ? 'Dar baixa no Bling?' : 'Enviar a saída para aprovação?', perigo: adm, ok: adm ? `Dar baixa de ${SQ.rot(qtd)}` : 'Enviar',
           corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(prod.nome)}</b><br><span class="sku">${esc(prod.codigo)}</span></dd>
             <dt>Quantidade</dt><dd>${SQ.rot(qtd)}${prod.kit ? ` <small class="note">(caixa: sai dos filmes)</small>` : prod.pack ? ` <small class="note">(sai em filmes no Bling)</small>` : ''}</dd>
@@ -2575,7 +2632,9 @@ async function telaContagem() {
     ${feitos.length ? `<section class="cont-bloco cont-feitos"><div class="feitos-cab"><h3>Contados hoje</h3><span class="qtd">${feitos.length}</span></div>
       <div class="card list cont-lista">${feitos.map(e => linha(e, true)).join('')}</div></section>` : ''}`
     : '<div class="card vazio">Nenhum produto para contar hoje. Ligue os produtos em Produtos › Ajustes.</div>'}`;
-  document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => { ITEM = LISTA[+el.dataset.c]; ir('contar'); });
+  document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => { const x = LISTA[+el.dataset.c];
+    if (x.feito && x.status !== 'REJEITADO') return toast(x.status === 'PENDENTE' ? 'Essa contagem está em aprovação: espere o administrador decidir.' : 'Já contado hoje.', 'ok');
+    ITEM = x; ir('contar'); });
 }
 function telaContar() {
   const x = ITEM; if (!x) return ir('contagem', false);
@@ -2602,7 +2661,7 @@ function telaContar() {
       const r = await call('registrarContagem', { codigo: x.codigo, contado: tot(), obs: $('#obs').value });
       const d = r.diferenca;
       $('#resultado').innerHTML = `<div class="card ${d === 0 ? 'bom' : r.status === 'PENDENTE' ? 'alerta' : 'info'}">
-        <h2 style="margin:0 0 6px">${d === 0 ? ic('check') + ' Bateu com o Bling' : r.status === 'PENDENTE' ? ic('clock') + ' Diferença enviada para aprovação' : ic('check') + ' Ajustado automaticamente'}</h2>
+        <h2 style="margin:0 0 6px">${d === 0 ? ic('check') + ' Bateu com o Bling' : r.status === 'PENDENTE' ? ic('clock') + ' Diferença enviada para aprovação' : ic('check') + ' Contagem registrada'}</h2>
         <div class="kpis">${[['Bling', r.saldoBling, ''], ['Contado', r.contado, ''], ['Diferença', Math.abs(d), d < 0 ? '−' : d > 0 ? '+' : '']].map(([t, n, sg], i) => `<div><small>${t}</small><b class="${i === 2 ? (d < 0 ? 'err' : d > 0 ? 'ok' : '') : ''}">${sg}${p ? fmtCx(n / p.qtd) + ' cx' : n}</b>${p ? `<small>${plural(n, 'filme', 'filmes')}</small>` : ''}</div>`).join('')}</div>
         <button class="btn sec" id="volta">Voltar para a lista</button></div>`;
       btn.style.display = 'none'; vibrate(80);
@@ -2934,10 +2993,17 @@ const ESTRUTURA = {
 let MEDIDAS = []; try { MEDIDAS = JSON.parse(store.get('wms_medidas') || '[]'); } catch (e) { MEDIDAS = []; }
 const catalogoMedidas = () => { const m = new Map(CATALOGO.map(c => [String(c.sku).replace(/\s+/g, '').toUpperCase(), c]));
   for (const x of MEDIDAS) m.set(x.sku, { sku: x.sku, name: x.nome || x.sku, dims: [x.c, x.l, x.a], weight: x.peso || 0, wms: true }); return m; };
-async function carregarMedidas() { try { const r = await call('medidas'); MEDIDAS = r.cadastradas; store.set('wms_medidas', JSON.stringify(MEDIDAS)); return r; } catch (e) { return null; } } // filme avulso -> { kit: caixa de película, per: filmes por caixa } (tabela da extensão)
+async function carregarMedidas() { try { const r = await call('medidas'); MEDIDAS = r.cadastradas; CXMEMO.clear(); store.set('wms_medidas', JSON.stringify(MEDIDAS)); return r; } catch (e) { return null; } } // filme avulso -> { kit: caixa de película, per: filmes por caixa } (tabela da extensão)
 const CAIXAS = [{ id: '11', dims: [205, 150, 70] }, { id: '22', dims: [260, 190, 90] }, { id: '33', dims: [355, 150, 190] }, { id: '44', dims: [335, 210, 60] }, { id: '55', dims: [372, 262, 255] }];
+const CXMEMO = new Map();
 function caixaDoPedido(vendidos) {
   if (!window.Packer || !vendidos || !vendidos.length) return null;
+  const k = JSON.stringify(vendidos);
+  if (CXMEMO.has(k)) return CXMEMO.get(k);
+  if (CXMEMO.size > 500) CXMEMO.clear();
+  const r = caixaDoPedidoCalc(vendidos); CXMEMO.set(k, r); return r;
+}
+function caixaDoPedidoCalc(vendidos) {
   const nsku = x => String(x || '').replace(/\s+/g, '').toUpperCase();
   const porSku = catalogoMedidas(), itens = [], faltam = [], semPeso = [];
   // filme avulso (sem medida própria): vai dentro da caixa de película dele, como na extensão (43 filmes = 1 caixa de 50)
@@ -3456,8 +3522,8 @@ const bancadaAtual = () => Number(store.get('wms_bancada')) === 2 ? 2 : 1;
 const escolhaBancada = (b, titulo) => `<div class="banc-esc"><div class="note">${titulo}</div><div class="seg" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">${ic('caixa')} Bancada ${n}</button>`).join('')}</div></div>`;
 const RT = { BAIA: 1.8, FUNDO: .8, CORR: 1.6, RUA_BANC: 3 };
 RT.PASSO = RT.FUNDO * 2 + RT.CORR;
-let ENDS_ROTA = null;
-async function endsRota() { if (!ENDS_ROTA) ENDS_ROTA = await call('enderecos'); return ENDS_ROTA; }
+let ENDS_ROTA = null, ENDS_T = 0;
+async function endsRota() { if (!ENDS_ROTA || Date.now() - ENDS_T > 600000) { ENDS_ROTA = await call('enderecos'); ENDS_T = Date.now(); } return ENDS_ROTA; }
 function geoRota(ends) {
   const ruas = [...new Set(ends.map(e => e.rua))].sort((a, b) => a - b);
   const xr = r => { const i = ruas.indexOf(r); return (i < 0 ? ruas.length : i) * RT.PASSO; };
@@ -3523,14 +3589,17 @@ async function desenharRota(box, P, atual) {
 const CONF = { id: null, lidos: {}, brinde: null, brindeOk: false, fim: null, junto: null, extras: [] };
 async function telaConferir() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
-  if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, fim: null, junto: null, extras: [] });
-  if (CONF.brinde === null) { CONF.brinde = { carregando: true }; call('brindeDoPedido', { pedidoId: P.id }).then(b => { CONF.brinde = b; if (S.tela === 'conferir' && !CONF.fim) telaConferir(); }).catch(e => { CONF.brinde = { erro: e.message }; }); }
+  if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [] });
+  if (CONF.brinde === null) { CONF.brinde = { carregando: true };
+    const volta = () => { if (S.tela === 'conferir' && !CONF.fim && CONF.id === P.id) telaConferir(); };
+    call('brindeDoPedido', { pedidoId: P.id }).then(b => { CONF.brinde = b; volta(); }).catch(e => { CONF.brinde = { erro: e.message }; volta(); }); }
   const b = bancadaAtual(), br = CONF.brinde || {};
   const juntosP = SEP.lote ? [] : (P.juntos || []), juntando = CONF.junto === true && CONF.extras.length;
   const itens = [...(P.confere || []).map(v => ({ ...v, k: v.codigo })), ...(juntando ? CONF.extras.flatMap(x => (x.confere || []).map(v => ({ ...v, k: x.id + '|' + v.codigo, ped: x.numero }))) : [])];
   const decidir = juntosP.length && CONF.junto === null;
   const feito = v => Number(CONF.lidos[v.k] || 0) >= v.qtd, tudo = itens.length && itens.every(feito) && !decidir;
-  const temBrinde = br.brindes, podeFim = tudo && (!temBrinde || CONF.brindeOk);
+  // só conclui sabendo do brinde: planilha lida (e brinde colocado, se tiver) ou, com a planilha fora do ar, a pessoa confirma que conferiu por fora
+  const temBrinde = br.brindes, podeFim = tudo && !br.carregando && (!temBrinde || CONF.brindeOk) && (!br.erro || CONF.brindeErroOk);
   const cx = caixaDoPedido(P.vendidos);
   if (CONF.fim) {
     const f = CONF.fim;
@@ -3567,7 +3636,9 @@ async function telaConferir() {
   const brindeHtml = br.carregando ? '<div class="cf-brinde carregando"><span class="note">Procurando brinde na planilha…</span></div>'
     : temBrinde ? `<section class="cf-brinde${CONF.brindeOk ? ' ok' : ''}" aria-labelledby="cfbr"><div class="cf-brinde-t"><small id="cfbr">Brinde da planilha</small><b>${esc(br.brindes)}</b></div>
         <button class="btn${CONF.brindeOk ? ' sec' : ''}" id="bok" aria-pressed="${CONF.brindeOk}">${CONF.brindeOk ? ic('check') + ' Brinde colocado' : 'Coloquei o brinde'}</button></section>`
-    : br.erro ? `<div class="cf-brinde erro">${ic('alerta')}<span class="note">Não consegui ler a planilha: ${esc(br.erro)}</span></div>`
+    : br.erro ? `<section class="cf-brinde erro${CONF.brindeErroOk ? ' ok' : ''}"><div class="cf-brinde-t"><small>${ic('alerta')} Não consegui ler a planilha</small><span class="note">${esc(br.erro)}</span>
+        <button type="button" class="sp-link" id="brtenta">Tentar ler de novo</button></div>
+        <button class="btn${CONF.brindeErroOk ? ' sec' : ''}" id="berrok" aria-pressed="${CONF.brindeErroOk}">${CONF.brindeErroOk ? ic('check') + ' Conferi o brinde por fora' : 'Conferi o brinde por fora'}</button></section>`
     : br.configurada === false ? '' : `<div class="cf-brinde nada"><span class="note">${ic('check')} Sem brinde para este cliente na planilha.</span></div>`;
   $('#app').innerHTML = `<div class="sp-cab">
       <div class="sp-cab-l"><b class="sp-num">#${esc(P.numero)}${juntando ? CONF.extras.map(x => ' + #' + esc(x.numero)).join('') : ''}</b><span class="sp-cli">${esc(nomeCliente(P.cliente))}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</span></div>
@@ -3580,11 +3651,11 @@ async function telaConferir() {
         return `<div class="cf-it${ok ? ' ok' : n ? ' parcial' : ''}"><span class="ck">${ok ? ic('check') : ''}</span>
           <span class="sp-it-c"><b>${esc(nomeCurto(v.nome || v.codigo))}</b><small>${esc(v.codigo)}${juntando ? ` · pedido #${esc(v.ped || P.numero)}` : ''}</small>
             ${ok ? '' : `<button type="button" class="sp-link cf-mao" data-mao="${esc(v.k)}" aria-label="Sem código de barras: conferir à mão">Conferir à mão</button>`}</span>
-          <span class="cf-cnt"><b>${fmtCx(n)}</b><small>de ${fmtCx(v.qtd)}</small></span></div>`; }).join('')}</div>
+          <span class="cf-cnt"><b>${fmtCx(n)}</b><small>de ${fmtCx(v.qtd)}${v.qtd % 1 ? ' cx' : ''}</small></span></div>`; }).join('')}</div>
       ${tudo ? '' : '<div class="note cf-dica">A caixa de película aceita o código do filme.</div>'}</section>
     ${brindeHtml}
     <section class="cf-final">${escolhaBancada(b, 'A etiqueta vai sair na impressora da:')}
-      <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'}>${podeFim ? `${ic('check')} Concluir e imprimir na bancada ${b}` : decidir ? 'Responda: vão na mesma caixa?' : !tudo ? `Bipe todos os produtos (faltam ${itens.length - nConf})` : 'Confirme o brinde para concluir'}</button></section>`;
+      <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'}>${podeFim ? `${ic('check')} Concluir e imprimir na bancada ${b}` : decidir ? 'Responda: vão na mesma caixa?' : !tudo ? `Bipe todos os produtos (faltam ${itens.length - nConf})` : br.carregando ? 'Procurando o brinde na planilha…' : 'Confirme o brinde para concluir'}</button></section>`;
   const q = $('#cfq');
   const lido = t => {
     const c = String(t || '').trim(); if (!c) return; const k = c.replace(/\s+/g, '').toUpperCase();
@@ -3593,8 +3664,9 @@ async function telaConferir() {
     const v = bate.find(x => !feito(x)); if (!v) { vibrate([200, 80, 200]); return toast(`Já conferiu ${bate[0].qtd === 1 ? 'a única unidade' : `todas as ${bate[0].qtd} unidades`} de ${bate[0].codigo}.`, 'bad'); }
     const n0 = Number(CONF.lidos[v.k] || 0); CONF.lidos[v.k] = Math.round((n0 + Math.min(1, v.qtd - n0)) * 1000) / 1000; vibrate(feito(v) ? [60, 40, 60] : 50); telaConferir(); // 1,2 cx: o 2º bipe completa
   };
+  CONF.lido = lido; // a câmera contínua usa sempre a lista da tela mais nova
   if (q) { q.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const v = q.value; q.value = ''; lido(v); } };
-    setTimeout(() => focoAuto($('#cfq'), { preventScroll: true }), 60); $('#cfcam').onclick = () => abrirCamera(code => lido(code)); }
+    setTimeout(() => focoAuto($('#cfq'), { preventScroll: true }), 60); $('#cfcam').onclick = () => abrirCamera(code => CONF.lido && CONF.lido(code), { continuo: true }); }
   document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaConferir(); });
   document.querySelectorAll('[data-mao]').forEach(x => x.onclick = async () => {
     const v = itens.find(y => y.k === x.dataset.mao);
@@ -3616,6 +3688,8 @@ async function telaConferir() {
     telaConferir();
   };
   const bok = $('#bok'); if (bok) bok.onclick = () => { CONF.brindeOk = !CONF.brindeOk; telaConferir(); };
+  const beo = $('#berrok'); if (beo) beo.onclick = () => { CONF.brindeErroOk = !CONF.brindeErroOk; telaConferir(); };
+  const brt = $('#brtenta'); if (brt) brt.onclick = () => { CONF.brinde = null; CONF.brindeErroOk = false; telaConferir(); };
   $('#cfim').onclick = async () => {
     if (!podeFim) return;
     try { busy($('#app'), true);
@@ -3630,6 +3704,7 @@ async function telaConferir() {
 
 // ============================================================ bancada: o PC imprime as etiquetas que o celular mandar
 let BANC_TIMER = 0, BANC_RODANDO = false;
+const DEV_ID = store.get('wms_dev') || (() => { const v = 'd' + Math.random().toString(36).slice(2, 10); store.set('wms_dev', v); return v; })();
 // tempo máximo de cada impressão: se travar, desiste desta e segue a fila
 const comPrazo = (p, ms, msg) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error(msg)), ms))]);
 // Etiqueta em PDF -> imagem 10 x 15 cm. Alguns PDFs (ex.: Melhor Envio) vêm numa folha A4 com a etiqueta num canto:
@@ -3734,10 +3809,15 @@ async function imprimirHtml(html) {
 }
 function telaBancada() {
   clearTimeout(BANC_TIMER);
+  if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) { // celular não imprime a fila (ficaria marcada como impressa)
+    $('#app').innerHTML = `<div class="card"><h3>A Bancada é só no computador</h3><p class="note">Abra o WMS no Chrome do PC da bancada e escolha "Usar este computador para imprimir as etiquetas" em Configurações.</p></div>`; return; }
   const b = bancadaAtual(); let fila = [];
   const atalho = `"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --kiosk-printing ${location.origin}${location.pathname}#bancada`;
   const draw = (estado) => {
     if (S.tela !== 'bancada') return;
+    // só redesenha quando algo muda (assim dá para abrir "Como deixar a impressão automática" e copiar o atalho)
+    const sig = (estado || '') + '|' + JSON.stringify(fila.map(x => [x.id, x.status, x.erro, x.tentativas, x.impresso_em]));
+    if (sig === draw.sig && $('#app').dataset.tela === 'bancada' && $('.banc-fila')) return; draw.sig = sig;
     $('#app').innerHTML = `<div class="card"><div class="chips" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="chip ${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">Bancada ${n}</button>`).join('')}</div>
         <div class="banc-grande">${ic('caixa')} Bancada ${b}</div><div class="note" style="text-align:center">${esc(estado || 'Esperando etiquetas… deixe esta tela aberta neste computador.')}</div></div>
       <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.erro ? '' : ' · na fila'}</small>${x.status !== 'IMPRESSA' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
@@ -3750,13 +3830,18 @@ function telaBancada() {
   };
   // Uma passada na fila. Tudo o que é do mesmo pedido (etiqueta + DANFE) sai num trabalho de impressão só,
   // e entre um pedido e outro espera a impressora receber. Uma que falha ou trava não segura as outras.
+  let trabalhou = false;
   const ciclo = async () => {
     clearTimeout(BANC_TIMER); if (S.tela !== 'bancada') return;
     if (BANC_RODANDO) { BANC_TIMER = setTimeout(ciclo, 3000); return; }
     BANC_RODANDO = true;
     try {
+      if (document.hidden && Date.now() - (ciclo.ult || 0) < 30000) { BANC_RODANDO = false; BANC_TIMER = setTimeout(ciclo, 5000); return; } // janela escondida: pergunta menos
+      ciclo.ult = Date.now();
       fila = await call('filaImpressao', { bancada: b });
-      const pend = fila.filter(y => y.status === 'PENDENTE' && (y.tentativas || 0) < 3).sort((x, y) => Number(x.id) - Number(y.id)), grupos = [];
+      const pend0 = fila.filter(y => y.status === 'PENDENTE' && (y.tentativas || 0) < 3).sort((x, y) => Number(x.id) - Number(y.id)), grupos = [], pend = [];
+      for (const x of pend0) { try { if ((await call('reservarImpressao', { id: x.id, dev: DEV_ID })).ok) pend.push(x); } catch (e) { /* tenta na próxima volta */ } } // outro aparelho já está imprimindo esta
+      trabalhou = pend.length > 0;
       for (const x of pend) { const g = grupos.find(g => g.pedido === x.pedido_id); if (g) g.itens.push(x); else grupos.push({ pedido: x.pedido_id, itens: [x] }); }
       for (const g of grupos) {
         if (S.tela !== 'bancada') break;
@@ -3788,7 +3873,7 @@ function telaBancada() {
       draw();
     } catch (e) { draw('Sem conexão com o WMS: tentando de novo…'); }
     finally { BANC_RODANDO = false; }
-    BANC_TIMER = setTimeout(ciclo, 3000);
+    BANC_TIMER = setTimeout(ciclo, trabalhou ? 3000 : 8000); // fila parada: pergunta a cada 8 s (o plano gratuito tem limite de chamadas)
   };
   // já carrega o leitor de PDF ao abrir a tela (na primeira etiqueta ele ainda estava baixando)
   carregarScript(PDFJS + 'pdf.min.js').then(() => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; }).catch(() => {});
@@ -3850,7 +3935,7 @@ async function telaRecebNota() {
       ${!fim && !i.lancado && i.produtoId ? `<button class="link" data-ligar="${i.n}">Trocar o produto</button>` : ''}</div>`;
   };
   const leitura = campoLeitura(async t => { const v = $('#cod'); v.value = '';
-    try { RCB.r = await call('contarRecebimento', { id: R.id, codigo: t }); vibrate(50); telaRecebNota(); } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); } }, 'Bipe cada produto que chegou');
+    try { RCB.r = await call('contarRecebimento', { id: R.id, codigo: t }); vibrate(50); telaRecebNota(); } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); } }, 'Bipe cada produto que chegou', null, { camContinua: true });
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">NF ${esc(R.numero)}${R.serie ? '-' + esc(R.serie) : ''}</h2>
       <div class="note">${esc(R.fornecedor)}${R.emissao ? ' · emitida ' + fdata(R.emissao) : ''}${R.valor ? ' · ' + R.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : ''}</div></div>
       <span class="st ${fim ? 'ok' : 'and'}">${fim ? ic('check') + ' no Bling' : `${conferidos}/${vivos.length}`}</span></div>
@@ -3867,7 +3952,7 @@ async function telaRecebNota() {
   if (!fim) leitura.bind();
   $('#rvolta').onclick = () => { RCB.id = null; RCB.r = null; telaReceb(); };
   const acha = n => R.itens.find(i => i.n === +n);
-  document.querySelectorAll('[data-rmais],[data-rmenos]').forEach(b => b.onclick = () => { const i = acha(b.dataset.rmais || b.dataset.rmenos); salvar('contarRecebimento', { n: i.n, contado: Math.max(0, i.contado + (b.dataset.rmais ? 1 : -1)) }); });
+  document.querySelectorAll('[data-rmais],[data-rmenos]').forEach(b => b.onclick = () => { const i = acha(b.dataset.rmais || b.dataset.rmenos); salvar('contarRecebimento', { n: i.n, mais: b.dataset.rmais ? 1 : -1 }); });
   document.querySelectorAll('.rit input[type=number]').forEach(x => x.onchange = () => { const v = parseFloat(x.value); if (!(v >= 0)) return toast('Quantidade inválida', 'bad'); salvar('contarRecebimento', { n: +x.id.slice(2), contado: v }); });
   document.querySelectorAll('[data-ign]').forEach(b => b.onclick = () => salvar('ligarItem', { n: +b.dataset.ign, ignorar: true }));
   document.querySelectorAll('[data-desfaz]').forEach(b => b.onclick = () => ligarItemRecebimento(acha(b.dataset.desfaz), salvar));
@@ -3888,7 +3973,9 @@ async function telaRecebNota() {
     if (!(await confirmar({ titulo: 'Dar entrada no Bling?', ok: 'Dar entrada',
       corpo: `<p class="note" style="margin:0 0 8px">Vai somar no estoque do Bling:</p><ul class="atrasos">${vai.map(i => `<li><b>${nf(i.contado)}</b> ${esc(i.codigo)}${i.porCaixa ? ` (${nf(i.contado * i.porCaixa)} filmes)` : ''}${dif(i) ? ` <small class="${dif(i) < 0 ? 'err' : 'pend'}">${dif(i) < 0 ? 'falta' : 'sobra'} ${nf(Math.abs(dif(i)))}</small>` : ''}</li>`).join('')}</ul>
         ${vivos.some(i => i.produtoId && !i.contado) ? `<p class="err">Item com 0 contado não entra: ${vivos.filter(i => i.produtoId && !i.contado).map(i => esc(i.codigo)).join(', ')}.</p>` : ''}` }))) return;
-    try { busy($('#app'), true); RCB.r = await call('concluirRecebimento', { id: R.id }); (RCB.r.avisos || []).forEach(a => toast(a, 'bad'));
+    try { busy($('#app'), true); RCB.r = await call('concluirRecebimento', { id: R.id });
+      for (let i = 0; RCB.r.falta && i < 20; i++) RCB.r = await call('concluirRecebimento', { id: R.id }); // nota grande: o servidor lança em partes
+      (RCB.r.avisos || []).forEach(a => toast(a, 'bad'));
       if (RCB.r.status === 'CONCLUIDO') toast('Entrada feita no Bling', 'ok'); vibrate([60, 40, 60, 40, 60]); }
     catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
     telaRecebNota();
@@ -4733,7 +4820,7 @@ async function telaProdutos(atualizar) {
   const hora = new Date(r.lido).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   $('#app').innerHTML = `<div class="card"><div class="prd-top"><div class="scan" style="flex:1;margin:0"><input id="pbusca" placeholder="Procurar por nome ou SKU" value="${esc(PRD.busca)}" autocomplete="off" autocapitalize="characters" enterkeyhint="search"></div>
       <span id="pfbar"></span><button class="btn sec" id="patual" style="width:auto;margin:0" aria-label="Atualizar do Bling">${ic('refresh')}</button></div>
-      <div class="note" style="margin-top:8px">Quantidade em estoque no Bling (lida às ${hora}). Toque num produto para ver detalhes ou corrigir.</div></div>
+      <div class="note" style="margin-top:8px">${r.semSaldo ? 'Toque num produto para ver onde fica ou corrigir a quantidade.' : `Quantidade em estoque no Bling (lida às ${hora}). Toque num produto para ver detalhes ou corrigir.`}</div></div>
     <div class="prd-lista" id="plista"></div>`;
   const draw = () => {
     const b = PRD.busca.trim().toUpperCase();
@@ -4741,15 +4828,15 @@ async function telaProdutos(atualizar) {
     const l = base().filter(x => (PRD.filtro === 'todos' || (PRD.filtro === 'com' ? x.saldo > 0 : x.saldo !== null && x.saldo <= 0)) && (!b || (x.codigo + ' ' + x.nome).toUpperCase().includes(b)));
     $('#plista').innerHTML = l.slice(0, 300).map(x => `<button type="button" class="prd${x.saldo !== null && x.saldo <= 0 ? ' zero' : ''}" data-pid="${esc(x.id)}">
         <span class="prd-c"><b>${esc(nomeCurto(x.nome))}</b><small>${esc(x.codigo || 'sem SKU')}${x.kit ? ' · kit' : ''}${x.endereco ? ` · ${ic('map-pin')} ${esc(x.endereco)}` : ''}</small></span>
-        <span class="prd-q">${x.porCaixa ? `<b>${x.saldo === null ? '?' : fmtCx(x.saldo / x.porCaixa) + ' cx'}</b><small>${x.saldo === null ? '' : plural(x.saldo, 'filme', 'filmes')}</small>` : `<b>${x.saldo === null ? '?' : fmtN(x.saldo)}</b><small>${x.kit ? 'monta' : 'em estoque'}</small>`}</span></button>`).join('')
+        <span class="prd-q">${r.semSaldo ? '' : x.porCaixa ? `<b>${x.saldo === null ? '?' : fmtCx(x.saldo / x.porCaixa) + ' cx'}</b><small>${x.saldo === null ? '' : plural(x.saldo, 'filme', 'filmes')}</small>` : `<b>${x.saldo === null ? '?' : fmtN(x.saldo)}</b><small>${x.kit ? 'monta' : 'em estoque'}</small>`}</span></button>`).join('')
       || '<div class="card vazio">Nenhum produto aqui.</div>';
     const nomes = { todos: 'Todos', com: 'Com estoque', zero: 'Zerados' };
     const resumo = [PRD.ativos ? 'Ativos no WMS' : '', PRD.filtro === 'todos' ? '' : nomes[PRD.filtro]].filter(Boolean).join(' · ');
     $('#pfbar').innerHTML = filtroBtn('pfil', resumo, !!resumo);
     $('#pfil').onclick = () => abrirFiltros([
       { id: 'a', titulo: 'Produtos', opcoes: [['todos', 'Todos os produtos do Bling', l0.length], ['ativos', 'Só os ativos no WMS', l0.filter(x => x.visivel).length]], valor: PRD.ativos ? 'ativos' : 'todos', padrao: 'todos' },
-      { id: 'q', titulo: 'Estoque', opcoes: () => Object.entries(nomes).map(([k, t]) => [k, t, contar()[k]]), valor: PRD.filtro, padrao: 'todos' }],
-      e => { PRD.ativos = e.a === 'ativos'; store.set('wms_prd_ativos', PRD.ativos ? '1' : '0'); PRD.filtro = e.q; draw(); });
+      ...(r.semSaldo ? [] : [{ id: 'q', titulo: 'Estoque', opcoes: () => Object.entries(nomes).map(([k, t]) => [k, t, contar()[k]]), valor: PRD.filtro, padrao: 'todos' }])],
+      e => { PRD.ativos = e.a === 'ativos'; store.set('wms_prd_ativos', PRD.ativos ? '1' : '0'); PRD.filtro = e.q || 'todos'; draw(); });
     document.querySelectorAll('[data-pid]').forEach(x => x.onclick = () => abrirProduto(l0.find(p => p.id === x.dataset.pid)));
   };
   draw();
@@ -4762,7 +4849,7 @@ function abrirProduto(p) {
   d.innerHTML = `<div class="mv-cab"><h2 id="movst">${esc(nomeCurto(p.nome))}</h2><button type="button" class="mv-x" id="mvfecha" aria-label="Fechar">${ic('x')}</button></div>
     <div class="mv-lista prd-det">
       <div class="note">${esc(p.codigo || 'sem SKU')}${p.kit ? ' · kit virtual' : p.porCaixa ? ' · a baixa é em filmes' : ''}</div>
-      <div class="prd-grande">${p.porCaixa ? `<b>${p.saldo === null ? '?' : fmtCx(p.saldo / p.porCaixa) + ' cx'}</b><span>em estoque no Bling${p.saldo === null ? '' : ` · ${plural(p.saldo, 'filme', 'filmes')} · caixa de ${p.porCaixa}`}</span>` : `<b>${p.saldo === null ? '?' : fmtN(p.saldo)}</b><span>${p.kit ? 'dá para montar' : 'em estoque no Bling'}</span>`}</div>
+      ${PRD.dados && PRD.dados.semSaldo ? '' : `<div class="prd-grande">${p.porCaixa ? `<b>${p.saldo === null ? '?' : fmtCx(p.saldo / p.porCaixa) + ' cx'}</b><span>em estoque no Bling${p.saldo === null ? '' : ` · ${plural(p.saldo, 'filme', 'filmes')} · caixa de ${p.porCaixa}`}</span>` : `<b>${p.saldo === null ? '?' : fmtN(p.saldo)}</b><span>${p.kit ? 'dá para montar' : 'em estoque no Bling'}</span>`}</div>`}
       ${p.dias !== null && p.dias !== undefined ? `<div class="rit-linha">${ic('clock')}<span>Acaba em <b>${diasTxt(p.dias)}</b> no ritmo atual</span></div>` : ''}
       ${p.enderecos.length ? `<div class="prd-ends">${p.enderecos.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span>${e.quantidade !== null ? ` <small class="note">${fmtN(e.quantidade)} un</small>` : ''}`).join(' ')}</div>` : '<div class="note">Sem endereço no WMS.</div>'}
       <button class="btn sec" id="psaida" style="margin:4px 0 0">${ic('saida')} Dar saída${p.kit ? ' (cai no filme)' : ''}</button>
@@ -4770,7 +4857,7 @@ function abrirProduto(p) {
           <div class="prd-comps">${p.componentes.map(c => `<button type="button" class="chip" data-comp="${esc(c.codigo)}">${esc(c.codigo)} × ${c.q} ${ic('chevron-right')}</button>`).join('')}</div></div>`
         : !p.codigo ? '<div class="card note" style="margin:6px 0 0">Produto sem SKU no Bling: cadastre o SKU para poder corrigir.</div>'
         : `<div class="card prd-cor"><h3>Corrigir quantidade</h3><div class="note">Contou e não bate com o Bling? Informe quanto tem de verdade. Vai para <b>Aprovações</b>: o Bling só muda quando um administrador aprovar.</div>
-          <label for="pqtd">${p.porCaixa ? `Caixas que tem de verdade (pode usar vírgula; caixa de ${p.porCaixa})` : 'Quantidade que tem de verdade'}</label><input id="pqtd" type="text" min="0" inputmode="${p.porCaixa ? 'decimal' : 'numeric'}" placeholder="${p.saldo === null ? '' : p.porCaixa ? fmtCx(p.saldo / p.porCaixa) : p.saldo}" autocomplete="off">
+          <label for="pqtd">${p.porCaixa ? `Caixas que tem de verdade (pode usar vírgula; caixa de ${p.porCaixa})` : 'Quantidade que tem de verdade'}</label><input id="pqtd" type="text" min="0" inputmode="${p.porCaixa ? 'decimal' : 'numeric'}" placeholder="${p.saldo === null || (PRD.dados && PRD.dados.semSaldo) ? '' : p.porCaixa ? fmtCx(p.saldo / p.porCaixa) : p.saldo}" autocomplete="off">
           <label for="pobs">Observação (opcional)</label><input id="pobs" placeholder="Ex.: contei na prateleira R1-LA-P2" autocomplete="off">
           <button class="btn" id="pmanda">Mandar para aprovação</button></div>`}
     </div>`;
@@ -4784,7 +4871,8 @@ function abrirProduto(p) {
     const Q = n => p.porCaixa ? cxTxt(n, p.porCaixa) : fmtN(n);
     try { busy(m, true); const r = await call('corrigirQuantidade', { produtoId: p.id, quantidade: Math.round(numBR(v) * (p.porCaixa || 1)), obs: $('#pobs').value });
       fechar();
-      toast(r.status === 'PENDENTE' ? `Mandado para aprovação: Bling ${Q(r.saldoBling)} → ${Q(r.contado)} (${r.diferenca > 0 ? '+' : '−'}${Q(Math.abs(r.diferenca))})` : `Bate com o Bling (${Q(r.saldoBling)}). Nada a corrigir.`, 'ok');
+      if (PRD.dados && PRD.dados.semSaldo) toast(r.status === 'PENDENTE' ? 'Mandado para aprovação. O administrador confere e decide.' : 'Bate com o Bling. Nada a corrigir.', 'ok');
+      else toast(r.status === 'PENDENTE' ? `Mandado para aprovação: Bling ${Q(r.saldoBling)} → ${Q(r.contado)} (${r.diferenca > 0 ? '+' : '−'}${Q(Math.abs(r.diferenca))})` : `Bate com o Bling (${Q(r.saldoBling)}). Nada a corrigir.`, 'ok');
       if (S.usuario.admin) { S.npend = (S.npend || 0) + (r.status === 'PENDENTE' ? 1 : 0); pintarMenu(); }
     } catch (e) { toast(e.message, 'bad'); } finally { busy(m, false); }
   };
@@ -5277,9 +5365,9 @@ async function telaAdmin(aba) {
         $('#mdok').onclick = async () => {
           const k = sku || nsku($('#mdsku').value); if (!k) return toast('Informe o SKU.', 'bad');
           try { r = await call('salvarMedida', { sku: k, nome, c: $('#mdc').value || 0, l: $('#mdl').value || 0, a: $('#mda').value || 0, peso: $('#mdp').value || 0 });
-            MEDIDAS = r.cadastradas; store.set('wms_medidas', JSON.stringify(MEDIDAS)); fechar(); toast('Medida salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
+            MEDIDAS = r.cadastradas; CXMEMO.clear(); store.set('wms_medidas', JSON.stringify(MEDIDAS)); fechar(); toast('Medida salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
         };
-        const del = $('#mddel'); if (del) del.onclick = async () => { try { r = await call('salvarMedida', { sku, apagar: true }); MEDIDAS = r.cadastradas; store.set('wms_medidas', JSON.stringify(MEDIDAS)); fechar(); toast('Medida apagada', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+        const del = $('#mddel'); if (del) del.onclick = async () => { try { r = await call('salvarMedida', { sku, apagar: true }); MEDIDAS = r.cadastradas; CXMEMO.clear(); store.set('wms_medidas', JSON.stringify(MEDIDAS)); fechar(); toast('Medida apagada', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         d.showModal(); setTimeout(() => { const f = $('#mdsku') || $('#mdc'); if (f) f.focus(); }, 50);
       };
       box().classList.remove('note'); draw();

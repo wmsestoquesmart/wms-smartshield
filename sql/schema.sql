@@ -295,3 +295,22 @@ alter table medidas enable row level security;
 
 -- Permissões por usuário (24/11/2026): telas e ações que um operador pode usar. null = padrão do operador. Admin pode tudo.
 alter table usuarios add column if not exists permissoes jsonb;
+
+-- Revisão de 24/11/2026: envio único (repetir depois de cair a internet não lança em dobro), impressão reservada por aparelho,
+-- bloqueio do PIN que cresce, índices das consultas mais usadas.
+create table if not exists envios (
+  chave     text primary key,             -- código que a tela manda em cada confirmação
+  acao      text not null default '',
+  usuario   text not null default '',
+  resposta  jsonb,                        -- resultado da 1ª vez (devolvido se a mesma chave chegar de novo)
+  criado_em timestamptz not null default now()
+);
+alter table envios enable row level security;
+alter table impressoes add column if not exists reservado_por text not null default '';
+alter table impressoes add column if not exists reservado_em  timestamptz;
+alter table tentativas add column if not exists total int not null default 0;
+create index if not exists impressoes_bancada_criado on impressoes(bancada, criado_em);
+create index if not exists produtos_sku_norm on produtos ((upper(replace(codigo,' ',''))));
+create index if not exists movimentos_codigo_data on movimentos(codigo, data);
+create index if not exists contagens_codigo on contagens(codigo, status);
+create index if not exists endereco_historico_data on endereco_historico(data);

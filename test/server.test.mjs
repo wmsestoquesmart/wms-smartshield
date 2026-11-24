@@ -24,7 +24,12 @@ const http = async (method, qs, body) => {
   return res;
 };
 // a tela fala com o servidor só por HTTP POST: testa por esse caminho (pega Date, número como texto etc.)
-const api = async (acao, dados, sessao) => (await http('POST', '', { acao, dados, sessao })).json();
+// os testes conferem os mesmos pedidos várias vezes: antes de cada "concluir", o pedido volta a "não conferido"
+// (concluir de novo um pedido conferido não imprime de novo: testado à parte com repete: true)
+const api = async (acao, dados, sessao) => {
+  if (acao === 'finalizarPedido' && dados && !dados.repete) await sql.unsafe('update separacoes set conferido_em=null where pedido_id = any($1::text[])', [[String(dados.pedidoId), ...(dados.juntos || []).map(j => String(j.pedidoId))]]);
+  return (await http('POST', '', { acao, dados, sessao })).json();
+};
 const ok = (r, msg) => { if (!r.ok) throw new Error((msg || '') + ' -> ' + r.erro); return r.r; };
 const cfg = async k => ((await sql`select valor from config where chave=${k}`)[0] || {}).valor;
 let passo = 0; const t = async (nome, fn) => { passo++; await fn(); console.log(`✓ ${passo}. ${nome}`); };
@@ -426,6 +431,8 @@ await t('saldo do Bling zerado tira o produto de todos os endereços (kit pelo s
   const antes = { 4: B.saldo[4], 2: B.saldo[2] };
   B.saldo[4] = 0; B.saldo[2] = 49; // filmes: 49 não fecham uma caixa de 50
   assert.match((await api('liberarSemSaldo', {}, op.sessao)).erro, /administradores/);
+  assert.equal(ok(await api('liberarSemSaldo', {}, adm.sessao)).liberados.length, 0, 'guardado há pouco (ex.: recebimento antes da entrada no Bling) não sai');
+  await sql.unsafe("update endereco_historico set data = data - interval '2 days'");
   const r = ok(await api('liberarSemSaldo', {}, adm.sessao));
   assert.deepEqual(r.liberados.map(x => x.codigo).sort(), ['CXCELHD50', 'PLAQUINHA']);
   assert.ok(ok(await api('conteudoEndereco', { endereco: 'R1-LB-P2-3' }, op.sessao)).produtos.length, 'FPRCEL-HD (49 em saldo) continua');
@@ -527,12 +534,18 @@ await t('expedição no celular: bipar o pedido, brinde da planilha, conferir, e
   const f1 = ok(await api('filaImpressao', { bancada: 1 }, op.sessao)).find(x => x.numero === '1004');
   assert.equal(f1.status, 'PENDENTE');
   assert.match((await api('reimprimirEtiqueta', { pedidoId: '502', bancada: 2 }, op.sessao)).erro, /não tem etiqueta/);
+  // concluir de novo um pedido já conferido (ex.: repetiu depois de cair a internet) não imprime de novo
+  const nFila = (await sql.unsafe("select count(*)::int n from impressoes"))[0].n;
+  const rep = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 }, repete: true }, op.sessao));
+  assert.equal(rep.repetido, true); assert.equal((await sql.unsafe("select count(*)::int n from impressoes"))[0].n, nFila, 'nada novo na fila');
   // sem escopo de logística: confere mesmo assim e explica o que fazer
+  await sql.unsafe("update separacoes set conferido_em=null where pedido_id='504'");
   B.semEscopoLogistica = true;
   const g = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));
   B.semEscopoLogistica = false;
   assert.equal(g.etiqueta, false); assert.ok(g.avisos.some(a => /Logísticas/.test(a)));
   B.semEscopoNfe = true;
+  await sql.unsafe("update separacoes set conferido_em=null where pedido_id='504'");
   const h = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 1, conferidos: { CXCELHD50: 2 } }, op.sessao));
   B.semEscopoNfe = false;
   assert.equal(h.danfe, false); assert.ok(h.avisos.some(a => /Notas Fiscais/.test(a)), 'avisa para ligar o escopo de notas');
@@ -928,7 +941,9 @@ await t('comprar: 12 meses de vendas (kit vira filmes, cancelado não conta), a 
   assert.equal(ok(await api('ritmoProduto', { produtoId: '999' }, op.sessao)), null);
 });
 await t('aba Produtos: quantidade do Bling (kit pelo componente) e correção vai para Aprovações', async () => {
-  const l = ok(await api('listarProdutos', {}, op.sessao)).produtos;
+  const lo = ok(await api('listarProdutos', {}, op.sessao));
+  assert.equal(lo.semSaldo, true, 'operador sem "ver saldo" não vê o saldo do Bling (contagem cega)'); assert.ok(lo.produtos.every(x => x.saldo === null));
+  const l = ok(await api('listarProdutos', {}, adm.sessao)).produtos;
   const cabo = l.find(x => x.codigo === 'CB-1-CC'), kit = l.find(x => x.codigo === 'CXCELHD50'), filme = l.find(x => x.codigo === 'FPRCEL-HD');
   assert.equal(cabo.saldo, B.saldo[3]); assert.equal(kit, undefined, 'a caixa não aparece separada: aparece pelo filme');
   assert.equal(filme.porCaixa, 50); assert.equal(filme.nome, 'CAIXA DE PELÍCULA PARA CELULAR TRANSPARENTE 50UN', 'filme com o nome da caixa'); assert.equal(filme.saldo, B.saldo[2], 'saldo em filmes (a tela mostra em caixas)');
@@ -951,6 +966,55 @@ await t('filme desligado de uma caixa ligada aparece na busca (a baixa da caixa 
   await sql`update produtos set visivel=false where id='1'`;
   assert.ok(!ok(await api('buscarProduto', { termo: 'FPRCEL-HD' }, op.sessao)).some(x => x.codigo === 'FPRCEL-HD'), 'caixa desligada: o filme volta a ficar escondido');
   for (const r of antes) await sql`update produtos set visivel=${r.visivel} where id=${r.id}`;
+});
+await t('revisão: envio único, aprovação em dois aparelhos, contagem substituída, PIN, impressão reservada, permissão por tela', async () => {
+  const cabo = await pid('CB-1-CC'), s0 = B.saldo[3];
+  // 1) mesma confirmação chega duas vezes (internet caiu e a pessoa repetiu): baixa uma vez só
+  const env = { produtoId: cabo, quantidade: 1, motivo: 'Uso interno', _envio: 'teste-envio-1' };
+  const [a1, a2] = await Promise.all([api('saida', env, adm.sessao), api('saida', env, adm.sessao)]);
+  const a3 = await api('saida', env, adm.sessao);
+  assert.equal(B.saldo[3], s0 - 1, 'baixou 1 só'); assert.ok([a1, a2, a3].some(x => x.repetido), 'a repetição devolve o resultado da 1ª');
+  // 2) a mesma saída de operador aprovada em dois aparelhos ao mesmo tempo: uma baixa
+  ok(await api('saida', { produtoId: cabo, quantidade: 2, motivo: 'Uso interno' }, op.sessao));
+  const m = (await sql`select id from movimentos where status='PENDENTE' order by id desc limit 1`)[0];
+  const [d1, d2] = await Promise.all([api('decidir', { id: 'M' + m.id, aprovar: true }, adm.sessao), api('decidir', { id: 'M' + m.id, aprovar: true }, adm.sessao)]);
+  assert.equal(B.saldo[3], s0 - 3, 'aprovou uma vez'); assert.ok([d1, d2].some(x => /já foi decidido/.test(x.erro || '')));
+  // 3) contagem nova substitui a pendente; aprovar contagem depois de um acerto é recusado
+  const c1 = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: B.saldo[3] + 5 }, op.sessao));
+  const c2 = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: B.saldo[3] + 4 }, op.sessao));
+  assert.equal(c1.status, 'PENDENTE'); assert.equal(c2.status, 'PENDENTE');
+  const pend = (await sql`select id, status from contagens where codigo='CB-1-CC' order by data`).slice(-2);
+  assert.deepEqual(pend.map(x => x.status), ['SUBSTITUIDO', 'PENDENTE']);
+  ok(await api('acertarSaldo', { produtoId: cabo, saldo: B.saldo[3] + 1, saldoVisto: B.saldo[3] }, adm.sessao));
+  assert.match((await api('decidir', { id: pend[1].id, aprovar: true }, adm.sessao)).erro, /já foi acertado depois/);
+  ok(await api('decidir', { id: pend[1].id, aprovar: false, obs: 'recontar' }, adm.sessao));
+  // 4) PIN: 10 erros seguidos bloqueiam por 1 hora; salvar o usuário desbloqueia
+  ok(await api('salvarUsuario', { nome: 'Teste PIN', pin: '7777' }, adm.sessao));
+  const tu = (await sql`select id from usuarios where nome='Teste PIN'`)[0].id;
+  for (let i = 0; i < 9; i++) { await api('login', { id: tu, pin: '0000' }); await sql`update tentativas set ate = now() - interval '1 second' where usuario_id=${tu} and erros >= 5 and total < 10`; }
+  await api('login', { id: tu, pin: '0000' });
+  assert.match((await api('login', { id: tu, pin: '7777' })).erro, /Aguarde (1 hora|60 minutos)/, 'bloqueio cresce');
+  ok(await api('salvarUsuario', { id: tu, nome: 'Teste PIN', pin: '7777', ativo: true }, adm.sessao));
+  ok(await api('login', { id: tu, pin: '7777' }));
+  // 5) impressão: um aparelho reserva; o outro não pega a mesma etiqueta
+  const imp = (await sql`insert into impressoes(bancada,pedido_id,numero,link) values(2,'999','9','http://x') returning id`)[0].id;
+  assert.equal(ok(await api('reservarImpressao', { id: imp, dev: 'pc-a' }, op.sessao)).ok, true);
+  assert.equal(ok(await api('reservarImpressao', { id: imp, dev: 'pc-b' }, op.sessao)).ok, false, 'outro PC não imprime a mesma');
+  assert.equal(ok(await api('reservarImpressao', { id: imp, dev: 'pc-a' }, op.sessao)).ok, true);
+  await sql`delete from impressoes where id=${imp}`;
+  // 6) permissão por tela conferida no servidor
+  const eu = (await sql`select id from usuarios where nome='Eduardo'`)[0].id;
+  ok(await api('salvarUsuario', { id: eu, nome: 'Eduardo', ativo: true, permissoes: ['separar', 'contagem'] }, adm.sessao));
+  const op2 = ok(await api('login', { id: eu, pin: '4321' }));
+  assert.match((await api('recebimentos', {}, op2.sessao)).erro, /não tem acesso/);
+  assert.match((await api('listarProdutos', {}, op2.sessao)).erro, /não tem acesso/);
+  ok(await api('contagemDoDia', {}, op2.sessao));
+  ok(await api('salvarUsuario', { id: eu, nome: 'Eduardo', ativo: true, permissoes: null }, adm.sessao));
+  // 7) recebimento: + e − somam no servidor
+  // 8) brinde: texto mais longo ganha; texto curto não liga; quantidade alta não baixa
+  ok(await api('salvarBrindes', { lista: [{ texto: 'Limpa tela', codigo: 'PLAQUINHA', quantidade: 1 }, { texto: 'Limpa tela 500', codigo: 'LIMPATELA250', quantidade: 1 }, { texto: 'UV', codigo: 'CB-1-CC', quantidade: 1 }] }, adm.sessao));
+  const ib = await wms.interpretarBrinde('Limpa tela 500ml, Estufa UV, 30x Limpa tela');
+  assert.deepEqual(ib.itens.map(i => i.codigo), ['LIMPATELA250']); assert.equal(ib.semMapa.length, 2);
 });
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);

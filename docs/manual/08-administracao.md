@@ -48,7 +48,7 @@ Criar, trocar PIN, tornar admin, desativar. Sempre precisa existir ao menos um a
 
 **O que cada pessoa pode ver e fazer** (24/11/2026): toque no usuário e, em "O que pode ver e fazer", ligue ou desligue:
 - **Telas:** Separação, Recebimento, Saída rápida, Entrada, Contagem do dia, Endereços, Produtos, Comprar, Indicadores e Aprovações (quem tem Aprovações também aprova).
-- **Ações:** *Lançar direto no Bling* (saída e entrada sem esperar aprovação, acertar saldo, dar entrada do recebimento), *Ver o saldo do Bling* (na saída e na entrada; a contagem continua cega) e *Criar e excluir endereços* (e imprimir etiquetas).
+- **Ações:** *Lançar direto no Bling* (saída e entrada sem esperar aprovação, acertar saldo, dar entrada do recebimento), *Ver o saldo do Bling* (na saída, na entrada e na aba Produtos; a contagem continua cega) e *Criar e excluir endereços* (e imprimir etiquetas).
 
 Toque em **Salvar o acesso**; vale quando a tela da pessoa recarregar. **Voltar ao padrão** devolve o acesso padrão do operador (Separação, Recebimento, Saída, Entrada, Contagem, Endereços e Produtos, sem as ações). O **administrador pode tudo** e não tem essas chaves. O servidor confere: mesmo que alguém tente abrir uma tela pelo endereço, sem a permissão não consegue.
 

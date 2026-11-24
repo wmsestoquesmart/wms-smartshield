@@ -20,3 +20,4 @@ Os registros 0001 a 0012 foram escritos em 23/11/2026, **depois** das decisões,
 | [0012](0012-mesma-caixa.md) | Mesma caixa: só o pedido com frete imprime | Aceita |
 | [0013](0013-produto-principal.md) | Produto principal: cópias de anúncio e kits aparecem pelo produto de verdade | Aceita |
 | [0014](0014-filme-sempre-em-caixa.md) | Filme aparece sempre como caixa; a baixa continua em filmes | Aceita |
+| [0015](0015-protecoes-contra-lancamento-em-dobro.md) | Proteções contra lançamento em dobro e saldo só com permissão | Aceita |
