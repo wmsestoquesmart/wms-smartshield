@@ -1340,6 +1340,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .fx-d small{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
 .fx-pe{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:4px;padding-top:2px}
 .fx-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 6px;margin:0 -6px;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:10px}
+.fx-pe #verfeitos{display:inline-flex;width:auto;min-height:44px;margin:0 -6px;padding:0 6px;font-size:14px;border-radius:10px} /* sem o estilo antigo do "Ver mais" */
 .fx-link.forte{color:var(--acc-text)}.fx-link svg{width:16px;height:16px}.fx-link:hover{background:var(--card2)}.fx-link:focus-visible{outline:2px solid var(--acc)}
 
 /* Comprar: caixinha de marcar do WMS (não a do navegador); tocar no card marca */
@@ -3131,7 +3132,7 @@ async function telaSeparar(atualizar) {
         <span class="fx-ch">${ic('chevron-down')}</span></button>
       <div class="fx-barra" role="progressbar" aria-label="Conferidos" aria-valuemin="0" aria-valuemax="${feitos.length}" aria-valuenow="${feitos.length - faltaConf.length}"><i style="width:${pctConf}%"></i></div>
       ${SEP.feitosAberto ? `<div class="fx-lista">${(SEP.verFeitos ? ordemFeitos : ordemFeitos.slice(0, 4)).map(linhaFx).join('')}</div>
-      <div class="fx-pe">${feitos.length > 4 ? `<button type="button" class="fx-link" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 4}`}</button>` : '<span></span>'}<button type="button" class="fx-link forte" id="todosfeitos">Todos os separados ${ic('chevron-right')}</button></div>` : ''}</section>`;
+      <div class="fx-pe">${feitos.length > 4 ? `<button type="button" class="fx-link" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 4}`}${SEP.verFeitos ? '' : ' ' + ic('chevron-down')}</button>` : '<span></span>'}<button type="button" class="fx-link forte" id="todosfeitos">Todos os separados ${ic('chevron-right')}</button></div>` : ''}</section>`;
   // no PC: quantos pedidos de cada transportadora (tocar filtra)
   const corGrupo = g => { const p = todosAbertos.find(x => gp(x) === g); return p ? servicoEnvio(p.transportadora, p.cliente).cor : ''; };
   const blocoTransp = largo && grupos.length ? `<div class="tp-bloco"><h3>Por transportadora</h3>${grupos.map(([g, n]) => { const on = filtroAtivo.includes(g);
