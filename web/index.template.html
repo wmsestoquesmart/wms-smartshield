@@ -250,7 +250,7 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
   /* Aprovações e Configurações: cartões lado a lado */
   body.com-lateral #app:is([data-tela=aprov],[data-tela=config]){grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
   /* Contar e Pedido (tarefas passo a passo): uma coluna confortável, no centro */
-  body.com-lateral #app:is([data-tela=contar],[data-tela=pedido]){max-width:820px;margin:0 auto;width:100%}
+  body.com-lateral #app:is([data-tela=contar],[data-tela=pedido],[data-tela=conferir]){max-width:820px;margin:0 auto;width:100%}
   @media (min-width:1200px){
   /* Administração */
   body.com-lateral .ad2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
@@ -1512,6 +1512,18 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .card.vazio-ok{justify-content:center;gap:10px;padding:22px 16px;color:var(--mute);font-weight:500;font-size:15px;text-align:center}
 .card.vazio-ok svg{flex:none;width:22px;height:22px;padding:4px;border-radius:50%;background:color-mix(in srgb,var(--sucesso) 15%,transparent);color:var(--sucesso)}
 .rit-cfg-res{margin:12px 0 4px;font-size:15px;line-height:1.5}
+
+/* polish 24/11: superfícies do navegador no tom do app, números alinhados, telas de formulário sem esticar no PC */
+::selection{background:var(--acc-line);color:var(--ink)}
+input,textarea{caret-color:var(--acc-text)}
+html{scrollbar-color:var(--line2) var(--bg)}
+input[type=number]{-moz-appearance:textfield;appearance:textfield;font-variant-numeric:tabular-nums}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sel .tag{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--mute);font-weight:500}
+.rit-g3{grid-template-columns:repeat(3,minmax(0,1fr))}.rit-g3 label{display:flex;flex-direction:column;font-weight:700}.rit-g3 small{margin-top:4px;font-size:12.5px;font-weight:400;color:var(--mute);line-height:1.3}
+@media (min-width:1024px){
+  body.com-lateral #app:is([data-aba=compra],[data-aba=regras]) #ad{max-width:780px}
+}
 </style>
 </head>
 <body>
@@ -4976,13 +4988,13 @@ async function telaAdmin(aba) {
       const dt = x => x ? new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
       box().classList.remove('note');
       box().innerHTML = `<section><h3>Prazos da compra</h3><p class="note">O fornecedor é da China: o WMS usa estes prazos para saber o que pedir agora e quanto.</p>
-          <div class="rit-g"><label>Prazo de entrega (dias)<input id="rpz" type="number" min="1" max="720" value="${r.prazo}" inputmode="numeric"></label>
-            <label>Folga para atraso (dias)<input id="rfg" type="number" min="1" max="365" value="${r.folga}" inputmode="numeric"></label>
-            <label>Intervalo entre pedidos (dias)<input id="rit" type="number" min="1" max="365" value="${r.intervalo}" inputmode="numeric"></label></div>
+          <div class="rit-g rit-g3"><label>Entrega<input id="rpz" type="number" min="1" max="720" value="${r.prazo}" inputmode="numeric"><small>dias até chegar</small></label>
+            <label>Folga<input id="rfg" type="number" min="1" max="365" value="${r.folga}" inputmode="numeric"><small>dias para atraso</small></label>
+            <label>Intervalo<input id="rit" type="number" min="1" max="365" value="${r.intervalo}" inputmode="numeric"><small>dias entre pedidos</small></label></div>
           <div class="rit-cfg-res note" id="rres"></div>
           <button class="btn" id="rsalva">Salvar prazos</button></section>
         <section class="regras-lista"><h3>Cálculo</h3>
-          <div class="rit-calc"><span class="note">Histórico: ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : '—'} · calculado em ${dt(r.calculado)} (a cada 30 min)</span><button class="chip" id="rrecalc">Recalcular agora</button></div></section>`;
+          <div class="rit-calc"><span class="note">${r.calculado ? `Histórico de ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : 'vendas'} · calculado em ${dt(r.calculado)} (a cada 30 min)` : 'Ainda sem cálculo: o histórico de vendas está chegando do Bling.'}</span><button class="chip" id="rrecalc">Recalcular agora</button></div></section>`;
       const mes = d => (d / 30).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + (d === 30 ? ' mês' : ' meses');
       const res = () => { const pz = +$('#rpz').value || 0, fg = +$('#rfg').value || 0, it = +$('#rit').value || 0;
         $('#rres').innerHTML = `Vermelho quando o estoque acaba antes de <b>${mes(pz + fg)}</b> (entrega + folga). A quantidade sugerida cobre até a próxima compra: <b>${mes(pz + fg + it)}</b>.`; };
