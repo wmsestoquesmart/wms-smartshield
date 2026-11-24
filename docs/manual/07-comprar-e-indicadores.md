@@ -10,7 +10,7 @@ Diz o que precisa ser comprado, pensando que o fornecedor está na China e a mer
 - **Saída por dia** = a maior entre: média dos últimos 90 dias, média de 12 meses e média do mesmo período do ano passado até a compra chegar (esta só quando há 12 meses completos de histórico).
 - **A caminho** = pedidos de compra em aberto ou em andamento no Bling. Precisa do escopo "Pedidos de Compra" no app do Bling; sem ele, a caminho fica 0 e a tela avisa.
 
-**Prazos** (editáveis na própria tela): prazo de chegada **180** dias, folga **45** dias, intervalo entre compras **90** dias.
+**Prazos** (o admin muda na engrenagem **Ajustes** no título do Comprar, que também tem "Recalcular agora"): prazo de chegada **180** dias, folga **45** dias, intervalo entre compras **90** dias.
 
 **Cores**
 

@@ -1505,6 +1505,13 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .cf-brinde.erro{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.cf-brinde.erro .cf-brinde-t{flex:1 1 220px;display:flex;flex-direction:column;gap:4px}
 .cf-brinde.erro .cf-brinde-t small{display:flex;align-items:center;gap:6px;color:var(--warn);font-weight:700}.cf-brinde.erro .cf-brinde-t svg{width:16px;height:16px}
 @media (min-width:1100px){ body.com-lateral #plista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px} body.com-lateral #plista>.prd{margin:0} body.com-lateral #plista>.vazio{grid-column:1/-1} }
+
+/* conferência: a bolinha marca à mão; lista vazia sem texto verde em negrito */
+.cf-it .ck-mao{background:var(--card);color:transparent;cursor:pointer;padding:0;width:34px;height:34px;margin:-3px;transition:border-color .15s ease,color .15s ease,background-color .15s ease}
+.cf-it .ck-mao:hover,.cf-it .ck-mao:focus-visible{border-color:var(--sucesso);color:var(--sucesso)}.cf-it .ck-mao:active{transform:scale(.92)}
+.card.vazio-ok{justify-content:center;gap:10px;padding:22px 16px;color:var(--mute);font-weight:500;font-size:15px;text-align:center}
+.card.vazio-ok svg{flex:none;width:22px;height:22px;padding:4px;border-radius:50%;background:color-mix(in srgb,var(--sucesso) 15%,transparent);color:var(--sucesso)}
+.rit-cfg-res{margin:12px 0 4px;font-size:15px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -1767,8 +1774,9 @@ const GRUPOS_CFG = {
   separar: { titulo: 'Ajustes da Separação', abas: ['sep', 'brindes'] },
   contagem: { titulo: 'Ajustes da Contagem', abas: ['regras'] },
   produtos: { titulo: 'Ajustes dos Produtos', abas: ['prods', 'medidas'] },
+  ritmo: { titulo: 'Ajustes do Comprar', abas: ['compra'] },
 };
-const CFG_DA_TELA = { separar: 'separar', contagem: 'contagem', produtos: 'produtos' };
+const CFG_DA_TELA = { separar: 'separar', contagem: 'contagem', produtos: 'produtos', ritmo: 'ritmo' };
 const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', ritmo: 'Comprar', produtos: 'Produtos', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
 function render() {
   S.ver = (S.ver || 0) + 1; // resposta atrasada de outra tela não desenha por cima desta
@@ -3304,11 +3312,10 @@ async function telaConferir() {
     <section class="cf-bipe" aria-labelledby="cfbt"><div class="sp-passo"><span>${tudo ? 'Tudo conferido' : 'Conferência'}</span><b id="cfbt">${tudo ? 'Todos os produtos bateram' : 'Bipe cada produto do pedido'}</b></div>
       ${tudo ? '' : leitura}
       <div class="sp-lista">${itens.map(v => { const n = Number(CONF.lidos[v.k] || 0), ok = feito(v);
-        return `<div class="cf-it${ok ? ' ok' : n ? ' parcial' : ''}"><span class="ck">${ok ? ic('check') : ''}</span>
-          <span class="sp-it-c"><b>${esc(nomeCurto(v.nome || v.codigo))}</b><small>${esc(v.codigo)}${juntando ? ` · pedido #${esc(v.ped || P.numero)}` : ''}</small>
-            ${ok ? '' : `<button type="button" class="sp-link cf-mao" data-mao="${esc(v.k)}" aria-label="Sem código de barras: conferir à mão">Conferir à mão</button>`}</span>
+        return `<div class="cf-it${ok ? ' ok' : n ? ' parcial' : ''}">${ok ? `<span class="ck">${ic('check')}</span>` : `<button type="button" class="ck ck-mao" data-mao="${esc(v.k)}" aria-label="Conferir à mão: ${esc(nomeCurto(v.nome || v.codigo))}" title="Conferir à mão (sem código de barras)">${ic('check')}</button>`}
+          <span class="sp-it-c"><b>${esc(nomeCurto(v.nome || v.codigo))}</b><small>${esc(v.codigo)}${juntando ? ` · pedido #${esc(v.ped || P.numero)}` : ''}</small></span>
           <span class="cf-cnt"><b>${fmtCx(n)}</b><small>de ${fmtCx(v.qtd)}${v.qtd % 1 ? ' cx' : ''}</small></span></div>`; }).join('')}</div>
-      ${tudo ? '' : '<div class="note cf-dica">A caixa de película aceita o código do filme.</div>'}</section>
+      ${tudo ? '' : '<div class="note cf-dica">A caixa de película aceita o código do filme. Produto sem código de barras: toque na bolinha dele.</div>'}</section>
     ${brindeHtml}
     <section class="cf-final">${escolhaBancada(b, 'A etiqueta vai sair na impressora da:')}
       <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'}>${podeFim ? `${ic('check')} Concluir e imprimir na bancada ${b}` : decidir ? 'Responda: vão na mesma caixa?' : !tudo ? `Bipe todos os produtos (faltam ${itens.length - nConf})` : br.carregando ? 'Procurando o brinde na planilha…' : 'Confirme o brinde para concluir'}</button></section>`;
@@ -4411,18 +4418,10 @@ async function telaRitmo(recalcular, doCache) {
       const dd = x => Math.round((new Date(x + 'T12:00:00') - new Date(hojeStr + 'T12:00:00')) / 864e5);
       return `<section class="card rit-tl"><h3>Próximos pedidos</h3><ol class="tl">${prox.map(x => { const d = dd(x.pedirAte);
         return `<li class="${d < 0 ? 'atras' : d <= 15 ? 'logo' : ''}"><span class="tl-d"><b>${data(x.pedirAte).slice(0, 5)}</b><small>${d < 0 ? `há ${-d} d` : d === 0 ? 'hoje' : `em ${d} d`}</small></span>
-          <span class="tl-p"><b>${esc(nomeCurto(x.caixaNome || x.nome || x.codigo))}</b><small>${x.sugestao ? qtdUn(x, x.sugestao) : ''}</small></span></li>`; }).join('')}</ol></section>`; })()}`) + `
-    <details class="card rit-aj"><summary><b>Prazos da compra</b> <span class="note">${mesesTxt(r.prazo)} de entrega · ${mesesTxt(r.folga)} de folga · pedido a cada ${mesesTxt(r.intervalo)}</span></summary>
-      <div class="rit-g"><label>Prazo de entrega (dias)<input id="rpz" type="number" min="1" max="720" value="${r.prazo}" inputmode="numeric"></label>
-        <label>Folga para atraso (dias)<input id="rfg" type="number" min="1" max="365" value="${r.folga}" inputmode="numeric"></label>
-        <label>Intervalo entre pedidos (dias)<input id="rit" type="number" min="1" max="365" value="${r.intervalo}" inputmode="numeric"></label></div>
-      <button class="btn" id="rsalva">Salvar prazos</button>
-      <div class="rit-calc"><span class="note">Histórico: ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : '—'} · calculado em ${dt(r.calculado) || '—'} (a cada 30 min)</span><button class="chip" id="rrecalc">Recalcular agora</button></div></details>`;
+          <span class="tl-p"><b>${esc(nomeCurto(x.caixaNome || x.nome || x.codigo))}</b><small>${x.sugestao ? qtdUn(x, x.sugestao) : ''}</small></span></li>`; }).join('')}</ol></section>`; })()}`);
   draw();
   document.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { RIT.filtro = RIT.filtro === b.dataset.rk ? 'todos' : b.dataset.rk; draw(); });
   $('#rbusca').oninput = e => { RIT.busca = e.target.value; draw(); };
-  $('#rsalva').onclick = async () => { try { await call('vaiAcabar', { prazo: $('#rpz').value, folga: $('#rfg').value, intervalo: $('#rit').value }); toast('Prazos salvos', 'ok'); telaRitmo(); } catch (e) { toast(e.message, 'bad'); } };
-  $('#rrecalc').onclick = () => telaRitmo(true);
   // Excel (.xlsx) com a mesma lista do "Copiar": os marcados ou, sem marcados, os vermelhos e amarelos
   $('#rexcel').onclick = async () => {
     const b = $('#rexcel'); b.disabled = true; const txt0 = b.innerHTML; b.innerHTML = `${ic('planilha')} Gerando…`;
@@ -4691,7 +4690,7 @@ async function telaAdmin(aba) {
   // Administração: só o geral (Integrações e Usuários). As outras abas abrem pela engrenagem da tela de cada função.
   const grupo = S.tela === 'ajustes' ? GRUPOS_CFG[S.cfgGrupo] : null;
   if (S.tela === 'ajustes' && !grupo) return ir('home', false);
-  const nomes = { bling: 'Integrações', users: 'Usuários', prods: 'Produtos no WMS', brindes: 'Brindes', sep: 'Pedidos e bancada', medidas: 'Medidas', regras: 'Contagem' };
+  const nomes = { bling: 'Integrações', users: 'Usuários', prods: 'Produtos no WMS', brindes: 'Brindes', sep: 'Pedidos e bancada', medidas: 'Medidas', regras: 'Contagem', compra: 'Prazos da compra' };
   const abas = Object.fromEntries((grupo ? grupo.abas : ['bling', 'users']).map(k => [k, nomes[k]]));
   if (aba === 'ext') aba = 'bling'; // a Extensão do Checkout fica em Integrações
   if (!abas[aba]) aba = grupo ? (abas[S.cfgAba] ? S.cfgAba : grupo.abas[0]) : (abas[store.get('wms_admin_aba')] ? store.get('wms_admin_aba') : 'bling');
@@ -4972,6 +4971,24 @@ async function telaAdmin(aba) {
         };
       };
       draw(await call('usuarios'));
+    } else if (aba === 'compra') { // prazos do Comprar (antes ficavam no fim da própria tela)
+      const r = await call('vaiAcabar');
+      const dt = x => x ? new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+      box().classList.remove('note');
+      box().innerHTML = `<section><h3>Prazos da compra</h3><p class="note">O fornecedor é da China: o WMS usa estes prazos para saber o que pedir agora e quanto.</p>
+          <div class="rit-g"><label>Prazo de entrega (dias)<input id="rpz" type="number" min="1" max="720" value="${r.prazo}" inputmode="numeric"></label>
+            <label>Folga para atraso (dias)<input id="rfg" type="number" min="1" max="365" value="${r.folga}" inputmode="numeric"></label>
+            <label>Intervalo entre pedidos (dias)<input id="rit" type="number" min="1" max="365" value="${r.intervalo}" inputmode="numeric"></label></div>
+          <div class="rit-cfg-res note" id="rres"></div>
+          <button class="btn" id="rsalva">Salvar prazos</button></section>
+        <section class="regras-lista"><h3>Cálculo</h3>
+          <div class="rit-calc"><span class="note">Histórico: ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : '—'} · calculado em ${dt(r.calculado)} (a cada 30 min)</span><button class="chip" id="rrecalc">Recalcular agora</button></div></section>`;
+      const mes = d => (d / 30).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + (d === 30 ? ' mês' : ' meses');
+      const res = () => { const pz = +$('#rpz').value || 0, fg = +$('#rfg').value || 0, it = +$('#rit').value || 0;
+        $('#rres').innerHTML = `Vermelho quando o estoque acaba antes de <b>${mes(pz + fg)}</b> (entrega + folga). A quantidade sugerida cobre até a próxima compra: <b>${mes(pz + fg + it)}</b>.`; };
+      ['rpz', 'rfg', 'rit'].forEach(id => $('#' + id).oninput = res); res();
+      $('#rsalva').onclick = async () => { try { busy($('#rsalva'), true); await call('vaiAcabar', { prazo: $('#rpz').value, folga: $('#rfg').value, intervalo: $('#rit').value }); RIT.r = null; toast('Prazos salvos', 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#rsalva'), false); } };
+      $('#rrecalc').onclick = async () => { try { busy($('#rrecalc'), true); await call('vaiAcabar', { recalcular: true }); RIT.r = null; toast('Recalculado', 'ok'); telaAdmin('compra'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#rrecalc'), false); } };
     } else if (aba === 'medidas') {
       // Medida e peso de cada produto (caixa de envio e peso na Separação e na Conferência).
       // Em cima, o que foi vendido nos últimos 30 dias e está sem medida; embaixo, tudo o que tem medida, com busca.

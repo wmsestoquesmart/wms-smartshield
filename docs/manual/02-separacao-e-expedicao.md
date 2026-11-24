@@ -70,6 +70,7 @@ Com tudo separado, toque **"Cheguei na bancada: conferir"**. A tela mostra o ped
 2. **Brinde:** se a planilha PEDIDOS tem brinde para o cliente, aparece um quadro amarelo com o brinde. Coloque na caixa e toque **"Coloquei o brinde"**.
 3. **Mesma caixa:** se o mesmo cliente tem outro pedido ainda não conferido (ex.: a máquina num pedido e os acessórios em outro), a tela pergunta. **"Sim, mesma caixa"** confere os dois juntos (os dois precisam estar separados): sai só a etiqueta e a DANFE do pedido que tem o frete.
 4. Escolha a **bancada** e toque **"Concluir e imprimir"**. O botão só libera com tudo bipado e o brinde confirmado; antes disso ele diz o que falta ("faltam 2", "Procurando o brinde na planilha…"). Se a planilha estiver fora do ar, aparece "Conferi o brinde por fora" (confira na planilha e toque nele) e "Tentar ler de novo". Concluir de novo um pedido já conferido não imprime de novo: use **Imprimir de novo**.
+   - Produto sem código de barras: toque na **bolinha** ao lado dele e confirme para conferir à mão.
    - Pelo celular, a câmera da conferência lê **um produto atrás do outro** sem fechar; feche quando terminar. O botão voltar do Android, com a câmera aberta, só fecha a câmera.
 5. A tela final mostra **"Pedido conferido"** e o que foi para a impressora (etiqueta de envio e DANFE). Dá para **imprimir de novo** ou **mandar para a outra bancada**. O WMS também:
    - muda a situação do pedido no Bling para a escolhida em Administração › Separação;
