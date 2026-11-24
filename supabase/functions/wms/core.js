@@ -944,14 +944,13 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Transportadora do pedido: a do Bling (transportador e serviço de envio); sem ela, a FORMA DE ENVIO da planilha.
   // Marketplace pelo número do pedido na loja (o Bling não manda o nome): Mercado Livre = 2000 + 12 dígitos;
   // Shopee = 6 dígitos da data + 8 letras/números. O texto vira "Mercado Livre · Normal" / "Shopee Xpress"
-  // (sai o nome de quem recebe e o código do serviço).
+  // (só o nome do marketplace: sem o serviço, o nome de quem recebe ou o código).
   const ehML = (loja, t) => /^2000\d{12}$/.test(String(loja || '').trim()) || /mercado ?(livre|envios?)/i.test(t || '');
   const ehShopee = (loja, t) => /shopee/i.test(t || '') || /^\d{6}[A-Z0-9]{8}$/i.test(String(loja || '').trim());
   function transpMarket(t, loja) {
     t = String(t || '');
-    const ps = t.split(/\s*·\s*/).map(x => x.replace(/\s*\(\d+\)\s*$/, '').trim()).filter(Boolean);
-    if (ehShopee(loja, t)) return ps.filter(x => /shopee/i.test(x)).join(' · ') || 'Shopee';
-    if (ehML(loja, t)) return ['Mercado Livre', ...new Set(ps.filter(x => /normal|expresso|express|full|flex|coleta|ag[eê]ncia|endere[cç]o|priorit|padr[aã]o|r[aá]pido/i.test(x)))].join(' · ');
+    if (ehShopee(loja, t)) return 'Shopee'; // só o nome do marketplace
+    if (ehML(loja, t)) return 'Mercado Livre';
     return t;
   }
   async function transporteDe(det) {

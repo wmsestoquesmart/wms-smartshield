@@ -620,7 +620,7 @@ await t('Shopee e Mercado Livre: só a etiqueta de envio, sem DANFE', async () =
   }
   const ls = ok(await api('separacao', { atualizar: true }, op.sessao)).pedidos;
   assert.equal(ls.find(x => x.id === '514').transportadora, 'Shopee', 'Shopee pelo número da loja');
-  assert.equal(ls.find(x => x.id === '515').transportadora, 'Mercado Livre · Normal', 'Mercado Livre pelo número da loja, sem o nome de quem recebe nem o código');
+  assert.equal(ls.find(x => x.id === '515').transportadora, 'Mercado Livre', 'Mercado Livre pelo número da loja, só o nome');
   await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id in ('514','515')`;
   for (const id of ['514', '515']) {
     const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
@@ -799,7 +799,7 @@ await t('busca automática (cron) e aviso de pedido novo no celular pelo Firebas
   assert.equal(m.projeto, 'wms-smart'); assert.equal(m.token, 'TOKEN-CELULAR-1-abcdefghijkl');
   assert.match(m.notification.title, /Pedido novo #1002/); assert.match(m.notification.body, /Cell Center/);
   assert.equal(m.data.tela, 'separar');
-  assert.equal((await sql`select transportadora from separacoes where pedido_id='502'`)[0].transportadora, 'Shopee Xpress', 'o nome do cliente não vira transportadora'); assert.equal(m.android.notification.channel_id, 'pedidos');
+  assert.equal((await sql`select transportadora from separacoes where pedido_id='502'`)[0].transportadora, 'Shopee', 'o nome do cliente não vira transportadora (e a Shopee aparece só como Shopee)'); assert.equal(m.android.notification.channel_id, 'pedidos');
   assert.equal((await sql`select count(*)::int n from dispositivos where token like 'MORTO%'`)[0].n, 0, 'celular que desinstalou sai da lista');
   const r2 = await cron('TOKEN-DO-CRON-0123456789');
   assert.equal(r2.avisos, 0, 'não avisa de novo'); assert.equal(B.fcm.length, 1);
