@@ -292,3 +292,6 @@ create table if not exists medidas (
   atualizado_por text not null default ''
 );
 alter table medidas enable row level security;
+
+-- Permissões por usuário (24/11/2026): telas e ações que um operador pode usar. null = padrão do operador. Admin pode tudo.
+alter table usuarios add column if not exists permissoes jsonb;

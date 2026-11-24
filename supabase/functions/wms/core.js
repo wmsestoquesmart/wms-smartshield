@@ -71,19 +71,28 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const token = uuid().replace(/-/g, '') + uuid().replace(/-/g, '');
     await q(`insert into sessoes(token, usuario_id, expira) values($1,$2, now() + interval '${SESSAO_H} hours')`, [token, u.id]);
     await q('delete from sessoes where expira < now()');
-    return { sessao: token, usuario: { id: u.id, nome: u.nome, admin: u.admin } };
+    return { sessao: token, usuario: { id: u.id, nome: u.nome, admin: u.admin, perms: permsDe(u) } };
   }
+  // ---- Permissões (admin pode tudo; para o operador, o admin liga e desliga em Administração › Usuários)
+  // telas do menu e ações sensíveis. Sem escolha salva (null), vale o padrão do operador.
+  const PERM_TELAS = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos', 'ritmo', 'indic', 'aprov'];
+  const PERM_ACOES = ['direto', 'saldo', 'enderecos'];
+  const PERM_PADRAO = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'];
+  const permsDe = r => r.admin ? [...PERM_TELAS, ...PERM_ACOES]
+    : (Array.isArray(r.permissoes) ? r.permissoes.filter(k => PERM_TELAS.includes(k) || PERM_ACOES.includes(k)) : PERM_PADRAO.slice());
+  const pode = (u, k) => !!u && (u.admin || (u.perms || []).includes(k));
+  const exige = (u, k, oque) => { if (!pode(u, k)) erro(`Você não tem permissão para ${oque}. Peça a um administrador.`); };
   async function usuarioDaSessao(token) {
     if (!token) return null;
     const r = await q(`update sessoes s set expira = now() + interval '${SESSAO_H} hours'
                        from usuarios u where s.token=$1 and s.expira > now() and u.id = s.usuario_id and u.ativo
-                       returning u.id, u.nome, u.admin`, [token]);
-    return r[0] || null;
+                       returning u.id, u.nome, u.admin, u.permissoes`, [token]);
+    return r[0] ? { id: r[0].id, nome: r[0].nome, admin: r[0].admin, perms: permsDe(r[0]) } : null;
   }
-  const listarUsuarios = () => q('select id, nome, admin, ativo from usuarios order by criado_em');
+  const listarUsuarios = async () => (await q('select id, nome, admin, ativo, permissoes from usuarios order by criado_em')).map(r => ({ id: r.id, nome: r.nome, admin: r.admin, ativo: r.ativo, perms: permsDe(r), padrao: !Array.isArray(r.permissoes) }));
   // Remover usuário: apaga o cadastro e derruba a sessão. O histórico (saídas, contagens, separações) guarda o nome e continua.
   async function removerUsuario(u, d) {
-    return tx(async qq => {
+    await tx(async qq => {
       await travar(qq, 102);
       const x = (await qq('select * from usuarios where id=$1', [String(d.id || '')]))[0]; if (!x) erro('Usuário não encontrado.');
       if (x.id === u.id) erro('Você não pode remover o seu próprio usuário. Peça para outro administrador.');
@@ -91,11 +100,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       if (!outros) erro('Precisa existir pelo menos um administrador ativo.');
       await qq('delete from usuarios where id=$1', [x.id]); // as sessões dele saem junto (on delete cascade)
       await qq('delete from tentativas where usuario_id=$1', [x.id]);
-      return qq('select id, nome, admin, ativo from usuarios order by criado_em');
     });
+    return listarUsuarios();
   }
   async function salvarUsuario(d) {
-    return tx(async qq => {
+    await tx(async qq => {
       await travar(qq, 102);
       if (d.id) {
         const u = (await qq('select * from usuarios where id=$1', [d.id]))[0]; if (!u) erro('Usuário não encontrado.');
@@ -106,14 +115,18 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         const outros = (await qq('select count(*)::int n from usuarios where id<>$1 and admin and ativo', [d.id]))[0].n;
         if (!outros && !(admin && ativo)) erro('Precisa existir pelo menos um administrador ativo.');
         await qq('update usuarios set nome=$2, admin=$3, ativo=$4, pin_hash=$5 where id=$1', [d.id, nome, admin, ativo, h]);
+        if (d.permissoes !== undefined) { // lista de telas/ações; null volta ao padrão do operador
+          const ps = d.permissoes === null ? null : (Array.isArray(d.permissoes) ? d.permissoes : []).map(String).filter(k => PERM_TELAS.includes(k) || PERM_ACOES.includes(k));
+          await qq('update usuarios set permissoes=$2::text::jsonb where id=$1', [d.id, ps === null ? null : JSON.stringify([...new Set(ps)])]);
+        }
         if (!ativo || d.pin) await qq('delete from sessoes where usuario_id=$1', [d.id]);
       } else {
         const nome = String(d.nome || '').trim(); if (!nome) erro('Informe o nome.');
         validarPin(d.pin);
         await qq('insert into usuarios(id,nome,pin_hash,admin,ativo) values($1,$2,$3,$4,true)', [uuid().slice(0, 8), nome, await hashPin(d.pin), !!d.admin]);
       }
-      return qq('select id, nome, admin, ativo from usuarios order by criado_em');
     });
+    return listarUsuarios();
   }
 
   // ------------------------------------------------------------- configuração
@@ -767,7 +780,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const obs = 'WMS · ' + d.motivo + ' · ' + u.nome + (d.obs ? ' · ' + d.obs : '');
     const vu = await valorDe(p);
     const mov = { usuario: u.nome, tipo: 'SAIDA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '', produtoId: p.id };
-    if (!u.admin) return movPendente(u, mov);
+    if (!pode(u, 'direto')) return movPendente(u, mov);
     try { mov.blingIds = await lancar(p, qtd, 'S', obs); mov.status = 'OK'; }
     catch (e) { mov.status = 'ERRO'; mov.erro = await explicarSaldo(p, qtd, String(e.message || e)); }
     await inserirMov(mov);
@@ -806,7 +819,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const p = await produtoPorId(d.produtoId), vu = await valorDe(p);
     const obs = 'WMS · Entrada · ' + d.motivo + ' · ' + u.nome + (d.obs ? ' · ' + d.obs : '');
     const mov = { usuario: u.nome, tipo: 'ENTRADA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '', produtoId: p.id };
-    if (!u.admin) return movPendente(u, mov);
+    if (!pode(u, 'direto')) return movPendente(u, mov);
     try { mov.blingIds = await lancar(p, qtd, 'E', obs); mov.status = 'OK'; }
     catch (e) { mov.status = 'ERRO'; mov.erro = String(e.message || e); }
     await inserirMov(mov);
@@ -2048,13 +2061,13 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         buscarProduto: d => buscarProduto(d.termo, !!d.caixas),
         catalogo: () => catalogo(),
         produtoResumo: async d => resumo(await produtoPorId(d.id)),
-        saida: d => saida(u, d),
-        entrada: d => entrada(u, d),
+        saida: d => (exige(u, 'saida', 'dar saída'), saida(u, d)),
+        entrada: d => (exige(u, 'estoque', 'lançar entrada'), entrada(u, d)),
         ultimosEstoque: async d => comCaixa(await ultimosEstoque(u, d)),
         minhasSaidas: async d => comCaixa(await minhasSaidas(u, d)),
         contagemDoDia: () => contagemDoDia(),
         saldoAgora: d => saldoAgora(d.codigo),
-        registrarContagem: d => registrarContagem(u, d),
+        registrarContagem: d => (exige(u, 'contagem', 'contar'), registrarContagem(u, d)),
         enderecos: () => listarEnderecos(),
         conteudoEndereco: d => conteudoEndereco(d),
         vincularEndereco: d => vincularEndereco(u, d),
@@ -2092,6 +2105,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         falhaImpressao: d => falhaImpressao(d),
         reimprimirEtiqueta: d => reimprimirEtiqueta(d),
       };
+      const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'enderecos', excluirEndereco: 'enderecos',
+        saldoProduto: 'saldo', acertarSaldo: 'direto', concluirRecebimento: 'direto', liberarSemSaldo: 'enderecos' };
       const admin = {
         pendentes: async () => comCaixa(await pendentes()),
         decidir: async d => comCaixa(await decidir(u, d)),
@@ -2123,7 +2138,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         excluirRecebimento: d => excluirRecebimento(d),
       };
       if (acoes[acao]) return { ok: true, r: await acoes[acao](dados) };
-      if (admin[acao]) { if (!u.admin) return { ok: false, erro: 'Só administradores.' }; return { ok: true, r: await admin[acao](dados) }; }
+      if (admin[acao]) {
+        const k = PERM_DE_ACAO[acao]; // algumas funções de admin ficam liberadas para quem tem a permissão
+        if (!u.admin && !(k && pode(u, k))) return { ok: false, erro: k ? 'Só administradores ou quem tem permissão podem fazer isso. Peça a um administrador.' : 'Só administradores.' };
+        return { ok: true, r: await admin[acao](dados) };
+      }
       return { ok: false, erro: 'Ação desconhecida: ' + acao };
     } catch (e) {
       if (!e.usuario) console.error(acao, e);

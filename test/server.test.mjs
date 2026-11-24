@@ -681,6 +681,28 @@ await t('Loggi: aparece só como Loggi e imprime etiqueta + DANFE', async () => 
   assert.deepEqual((await sql`select tipo from impressoes where id > ${antes} order by id`).map(x => x.tipo), ['ETIQUETA', 'DANFE']);
   delete B.pedidos[518];
 });
+await t('permissões por usuário: telas e ações que o admin liga e desliga (o servidor confere)', async () => {
+  const opId = op.usuario.id, id = await idDe('CB-1-CC');
+  let us = ok(await api('usuarios', {}, adm.sessao)), eu = us.find(x => x.id === opId);
+  assert.ok(eu.padrao && eu.perms.includes('saida') && !eu.perms.includes('aprov') && !eu.perms.includes('direto'), 'operador começa no padrão');
+  assert.ok(ok(await api('eu', {}, op.sessao)).perms.includes('saida'));
+  assert.match((await api('pendentes', {}, op.sessao)).erro, /permissão/);
+  // tira a Saída e dá Aprovações + lançar direto
+  us = ok(await api('salvarUsuario', { id: opId, permissoes: ['separar', 'contagem', 'aprov', 'direto', 'xyz'] }, adm.sessao)); eu = us.find(x => x.id === opId);
+  assert.deepEqual(eu.perms.sort(), ['aprov', 'contagem', 'direto', 'separar'], 'guarda só as chaves conhecidas'); assert.equal(eu.padrao, false);
+  assert.match((await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, op.sessao)).erro, /permissão para dar saída/);
+  assert.ok(Array.isArray(ok(await api('pendentes', {}, op.sessao))), 'com Aprovações, vê as pendências');
+  assert.match((await api('salvarConfig', { porDia: 3 }, op.sessao)).erro, /administradores/, 'o resto do admin continua fechado');
+  // com Saída + direto: a baixa vai direto, sem aprovação
+  ok(await api('salvarUsuario', { id: opId, permissoes: ['saida', 'direto'] }, adm.sessao));
+  const antes = B.saldo[3], r = ok(await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, op.sessao));
+  assert.ok(!r.pendente); assert.equal(B.saldo[3], antes - 1, 'lançou direto no Bling');
+  // volta ao padrão
+  eu = ok(await api('salvarUsuario', { id: opId, permissoes: null }, adm.sessao)).find(x => x.id === opId);
+  assert.ok(eu.padrao && !eu.perms.includes('direto'));
+  assert.equal(ok(await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, op.sessao)).pendente, true, 'padrão: saída espera aprovação');
+  const p = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'SAIDA'); ok(await api('decidir', { id: p.id, aprovar: false }, adm.sessao));
+});
 await t('medidas: admin cadastra medida e peso; vendidos sem medida aparecem; operador não altera', async () => {
   let m = ok(await api('medidas', {}, op.sessao));
   assert.ok(m.vendidos.some(v => v.codigo === 'CB-1-CC'), 'produtos vendidos nos pedidos dos últimos 30 dias');

@@ -1434,6 +1434,17 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .ix-b.parado i{position:relative;z-index:1;opacity:.45}
 .ix-b.esq:hover::after{left:0;transform:none}.ix-b.dir:hover::after{left:auto;right:0;transform:none}
 .ix-par{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 25%,transparent) 0 2px,transparent 2px 5px)}
+
+/* Administração › Usuários: chaves de acesso por tela e ação */
+.pm-g{margin-top:12px}.pm-g h4{margin:0 0 6px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.pm{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.pm span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pm small{font-size:12.5px;color:var(--mute);line-height:1.35}
+.pm i{flex:none;position:relative;width:44px;height:26px;border-radius:999px;background:var(--line2);transition:background-color .15s ease}
+.pm i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s ease}
+.pm[aria-checked=true] i{background:var(--acc)}.pm[aria-checked=true] i::after{transform:translateX(18px)}
+.pm:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pm-bts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.pm-bts .btn{flex:1 1 auto;margin:0}
+@media (prefers-reduced-motion:reduce){.pm i,.pm i::after{transition:none}}
 </style>
 </head>
 <body>
@@ -1604,8 +1615,17 @@ function busy(el, on) { if (el) el.classList.toggle('loading', on); }
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
 
 // ============================================================ menu lateral
+// Permissões do usuário (admin pode tudo). O servidor confere de novo; aqui só esconde o que a pessoa não usa.
+const PERM_TELAS = { separar: 'Separação', receb: 'Recebimento', saida: 'Saída rápida', estoque: 'Entrada', contagem: 'Contagem do dia', end: 'Endereços', produtos: 'Produtos', ritmo: 'Comprar', indic: 'Indicadores', aprov: 'Aprovações' };
+const PERM_ACOES = { direto: ['Lançar direto no Bling', 'Saída e entrada vão direto, sem esperar aprovação; também acerta saldo e dá entrada do recebimento.'],
+  saldo: ['Ver o saldo do Bling', 'Na saída e na entrada (a contagem continua cega).'], enderecos: ['Criar e excluir endereços', 'Também imprime as etiquetas e tira do endereço os produtos sem estoque.'] };
+const PERM_PADRAO = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'];
+const pode = k => !!(S.usuario && (S.usuario.admin || (S.usuario.perms || PERM_PADRAO).includes(k)));
 function itensMenu() {
   const a = S.usuario && S.usuario.admin;
+  if (!a) return [['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['receb', 'Recebimento', 'nota'], ['saida', 'Saída rápida', 'saida'], ['estoque', pode('direto') && pode('saldo') ? 'Entrada e saldo' : 'Entrada rápida', 'entrada'],
+    ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'], ['produtos', 'Produtos', 'caixa'], ['ritmo', 'Comprar', 'nota'], ['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado']]
+    .filter(i => i[0] === 'home' || pode(i[0]));
   return [...(a ? [['#', 'Para todos']] : []), ['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['receb', 'Recebimento', 'nota'], ['saida', 'Saída rápida', 'saida'], ['estoque', a ? 'Entrada e saldo' : 'Entrada rápida', 'entrada'],
     ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'], ['produtos', 'Produtos', 'caixa'],
     ...(a ? [['#', 'Só administrador'], ['ritmo', 'Comprar', 'nota'], ['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
@@ -1614,7 +1634,7 @@ function pintarBarra() {
   const b = $('#barra'), u = S.usuario;
   b.hidden = !u; document.body.classList.toggle('com-barra', !!u); if (!u) { b.innerHTML = ''; return; }
   const atual = S.tela === 'contar' ? 'contagem' : S.tela === 'pedido' ? 'separar' : S.tela;
-  b.innerHTML = [['home', 'Início', 'casa'], ['separar', 'Separar', 'caixa'], ['contagem', 'Contagem', 'contagem'], ['end', 'Endereços', 'map-pin']]
+  b.innerHTML = [['home', 'Início', 'casa'], ['separar', 'Separar', 'caixa'], ['contagem', 'Contagem', 'contagem'], ['end', 'Endereços', 'map-pin']].filter(i => i[0] === 'home' || pode(i[0]))
     .map(([k, t, i]) => `<a href="#" data-barra="${k}" class="${k === atual ? 'on' : ''}"${k === atual ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></a>`).join('')
     + `<button type="button" id="bmais" class="${['home', 'separar', 'contagem', 'end'].includes(atual) ? '' : 'on'}" aria-label="Mais opções" aria-controls="gaveta" aria-expanded="false">${ic('menu')}<span>Mais</span>${S.npend ? `<span class="badge">${S.npend}</span>` : ''}</button>`;
   b.querySelectorAll('[data-barra]').forEach(a => a.onclick = e => { e.preventDefault(); fecharMenu(); S.hist = []; if (S.tela === a.dataset.barra) return render(); ir(a.dataset.barra, false); });
@@ -1669,6 +1689,8 @@ function render() {
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
   pintarMenu();
   CX3D.length = 0;
+  { const dona = { pedido: 'separar', conferir: 'separar', contar: 'contagem' }[S.tela] || S.tela;
+    if (S.usuario && ((PERM_TELAS[dona] && !pode(dona)) || (['admin', 'ajustes'].includes(S.tela) && !S.usuario.admin))) { toast('Você não tem acesso a essa tela. Peça a um administrador.', 'bad'); S.tela = 'home'; $('#app').dataset.tela = 'home'; $('#ttl').textContent = TITULOS.home; } }
   const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, ajustes: () => telaAdmin(S.cfgAba), indic: telaIndic, ritmo: telaRitmo, produtos: telaProdutos, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, receb: telaReceb, pedido: telaPedido, conferir: telaConferir, bancada: telaBancada };
   (telas[S.tela] || telaHome)();
 }
@@ -2057,7 +2079,7 @@ function saldoHtml(saldo, erro, pack) {
 // Entrada: soma no Bling (compra, devolução...). Acertar saldo: informa o total certo e o WMS lança só a diferença.
 const MOTIVOS_ENTRADA = ['Compra / chegada de fornecedor', 'Devolução de cliente', 'Produção / montagem', 'Outro'];
 function telaEstoque() {
-  const adm = !!S.usuario.admin; if (!adm) $('#ttl').textContent = 'Entrada rápida';
+  const adm = pode('direto'), verSaldoE = pode('saldo'); if (!(adm && verSaldoE)) $('#ttl').textContent = 'Entrada rápida';
   let prod = null, resultados = [], modo = adm ? (store.get('wms_estoque_modo') || 'entrada') : 'entrada', qtd = 1, motivo = '', saldo = null, saldoErro = '', deCaixa = null;
   const leitura = campoLeitura(buscar, null, p => escolher(p));
   // Caixa de película é estoque virtual: o estoque físico são os filmes. Escolheu a caixa, o lançamento vai para o filme dela.
@@ -2077,7 +2099,7 @@ function telaEstoque() {
     }
     deCaixa = p.pack ? null : (daCaixa || null);
     prod = p; qtd = p.pack && p.pack.qtd > 1 && (store.get('wms_un_filme') || 'cx') === 'cx' ? p.pack.qtd : 1; saldo = null; saldoErro = ''; resultados = []; lembrarProduto(p); draw();
-    if (!adm) return;
+    if (!verSaldoE) return;
     try { saldo = await call('saldoProduto', { produtoId: p.id }); } catch (e) { saldoErro = e.message; }
     if (prod === p) { const sb = $('#saldobox'); if (sb) sb.innerHTML = saldoTxt(); desenharForm(); }
   }
@@ -2094,7 +2116,7 @@ function telaEstoque() {
   function form() {
     if (!prod) return '';
     const kit = prod.kit, acerto = modo === 'acerto' && !kit;
-    const chips = !adm ? '' : `<div class="chips"><button class="chip${!acerto ? ' on' : ''}" data-modo="entrada">${ic('entrada')} Entrada (somar)</button><button class="chip${acerto ? ' on' : ''}" data-modo="acerto" ${kit ? 'disabled title="A caixa não tem saldo próprio: acerte o filme"' : ''}>${ic('contagem')} Acertar saldo (total)</button></div>`;
+    const chips = !(adm && verSaldoE) ? '' : `<div class="chips"><button class="chip${!acerto ? ' on' : ''}" data-modo="entrada">${ic('entrada')} Entrada (somar)</button><button class="chip${acerto ? ' on' : ''}" data-modo="acerto" ${kit ? 'disabled title="A caixa não tem saldo próprio: acerte o filme"' : ''}>${ic('contagem')} Acertar saldo (total)</button></div>`;
     if (!acerto) return `<div class="card">${chips}
       <div class="note" style="margin-top:8px">Soma no estoque do Bling o que chegou${kit ? `. <b>Caixa de película:</b> entra nos componentes (cada caixa soma os filmes dela)` : ''}.</div>
       <h3 style="margin-top:14px">Quantidade que chegou${kit ? ' (caixas)' : deCaixa ? ' (filmes)' : ''}</h3>${(ENT_Q = campoQtd('qtd', deCaixa ? null : prod.pack, qtd, 1, n => { qtd = n; const b = $('#lanca'); if (b) b.textContent = adm ? `Lançar entrada de ${ENT_Q.rot(n)} no Bling` : `Enviar entrada de ${ENT_Q.rot(n)} para aprovação`; })).html()}
@@ -2116,7 +2138,7 @@ function telaEstoque() {
     $('#app').innerHTML = `<div class="card">${leitura.html}<div id="res" style="margin-top:10px">${
       prod ? `<div class="sel"><b>${esc(prod.nome)}</b><span class="sku">${esc(prod.codigo)}${prod.gtin ? ' · ' + esc(prod.gtin) : ''}</span>
         ${deCaixa ? avisoCaixa(deCaixa, 'a entrada e o acerto são feitos') : ''}
-        ${adm ? `<div class="saldobox" id="saldobox">${saldoTxt()}</div>` : ''}
+        ${verSaldoE ? `<div class="saldobox" id="saldobox">${saldoTxt()}</div>` : ''}
         ${prod.enderecos && prod.enderecos.length ? `<div class="note" style="margin-top:6px">${endTxt(prod.enderecos)}</div>` : ''}</div>`
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')
         || '<div class="note">Bipe ou procure o produto que chegou ou que está com o saldo errado no Bling.</div>'}</div></div>
@@ -2403,7 +2425,7 @@ let SAI_Q = null, ENT_Q = null, ACE_Q = null;
 function telaSaida() {
   let limHist = 15, prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [], saldo = null, saldoErro = '', deCaixa = null;
   // O saldo do Bling aparece só para admin: a contagem do dia é cega, o operador não pode ver o saldo antes de contar.
-  const verSaldo = !!(S.usuario && S.usuario.admin);
+  const verSaldo = pode('saldo');
   async function selecionar(p) {
     let dc = null;
     if (p.kit) { try { busy($('#res'), true); const f = await filmeDaCaixa(p); if (f) { lembrarProduto(p); p = f.prod; dc = f.deCaixa; } } catch (e) { return toast(e.message, 'bad'); } finally { busy($('#res'), false); } }
@@ -2429,10 +2451,10 @@ function telaSaida() {
         ${verSaldo ? `<div class="saldobox" id="saldobox">${saldoHtml(saldo, saldoErro, prod.pack)}</div>` : ''}${prod.pack ? `<div class="tag">Caixa de ${prod.pack.qtd} filmes · a baixa sai em filmes (${esc(prod.codigo)})</div>` : ''}
         ${prod.enderecos && prod.enderecos.length ? `<div class="note" style="margin-top:6px">${endTxt(prod.enderecos)}</div>` : ''}</div>`
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div></div>
-    ${prod ? `<div class="card"><h3>Quantidade${deCaixa ? ' (filmes)' : ''}</h3>${(SAI_Q = campoQtd('qtd', deCaixa ? null : prod.pack, qtd, 1, n => { qtd = n; const b = $('#dar'); if (b) b.textContent = S.usuario.admin ? `Dar baixa de ${SAI_Q.rot(n)} no Bling` : `Enviar saída de ${SAI_Q.rot(n)} para aprovação`; })).html()}${deCaixa ? `<div class="note" id="eqcx" style="margin-top:6px">${eqCaixasTxt(qtd, deCaixa.q)}</div>` : ''}
+    ${prod ? `<div class="card"><h3>Quantidade${deCaixa ? ' (filmes)' : ''}</h3>${(SAI_Q = campoQtd('qtd', deCaixa ? null : prod.pack, qtd, 1, n => { qtd = n; const b = $('#dar'); if (b) b.textContent = pode('direto') ? `Dar baixa de ${SAI_Q.rot(n)} no Bling` : `Enviar saída de ${SAI_Q.rot(n)} para aprovação`; })).html()}${deCaixa ? `<div class="note" id="eqcx" style="margin-top:6px">${eqCaixasTxt(qtd, deCaixa.q)}</div>` : ''}
       <h3 style="margin-top:14px">Motivo</h3><div class="chips">${MOTIVOS.map(m => `<button class="chip${m === motivo ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: demonstração para cliente X">
-      <button class="btn bad" id="dar">${S.usuario.admin ? `Dar baixa de ${SAI_Q.rot(qtd)} no Bling` : `Enviar saída de ${SAI_Q.rot(qtd)} para aprovação`}</button>
+      <button class="btn bad" id="dar">${pode('direto') ? `Dar baixa de ${SAI_Q.rot(qtd)} no Bling` : `Enviar saída de ${SAI_Q.rot(qtd)} para aprovação`}</button>
 </div>` : ''}
     <div class="card"><h3>${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3>${S.usuario.admin ? '<div class="note">Saída rápida e brinde do Checkout, de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
     leitura.bind();
@@ -2447,7 +2469,7 @@ function telaSaida() {
         const obs = $('#obs').value.trim();
         if (!motivo) return toast('Escolha o motivo', 'bad');
         if (motivo === 'Outro' && !obs) { toast('Explique o motivo em "Observação"', 'bad'); return $('#obs').focus(); }
-        const adm = S.usuario.admin;
+        const adm = pode('direto');
         const sim = await confirmar({ titulo: adm ? 'Dar baixa no Bling?' : 'Enviar a saída para aprovação?', perigo: adm, ok: adm ? `Dar baixa de ${SQ.rot(qtd)}` : 'Enviar',
           corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(prod.nome)}</b><br><span class="sku">${esc(prod.codigo)}</span></dd>
             <dt>Quantidade</dt><dd>${SQ.rot(qtd)}${prod.kit ? ` <small class="note">(caixa: sai dos filmes)</small>` : prod.pack ? ` <small class="note">(sai em filmes no Bling)</small>` : ''}</dd>
@@ -2460,7 +2482,7 @@ function telaSaida() {
           const r = await call('saida', { produtoId: prod.id, quantidade: qtd, motivo, obs });
           toast(r.pendente ? `Saída de ${SQ.rot(qtd)} de ${prod.codigo} enviada para aprovação` : `Baixa de ${SQ.rot(qtd)} de ${prod.codigo}`, 'ok'); vibrate([60, 40, 60]);
           prod = null; resultados = []; draw();
-        } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = S.usuario.admin ? `Dar baixa de ${SQ.rot(qtd)} no Bling` : `Enviar saída de ${SQ.rot(qtd)} para aprovação`; }
+        } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = pode('direto') ? `Dar baixa de ${SQ.rot(qtd)} no Bling` : `Enviar saída de ${SQ.rot(qtd)} para aprovação`; }
       };
     }
     historico();
@@ -3748,7 +3770,7 @@ async function telaRecebNota() {
   if (!RCB.r || RCB.r.id !== RCB.id) { $('#app').innerHTML = '<div class="card note">Carregando…</div>';
     try { RCB.r = await call('abrirRecebimento', { id: RCB.id }); } catch (e) { return mostrarErro($('#app'), e, telaReceb); } }
   if (S.tela !== 'receb') return;
-  const R = RCB.r, fim = R.status === 'CONCLUIDO', adm = S.usuario.admin;
+  const R = RCB.r, fim = R.status === 'CONCLUIDO', adm = pode('direto');
   const nf = n => Number(n).toLocaleString('pt-BR');
   const vivos = R.itens.filter(i => !i.ignorar), soltos = vivos.filter(i => !i.produtoId);
   const dif = i => Math.round((i.contado - i.esperado) * 1000) / 1000;
@@ -3858,7 +3880,7 @@ async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { to
 
 function telaEnd() {
   // Etiquetas (imprimir) só para o admin
-  const abas = { onde: 'Onde fica / Guardar', mapa: 'Mapa', sem: 'Sem endereço', ...(S.usuario.admin ? { etq: 'Etiquetas' } : {}) };
+  const abas = { onde: 'Onde fica / Guardar', mapa: 'Mapa', sem: 'Sem endereço', ...(pode('enderecos') ? { etq: 'Etiquetas' } : {}) };
   if (!abas[E.aba]) E.aba = 'onde';
   guardaAbas(() => { $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === E.aba ? 'on' : ''}" data-ea="${k}">${v}</button>`).join('')}</div><div id="eb"></div>`; });
   document.querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { E.aba = b.dataset.ea; telaEnd(); });
@@ -3926,8 +3948,8 @@ async function endOnde(box) {
         ${c.produtos.length > 1 ? `<div class="note" style="margin-top:8px">Dois produtos aqui? Marque A (a 1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha) ou B (a 2ª, à ${ladoTxt(c.endereco, 'B')}) em um deles: o outro vai sozinho para a outra posição. Depois imprima as etiquetas A e B.</div>` : ''}
         ${c.produtos.length ? '<div class="note" style="margin-top:6px">A quantidade é descontada a cada separação. Chegou a 0, o produto sai deste endereço.</div>' : ''}
         <button class="btn sec" id="hist1">Histórico deste endereço</button><div id="histbox"></div>
-        ${S.usuario.admin ? '<button class="btn sec" id="etq1">Imprimir a etiqueta deste endereço</button>' : ''}
-        ${S.usuario.admin && !c.produtos.length ? '<button class="btn sec" id="exc">Excluir este endereço</button>' : ''}</div>`;
+        ${pode('enderecos') ? '<button class="btn sec" id="etq1">Imprimir a etiqueta deste endereço</button>' : ''}
+        ${pode('enderecos') && !c.produtos.length ? '<button class="btn sec" id="exc">Excluir este endereço</button>' : ''}</div>`;
     } else if (E.produto) {
       const p = E.produto, l = p.enderecos || [];
       h += `<div class="card"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div><div id="ritp"></div>
@@ -3976,7 +3998,7 @@ async function endMapa(box) {
   box.innerHTML = '<div class="card note">Carregando…</div>';
   let l; try { l = await call('enderecos'); } catch (e) { return mostrarErro(box, e, () => endMapa(box)); }
   const ruas = [...new Set(l.map(e => e.rua))];
-  const gen = S.usuario.admin ? `<div class="endgen"><div class="card"><h3>Produtos sem estoque</h3><div class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</div><button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></div>
+  const gen = pode('enderecos') ? `<div class="endgen"><div class="card"><h3>Produtos sem estoque</h3><div class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</div><button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></div>
     <div class="card"><h3>Criar endereços</h3><div class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</div>
     <div class="trio"><div><label for="gr">Rua</label><input id="gr" type="number" inputmode="numeric" value="${Math.max(0, ...ruas) + 1}"></div>
       <div><label for="gp">Prateleiras</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
@@ -3997,12 +4019,12 @@ async function endMapa(box) {
       <div class="leg"><span><i style="background:var(--m3-ocup)"></i>com produto</span><span><i style="background:var(--m3-achado)"></i>achado</span><span>prateleira sem caixa = vazia</span></div></div>
     <div id="m3info" class="m3info"><div class="note m3dica">Toque numa prateleira ou procure um produto para ver o que tem nela.</div></div></div>
     <div class="note" style="margin-top:8px">Arraste para girar, use dois dedos (ou a rodinha do mouse) para aproximar e mover. No computador, clique no mapa e use as setas do teclado para andar (Shift + setas gira; + e − aproximam).</div></div>`;
-  const corpo = !l.length ? `<div class="card note">Nenhum endereço criado ainda.${S.usuario.admin ? '' : ' Peça para um administrador criar.'}</div>` : E.vista === 'lista' ? lista : tres;
+  const corpo = !l.length ? `<div class="card note">Nenhum endereço criado ainda.${pode('enderecos') ? '' : ' Peça para um administrador criar.'}</div>` : E.vista === 'lista' ? lista : tres;
   box.innerHTML = vista + corpo + gen; // a troca 3D/Lista fica sempre em cima
   document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => { E.vista = b.dataset.vista; endMapa(box); });
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => abrirEnd('onde', { endereco: b.dataset.e, conteudo: null, produto: null, resultados: [] }));
   if (l.length && E.vista !== 'lista') montar3d(l);
-  if (!S.usuario.admin) return;
+  if (!pode('enderecos')) return;
   const lados = () => [...document.querySelectorAll('[data-lado].on')].map(b => b.dataset.lado);
   const prev = () => {
     const r = +$('#gr').value, p = +$('#gp').value, n = +$('#gn').value, ls = lados();
@@ -5028,7 +5050,7 @@ async function telaAdmin(aba) {
         const ativos = l.filter(u => u.ativo).sort(ord), desat = l.filter(u => !u.ativo).sort(ord);
         const linha = u => `<button type="button" class="urow${u.ativo ? '' : ' off'}" data-u="${esc(u.id)}" aria-label="${esc(u.nome)}: abrir opções">
             <span class="uav" aria-hidden="true">${esc((u.nome || '?').trim().charAt(0).toUpperCase())}</span>
-            <span class="unome"><b>${esc(u.nome)}${u.id === eu ? ' <span class="ueu">você</span>' : ''}</b><small>${u.admin ? 'Administrador' : 'Operador'}</small></span>
+            <span class="unome"><b>${esc(u.nome)}${u.id === eu ? ' <span class="ueu">você</span>' : ''}</b><small>${u.admin ? 'Administrador · pode tudo' : `Operador · ${u.padrao ? 'acesso padrão' : `${plural((u.perms || []).filter(k => PERM_TELAS[k]).length, 'tela', 'telas')}${(u.perms || []).some(k => PERM_ACOES[k]) ? ' + ações' : ''}`}`}</small></span>
             <span class="uir" aria-hidden="true">${ic('chevron-right')}</span></button>`;
         box().innerHTML = `<div class="ad2"><section><div class="ucab"><h3>Usuários</h3><span class="note">${ativos.length} ${ativos.length === 1 ? 'ativo' : 'ativos'}</span></div>
             <div class="ulista">${ativos.map(linha).join('')}</div>
@@ -5036,7 +5058,7 @@ async function telaAdmin(aba) {
           <section><h3 class="nu">Novo usuário</h3>
             <label for="nn">Nome</label><input id="nn" autocomplete="off" autocapitalize="words" placeholder="Ex.: Maria">
             <label for="np">PIN de acesso (4 a 6 números)</label><input id="np" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*">
-            <label class="ucheck"><input type="checkbox" id="na"><span><b>Administrador</b><small>Também vê Aprovações, Entrada e saldo, Indicadores e Administração.</small></span></label>
+            <label class="ucheck"><input type="checkbox" id="na"><span><b>Administrador</b><small>Pode tudo. Sem marcar, começa com o acesso padrão do operador (dá para mudar depois).</small></span></label>
             <button class="btn" id="add">Adicionar usuário</button></section></div>`;
         const salva = async (d, msg) => { try { const n = await call('salvarUsuario', d); draw(n); toast(msg || 'Salvo', 'ok'); return n; } catch (e) { toast(e.message, 'bad'); return null; } };
         document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => abrirUsuario(l.find(x => x.id === b.dataset.u)));
@@ -5055,8 +5077,12 @@ async function telaAdmin(aba) {
               <button type="button" class="ufecha" id="ufecha" aria-label="Fechar">${ic('x')}</button></div>
             ${u.ativo ? '' : `<div class="uaviso">${ic('alerta')}<span>Desativado: não consegue entrar no WMS.</span></div><button class="btn" id="uativa">Ativar de novo</button>`}
             <div class="ubloco"><label for="upin">Trocar o PIN</label><div class="row" style="gap:8px"><input id="upin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*" placeholder="4 a 6 números"><button class="btn sec" id="upinok" style="width:auto;margin:0">Salvar</button></div></div>
-            <div class="ubloco"><div class="ufunc"><span><b>Administrador</b><small>${u.admin ? 'Pode aprovar ajustes, dar entrada e configurar o WMS.' : 'Hoje só separa, confere, conta e faz saídas.'}</small></span>
+            <div class="ubloco"><div class="ufunc"><span><b>Administrador</b><small>${u.admin ? 'Pode tudo no WMS, inclusive configurar.' : 'Pode só o que estiver ligado abaixo.'}</small></span>
               <button class="btn sec" id="uadm" style="width:auto;margin:0">${u.admin ? 'Tirar' : 'Tornar admin'}</button></div></div>
+            ${u.admin ? '' : `<div class="ubloco"><div class="ucab"><h3 style="margin:0">O que pode ver e fazer</h3>${u.padrao ? '<span class="note">acesso padrão</span>' : ''}</div>
+              <div class="pm-g"><h4>Telas</h4>${Object.entries(PERM_TELAS).map(([k, t]) => `<button type="button" class="pm" data-pm="${k}" role="switch" aria-checked="${(u.perms || []).includes(k)}"><span>${esc(t)}</span><i></i></button>`).join('')}</div>
+              <div class="pm-g"><h4>Ações</h4>${Object.entries(PERM_ACOES).map(([k, [t, sub]]) => `<button type="button" class="pm" data-pm="${k}" role="switch" aria-checked="${(u.perms || []).includes(k)}"><span>${esc(t)}<small>${esc(sub)}</small></span><i></i></button>`).join('')}</div>
+              <div class="pm-bts"><button class="btn" id="pmsalva">Salvar o acesso</button>${u.padrao ? '' : '<button class="btn sec" id="pmpadrao">Voltar ao padrão</button>'}</div></div>`}
             <div class="uperigo">${souEu ? '<div class="note">Você não pode remover o seu próprio usuário. Peça para outro administrador.</div>'
               : `<button class="btn bad-o" id="urem">${ic('x')} Remover ${esc(u.nome)}</button><div class="note">O que ${esc(u.nome)} já fez continua no histórico com o nome.</div>`}</div>`;
           const fechar = () => d.close();
@@ -5067,6 +5093,10 @@ async function telaAdmin(aba) {
           $('#upinok').onclick = async () => { const p = $('#upin').value.trim(); if (!/^\d{4,6}$/.test(p)) return toast('O PIN precisa ter de 4 a 6 números.', 'bad');
             if (await salva({ id: u.id, pin: p }, `PIN de ${u.nome} trocado`)) fechar(); };
           $('#upin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#upinok').click(); } };
+          d.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'));
+          const pms = $('#pmsalva'); if (pms) pms.onclick = async () => { const ps = [...d.querySelectorAll('[data-pm]')].filter(b => b.getAttribute('aria-checked') === 'true').map(b => b.dataset.pm);
+            if (await salva({ id: u.id, permissoes: ps }, `Acesso de ${u.nome} salvo. Vale no próximo carregamento da tela dele.`)) fechar(); };
+          const pmp = $('#pmpadrao'); if (pmp) pmp.onclick = async () => { if (await salva({ id: u.id, permissoes: null }, `${u.nome} voltou ao acesso padrão`)) fechar(); };
           $('#uadm').onclick = async () => { if (await salva({ id: u.id, admin: !u.admin }, u.admin ? `${u.nome} agora é operador` : `${u.nome} agora é administrador`)) fechar(); };
           const ur = $('#urem'); if (ur) ur.onclick = async () => {
             fechar();
