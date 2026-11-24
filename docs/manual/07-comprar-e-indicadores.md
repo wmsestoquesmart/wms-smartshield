@@ -34,8 +34,10 @@ O Início do admin mostra "N produtos para comprar agora". Em Endereços › Ond
 
 ## Indicadores
 
-- Separação por dia e por pessoa, e tempo médio.
-- Acurácia das contagens.
-- Curva ABC com endereço.
-- Saídas por motivo.
-- Ocupação dos endereços.
+Escolha o período no topo (7, 30 ou 90 dias).
+
+- **Quatro números em destaque:** pedidos separados (e quantos por dia), tempo médio por pedido, **contagens certas** (% que bateu com o Bling: verde a partir de 95%, amarelo de 80% a 95%, vermelho abaixo) e **endereços ocupados** (com quantos produtos ligados estão sem endereço).
+- **Pedidos separados por dia:** barras com a linha da média; passe o mouse (ou toque) numa barra para ver o dia e o número. A barra de hoje fica mais forte.
+- **Separação por pessoa:** pedidos (barra), unidades e tempo médio de cada um.
+- **Curva ABC:** o que mais sai, com a classe, o endereço e o aviso "longe" quando um produto A está depois da P2 ou acima do nível 2. Toque para ver os detalhes.
+- **Saídas sem nota** por motivo (e as entradas do período), **contagens que não bateram** e **movimento nos endereços**.
