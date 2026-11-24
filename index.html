@@ -1445,6 +1445,30 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .pm:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .pm-bts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.pm-bts .btn{flex:1 1 auto;margin:0}
 @media (prefers-reduced-motion:reduce){.pm i,.pm i::after{transition:none}}
+
+/* Comprar: resumo à esquerda, produtos em grade à direita (computador) */
+.rit-sit h3,.rit-tl h3{margin:0 0 12px}
+.rs-barra{display:flex;gap:3px;height:12px;border-radius:6px;overflow:hidden;background:var(--card2)}.rs-barra i{display:block;height:100%;min-width:6px}
+.rs-leg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.rs-leg>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--card2)}.rs-leg span{width:10px;height:10px;border-radius:3px}
+.rs-leg b{font:800 24px/1.1 var(--font);font-variant-numeric:tabular-nums}.rs-leg small{font-size:12.5px;color:var(--mute)}
+.rs-extra{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mute)}.rs-extra svg{width:17px;height:17px;flex:none}.rs-extra b{color:var(--ink)}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.tl li{position:relative;display:flex;gap:12px;align-items:flex-start;padding:6px 0 12px}
+.tl li::before{content:'';position:absolute;left:-21px;top:11px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2.5px solid var(--warn)}
+.tl li.atras::before,.tl li.logo::before{border-color:var(--bad)}.tl li.atras::before{background:var(--bad)}
+.tl-d{flex:none;width:58px;display:flex;flex-direction:column}.tl-d b{font:800 16px var(--font);font-variant-numeric:tabular-nums}.tl-d small{font-size:12px;color:var(--mute)}
+.tl li.atras .tl-d small{color:var(--bad);font-weight:700}
+.tl-p{flex:1;min-width:0;display:flex;flex-direction:column}.tl-p b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tl-p small{font-size:12.5px;color:var(--mute)}
+@media (min-width:1100px){
+  body.com-lateral #app[data-tela=ritmo]{grid-template-columns:minmax(330px,390px) minmax(0,1fr);grid-template-areas:"cab lista" "sit lista" "tl lista" "pz lista" ". lista";align-items:start}
+  body.com-lateral #app[data-tela=ritmo]>.rit-cab{grid-area:cab}body.com-lateral #app[data-tela=ritmo]>.rit-sit{grid-area:sit}
+  body.com-lateral #app[data-tela=ritmo]>.rit-tl{grid-area:tl}body.com-lateral #app[data-tela=ritmo]>.rit-aj{grid-area:pz}
+  body.com-lateral #app[data-tela=ritmo]>.rit-lista{grid-area:lista}
+  body.com-lateral #app[data-tela=ritmo] .rit-bts{grid-template-columns:1fr!important}
+  body.com-lateral #rlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:stretch}
+  body.com-lateral #rlista>.pc{margin:0}body.com-lateral #rlista>.vazio{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -4549,7 +4573,22 @@ async function telaRitmo(recalcular) {
       ${carregando ? `<div class="rit-carga"><div class="note">Buscando 12 meses de pedidos de venda no Bling: ${fmtN(r.lidos)} de ${fmtN(r.pedidos)} (${pct}%). Continua sozinho; enquanto isso, o ritmo usa ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : 'o que já chegou'}.</div><div class="pc-barra"><i style="width:${pct}%"></i></div></div>` : ''}
       <div class="rsel" id="rselbar"></div>
       <div class="pc-bts rit-bts"><button class="btn" id="rcopia" ${cont.agora + cont.breve ? '' : 'disabled'}>${ic('nota')} Copiar lista para o fornecedor</button><button class="btn sec" id="rexcel" ${cont.agora + cont.breve ? '' : 'disabled'}>${ic('planilha')} Baixar Excel</button></div></div>
-    <div class="card"><div class="fl-linha"><input id="rbusca" placeholder="Procurar produto" value="${esc(RIT.busca)}" autocomplete="off"><span id="rfbar"></span></div><div class="pc-lista" id="rlista" style="margin-top:10px"></div></div>
+    <div class="card rit-lista"><div class="fl-linha"><input id="rbusca" placeholder="Procurar produto" value="${esc(RIT.busca)}" autocomplete="off"><span id="rfbar"></span></div><div class="pc-lista" id="rlista" style="margin-top:10px"></div></div>
+    ${(() => { // situação do estoque: quantos em cada cor, numa barra só
+      const tot = r.produtos.length || 1, seg = [['agora', 'Comprar agora', 'var(--bad)'], ['breve', 'Em breve', 'var(--warn)'], ['ok', 'Em dia', 'var(--sucesso)']];
+      const cam = r.produtos.filter(x => x.caminho > 0).length;
+      return `<section class="card rit-sit"><h3>Situação do estoque</h3>
+        <div class="rs-barra" role="img" aria-label="${seg.map(([k, t]) => `${t}: ${cont[k]}`).join(', ')}">${seg.map(([k, t, c]) => cont[k] ? `<i style="flex:${cont[k]};background:${c}" title="${t}: ${cont[k]}"></i>` : '').join('')}</div>
+        <div class="rs-leg">${seg.map(([k, t, c]) => `<div><span style="background:${c}"></span><b>${cont[k]}</b><small>${t}</small></div>`).join('')}</div>
+        <div class="rs-extra">${ic('caminhao')}<span>${cam ? `<b>${plural(cam, 'produto', 'produtos')}</b> com compra a caminho` : 'Nenhuma compra a caminho'}</span></div>
+        <div class="rs-extra">${ic('clock')}<span>Entrega da China em <b>${mesesTxt(r.prazo)}</b> + ${mesesTxt(r.folga)} de folga</span></div></section>`; })()}
+    ${(() => { // próximos pedidos: o que precisa ser pedido primeiro, pela data
+      const prox = r.produtos.filter(x => x.pedirAte && x.status !== 'ok').sort((a, b) => a.pedirAte.localeCompare(b.pedirAte)).slice(0, 6);
+      if (!prox.length) return '';
+      const dd = x => Math.round((new Date(x + 'T12:00:00') - new Date(hojeStr + 'T12:00:00')) / 864e5);
+      return `<section class="card rit-tl"><h3>Próximos pedidos</h3><ol class="tl">${prox.map(x => { const d = dd(x.pedirAte);
+        return `<li class="${d < 0 ? 'atras' : d <= 15 ? 'logo' : ''}"><span class="tl-d"><b>${data(x.pedirAte).slice(0, 5)}</b><small>${d < 0 ? `há ${-d} d` : d === 0 ? 'hoje' : `em ${d} d`}</small></span>
+          <span class="tl-p"><b>${esc(nomeCurto(x.nome || x.codigo))}</b><small>${x.sugestao ? qtdUn(x, x.sugestao) : ''}</small></span></li>`; }).join('')}</ol></section>`; })()}
     <details class="card rit-aj"><summary><b>Prazos da compra</b> <span class="note">${mesesTxt(r.prazo)} de entrega · ${mesesTxt(r.folga)} de folga · pedido a cada ${mesesTxt(r.intervalo)}</span></summary>
       <div class="rit-g"><label>Prazo de entrega (dias)<input id="rpz" type="number" min="1" max="720" value="${r.prazo}" inputmode="numeric"></label>
         <label>Folga para atraso (dias)<input id="rfg" type="number" min="1" max="365" value="${r.folga}" inputmode="numeric"></label>
