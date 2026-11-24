@@ -1400,7 +1400,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const cf = await compraCfg(), cob = await ritmoCobertura();
     const total = (await q('select count(*)::int n, count(*) filter (where lido)::int l from vendas where situacao <> $1', [CANCELADO]))[0];
     const l = await q(`select r.produto_id id, r.codigo, r.nome, r.q90, r.q365, r.qsaz, r.por_dia, r.saldo, r.dias, r.caminho, r.atualizado from ritmo r
-                       join produtos p on p.id = r.produto_id where p.situacao not in ('I','E')`);
+                       join produtos p on p.id = r.produto_id where p.situacao not in ('I','E') and p.codigo <> ''
+                         and (p.visivel or (p.codigo ~* '^FPR' and p.id in (${FILMES_DE_CAIXA_LIGADA})))`); // só o que está ligado no WMS (e o filme de caixa ligada)
     const ordem = { agora: 0, breve: 1, ok: 2 }, cxs = await caixasDosFilmes();
     const produtos_ = l.map(x => sugestaoCompra({ id: x.id, codigo: x.codigo, nome: x.nome, q90: Number(x.q90), q365: Number(x.q365), qSazonal: Number(x.qsaz),
         porDia: Number(x.por_dia), saldo: x.saldo === null ? null : Number(x.saldo), dias: x.dias === null ? null : Number(x.dias), caminho: Number(x.caminho || 0), ...(cxs.get(String(x.id)) || {}) }, cf))

@@ -896,6 +896,11 @@ await t('comprar: 12 meses de vendas (kit vira filmes, cancelado não conta), a 
   await sql`delete from config where chave like 'COMPRA_%'`;
   assert.match((await api('vaiAcabar', {}, op.sessao)).erro, /administradores/);
   const pr = ok(await api('ritmoProduto', { produtoId: cabo.id }, op.sessao)); assert.ok(pr.porDia > 0);
+  // produto desligado no WMS não aparece na Comprar
+  const vis = (await sql`select visivel from produtos where codigo='CB-1-CC'`)[0].visivel;
+  await sql`update produtos set visivel=false where codigo='CB-1-CC'`;
+  assert.ok(!ok(await api('vaiAcabar', {}, adm.sessao)).produtos.some(x => x.codigo === 'CB-1-CC'), 'desligado no WMS: fora da Comprar');
+  await sql`update produtos set visivel=${vis} where codigo='CB-1-CC'`;
   assert.equal(ok(await api('ritmoProduto', { produtoId: '999' }, op.sessao)), null);
 });
 await t('aba Produtos: quantidade do Bling (kit pelo componente) e correção vai para Aprovações', async () => {
