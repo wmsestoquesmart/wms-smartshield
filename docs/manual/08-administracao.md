@@ -3,9 +3,9 @@
 Menu **Administração**, com seis abas.
 
 > **Onde fica cada ajuste (24/11/2026):** a Administração ficou só com o que é geral para o WMS funcionar: **Integrações** e **Usuários**. O resto abre pelo botão **⚙ Ajustes** ao lado do título da própria tela (só administrador):
-> - **Separação › Ajustes:** Pedidos e bancada, Brindes e Medidas.
+> - **Separação › Ajustes:** Pedidos e bancada e Brindes.
 > - **Contagem do dia › Ajustes:** produtos contados por dia (antes "Regras").
-> - **Produtos › Ajustes:** sincronizar com o Bling e ligar/desligar produtos no WMS.
+> - **Produtos › Ajustes:** sincronizar com o Bling, ligar/desligar produtos no WMS e Medidas.
 >
 > As seções abaixo continuam valendo; só mudou o caminho.
 

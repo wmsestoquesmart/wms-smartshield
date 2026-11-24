@@ -1586,9 +1586,9 @@ function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms
 
 // Configurações distribuídas: cada função tem a engrenagem dela (Administração fica só com o geral: Integrações e Usuários)
 const GRUPOS_CFG = {
-  separar: { titulo: 'Ajustes da Separação', abas: ['sep', 'brindes', 'medidas'] },
+  separar: { titulo: 'Ajustes da Separação', abas: ['sep', 'brindes'] },
   contagem: { titulo: 'Ajustes da Contagem', abas: ['regras'] },
-  produtos: { titulo: 'Ajustes dos Produtos', abas: ['prods'] },
+  produtos: { titulo: 'Ajustes dos Produtos', abas: ['prods', 'medidas'] },
 };
 const CFG_DA_TELA = { separar: 'separar', contagem: 'contagem', produtos: 'produtos' };
 const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', ritmo: 'Comprar', produtos: 'Produtos', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
