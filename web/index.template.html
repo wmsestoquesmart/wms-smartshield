@@ -37,15 +37,15 @@ if(ja||location.hash==='#bancada'||(window.matchMedia&&matchMedia('(prefers-redu
   --sucesso:#4ade80;--sucesso-ink:#0f0f0f;--laranja:#ff7a3d;
   --font:"Urbanist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"DM Mono",ui-monospace,Consolas,monospace;
   --m-in:150ms;--m-out:120ms;--m-press:90ms;
-  --acc-text:#dafa9c;--ok:#dafa9c;--acc-border:transparent;--bad-ink:#0f0f0f;--hover-bg:#2c2c2c;--hover-line:#4a4a4a;--row-hover:rgba(255,255,255,.03);--placeholder:#707070;
+  --acc-text:#dafa9c;--ok:#dafa9c;--acc-border:transparent;--bad-ink:#0f0f0f;--hover-bg:#2c2c2c;--hover-line:#4a4a4a;--row-hover:rgba(255,255,255,.03);--placeholder:#8a8a8a;
   color-scheme:dark
 }
 html[data-theme="light"]{
-  --sucesso:#15803d;--sucesso-ink:#ffffff;--laranja:#c2410c;
+  --sucesso:#166534;--sucesso-ink:#ffffff;--laranja:#c2410c;
   --bg:#f4f4f0;--card:#ffffff;--card2:#efefea;--ink:#141414;--mute:#5b5b57;--line:#e2e2dc;--line2:#cfcfc7;
   --acc:#dafa9c;--acc-ink:#141414;--acc2:rgba(101,163,13,.10);--acc-line:rgba(77,124,15,.45);--acc-text:#3f6212;--ok:#3f6212;
   --bad:#c62828;--bad-ink:#ffffff;--bad-bg:rgba(198,40,40,.10);--warn:#a35a00;--info:#1d6fb8;
-  --dark:#141414;--field:#fbfbf8;--hover-bg:#e6e6df;--hover-line:#bdbdb4;--row-hover:rgba(0,0,0,.03);--placeholder:#8a8a84;
+  --dark:#141414;--field:#fbfbf8;--hover-bg:#e6e6df;--hover-line:#bdbdb4;--row-hover:rgba(0,0,0,.03);--placeholder:#72726d;
   color-scheme:light
 }
 /* Cor dos botões (Configurações). Verde é o padrão; as outras trocam só o destaque. */
@@ -920,7 +920,7 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 
 /* Início: "Ver todas" e a janela de movimentações */
 .hm-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.hm-cab h3{margin:0!important}
-.hm-ver{display:inline-flex;align-items:center;gap:2px;background:none;border:0;color:var(--acc);font:700 14.5px var(--font);padding:8px 4px 8px 10px;margin:-8px -4px -8px 0;min-height:40px;cursor:pointer;border-radius:10px}
+.hm-ver{display:inline-flex;align-items:center;gap:2px;background:none;border:0;color:var(--acc-text);font:700 14.5px var(--font);padding:8px 4px 8px 10px;margin:-8px -4px -8px 0;min-height:40px;cursor:pointer;border-radius:10px}
 .hm-ver svg{width:16px;height:16px}.hm-ver:active{opacity:.6}
 dialog:is(#movs,#filtros,#cx3d,#seps){width:min(560px,calc(100vw - 32px));max-height:min(760px,calc(100dvh - 48px));border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--bg);color:var(--ink);padding:0;display:none;flex-direction:column;overflow:hidden}
 dialog:is(#movs,#filtros,#cx3d,#seps)[open]{display:flex;animation:mv-in .22s cubic-bezier(.2,.8,.2,1)}
@@ -1109,7 +1109,7 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
 .sp-end,.sp-qtd{border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .sp-end{background:var(--ink);color:var(--bg)}.sp-end small,.sp-qtd small{font:700 11px var(--font);text-transform:uppercase;letter-spacing:.08em;opacity:.7}
 .sp-end b{font:800 clamp(24px,8vw,34px)/1.05 var(--font);letter-spacing:.01em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.sp-end b.sem{font-size:22px}
-.sp-end em{font-style:normal;font-weight:700;font-size:13.5px;color:var(--acc)}
+.sp-end em{font-style:normal;font-weight:700;font-size:13.5px;color:var(--acc-text)}
 .sp-ou{font-size:13px;opacity:.75}
 .sp-qtd{background:var(--acc2);border:1px solid var(--acc-line);min-width:92px;align-items:center;text-align:center}
 .sp-qtd b{font:800 40px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--acc-text)}.sp-qtd span{font-weight:700;font-size:14px;color:var(--acc-text)}.sp-qtd em{font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
@@ -1524,6 +1524,26 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 @media (min-width:1024px){
   body.com-lateral #app:is([data-aba=compra],[data-aba=regras]) #ad{max-width:780px}
 }
+
+/* critique 24/11: bipe errado visível de longe, checagens do pedido concluído, Bancada quiosque, alvos de 44 px */
+.cf-alerta:empty{display:none}
+.cf-alerta{display:flex;align-items:flex-start;gap:12px;margin:10px 0 4px;padding:14px 16px;border-radius:14px;background:var(--bad);color:#fff}
+.cf-alerta svg{flex:none;width:26px;height:26px;margin-top:1px}.cf-alerta span{display:flex;flex-direction:column;gap:2px}
+.cf-alerta b{font-size:18px;line-height:1.25}.cf-alerta small{font-size:14.5px;opacity:.95}
+.cf-bipe.erro{border-color:var(--bad)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent);animation:cf-treme .32s cubic-bezier(.36,.07,.19,.97)}
+@keyframes cf-treme{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.cf-it.bipou{animation:cf-pisca .9s ease-out}
+@keyframes cf-pisca{0%{background:color-mix(in srgb,var(--sucesso) 35%,var(--card2))}100%{background:var(--card2)}}
+.cf-chk{list-style:none;margin:14px 0 6px;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
+.cf-chk li{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card2)}
+.cf-chk li svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--sucesso)}.cf-chk li span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.cf-chk li b{font-size:15px}.cf-chk li small{font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}
+.cf-chk li.falhou{background:color-mix(in srgb,var(--bad) 12%,var(--card2))}.cf-chk li.falhou svg{color:var(--bad)}.cf-chk li.falhou small{color:var(--ink)}
+.cf-chk li.na svg{color:var(--mute)}
+.cf-it .ck-mao{width:44px;height:44px;margin:-8px}
+.seg button{min-height:44px}.chip,.tabs button{min-height:44px}.hm-ver{min-height:44px}
+@media (min-width:1024px){ body.quiosque.com-lateral{padding-left:0} body.quiosque #gaveta{display:none!important} }
+@media (prefers-reduced-motion:reduce){.cf-bipe.erro,.cf-it.bipou{animation:none}}
 </style>
 </head>
 <body>
@@ -1740,7 +1760,9 @@ function itensMenu() {
 }
 function pintarBarra() {
   const b = $('#barra'), u = S.usuario;
-  b.hidden = !u; document.body.classList.toggle('com-barra', !!u); if (!u) { b.innerHTML = ''; return; }
+  const tarefa = ['conferir', 'contar', 'pedido'].includes(S.tela); // no meio de uma tarefa a barra não aparece (um toque tirava do pedido)
+  document.body.classList.toggle('quiosque', S.tela === 'bancada');
+  b.hidden = !u || tarefa; document.body.classList.toggle('com-barra', !!u && !tarefa); if (!u || tarefa) { b.innerHTML = ''; return; }
   const atual = S.tela === 'contar' ? 'contagem' : S.tela === 'pedido' ? 'separar' : S.tela;
   b.innerHTML = [['home', 'Início', 'casa'], ['separar', 'Separar', 'caixa'], ['contagem', 'Contagem', 'contagem'], ['end', 'Endereços', 'map-pin']].filter(i => i[0] === 'home' || pode(i[0]))
     .map(([k, t, i]) => `<a href="#" data-barra="${k}" class="${k === atual ? 'on' : ''}"${k === atual ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></a>`).join('')
@@ -3265,7 +3287,7 @@ async function desenharRota(box, P, atual) {
 const CONF = { id: null, lidos: {}, brinde: null, brindeOk: false, fim: null, junto: null, extras: [] };
 async function telaConferir() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
-  if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [] });
+  if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null });
   if (CONF.brinde === null) { CONF.brinde = { carregando: true };
     const volta = () => { if (S.tela === 'conferir' && !CONF.fim && CONF.id === P.id) telaConferir(); };
     call('brindeDoPedido', { pedidoId: P.id }).then(b => { CONF.brinde = b; volta(); }).catch(e => { CONF.brinde = { erro: e.message }; volta(); }); }
@@ -3284,23 +3306,35 @@ async function telaConferir() {
     const bom = f.etiqueta || (f.soDanfe && f.danfe), tr = transpCurta(f.transportadora, P.cliente);
     const saiu = f.etiqueta ? `Etiqueta de envio${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e DANFE simplificada' : f.semDanfe ? `<small class="cf-fim-tr">${esc(tr || 'Shopee e Mercado Livre')}: só a etiqueta, sem DANFE</small>` : ''}`
       : f.danfe ? (f.soDanfe ? `DANFE simplificada${tr ? ` <small class="cf-fim-tr">${esc(tr)} não usa etiqueta de envio</small>` : ''}` : 'Só a DANFE simplificada (a etiqueta não saiu)') : 'Nada foi para a impressora';
+    // as quatro coisas que o Concluir faz, cada uma com ✓ ou o que deu errado
+    const av = [...(f.avisos || [])], tira = re => { const i = av.findIndex(a => re.test(a)); return i < 0 ? '' : av.splice(i, 1)[0]; };
+    const aSit = tira(/situa[çc][ãa]o no bling/i), aBr = tira(/brinde/i), aPl = tira(/planilha/i);
+    const chk = (ok, t, sub) => `<li class="${ok === null ? 'na' : ok ? 'ok' : 'falhou'}">${ic(ok === false ? 'alerta' : 'check')}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span></li>`;
+    const checks = f.repetido ? '' : `<ul class="cf-chk" aria-label="O que foi feito">
+        ${chk(!aSit, 'Situação no Bling', aSit ? esc(aSit) : 'mudou para conferido')}
+        ${chk(bom, 'Impressão', `${saiu}${f.etiqueta || f.danfe ? ` · bancada ${f.bancada}` : ''}`)}
+        ${chk(aBr ? false : CONF.brindeOk ? true : null, 'Brinde', aBr ? esc(aBr) : CONF.brindeOk ? 'baixado no Bling' : 'sem brinde')}
+        ${chk(aPl ? false : true, 'Planilha', aPl ? esc(aPl) : 'PEDIDO PRONTO')}</ul>`;
+    const prox = !SEP.lote && ((SEP.cache || {}).pedidos || []).find(x => x.status === 'SEPARADO' && !x.conferidoEm && x.id !== P.id && !(f.juntos || []).some(j => j.id === x.id));
     $('#app').innerHTML = `<section class="cf-fim ${bom ? 'ok' : 'alerta'}" aria-labelledby="cffim">
         <span class="cf-fim-ic">${ic(bom ? 'check' : 'alerta')}</span>
         <h2 id="cffim">${(f.juntos || []).length ? 'Pedidos conferidos' : 'Pedido conferido'}</h2><div class="cf-fim-num">${nums}</div>
-        <div class="cf-fim-imp">${ic('nota')}<span><b>${saiu}</b>${f.etiqueta || f.danfe ? `<small>na impressora da bancada ${f.bancada}</small>` : '<small>imprima pelo Bling (veja o aviso abaixo)</small>'}</span></div>
+        ${checks || `<div class="cf-fim-imp">${ic('nota')}<span><b>${saiu}</b></span></div>`}
         ${(f.juntos || []).length && f.etiqueta ? `<div class="note">Mesma caixa: a etiqueta e a DANFE são do pedido #${esc(f.envio || P.numero)} (o do frete); o outro só vai junto na caixa.</div>` : ''}
-        ${f.avisos.length ? `<div class="atencao">${ic('alerta')}<span>${f.avisos.map(esc).join('<br>')}</span></div>` : ''}
+        ${av.length ? `<div class="atencao">${ic('alerta')}<span>${av.map(esc).join('<br>')}</span></div>` : ''}
         ${f.etiqueta || f.danfe ? `<div class="pc-bts cf-fim-bts"><button class="btn sec" id="denovo">Imprimir de novo</button><button class="btn sec" id="outrab">Mandar p/ bancada ${f.bancada === 1 ? 2 : 1}</button></div>` : ''}
-        <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : 'Próximo pedido'} ${ic('seta-dir')}</button></section>`;
+        <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : prox ? `Conferir o próximo: #${esc(prox.numero)}` : 'Voltar para a separação'} ${ic('seta-dir')}</button></section>`;
+    setTimeout(() => { const b = $('#prox'); if (b) b.focus({ preventScroll: true }); }, 60); // Enter do leitor/teclado vai para o próximo
     $('#prox').onclick = async () => {
       if (SEP.lote) { try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: SEP.lote.ids }); S.hist = []; return ir('pedido', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
+      if (prox) { try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: prox.id }); S.hist = []; return ir('conferir', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
       S.hist = []; ir('separar', false); };
     const reimp = async n => { try { await call('reimprimirEtiqueta', { pedidoId: f.envioId || P.id, bancada: n }); f.bancada = n; store.set('wms_bancada', String(n)); toast(`Etiqueta mandada para a bancada ${n}`, 'ok'); telaConferir(); } catch (e) { toast(e.message, 'bad'); } };
     const ob = $('#outrab'); if (ob) ob.onclick = () => reimp(f.bancada === 1 ? 2 : 1);
     const dn = $('#denovo'); if (dn) dn.onclick = () => reimp(f.bancada);
     return;
   }
-  const leitura = `<div class="scan"><input id="cfq" placeholder="Bipe cada produto do pedido" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="cfcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`;
+  const leitura = `<div class="scan"><input id="cfq" placeholder="${tudo ? (podeFim ? 'Tudo certo: Enter conclui' : 'Tudo bipado: Enter vai ao brinde') : 'Bipe cada produto do pedido'}" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="cfcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`;
   const resumo = x => (x.itens || []).map(i => `${i.qtd > 1 ? i.qtd + '× ' : ''}${esc(nomeCurto(i.nome || i.codigo))}`).join(', ');
   const cardJunto = !juntosP.length ? '' : decidir ? `<div class="card junto"><h3>${ic('caixa')} Mesma caixa?</h3>
       <div class="note">${esc(P.cliente)} tem ${juntosP.length === 1 ? 'outro pedido' : 'outros pedidos'} em aberto:</div>
@@ -3321,10 +3355,11 @@ async function telaConferir() {
       <div class="pc-chips sp-chips">${botaoCaixa(P.vendidos, '#' + P.numero, 'pc-chip cxchip')}${trp ? `<span class="pc-chip tr">${ic('caminhao')}<span class="tx">${esc(trp)}</span></span>` : ''}</div>
       <div class="sp-prog"><div class="pc-barra"><i style="width:${itens.length ? Math.round(nConf / itens.length * 100) : 0}%"></i></div><span><b>${nConf}</b> de ${plural(itens.length, 'produto', 'produtos')}</span></div></div>
     ${cardJunto}
-    <section class="cf-bipe" aria-labelledby="cfbt"><div class="sp-passo"><span>${tudo ? 'Tudo conferido' : 'Conferência'}</span><b id="cfbt">${tudo ? 'Todos os produtos bateram' : 'Bipe cada produto do pedido'}</b></div>
-      ${tudo ? '' : leitura}
+    <section class="cf-bipe${CONF.erroBip ? ' erro' : ''}" aria-labelledby="cfbt"><div class="sp-passo"><span>${tudo ? 'Tudo conferido' : 'Conferência'}</span><b id="cfbt">${tudo ? 'Todos os produtos bateram' : 'Bipe cada produto do pedido'}</b></div>
+      <div class="cf-alerta" role="alert" aria-live="assertive">${CONF.erroBip ? `${ic('alerta')}<span><b>${esc(CONF.erroBip.titulo)}</b><small>${esc(CONF.erroBip.texto)}</small></span>` : ''}</div>
+      ${leitura}
       <div class="sp-lista">${itens.map(v => { const n = Number(CONF.lidos[v.k] || 0), ok = feito(v);
-        return `<div class="cf-it${ok ? ' ok' : n ? ' parcial' : ''}">${ok ? `<span class="ck">${ic('check')}</span>` : `<button type="button" class="ck ck-mao" data-mao="${esc(v.k)}" aria-label="Conferir à mão: ${esc(nomeCurto(v.nome || v.codigo))}" title="Conferir à mão (sem código de barras)">${ic('check')}</button>`}
+        return `<div class="cf-it${ok ? ' ok' : n ? ' parcial' : ''}${CONF.ultimo === v.k ? ' bipou' : ''}">${ok ? `<span class="ck">${ic('check')}</span>` : `<button type="button" class="ck ck-mao" data-mao="${esc(v.k)}" aria-label="Conferir à mão: ${esc(nomeCurto(v.nome || v.codigo))}" title="Conferir à mão (sem código de barras)">${ic('check')}</button>`}
           <span class="sp-it-c"><b>${esc(nomeCurto(v.nome || v.codigo))}</b><small>${esc(v.codigo)}${juntando ? ` · pedido #${esc(v.ped || P.numero)}` : ''}</small></span>
           <span class="cf-cnt"><b>${fmtCx(n)}</b><small>de ${fmtCx(v.qtd)}${v.qtd % 1 ? ' cx' : ''}</small></span></div>`; }).join('')}</div>
       ${tudo ? '' : '<div class="note cf-dica">A caixa de película aceita o código do filme. Produto sem código de barras: toque na bolinha dele.</div>'}</section>
@@ -3335,18 +3370,23 @@ async function telaConferir() {
   const lido = t => {
     const c = String(t || '').trim(); if (!c) return; const k = c.replace(/\s+/g, '').toUpperCase();
     const bate = itens.filter(v => v.codigos.some(x => String(x).replace(/\s+/g, '').toUpperCase() === k));
-    if (!bate.length) { vibrate([200, 80, 200]); return toast('Esse produto não é deste pedido. Confira!', 'bad'); }
-    const v = bate.find(x => !feito(x)); if (!v) { vibrate([200, 80, 200]); return toast(`Já conferiu ${bate[0].qtd === 1 ? 'a única unidade' : `todas as ${bate[0].qtd} unidades`} de ${bate[0].codigo}.`, 'bad'); }
+    const erroBip = (titulo, texto) => { vibrate([200, 80, 200]); CONF.erroBip = { titulo, texto }; CONF.ultimo = null; telaConferir(); };
+    if (!bate.length) return erroBip('Esse produto não é deste pedido', `Código ${c}: tire da caixa e confira.`);
+    const v = bate.find(x => !feito(x)); if (!v) return erroBip(`Já conferiu ${bate[0].qtd === 1 ? 'a única unidade' : `todas as ${fmtCx(bate[0].qtd)}`} de ${bate[0].codigo}`, 'Esse a mais não vai na caixa.');
+    CONF.erroBip = null; CONF.ultimo = v.k;
     const n0 = Number(CONF.lidos[v.k] || 0); CONF.lidos[v.k] = Math.round((n0 + Math.min(1, v.qtd - n0)) * 1000) / 1000; vibrate(feito(v) ? [60, 40, 60] : 50); telaConferir(); // 1,2 cx: o 2º bipe completa
   };
   CONF.lido = lido; // a câmera contínua usa sempre a lista da tela mais nova
-  if (q) { q.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const v = q.value; q.value = ''; lido(v); } };
+  if (q) { q.onkeydown = ev => { if (ev.key !== 'Enter') return; ev.preventDefault(); const v = q.value; q.value = '';
+      // tudo bipado: Enter com o campo vazio leva ao próximo passo (brinde) ou conclui, sem precisar do mouse
+      if (!v.trim() && tudo) { if (podeFim) return $('#cfim').click(); const nb = $('#bok') || $('#berrok'); if (nb) { nb.focus(); nb.scrollIntoView({ block: 'center' }); } return; }
+      lido(v); };
     setTimeout(() => focoAuto($('#cfq'), { preventScroll: true }), 60); $('#cfcam').onclick = () => abrirCamera(code => CONF.lido && CONF.lido(code), { continuo: true }); }
   document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaConferir(); });
   document.querySelectorAll('[data-mao]').forEach(x => x.onclick = async () => {
     const v = itens.find(y => y.k === x.dataset.mao);
     if (!(await confirmar({ titulo: 'Conferir à mão?', ok: `Conferi ${fmtCx(v.qtd - Number(CONF.lidos[v.k] || 0))}`, corpo: `<p class="note" style="margin:0">Use só quando o produto não tem código de barras. Confira com atenção: <b>${esc(v.nome || v.codigo)}</b> × ${v.qtd}.</p>` }))) return;
-    CONF.lidos[v.k] = v.qtd; telaConferir();
+    CONF.lidos[v.k] = v.qtd; CONF.erroBip = null; CONF.ultimo = v.k; telaConferir();
   });
   const jn = $('#jnao'); if (jn) jn.onclick = () => { CONF.junto = false; telaConferir(); };
   const jd = $('#jdesf'); if (jd) jd.onclick = () => { CONF.junto = null; CONF.extras = []; Object.keys(CONF.lidos).forEach(k => { if (k.includes('|')) delete CONF.lidos[k]; }); telaConferir(); };

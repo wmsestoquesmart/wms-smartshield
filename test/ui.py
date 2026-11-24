@@ -5,7 +5,9 @@ O = 'http://localhost:8787'
 OUT = pathlib.Path(__file__).parent / 'shots'; OUT.mkdir(exist_ok=True)
 async def shot(pg, n): await pg.screenshot(path=str(OUT / f'{n}.png'), full_page=True)
 async def menu(pg, item):
-    """Celular: os 4 atalhos ficam na barra de baixo; o resto abre pelo "Mais" (painel acima da barra)."""
+    """Celular: os 4 atalhos ficam na barra de baixo; o resto abre pelo "Mais" (painel acima da barra).
+    Dentro de uma tarefa (contar, pedido, conferir) a barra some: volta primeiro pela seta."""
+    if not await pg.locator('#barra').is_visible(): await pg.click('#back'); await expect(pg.locator('#barra')).to_be_visible()
     if item in ('home', 'separar', 'contagem', 'end'): return await pg.click(f'[data-barra={item}]')
     await pg.click('#bmais'); await expect(pg.locator('#gaveta.on')).to_be_visible()
     await pg.click('#msair' if item == 'sair' else f'[data-menu={item}]')
