@@ -142,7 +142,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
       - chave por item.
     - **Bancada:**
       - `reservarImpressao` por aparelho (`wms_dev`);
-      - a cada 8 s parada no expediente, 1 min fora dele (antes das 7h, depois das 19h, domingo) e 3 s imprimindo;
+      - a cada 8 s parada no expediente, 1 min fora dele (antes das 8h, depois das 19h, sábado depois das 13h, domingo) e 3 s imprimindo;
       - só no computador.
     - **Permissões:** o servidor confere a tela de cada ação (`TELA_DE_ACAO`). `listarProdutos` sem saldo para quem não tem "saldo".
     - **PIN:** bloqueio que cresce (`tentativas.total`).

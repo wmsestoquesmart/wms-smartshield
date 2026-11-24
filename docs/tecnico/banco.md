@@ -90,7 +90,7 @@ O que o backup **não** precisa guardar: o estoque, que é do Bling.
   - **Bancada:**
     - a cada 3 s enquanto imprime;
     - a cada 8 s no expediente;
-    - a cada 1 min fora dele (antes das 7h, depois das 19h e domingo);
+    - a cada 1 min fora dele (antes das 8h, depois das 19h, sábado depois das 13h e domingo);
     - a cada 30 s com a janela escondida.
 - **Tráfego de saída:** 5 GB por mês.
 - **Conferir:** organização WMS › **Usage**, uma vez por mês. Acima de 70%, rever.

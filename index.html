@@ -3885,7 +3885,7 @@ function telaBancada() {
     if (sig === draw.sig && $('#app').dataset.tela === 'bancada' && $('.banc-fila')) return; draw.sig = sig;
     $('#app').innerHTML = `<div class="card"><div class="chips" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="chip ${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">Bancada ${n}</button>`).join('')}</div>
         <div class="banc-grande">${ic('caixa')} Bancada ${b}</div><div class="note" style="text-align:center">${esc(estado || 'Esperando etiquetas… deixe esta tela aberta neste computador.')}</div>
-        <div class="note" style="text-align:center;margin-top:4px">Fora do expediente (antes das 7h, depois das 19h e domingo) ela confere a fila a cada 1 minuto. Pode fechar no fim do dia.</div></div>
+        <div class="note" style="text-align:center;margin-top:4px">Fora do expediente (antes das 8h, depois das 19h, sábado à tarde e domingo) ela confere a fila a cada 1 minuto. Pode fechar no fim do dia.</div></div>
       <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.erro ? '' : ' · na fila'}</small>${x.status !== 'IMPRESSA' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
           <button class="chip nw" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || '<div class="note">Nenhuma etiqueta ainda.</div>'}</div></div>
       <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com esta opção (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão):</div>
@@ -3939,8 +3939,8 @@ function telaBancada() {
       draw();
     } catch (e) { draw('Sem conexão com o WMS: tentando de novo…'); }
     finally { BANC_RODANDO = false; }
-    // fila parada: a cada 8 s no expediente; fora dele (antes das 7h, depois das 19h e domingo) a cada 1 min (o plano gratuito tem limite de chamadas)
-    const agora = new Date(), h = agora.getHours(), fora = h < 7 || h >= 19 || agora.getDay() === 0;
+    // fila parada: a cada 8 s no expediente; fora dele (antes das 8h, depois das 19h, sábado depois das 13h e domingo) a cada 1 min (o plano gratuito tem limite de chamadas)
+    const agora = new Date(), h = agora.getHours(), dia = agora.getDay(), fora = h < 8 || h >= 19 || dia === 0 || (dia === 6 && h >= 13);
     BANC_TIMER = setTimeout(ciclo, trabalhou ? 3000 : fora ? 60000 : 8000);
   };
   // já carrega o leitor de PDF ao abrir a tela (na primeira etiqueta ele ainda estava baixando)

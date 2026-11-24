@@ -86,7 +86,7 @@ Com tudo separado, toque **"Cheguei na bancada: conferir"**. A tela mostra o ped
 
 ## Bancada (impressão)
 
-O PC de cada bancada fica aberto na tela **Bancada** (Configurações › "Usar este computador para imprimir as etiquetas", ou o endereço terminado em `#bancada`). Ele olha a fila a cada 8 segundos no expediente, a cada 1 minuto fora dele (antes das 7h, depois das 19h e domingo) e a cada 3 enquanto está imprimindo e imprime etiqueta e DANFE de cada pedido conferido naquela bancada. Cada etiqueta é **reservada** pelo PC que vai imprimir: dois PCs na mesma bancada não imprimem em dobro. No PC, a tela Bancada fica sem o menu lateral (modo quiosque). A tela Bancada é só no computador: no app do celular ela não abre, e o botão "Usar este computador…" não aparece no celular.
+O PC de cada bancada fica aberto na tela **Bancada** (Configurações › "Usar este computador para imprimir as etiquetas", ou o endereço terminado em `#bancada`). Ele olha a fila a cada 8 segundos no expediente, a cada 1 minuto fora dele (antes das 8h, depois das 19h, sábado depois das 13h e domingo) e a cada 3 enquanto está imprimindo e imprime etiqueta e DANFE de cada pedido conferido naquela bancada. Cada etiqueta é **reservada** pelo PC que vai imprimir: dois PCs na mesma bancada não imprimem em dobro. No PC, a tela Bancada fica sem o menu lateral (modo quiosque). A tela Bancada é só no computador: no app do celular ela não abre, e o botão "Usar este computador…" não aparece no celular.
 
 Para imprimir sem abrir a janela de impressão, o Chrome desse PC precisa ser aberto com a opção `--kiosk-printing` e a impressora térmica como padrão. Veja [Problemas comuns](10-problemas-comuns.md).
 
