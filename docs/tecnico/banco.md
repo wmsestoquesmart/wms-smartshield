@@ -58,3 +58,39 @@ O WMS **não guarda saldo oficial**: as quantidades por endereço são auxiliare
 1. Escreva a mudança em `sql/schema.sql` sempre com `if not exists` (nunca `drop` sem perguntar).
 2. Cole **só o trecho novo** no SQL Editor do Supabase.
 3. Tabela nova: ligue o RLS (`alter table ... enable row level security`) e não crie políticas.
+
+## Backup
+
+O plano gratuito do Supabase não tem backup diário para baixar. Por isso o GitHub faz uma cópia toda **segunda-feira às 3h** (`.github/workflows/backup.yml`):
+
+- a cópia tem todas as tabelas do WMS (esquema `public`), em `wms-backup-AAAA-MM-DD.sql.gz`;
+- fica guardada por **90 dias** na execução do GitHub Actions (aba **Actions** › "Backup do banco" › a execução › *Artifacts*). O repositório é privado;
+- para fazer na hora: Actions › "Backup do banco" › **Run workflow**.
+
+**Ligar (uma vez, feito pelo admin):**
+1. Supabase › botão **Connect** › **Session pooler** › copie a **URI** e troque `[YOUR-PASSWORD]` pela senha do banco. Se não souber a senha: Project Settings › Database › *Reset database password*.
+2. GitHub › repositório › **Settings › Secrets and variables › Actions › New repository secret**. Nome: `SUPABASE_DB_URL`; valor: a URI do passo 1.
+3. Actions › "Backup do banco" › **Run workflow** e confira se terminou com ✓.
+
+Se faltar o segredo, a execução falha com o aviso "Falta o segredo SUPABASE_DB_URL" e o GitHub manda e-mail.
+
+**Restaurar** (num banco vazio, ou para olhar os dados): baixe o `.sql.gz`, descompacte e rode `psql "<URI do banco de destino>" -f wms-backup-AAAA-MM-DD.sql`. **Nunca restaure por cima do banco em produção sem conversar antes**: a restauração recria as tabelas.
+
+O que o backup **não** precisa guardar: o estoque, que é do Bling.
+
+## Limites do plano gratuito
+
+- **Banco:** 500 MB. Uso em 24/11/2026: 17 MB. A `limpezaDiaria` do cron apaga:
+  - impressões de mais de 60 dias;
+  - envios repetidos de mais de 7 dias;
+  - sessões vencidas;
+  - vendas de mais de 400 dias.
+- **Chamadas à função:** 500 mil por mês.
+  - **Cron:** ~22 mil por mês.
+  - **Bancada:**
+    - a cada 3 s enquanto imprime;
+    - a cada 8 s no expediente;
+    - a cada 1 min fora dele (antes das 7h, depois das 19h e domingo);
+    - a cada 30 s com a janela escondida.
+- **Tráfego de saída:** 5 GB por mês.
+- **Conferir:** organização WMS › **Usage**, uma vez por mês. Acima de 70%, rever.

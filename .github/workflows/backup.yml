@@ -1,0 +1,51 @@
+# Backup semanal do banco do WMS (Supabase, plano gratuito: não tem backup diário para baixar).
+# Toda segunda às 3h (horário de Brasília) faz uma cópia das tabelas do WMS (esquema public) e guarda
+# como "artifact" desta execução, por 90 dias. O repositório é privado: só quem tem acesso vê.
+# Precisa do segredo SUPABASE_DB_URL (Settings › Secrets and variables › Actions), colado pelo admin:
+#   Supabase › Connect › Session pooler › URI (com a senha do banco no lugar de [YOUR-PASSWORD]).
+# Restaurar: docs/tecnico/banco.md, seção "Backup".
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # segunda, 06:00 UTC = 03:00 em Brasília
+  workflow_dispatch: {}    # botão "Run workflow" para fazer na hora
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Conferir o segredo
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Falta o segredo SUPABASE_DB_URL (Settings › Secrets and variables › Actions)."
+            exit 1
+          fi
+
+      - name: Copiar o banco (pg_dump 17, igual ao Supabase)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -o pipefail
+          ARQ="wms-backup-$(TZ=America/Sao_Paulo date +%Y-%m-%d).sql.gz"
+          docker run --rm -e PGURL="$SUPABASE_DB_URL" postgres:17 \
+            sh -c 'pg_dump "$PGURL" --schema=public --no-owner --no-privileges --quote-all-identifiers' \
+            | gzip -9 > "$ARQ"
+          # confere que veio a tabela principal e que o arquivo não está vazio
+          zcat "$ARQ" | grep -q 'CREATE TABLE "public"."produtos"' || { echo "::error::Backup sem a tabela produtos"; exit 1; }
+          echo "ARQ=$ARQ" >> "$GITHUB_ENV"
+          ls -lh "$ARQ"
+
+      - name: Guardar por 90 dias
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARQ }}
+          path: ${{ env.ARQ }}
+          retention-days: 90
+          compression-level: 0

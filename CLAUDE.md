@@ -40,6 +40,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
   - A tela chama `.../functions/v1/wms?forceFunctionRegion=us-east-1`. Isso faz a função rodar ao lado do banco: cerca de 0,5 s por chamada em vez de 3 s.
   - Todas as tabelas têm **RLS ligado e nenhuma política**: a API pública fica bloqueada e só a função (conexão direta) lê e grava.
   - O plano Free **pausa o projeto depois de 7 dias sem uso**.
+  - **Backup:** o Free não tem backup para baixar. O GitHub Actions (`.github/workflows/backup.yml`) faz `pg_dump` do esquema `public` toda segunda às 3h e guarda como artifact por 90 dias; precisa do segredo `SUPABASE_DB_URL` (URI do Session pooler, colada pelo admin). Detalhes e limites do Free em `docs/tecnico/banco.md`.
 - **Vercel:** projeto `wms-smartshield`, time "WMS" (Hobby). O `.vercelignore` publica só a tela.
 - **GitHub:** `wmsestoquesmart/wms-smartshield` (privado).
 - **Bling:** app privado "WMS Smart Shield" (Área do Integrador).
@@ -141,7 +142,7 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
       - chave por item.
     - **Bancada:**
       - `reservarImpressao` por aparelho (`wms_dev`);
-      - a cada 8 s parada e 3 s imprimindo;
+      - a cada 8 s parada no expediente, 1 min fora dele (antes das 7h, depois das 19h, domingo) e 3 s imprimindo;
       - só no computador.
     - **Permissões:** o servidor confere a tela de cada ação (`TELA_DE_ACAO`). `listarProdutos` sem saldo para quem não tem "saldo".
     - **PIN:** bloqueio que cresce (`tentativas.total`).
