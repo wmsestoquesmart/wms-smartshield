@@ -1359,6 +1359,13 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 
 /* quantidade de filme: Caixas / Filmes */
 .un-tg{margin:4px 0 8px}.un-tg .chip{min-height:40px}.un-eq{margin-top:6px}
+
+/* engrenagem de ajustes ao lado do título da tela */
+#tit{display:flex;align-items:center;gap:12px}#tit h1{flex:1;min-width:0}
+.tit-cfg{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
+.tit-cfg svg{width:18px;height:18px}.tit-cfg:hover{border-color:var(--hover-line);background:var(--card2)}.tit-cfg:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tit-cfg[hidden]{display:none}
+@media (max-width:420px){.tit-cfg span{display:none}.tit-cfg{padding:0 12px}}
 </style>
 </head>
 <body>
@@ -1366,7 +1373,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 <div id="abertura" aria-hidden="true"><div id="ablogo"><svg id="absvg" viewBox="0 0 465.998 601.307" shape-rendering="geometricPrecision"><path fill="#ff4e00" fill-rule="nonzero" d="M48.68 435.11 C93.65 492.69 149.06 539.48 213.34 574.19 L213.34 574.19 C225.61 580.81 240.39 580.81 252.65 574.19 L252.65 574.19 C316.94 539.48 372.34 492.69 417.32 435.11 C434.43 411.95 443.84 383.34 443.84 354.54 L443.84 63.31 C443.84 52.60 436.28 43.37 425.78 41.27 L425.78 41.27 C298.53 15.79 167.49 15.79 40.24 41.27 L40.24 41.27 C29.72 43.37 22.15 52.61 22.15 63.34 L22.15 354.54 C22.15 383.34 31.57 411.95 48.68 435.11 M202.82 593.68 L195.56 589.76 C131.27 555.04 75.19 506.91 31.13 448.63 L30.96 448.40 C10.87 421.83 0.00 389.43 0.00 356.12 L0.00 63.32 C0.00 42.05 15.02 23.72 35.88 19.54 L35.88 19.54 C166.01 -6.52 300.01 -6.51 430.13 19.55 L430.13 19.55 C450.99 23.72 466.00 42.04 466.00 63.31 L466.00 364.10 C466.00 392.23 456.82 419.60 439.85 442.04 L439.85 442.04 C392.51 504.66 332.26 556.38 263.18 593.68 L263.18 593.68 C244.34 603.85 221.65 603.85 202.82 593.68"/><path fill="#ff4e00" fill-rule="nonzero" d="M364.71 158.80 L275.74 107.44 L234.42 83.57 C231.60 81.93 228.11 81.93 225.29 83.57 L99.68 156.12 C95.73 158.40 95.73 164.10 99.68 166.38 L132.11 185.09 C134.94 186.72 138.42 186.72 141.24 185.09 L225.29 136.55 C228.12 134.92 231.60 134.92 234.42 136.55 L318.83 185.27 C321.66 186.90 323.40 189.92 323.40 193.18 L323.40 242.58 L235.10 191.59 C232.28 189.96 228.80 189.96 225.98 191.59 L193.54 210.30 C189.59 212.58 189.59 218.28 193.54 220.56 L323.40 295.57 L364.72 271.69 C367.54 270.06 369.28 267.05 369.28 263.79 L369.28 166.71 C369.28 163.45 367.54 160.43 364.71 158.80"/><path fill="#ff4e00" fill-rule="nonzero" d="M366.31 372.16 L333.88 353.45 C331.06 351.82 327.58 351.82 324.76 353.45 L240.71 401.99 C237.88 403.63 234.40 403.63 231.58 402.00 L147.17 353.27 C144.34 351.64 142.60 348.63 142.60 345.37 L142.60 295.96 L230.90 346.96 C233.72 348.59 237.20 348.59 240.02 346.96 L272.45 328.24 C276.40 325.97 276.41 320.27 272.46 317.99 L142.60 242.97 L101.28 266.85 C98.46 268.48 96.72 271.50 96.72 274.76 L96.72 371.84 C96.72 375.10 98.46 378.11 101.29 379.74 L190.26 431.10 L231.58 454.98 C234.40 456.61 237.88 456.61 240.71 454.98 L366.32 382.42 C370.27 380.14 370.26 374.44 366.31 372.16"/></svg></div><i id="abcheia"></i></div>
 <header><button id="menu" type="button" aria-label="Abrir menu" aria-controls="gaveta" aria-expanded="false" style="display:none"></button><button id="back" style="display:none" aria-label="Voltar"></button><a href="#" id="marca" aria-label="WMS Smart Shield: ir para o Início"><span>WMS</span><i class="logo" aria-hidden="true"></i></a><button id="tema" type="button"></button></header>
 <div id="scrim"></div><nav id="gaveta" aria-label="Menu"></nav>
-<div id="tit"><h1 id="ttl"></h1></div>
+<div id="tit"><h1 id="ttl"></h1><button type="button" id="titcfg" class="tit-cfg" hidden></button></div>
 <main id="app"><div class="card note">Carregando…</div></main>
 <nav id="barra" aria-label="Atalhos" hidden></nav>
 <div id="toast"></div>
@@ -1577,15 +1584,24 @@ try {
 } catch (e) { /* navegador comum */ }
 function sair() { S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); S.hist = []; $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu(); iniciar(); }
 
+// Configurações distribuídas: cada função tem a engrenagem dela (Administração fica só com o geral: Integrações e Usuários)
+const GRUPOS_CFG = {
+  separar: { titulo: 'Ajustes da Separação', abas: ['sep', 'brindes', 'medidas'] },
+  contagem: { titulo: 'Ajustes da Contagem', abas: ['regras'] },
+  produtos: { titulo: 'Ajustes dos Produtos', abas: ['prods'] },
+};
+const CFG_DA_TELA = { separar: 'separar', contagem: 'contagem', produtos: 'produtos' };
 const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', ritmo: 'Comprar', produtos: 'Produtos', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
 function render() {
   $('#app').classList.remove('loading', 'sep-largo'); $('#app').style.removeProperty('--sep-h'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
-  $('#ttl').textContent = TITULOS[S.tela] || 'WMS';
+  $('#ttl').textContent = S.tela === 'ajustes' ? (GRUPOS_CFG[S.cfgGrupo] || {}).titulo || 'Ajustes' : TITULOS[S.tela] || 'WMS';
+  { const g = CFG_DA_TELA[S.tela], b = $('#titcfg'); b.hidden = !(g && S.usuario && S.usuario.admin);
+    if (!b.hidden) { b.innerHTML = `${ic('engrenagem')}<span>Ajustes</span>`; b.setAttribute('aria-label', GRUPOS_CFG[g].titulo); b.onclick = () => { S.cfgGrupo = g; S.cfgAba = null; ir('ajustes'); }; } }
   $('#tit').hidden = ['home', 'login', 'setup'].includes(S.tela);
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
   pintarMenu();
   CX3D.length = 0;
-  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, indic: telaIndic, ritmo: telaRitmo, produtos: telaProdutos, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, receb: telaReceb, pedido: telaPedido, conferir: telaConferir, bancada: telaBancada };
+  const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, ajustes: () => telaAdmin(S.cfgAba), indic: telaIndic, ritmo: telaRitmo, produtos: telaProdutos, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, receb: telaReceb, pedido: telaPedido, conferir: telaConferir, bancada: telaBancada };
   (telas[S.tela] || telaHome)();
 }
 
@@ -2303,7 +2319,7 @@ const movSt = m => m.status === 'OK' ? `<b class="ok mov-st" title="Lançado no 
 function explicarErro(t) {
   const amigo = /insuficiente|saldo/i.test(t) ? 'O Bling recusou a baixa porque não tem estoque suficiente desse produto. Confira o saldo (ou faça uma entrada) e lance de novo.'
     : /401|token|autoriza/i.test(t) ? 'O WMS perdeu a conexão com o Bling. Um administrador precisa reconectar em Administração › Bling.'
-    : /inexistente|não existe|nao existe/i.test(t) ? 'O produto não existe mais no Bling. Sincronize os produtos em Administração › Produtos.'
+    : /inexistente|não existe|nao existe/i.test(t) ? 'O produto não existe mais no Bling. Sincronize os produtos em Produtos › Ajustes.'
     : 'O Bling não aceitou esse lançamento. Nada foi alterado no estoque.';
   confirmar({ titulo: `${ic('alerta')} Não foi lançado`, ok: 'Entendi', corpo: `<p style="margin:0 0 10px">${amigo}</p><p class="note" style="margin:0">Resposta do Bling: ${esc(t)}</p>` })
     .then(() => {}); setTimeout(() => { const c = $('#cnao'); if (c) c.remove(); }, 0);
@@ -2414,7 +2430,7 @@ async function telaContagem() {
       ${falta.length ? '<p class="note" style="padding:0 4px">Na ordem do caminho pelas ruas. Produto sem endereço fica no fim.</p>' : ''}</section>
     ${feitos.length ? `<section class="cont-bloco cont-feitos"><div class="feitos-cab"><h3>Contados hoje</h3><span class="qtd">${feitos.length}</span></div>
       <div class="card list cont-lista">${feitos.map(e => linha(e, true)).join('')}</div></section>` : ''}`
-    : '<div class="card vazio">Nenhum produto para contar hoje. Ligue os produtos em Administração › Produtos.</div>'}`;
+    : '<div class="card vazio">Nenhum produto para contar hoje. Ligue os produtos em Produtos › Ajustes.</div>'}`;
   document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => { ITEM = LISTA[+el.dataset.c]; ir('contar'); });
 }
 function telaContar() {
@@ -4675,10 +4691,16 @@ async function telaAprov() {
 
 // ============================================================ administração
 async function telaAdmin(aba) {
-  aba = aba || store.get('wms_admin_aba') || 'bling'; store.set('wms_admin_aba', aba); $('#app').dataset.aba = aba;
-  if (aba === 'ext') aba = 'bling'; // a Extensão do Checkout agora fica em Integrações
-  const abas = { bling: 'Integrações', prods: 'Produtos', users: 'Usuários', brindes: 'Brindes', sep: 'Separação', medidas: 'Medidas', regras: 'Regras' };
-  guardaAbas(() => { $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === aba ? 'on' : ''}" data-t="${k}">${v}</button>`).join('')}</div><div id="ad" class="card note">Carregando…</div>`; });
+  // Administração: só o geral (Integrações e Usuários). As outras abas abrem pela engrenagem da tela de cada função.
+  const grupo = S.tela === 'ajustes' ? GRUPOS_CFG[S.cfgGrupo] : null;
+  if (S.tela === 'ajustes' && !grupo) return ir('home', false);
+  const nomes = { bling: 'Integrações', users: 'Usuários', prods: 'Produtos no WMS', brindes: 'Brindes', sep: 'Pedidos e bancada', medidas: 'Medidas', regras: 'Contagem' };
+  const abas = Object.fromEntries((grupo ? grupo.abas : ['bling', 'users']).map(k => [k, nomes[k]]));
+  if (aba === 'ext') aba = 'bling'; // a Extensão do Checkout fica em Integrações
+  if (!abas[aba]) aba = grupo ? (abas[S.cfgAba] ? S.cfgAba : grupo.abas[0]) : (abas[store.get('wms_admin_aba')] ? store.get('wms_admin_aba') : 'bling');
+  if (grupo) S.cfgAba = aba; else store.set('wms_admin_aba', aba);
+  $('#app').dataset.aba = aba;
+  guardaAbas(() => { $('#app').innerHTML = `${Object.keys(abas).length > 1 ? `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === aba ? 'on' : ''}" data-t="${k}">${v}</button>`).join('')}</div>` : ''}<div id="ad" class="card note">Carregando…</div>`; });
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => telaAdmin(b.dataset.t));
   const box = () => $('#ad');
   try {

@@ -38,7 +38,8 @@ async def main():
         assert 'bling=' not in np.url, 'limpa a URL depois de mostrar o aviso'
         await np.close()
         await pg.click('[data-t=bling]'); await expect(pg.locator('.ok', has_text='Conectado').first).to_be_visible()
-        await pg.click('[data-t=prods]'); await pg.click('#sync'); await expect(pg.locator('#toast')).to_contain_text('6 produtos sincronizados', timeout=60000)
+        assert await pg.locator('[data-t]').count() == 2, 'Administração só com Integrações e Usuários'
+        await menu(pg, 'produtos'); await pg.click('#titcfg'); await expect(pg.locator('#ttl')).to_have_text('Ajustes dos Produtos'); await pg.click('#sync'); await expect(pg.locator('#toast')).to_contain_text('6 produtos sincronizados', timeout=60000)
         await expect(pg.locator('text=Última sincronização com o Bling')).to_be_visible(); await shot(pg, '03_sync')
         await expect(pg.locator('#lig')).to_contain_text('Ligar os 6')
         await pg.fill('#pf', 'cabo'); await expect(pg.locator('#lig')).to_contain_text('Ligar os 1')
@@ -48,12 +49,14 @@ async def main():
         await pg.click('#afil'); await pg.click('#filtros [data-fv=off]'); await pg.click('#flok'); await pg.wait_for_timeout(300); await expect(pg.locator('[data-pid]')).to_have_count(1); await shot(pg, '03b_produtos')
         await pg.locator('[data-pid]').first.check(); await pg.wait_for_timeout(600)
         await pg.click('#afil'); await pg.click('#filtros [data-fv=on]'); await pg.click('#flok'); await pg.wait_for_timeout(300); await expect(pg.locator('[data-pid]')).to_have_count(6)
-        await pg.click('[data-t=users]'); await pg.fill('#nn', 'Eduardo'); await pg.fill('#np', '4321'); await pg.click('#add')
+        await menu(pg, 'admin'); await pg.click('[data-t=users]'); await pg.fill('#nn', 'Eduardo'); await pg.fill('#np', '4321'); await pg.click('#add')
         await expect(pg.locator('.urow', has_text='Eduardo')).to_be_visible()
+        await menu(pg, 'separar'); await pg.click('#titcfg'); await expect(pg.locator('#ttl')).to_have_text('Ajustes da Separação'); await shot(pg, '04a_ajustes_separacao')
         await pg.click('[data-t=brindes]'); await pg.click('#mais')
         await pg.fill('td input[data-k=texto]', 'Plaquinha'); await pg.fill('td input[data-k=codigo]', 'PLAQUINHA'); await pg.click('#salvar')
         await expect(pg.locator('#toast')).to_contain_text('Brindes salvos')
-        await pg.click('[data-t=bling]'); await expect(pg.locator('.integ .code').nth(-2)).to_contain_text('/api'); await shot(pg, '04_ext')
+        await menu(pg, 'contagem'); await pg.click('#titcfg'); await expect(pg.locator('#pd')).to_be_visible(); await shot(pg, '04b_ajustes_contagem')
+        await menu(pg, 'admin'); await pg.click('[data-t=bling]'); await expect(pg.locator('.integ .code').nth(-2)).to_contain_text('/api'); await shot(pg, '04_ext')
         # operador
         await menu(pg, 'sair'); await pg.click('text=Eduardo')
         for k in '4321': await pg.click(f'[data-k="{k}"]')
