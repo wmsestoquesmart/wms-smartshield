@@ -72,7 +72,7 @@ Com tudo separado, toque **"Cheguei na bancada: conferir"**. A tela mostra o ped
 4. Escolha a **bancada** e toque **"Concluir e imprimir"**. O botão só libera com tudo bipado e o brinde confirmado; antes disso ele diz o que falta ("faltam 2").
 5. A tela final mostra **"Pedido conferido"** e o que foi para a impressora (etiqueta de envio e DANFE). Dá para **imprimir de novo** ou **mandar para a outra bancada**. O WMS também:
    - muda a situação do pedido no Bling para a escolhida em Administração › Separação;
-   - pega a **etiqueta de envio** (do Melhor Envio, se o envio for por lá; senão, do Bling). Só **Correios, Melhor Envio (Azul, Latam), Shopee e Mercado Livre** têm etiqueta de envio; as outras transportadoras (Braspress, Rodonaves…) saem **só com a DANFE**, sem aviso. **Shopee e Mercado Livre** saem **só com a etiqueta de envio**, sem a DANFE simplificada (a etiqueta da Shopee já traz a DANFE no pé). A etiqueta da Shopee vem do Bling no formato da impressora térmica (ZPL); a Bancada converte e imprime sozinha;
+   - pega a **etiqueta de envio** (do Melhor Envio, se o envio for por lá; senão, do Bling). Só **Correios, Melhor Envio (Azul, Latam), Loggi, Shopee e Mercado Livre** têm etiqueta de envio; as outras transportadoras (Braspress, Rodonaves…) saem **só com a DANFE**, sem aviso. **Shopee e Mercado Livre** saem **só com a etiqueta de envio**, sem a DANFE simplificada (a etiqueta da Shopee já traz a DANFE no pé). A etiqueta da Shopee vem do Bling no formato da impressora térmica (ZPL); a Bancada converte e imprime sozinha;
    - imprime a **DANFE simplificada** 10 × 15 cm, se ligada;
    - dá baixa do brinde no Bling;
    - marca **PEDIDO PRONTO** na planilha.

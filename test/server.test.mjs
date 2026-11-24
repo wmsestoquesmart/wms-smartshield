@@ -670,6 +670,17 @@ await t('cópias de anúncio da Shopee: caixa vira a principal e kit de acessór
   ok(await api('decidir', { id: pd.id, aprovar: false }, adm.sessao));
   delete B.pedidos[516];
 });
+await t('Loggi: aparece só como Loggi e imprime etiqueta + DANFE', async () => {
+  B.pedidos[518] = { id: 518, numero: 1018, numeroLoja: '', data: '2026-11-24', contato: { nome: 'Cliente Loggi' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'LOGGI' }, volumes: [{ id: 11, servico: 'Econômico (Dropoff)' }] }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  assert.equal(ok(await api('separacao', { atualizar: true }, op.sessao)).pedidos.find(x => x.id === '518').transportadora, 'Loggi');
+  await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id='518'`;
+  const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
+  const f = ok(await api('finalizarPedido', { pedidoId: '518', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.equal(f.etiqueta, true); assert.equal(f.danfe, true);
+  assert.deepEqual((await sql`select tipo from impressoes where id > ${antes} order by id`).map(x => x.tipo), ['ETIQUETA', 'DANFE']);
+  delete B.pedidos[518];
+});
 await t('medidas: admin cadastra medida e peso; vendidos sem medida aparecem; operador não altera', async () => {
   let m = ok(await api('medidas', {}, op.sessao));
   assert.ok(m.vendidos.some(v => v.codigo === 'CB-1-CC'), 'produtos vendidos nos pedidos dos últimos 30 dias');
