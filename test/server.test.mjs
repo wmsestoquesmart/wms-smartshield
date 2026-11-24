@@ -613,11 +613,14 @@ await t('Braspress (sem etiqueta de envio): sai só a DANFE, sem aviso de etique
   delete B.pedidos[513];
 });
 await t('Shopee e Mercado Livre: só a etiqueta de envio, sem DANFE', async () => {
-  for (const [id, tr] of [[514, 'Shopee Xpress'], [515, 'MERCADO ENVIOS']]) {
-    B.pedidos[id] = { id, numero: 1000 + id, numeroLoja: '', data: '2026-11-23', contato: { nome: 'Cliente ' + id }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
-      transporte: { contato: { nome: tr } }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  // como o Bling manda de verdade: Mercado Livre só com o serviço (e o nome de quem recebe), Shopee só pelo número da loja
+  for (const [id, tr, loja] of [[514, '', '26112458W6UHUK'], [515, 'Ayrton Garcia Dias', '2000016167201123']]) {
+    B.pedidos[id] = { id, numero: 1000 + id, numeroLoja: loja, data: '2026-11-23', contato: { nome: 'Cliente ' + id }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+      transporte: { contato: { nome: tr }, volumes: id === 515 ? [{ id: 9, servico: 'Normal (100009)' }] : [] }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
   }
-  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const ls = ok(await api('separacao', { atualizar: true }, op.sessao)).pedidos;
+  assert.equal(ls.find(x => x.id === '514').transportadora, 'Shopee', 'Shopee pelo número da loja');
+  assert.equal(ls.find(x => x.id === '515').transportadora, 'Mercado Livre · Normal', 'Mercado Livre pelo número da loja, sem o nome de quem recebe nem o código');
   await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id in ('514','515')`;
   for (const id of ['514', '515']) {
     const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;

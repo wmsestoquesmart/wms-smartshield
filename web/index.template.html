@@ -1366,6 +1366,9 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .tit-cfg svg{width:18px;height:18px}.tit-cfg:hover{border-color:var(--hover-line);background:var(--card2)}.tit-cfg:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tit-cfg[hidden]{display:none}
 @media (max-width:420px){.tit-cfg span{display:none}.tit-cfg{padding:0 12px}}
+
+/* Mercado Livre e Shopee: cor da marca na faixa do card e no filtro */
+.pc.t-ml,.tp-l.t-ml{--faixa:#f5d000}.pc.t-shopee,.tp-l.t-shopee{--faixa:#ee4d2d}
 </style>
 </head>
 <body>
@@ -2619,7 +2622,7 @@ function servicoEnvio(t, cliente) {
   const c = transpCurta(t, cliente); if (!c) return { tag: '', cor: '' };
   const tag = c.includes(' · ') ? c.split(' · ').slice(1).join(' · ') : '';
   // cor do card = cor da transportadora (a mesma usada no Bling): Azul, PAC, SEDEX, Rodonaves, Latam Cargo, Braspress
-  const cor = /azul/i.test(c) ? 't-azul' : /braspress/i.test(c) ? 't-braspress' : /rodonaves/i.test(c) ? 't-rodonaves' : /latam/i.test(c) ? 't-latam'
+  const cor = /mercado/i.test(c) ? 't-ml' : /shopee/i.test(c) ? 't-shopee' : /azul/i.test(c) ? 't-azul' : /braspress/i.test(c) ? 't-braspress' : /rodonaves/i.test(c) ? 't-rodonaves' : /latam/i.test(c) ? 't-latam'
     : /sedex/i.test(c) ? 't-sedex' : /\bpac\b/i.test(c) ? 't-pac' : /express|flex|expresso|same ?day|full/i.test(c) ? 'rapido' : 'normal';
   return { tag: tag || (cor.startsWith('t-') ? grupoTransp(t, cliente) : ''), cor };
 }

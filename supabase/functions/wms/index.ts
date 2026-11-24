@@ -944,6 +944,18 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return (det.itens || []).filter(it => Number(it.quantidade) > 0).map(it => ({ codigo: String(it.codigo || ''), nome: String(it.descricao || ''), qtd: Number(it.quantidade) }));
   }
   // Transportadora do pedido: a do Bling (transportador e serviço de envio); sem ela, a FORMA DE ENVIO da planilha.
+  // Marketplace pelo número do pedido na loja (o Bling não manda o nome): Mercado Livre = 2000 + 12 dígitos;
+  // Shopee = 6 dígitos da data + 8 letras/números. O texto vira "Mercado Livre · Normal" / "Shopee Xpress"
+  // (sai o nome de quem recebe e o código do serviço).
+  const ehML = (loja, t) => /^2000\d{12}$/.test(String(loja || '').trim()) || /mercado ?(livre|envios?)/i.test(t || '');
+  const ehShopee = (loja, t) => /shopee/i.test(t || '') || /^\d{6}[A-Z0-9]{8}$/i.test(String(loja || '').trim());
+  function transpMarket(t, loja) {
+    t = String(t || '');
+    const ps = t.split(/\s*·\s*/).map(x => x.replace(/\s*\(\d+\)\s*$/, '').trim()).filter(Boolean);
+    if (ehShopee(loja, t)) return ps.filter(x => /shopee/i.test(x)).join(' · ') || 'Shopee';
+    if (ehML(loja, t)) return ['Mercado Livre', ...new Set(ps.filter(x => /normal|expresso|express|full|flex|coleta|ag[eê]ncia|endere[cç]o|priorit|padr[aã]o|r[aá]pido/i.test(x)))].join(' · ');
+    return t;
+  }
   async function transporteDe(det) {
     const t = det.transporte || {}, nome = String((t.contato && t.contato.nome) || (t.etiqueta && t.etiqueta.nome) || '').trim();
     // Shopee: o Bling manda o nome do cliente no lugar da transportadora; esse nome não serve
@@ -984,7 +996,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         await q(`insert into separacoes(pedido_id,numero,numero_loja,cliente,data,itens,vendidos,transportadora) values($1,$2,$3,$4,$5,$6::text::jsonb,$7::text::jsonb,$8)
                  on conflict (pedido_id) do update set vendidos = excluded.vendidos, transportadora = excluded.transportadora`, // pedido antigo: completa
           [id, String(det.numero || ''), String(det.numeroLoja || ''), String((det.contato && det.contato.nome) || ''), det.data || null,
-           JSON.stringify(await linhasDoPedido(det)), JSON.stringify(vendidosDoPedido(det)), await transporteDe(det)]);
+           JSON.stringify(await linhasDoPedido(det)), JSON.stringify(vendidosDoPedido(det)), transpMarket(await transporteDe(det), det.numeroLoja)]);
       }
       for (const r of await q("select * from separacoes where status <> 'SEPARADO'")) await refazerLinhas(r);
       // saiu das situações "a separar" sem ter sido separado (cancelado, mudou de situação...): sai da lista
@@ -1006,7 +1018,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       from separacoes where conferido_em is null and not fora_da_lista
         and least(criado_em, (data::timestamp at time zone 'America/Sao_Paulo')) < now() - make_interval(hours => $1)
       order by horas desc limit 50`, [h]);
-    return { limiteHoras: h, pedidos: rs.map(r => ({ id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: r.transportadora || '',
+    return { limiteHoras: h, pedidos: rs.map(r => ({ id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: transpMarket(r.transportadora, r.numero_loja),
       etapa: r.status === 'SEPARADO' ? 'falta conferir' : r.status === 'SEPARANDO' ? 'separando' : 'falta separar', horas: Math.floor(Number(r.horas)) })) };
   }
   async function listaSeparacao(d) {
@@ -1017,7 +1029,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, pedidos: rs.map(r => {
       const it = lista(r.itens), li = objeto(r.lidos);
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
-        transportadora: r.transportadora || '', separadoEm: r.separado_em, conferidoEm: r.conferido_em || null, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
+        transportadora: transpMarket(r.transportadora, r.numero_loja), separadoEm: r.separado_em, conferidoEm: r.conferido_em || null, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
         vendidos: lista(r.vendidos) };
     }) };
   }
@@ -1029,7 +1041,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                         order by coalesce(separado_em, conferido_em) desc limit 500`, [dias]);
     for (const r of rs) r.vendidos = await vendidosCanon(lista(r.vendidos));
     return rs.map(r => { const it = lista(r.itens);
-      return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, usuario: r.usuario || '', transportadora: r.transportadora || '',
+      return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, usuario: r.usuario || '', transportadora: transpMarket(r.transportadora, r.numero_loja),
         separadoEm: r.separado_em || r.conferido_em, conferidoEm: r.conferido_em || null, conferidoPor: r.conferido_por || '', linhas: it.length, unidades: it.reduce((t, l) => t + l.qtd, 0), vendidos: lista(r.vendidos) }; });
   }
   // Medidas cadastradas no WMS e os produtos vendidos nos pedidos dos últimos 30 dias (a tela mostra quais estão sem medida)
@@ -1077,7 +1089,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         where pedido_id <> $1 and conferido_em is null and not fora_da_lista and lower(trim(cliente)) = lower(trim($2)) order by numero`, [r.pedido_id, r.cliente]))
       .map(x => ({ id: x.pedido_id, numero: x.numero, status: x.status, itens: lista(x.vendidos) }));
     for (const x of juntos) x.itens = (await vendidosCanon(x.itens)).map(v => ({ codigo: v.codigo, nome: v.nome, qtd: v.qtd }));
-    return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, transportadora: r.transportadora || '',
+    return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, transportadora: transpMarket(r.transportadora, r.numero_loja),
       usuario: r.usuario, separadoEm: r.separado_em, conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, linhas, vendidos: vend, confere, juntos };
   }
   // ---- expedição pelo celular (substitui o Checkout do Bling)
@@ -1453,7 +1465,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await q('update separacoes set avisado=true where pedido_id = any($1::text[])', [novos.map(r => r.pedido_id)]);
     if (!(await cfgGet('FCM_CONTA'))) return 0;
     const msg = novos.length === 1
-      ? { titulo: `Pedido novo #${novos[0].numero}`, texto: [nomeCliente(novos[0].cliente), transpCurta(novos[0].transportadora, novos[0].cliente), plural(lista(novos[0].itens).length, 'item', 'itens')].filter(Boolean).join(' · '), pedidoId: novos[0].pedido_id }
+      ? { titulo: `Pedido novo #${novos[0].numero}`, texto: [nomeCliente(novos[0].cliente), transpCurta(transpMarket(novos[0].transportadora, novos[0].numero_loja), novos[0].cliente), plural(lista(novos[0].itens).length, 'item', 'itens')].filter(Boolean).join(' · '), pedidoId: novos[0].pedido_id }
       : { titulo: `${novos.length} pedidos novos para separar`, texto: novos.slice(0, 5).map(r => `#${r.numero} ${nomeCliente(r.cliente)}`).join(' · ') + (novos.length > 5 ? ' …' : ''), pedidoId: '' };
     const r = await notificarTodos(msg);
     return r.enviados;
@@ -1676,7 +1688,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function reimprimirEtiqueta(d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
     // Shopee e Mercado Livre: só a etiqueta (a DANFE gravada antes da regra não sai de novo)
-    const sp = (await q('select transportadora from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0], soEtq = !!sp && semDanfe(sp);
+    const sp = (await q('select transportadora, numero_loja from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0], soEtq = !!sp && semDanfe({ transportadora: transpMarket(sp.transportadora, sp.numero_loja) });
     const r = await q(`update impressoes set bancada=$2, status='PENDENTE', impresso_em=null, tentativas=0, erro=''
                        where id in (select max(id) from impressoes where pedido_id=$1 group by tipo) and not ($3 and tipo='DANFE') returning id`, [String(d.pedidoId), bancada, soEtq]);
     if (!r.length) erro('Este pedido não tem etiqueta do Bling para imprimir. Imprima pelo Bling.');
