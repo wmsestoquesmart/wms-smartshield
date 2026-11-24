@@ -4659,7 +4659,9 @@ function feriados(ano) {
   const fixo = (mm, dd, nome) => [`${ano}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`, nome];
   const m_ = Object.fromEntries([fixo(1, 1, 'Ano Novo'), rel(-48, 'Carnaval'), rel(-47, 'Carnaval'), rel(-2, 'Sexta-feira Santa'), fixo(4, 21, 'Tiradentes'),
     fixo(5, 1, 'Dia do Trabalho'), rel(60, 'Corpus Christi'), fixo(9, 7, 'Independência'), fixo(10, 12, 'Nossa Senhora Aparecida'), fixo(11, 2, 'Finados'),
-    fixo(11, 15, 'Proclamação da República'), fixo(11, 20, 'Consciência Negra'), fixo(12, 25, 'Natal')]);
+    fixo(11, 15, 'Proclamação da República'), fixo(11, 20, 'Consciência Negra'), fixo(12, 25, 'Natal'),
+    // Cianorte (municipais): Padroeira e aniversário da cidade. O 19/12 do Paraná não é feriado (Lei 18.384/2014)
+    fixo(5, 13, 'Padroeira de Cianorte'), fixo(7, 26, 'Aniversário de Cianorte')]);
   (feriados.c = feriados.c || {})[ano] = m_; return m_;
 }
 // dia que não conta na média: domingo ou feriado (devolve o motivo; '' = dia de trabalho)
@@ -4734,7 +4736,7 @@ async function telaIndic() {
   const cartao = (tit, extra, corpo, cls = '') => `<section class="card ix-card ${cls}"><div class="ix-cab"><h3>${tit}</h3>${extra ? `<span class="ix-extra">${extra}</span>` : ''}</div>${corpo}</section>`;
   $('#app').innerHTML = `<div class="ix-per" role="radiogroup" aria-label="Período">${[7, 30, 90].map(d => `<button type="button" role="radio" aria-checked="${d === dias}" class="${d === dias ? 'on' : ''}" data-dias="${d}">${d} dias</button>`).join('')}</div>
     <div class="ix-kpis">${kpis}</div>
-    ${cartao('Pedidos separados por dia', `maior dia: <b>${max}</b>`, graf + (sp.pedidos ? `<p class="note ix-dica"><span class="ix-par" aria-hidden="true"></span> Domingos e feriados nacionais ficam fora da média (${plural(uteis, 'dia de trabalho', 'dias de trabalho')} no período).</p>` : ''), 'ix-larga')}
+    ${cartao('Pedidos separados por dia', `maior dia: <b>${max}</b>`, graf + (sp.pedidos ? `<p class="note ix-dica"><span class="ix-par" aria-hidden="true"></span> Domingos e feriados (nacionais e de Cianorte) ficam fora da média (${plural(uteis, 'dia de trabalho', 'dias de trabalho')} no período).</p>` : ''), 'ix-larga')}
     <div class="ix-grade"><div class="ix-col">
       ${cartao('Separação por pessoa', sp.porPessoa.length ? plural(sp.porPessoa.length, 'pessoa', 'pessoas') : '', pessoas)}
       ${cartao('Saídas sem nota', totS ? `<b>${n(totS)}</b> un` : '', saidas + `<div class="ix-ent">${ic('entrada')}<span>Entradas no período: <b>${n(r.entradas.un)} un</b> em ${plural(r.entradas.n, 'lançamento', 'lançamentos')}</span></div>`)}

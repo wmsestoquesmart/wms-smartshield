@@ -38,7 +38,7 @@ Escolha o período no topo (7, 30 ou 90 dias).
 
 - **Quatro números em destaque:** pedidos separados (e quantos por dia), tempo médio por pedido, **contagens certas** (% que bateu com o Bling: verde a partir de 95%, amarelo de 80% a 95%, vermelho abaixo) e **endereços ocupados** (com quantos produtos ligados estão sem endereço).
 - **Pedidos separados por dia:** barras com a linha da média; passe o mouse (ou toque) numa barra para ver o dia e o número. A barra de hoje fica mais forte.
-- **A média por dia conta só dias de trabalho:** domingos e feriados nacionais (Ano Novo, Carnaval, Sexta-feira Santa, Tiradentes, Dia do Trabalho, Corpus Christi, Independência, N. Sra. Aparecida, Finados, Proclamação da República, Consciência Negra e Natal) ficam fora. O WMS calcula esses feriados sozinho, todo ano. No gráfico, esses dias aparecem listrados e mais claros.
+- **A média por dia conta só dias de trabalho:** domingos e feriados nacionais (Ano Novo, Carnaval, Sexta-feira Santa, Tiradentes, Dia do Trabalho, Corpus Christi, Independência, N. Sra. Aparecida, Finados, Proclamação da República, Consciência Negra e Natal) e os de Cianorte (Padroeira em 13/05 e aniversário da cidade em 26/07) ficam fora. O 19/12 do Paraná não é feriado (Lei 18.384/2014) e conta. O WMS calcula esses feriados sozinho, todo ano. No gráfico, esses dias aparecem listrados e mais claros.
 - **Separação por pessoa:** pedidos (barra), unidades e tempo médio de cada um.
 - **Curva ABC:** o que mais sai, com a classe, o endereço e o aviso "longe" quando um produto A está depois da P2 ou acima do nível 2. Toque para ver os detalhes.
 - **Saídas sem nota** por motivo (e as entradas do período), **contagens que não bateram** e **movimento nos endereços**.
