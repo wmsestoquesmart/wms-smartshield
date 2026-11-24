@@ -1446,7 +1446,7 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .pm-bts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.pm-bts .btn{flex:1 1 auto;margin:0}
 @media (prefers-reduced-motion:reduce){.pm i,.pm i::after{transition:none}}
 
-/* Comprar: resumo à esquerda, produtos em grade à direita (computador) */
+/* Comprar no celular e tela estreita: situação do estoque e próximos pedidos */
 .rit-sit h3,.rit-tl h3{margin:0 0 12px}
 .rs-barra{display:flex;gap:3px;height:12px;border-radius:6px;overflow:hidden;background:var(--card2)}.rs-barra i{display:block;height:100%;min-width:6px}
 .rs-leg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
@@ -1460,15 +1460,45 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .tl-d{flex:none;width:58px;display:flex;flex-direction:column}.tl-d b{font:800 16px var(--font);font-variant-numeric:tabular-nums}.tl-d small{font-size:12px;color:var(--mute)}
 .tl li.atras .tl-d small{color:var(--bad);font-weight:700}
 .tl-p{flex:1;min-width:0;display:flex;flex-direction:column}.tl-p b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tl-p small{font-size:12.5px;color:var(--mute)}
-@media (min-width:1100px){
-  body.com-lateral #app[data-tela=ritmo]{grid-template-columns:minmax(330px,390px) minmax(0,1fr);grid-template-areas:"cab lista" "sit lista" "tl lista" "pz lista" ". lista";align-items:start}
-  body.com-lateral #app[data-tela=ritmo]>.rit-cab{grid-area:cab}body.com-lateral #app[data-tela=ritmo]>.rit-sit{grid-area:sit}
-  body.com-lateral #app[data-tela=ritmo]>.rit-tl{grid-area:tl}body.com-lateral #app[data-tela=ritmo]>.rit-aj{grid-area:pz}
-  body.com-lateral #app[data-tela=ritmo]>.rit-lista{grid-area:lista}
-  body.com-lateral #app[data-tela=ritmo] .rit-bts{grid-template-columns:1fr!important}
-  body.com-lateral #rlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:stretch}
-  body.com-lateral #rlista>.pc{margin:0}body.com-lateral #rlista>.vazio{grid-column:1/-1}
-}
+/* Comprar no computador: números no alto e lista com a barra de quanto o estoque dura */
+.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rk-t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:14px 16px;border:1.5px solid transparent;border-radius:14px;background:var(--card2);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.rk-t span{font-size:14px;font-weight:700}.rk-t b{font:800 32px/1.1 var(--font);font-variant-numeric:tabular-nums}.rk-t small{font-size:12.5px;color:var(--mute)}
+.rk-agora b{color:var(--bad)}.rk-breve b{color:var(--warn)}.rk-ok b{color:var(--sucesso)}.rk-caminho b{color:var(--ink)}
+.rk-t:hover{border-color:var(--line2)}.rk-t[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.rk-t:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rk-pe{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-top:14px}.rk-pe .note{margin:0;flex:1 1 420px;max-width:780px}
+.rk-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute)}.rk-leg span{display:flex;align-items:center;gap:6px}
+.rk-leg i{display:inline-block;width:20px;height:8px;border-radius:4px}.rk-leg .e{background:var(--mute)}
+.rk-leg .c{background:repeating-linear-gradient(135deg,var(--mute) 0 3px,transparent 3px 6px)}.rk-leg .l{width:2px;height:16px;border-radius:1px;background:var(--ink)}
+.rk-leg .b{background:color-mix(in srgb,var(--warn) 30%,transparent)}
+.rk-cab .atencao,.rk-cab .rit-carga{margin-top:12px}
+.cv-card{display:block}
+.cv-topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.cv-topo .fl-linha{flex:1 1 320px;max-width:560px;margin:0}
+.cv-acoes{display:flex;gap:8px;margin-left:auto}.cv-acoes .btn{width:auto;margin:0;display:flex;align-items:center;gap:8px;white-space:nowrap}.cv-acoes .btn svg{width:18px;height:18px}
+.cv-card .rsel{margin:6px 0 2px}
+.cv{--faixa:var(--sucesso);display:grid;grid-template-columns:26px minmax(200px,1.3fr) minmax(240px,2fr) 108px 120px;gap:18px;align-items:center;padding:12px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.cv.cv-agora{--faixa:var(--bad)}.cv.cv-breve{--faixa:var(--warn)}
+.cv-lista>.cv:last-child{border-bottom:0}.cv-lista>.cv:hover{background:var(--card2)}.cv-lista>.cv.on{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.cv:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:10px}
+.cv .cmp-sel{margin:0;align-self:center}.cv:hover .cmp-sel{border-color:var(--acc-line)}
+.cv.on .cmp-sel{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.cv.on .cmp-sel svg{transform:none;opacity:1}.cv:active .cmp-sel{transform:scale(.9)}
+.cv-cab{cursor:default;padding-top:14px;padding-bottom:8px;border-bottom:1px solid var(--line2);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.cv-esc{position:relative;display:block;height:16px}.cv-esc>span{position:absolute;top:0;white-space:nowrap}.cv-esc>span:first-child{left:0}
+.cv-esc-m{transform:translateX(-50%);color:var(--ink)}.cv-esc-f{right:0}.cv-cab>.cv-q{display:block;text-align:right}
+.cv-p{min-width:0}.cv-p b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-p small{display:block;margin-top:2px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.cv-p .pos{color:var(--acc-text)}
+.cv-b{min-width:0}.cv-dura{margin-bottom:7px;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cv-dura b{color:var(--ink)}.cv.cv-agora .cv-dura b{color:var(--bad)}
+.cv-trilho{position:relative;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.cv-trilho>i{position:absolute;top:0;bottom:0;left:0;border-radius:5px}.cv-est{background:var(--faixa);min-width:4px}
+.cv-cam{background:repeating-linear-gradient(135deg,var(--faixa) 0 3px,transparent 3px 6px);border-radius:0 5px 5px 0!important}
+.cv-trilho s{position:absolute;top:-3px;bottom:-3px;border-radius:2px;background:color-mix(in srgb,var(--warn) 24%,transparent)}
+.cv-trilho u{position:absolute;z-index:1;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:1px;background:var(--ink)}
+.cv-d,.cv-q{display:flex;flex-direction:column;min-width:0;font-variant-numeric:tabular-nums}.cv-d b{font-size:15px}.cv-d small,.cv-q small{font-size:12.5px;color:var(--mute)}
+.cv-d .neg{color:var(--bad)}.cv-m{color:var(--mute)}
+.cv-q{align-items:flex-end;text-align:right}.cv-q b{font:800 22px/1.1 var(--font)}.cv.cv-ok .cv-q b{color:var(--mute)}
+.cv-lista>.vazio{padding:32px 0;text-align:center}
+@media (prefers-reduced-motion:reduce){.rk-t{transition:none}}
 </style>
 </head>
 <body>
@@ -4174,14 +4204,23 @@ function ritmoTxt(r, lim = 15) {
   const c = ritmoCor(r.dias, lim);
   return `<div class="rit-linha ${c}">${ic('clock')}<span>${c === 'acabou' ? '<b>Acabou no Bling</b>' : `Acaba em <b>${diasTxt(r.dias)}</b>`} · sai ${qtdUn(r, r.porDia)}/dia${r.porCaixa ? ` (caixa de ${r.porCaixa})` : ''}</span></div>`;
 }
-const RIT = { busca: '', filtro: 'agora', sel: new Set((() => { try { return JSON.parse(store.get('wms_cmp_sel') || '[]'); } catch (e) { return []; } })()) };
+const RIT = { busca: '', filtro: null, r: null, sel: new Set((() => { try { return JSON.parse(store.get('wms_cmp_sel') || '[]'); } catch (e) { return []; } })()) };
 const guardarSelCompra = () => store.set('wms_cmp_sel', JSON.stringify([...RIT.sel]));
-async function telaRitmo(recalcular) {
-  $('#app').innerHTML = '<div class="card note">Carregando…</div>';
-  let r; try { r = await call('vaiAcabar', recalcular ? { recalcular: true } : {}); } catch (e) { return mostrarErro($('#app'), e, () => telaRitmo()); }
+async function telaRitmo(recalcular, doCache) {
+  // computador (menu fixo e tela larga): lista com a barra de quanto o estoque dura; celular: os cards
+  const largo = matchMedia('(min-width:1100px)').matches && document.body.classList.contains('com-lateral');
+  if (!telaRitmo.mq) { telaRitmo.mq = matchMedia('(min-width:1100px)'); telaRitmo.mq.addEventListener('change', () => { if (S.tela === 'ritmo' && RIT.r) telaRitmo(false, true); }); }
+  let r = doCache === true ? RIT.r : null;
+  if (!r) {
+    $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+    try { r = await call('vaiAcabar', recalcular === true ? { recalcular: true } : {}); } catch (e) { return mostrarErro($('#app'), e, () => telaRitmo()); }
+    RIT.r = r;
+  }
   const carregando = r.lidos < r.pedidos, pct = r.pedidos ? Math.round(r.lidos / r.pedidos * 100) : 0, lead = r.prazo + r.folga;
   const cont = { agora: 0, breve: 0, ok: 0 }; r.produtos.forEach(x => cont[x.status]++);
-  if (!cont[RIT.filtro] && RIT.filtro !== 'todos' && RIT.filtro !== 'marcados') RIT.filtro = cont.agora ? 'agora' : cont.breve ? 'breve' : 'todos';
+  const cam = r.produtos.filter(x => x.caminho > 0).length, qt = { ...cont, caminho: cam };
+  if (RIT.filtro === null) RIT.filtro = largo ? 'todos' : 'agora';
+  if (!['todos', 'marcados'].includes(RIT.filtro) && !qt[RIT.filtro]) RIT.filtro = largo ? 'todos' : cont.agora ? 'agora' : cont.breve ? 'breve' : 'todos';
   const dt = x => x ? new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   const data = x => x ? new Date(x + 'T12:00:00').toLocaleDateString('pt-BR') : '';
   const hojeStr = new Date().toLocaleDateString('en-CA');
@@ -4197,32 +4236,73 @@ async function telaRitmo(recalcular) {
     const lp = $('#rsellimpa'); if (lp) lp.onclick = () => { RIT.sel.clear(); guardarSelCompra(); draw(); };
     const sg = $('#rselsug'); if (sg) sg.onclick = () => { r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0).forEach(x => RIT.sel.add(chave(x))); guardarSelCompra(); draw(); };
   };
+  // barra: de hoje até ~1,8 × (entrega + folga), em meses inteiros; o traço é o limite para pedir
+  const ESC = Math.max(lead + 90, Math.ceil(lead * 1.8 / 30) * 30), pd = d => Math.max(0, Math.min(100, d / ESC * 100));
+  const mesF = d => `${(d / 30).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${d === 30 ? 'mês' : 'meses'}`;
+  const dCurta = x => new Date(x + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  const ddDe = x => Math.round((new Date(x + 'T12:00:00') - new Date(hojeStr + 'T12:00:00')) / 864e5);
+  const emTxt = d => d <= 0 ? 'hoje' : d < 60 ? `em ${plural(d, 'dia', 'dias')}` : `em ~${plural(Math.round(d / 30), 'mês', 'meses')}`;
+  const faixa = `<s style="left:${pd(lead)}%;width:${pd(lead + 30) - pd(lead)}%"></s><u style="left:${pd(lead)}%"></u>`;
+  const linhaL = x => {
+    const on = RIT.sel.has(chave(x)), sem = x.diasSemCaminho, com = x.diasComCaminho, acabou = sem !== null && sem < 0.5, nome = nomeCurto(x.caixaNome || x.nome || x.codigo);
+    const mot = com === null ? 'Sem saída no período' : `${acabou ? 'Já acabou no Bling' : `Acaba em ${diasTxt(com)}`}${x.caminho ? ' (contando o que está a caminho)' : ''}; a compra leva ${mesesTxt(r.prazo)} + ${mesesTxt(r.folga)} de folga`;
+    const ini = sem === null ? com : sem;
+    const barra = com === null ? `<div class="cv-dura">Sem saída no período</div><div class="cv-trilho">${faixa}</div>`
+      : `<div class="cv-dura"><b>${acabou ? 'Acabou no Bling' : `Dura ${diasTxt(ini)}`}</b>${x.caminho ? `<span> · ${diasTxt(com)} com o que está a caminho</span>` : ''}</div>
+        <div class="cv-trilho">${faixa}<i class="cv-est" style="width:${pd(ini)}%"></i>${x.caminho ? `<i class="cv-cam" style="left:${pd(ini)}%;width:${Math.max(0, pd(com) - pd(ini))}%"></i>` : ''}</div>`;
+    const d = x.pedirAte ? ddDe(x.pedirAte) : null;
+    const pedir = !x.pedirAte ? '<b class="cv-m">—</b>' : x.status === 'agora' || d < 0
+      ? `<b class="neg">Pedir já</b><small>${d < 0 ? `era até ${dCurta(x.pedirAte)}` : 'hoje é o limite'}</small>`
+      : `<b${x.status === 'ok' ? ' class="cv-m"' : ''}>${dCurta(x.pedirAte)}</b><small>${emTxt(d)}</small>`;
+    const comprar = x.sugestao > 0 ? `<b>${qtdUn(x, x.sugestao, false)}</b><small>${x.porCaixa ? `caixas · ${fmtN(x.sugestao)} filmes` : 'unidades'}</small>` : '<small>não precisa</small>';
+    return `<div class="cv cv-${x.status}${on ? ' on' : ''}" data-cmp="${esc(chave(x))}" role="checkbox" aria-checked="${on}" tabindex="0" aria-label="Marcar ${esc(nome)}" title="${esc(mot)}.">
+      <span class="cmp-sel" aria-hidden="true">${ic('check')}</span>
+      <div class="cv-p"><b>${esc(nome)}</b><small>${esc(x.porCaixa ? x.caixa : x.codigo)} · saldo ${x.saldo === null ? '?' : qtdUn(x, x.saldo)} · sai ${qtdUn(x, x.porDia)}/dia${x.caminho ? ` · <span class="pos">a caminho ${qtdUn(x, x.caminho)}</span>` : ''}</small></div>
+      <div class="cv-b">${barra}</div><div class="cv-d">${pedir}</div><div class="cv-q">${comprar}</div></div>`;
+  };
+  const passa = x => RIT.filtro === 'todos' || (RIT.filtro === 'marcados' ? RIT.sel.has(chave(x)) : RIT.filtro === 'caminho' ? x.caminho > 0 : x.status === RIT.filtro);
   const draw = () => {
     const bq = RIT.busca.trim().toUpperCase();
-    const l = r.produtos.filter(x => (RIT.filtro === 'todos' || (RIT.filtro === 'marcados' ? RIT.sel.has(chave(x)) : x.status === RIT.filtro)) && (!bq || (x.codigo + ' ' + x.nome).toUpperCase().includes(bq)));
-    $('#rlista').innerHTML = l.map(x => {
+    const l = r.produtos.filter(x => passa(x) && (!bq || (x.codigo + ' ' + x.nome + ' ' + (x.caixa || '') + ' ' + (x.caixaNome || '')).toUpperCase().includes(bq)));
+    $('#rlista').innerHTML = l.map(largo ? linhaL : x => {
       const atras = x.pedirAte && x.pedirAte < hojeStr, mot = x.diasComCaminho === null ? 'Sem saída no período'
         : `${x.diasSemCaminho !== null && x.diasSemCaminho < 0.5 ? 'Já acabou no Bling' : `Acaba em ${diasTxt(x.diasComCaminho)}`}${x.caminho ? ' (contando o que está a caminho)' : ''}; a compra leva ${mesesTxt(r.prazo)}`;
       const on = RIT.sel.has(chave(x));
-      return `<div class="pc cmp ${cor[x.status]}${on ? ' on' : ''}" data-cmp="${esc(chave(x))}" role="checkbox" aria-checked="${on}" tabindex="0" aria-label="Marcar ${esc(nomeCurto(x.nome || x.codigo))}"><div class="pc-top"><span class="cmp-sel" aria-hidden="true">${ic('check')}</span><div class="cmp-c"><b class="pc-tit cmp-tit">${esc(nomeCurto(x.nome || x.codigo))}</b><div class="pc-sub">${esc(x.codigo)}</div></div>
+      return `<div class="pc cmp ${cor[x.status]}${on ? ' on' : ''}" data-cmp="${esc(chave(x))}" role="checkbox" aria-checked="${on}" tabindex="0" aria-label="Marcar ${esc(nomeCurto(x.caixaNome || x.nome || x.codigo))}"><div class="pc-top"><span class="cmp-sel" aria-hidden="true">${ic('check')}</span><div class="cmp-c"><b class="pc-tit cmp-tit">${esc(nomeCurto(x.caixaNome || x.nome || x.codigo))}</b><div class="pc-sub">${esc(x.codigo)}</div></div>
           <div class="cmp-q"><span>${x.sugestao ? qtdUn(x, x.sugestao, false) : '—'}</span><small>${x.sugestao ? (x.porCaixa ? 'caixas' : 'comprar') : 'não precisa'}</small></div></div>
         ${x.porCaixa ? `<div class="cmp-cx">${ic('caixa')} Em caixas de ${x.porCaixa} (${esc(x.caixa)})${x.sugestao ? ` · ${fmtN(x.sugestao)} filmes` : ''}</div>` : ''}
         <div class="pc-obs">${esc(mot)}.</div>
         <div class="pc-chips">${x.pedirAte && x.status !== 'ok' ? `<span class="pc-chip forte ${atras || x.status === 'agora' ? 'neg' : ''}">${ic('clock')} ${atras ? `Pedir já (era até ${data(x.pedirAte)})` : `Pedir até ${data(x.pedirAte)}`}</span>` : x.pedirAte ? `<span class="pc-chip">${ic('clock')} Pedir até ${data(x.pedirAte)}</span>` : ''}
           <span class="pc-chip">Saldo <b>${x.saldo === null ? '?' : qtdUn(x, x.saldo)}</b></span><span class="pc-chip">Sai <b>${qtdUn(x, x.porDia)}/dia</b></span>${x.caminho ? `<span class="pc-chip pos">${ic('caminhao')} A caminho <b>${qtdUn(x, x.caminho)}</b></span>` : ''}</div></div>`; }).join('')
       || `<div class="vazio">${r.produtos.length ? (bq ? 'Nenhum produto com esse nome.' : RIT.filtro === 'agora' ? 'Nada para comprar agora.' : 'Nada aqui.') : r.diasHistorico < 7 ? 'Ainda montando o histórico de vendas. Volte mais tarde.' : 'Nenhum produto saiu no período.'}</div>`;
-    const nomes = { agora: 'Comprar agora', breve: 'Em breve', marcados: 'Só os marcados', todos: 'Todos' };
+    const nomes = { agora: 'Comprar agora', breve: 'Em breve', ok: 'Em dia', caminho: 'A caminho', marcados: 'Só os marcados', todos: 'Todos' };
     $('#rfbar').innerHTML = filtroBtn('rfil', nomes[RIT.filtro], RIT.filtro !== 'todos');
-    $('#rfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Mostrar', opcoes: () => [['agora', 'Comprar agora', cont.agora], ['breve', 'Em breve', cont.breve], ['marcados', 'Só os marcados', marcados().length], ['todos', 'Todos', r.produtos.length]], valor: RIT.filtro, padrao: 'todos' }], e => { RIT.filtro = e.st; draw(); });
+    $('#rfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Mostrar', opcoes: () => [['agora', 'Comprar agora', cont.agora], ['breve', 'Em breve', cont.breve], ['ok', 'Em dia', cont.ok], ['caminho', 'A caminho', cam], ['marcados', 'Só os marcados', marcados().length], ['todos', 'Todos', r.produtos.length]], valor: RIT.filtro, padrao: 'todos' }], e => { RIT.filtro = e.st; draw(); });
     // tocar no card marca ou desmarca (as caixinhas são do WMS, não as do navegador)
     $('#rlista').querySelectorAll('[data-cmp]').forEach(c => {
       const troca = () => { const k = c.dataset.cmp; RIT.sel.has(k) ? RIT.sel.delete(k) : RIT.sel.add(k); guardarSelCompra();
         const on = RIT.sel.has(k); c.classList.toggle('on', on); c.setAttribute('aria-checked', on); barraSel(); };
       c.onclick = troca; c.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); troca(); } };
     });
+    document.querySelectorAll('[data-rk]').forEach(b => b.setAttribute('aria-pressed', RIT.filtro === b.dataset.rk));
     barraSel();
   };
-  $('#app').innerHTML = `<div class="card rit-cab">
+  // computador: números no alto (tocar filtra) e a lista com a barra
+  const telaLarga = () => `<div class="card rit-cab rk-cab">
+      <div class="rk" role="group" aria-label="Mostrar só">${[['agora', 'Comprar agora', cont.agora, `acaba antes de ${mesF(lead)}`], ['breve', 'Em breve', cont.breve, 'pedir nos próximos 30 dias'],
+        ['ok', 'Em dia', cont.ok, 'o estoque cobre a espera'], ['caminho', 'A caminho', cam, 'com pedido de compra aberto']]
+        .map(([k, t, n, sub]) => `<button type="button" class="rk-t rk-${k}" data-rk="${k}" aria-pressed="${RIT.filtro === k}"><span>${t}</span><b>${n}</b><small>${sub}</small></button>`).join('')}</div>
+      <div class="rk-pe"><p class="note">A barra mostra quanto tempo o estoque dura no ritmo de saída. O traço é o limite: uma compra feita hoje chega em ${mesF(r.prazo)}, mais ${mesF(r.folga)} de folga. Barra que não passa do traço: comprar agora.</p>
+        <div class="rk-leg" aria-hidden="true"><span><i class="e"></i>Estoque</span><span><i class="c"></i>A caminho</span><span><i class="l"></i>Limite para pedir</span><span><i class="b"></i>Em breve</span></div></div>
+      ${r.semEscopoCompras ? `<div class="atencao">${ic('alerta')}<span>Falta ligar o escopo <b>Pedidos de Compra</b> no app do Bling: enquanto isso, o que está a caminho conta como 0.</span></div>` : r.erroCompras ? `<div class="atencao">${ic('alerta')}<span>Não consegui ler os pedidos de compra: ${esc(r.erroCompras)}. A caminho conta como 0.</span></div>` : ''}
+      ${carregando ? `<div class="rit-carga"><div class="note">Buscando 12 meses de pedidos de venda no Bling: ${fmtN(r.lidos)} de ${fmtN(r.pedidos)} (${pct}%). Continua sozinho; enquanto isso, o ritmo usa ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : 'o que já chegou'}.</div><div class="pc-barra"><i style="width:${pct}%"></i></div></div>` : ''}</div>
+    <div class="card rit-lista cv-card">
+      <div class="cv-topo"><div class="fl-linha"><input id="rbusca" placeholder="Procurar produto" value="${esc(RIT.busca)}" autocomplete="off"><span id="rfbar"></span></div>
+        <div class="cv-acoes"><button class="btn" id="rcopia" ${cont.agora + cont.breve ? '' : 'disabled'}>${ic('nota')} Copiar lista para o fornecedor</button><button class="btn sec" id="rexcel" ${cont.agora + cont.breve ? '' : 'disabled'}>${ic('planilha')} Baixar Excel</button></div></div>
+      <div class="rsel" id="rselbar"></div>
+      <div class="cv cv-cab" aria-hidden="true"><span></span><span>Produto</span><span class="cv-esc"><span>Hoje</span><span class="cv-esc-m" style="left:${pd(lead)}%">Limite · ${mesF(lead)}</span><span class="cv-esc-f">${mesF(ESC)}</span></span><span>Pedir até</span><span class="cv-q">Comprar</span></div>
+      <div class="cv-lista" id="rlista"></div></div>`;
+  $('#app').innerHTML = (largo ? telaLarga() : `<div class="card rit-cab">
       <div class="rit-res"><span class="num">${cont.agora}</span><span>${cont.agora === 1 ? 'produto para' : 'produtos para'} <b>comprar agora</b>${cont.breve ? ` · ${cont.breve} em breve` : ''}</span></div>
       <div class="note">Vermelho: o estoque (com o que está a caminho) acaba antes de uma compra feita hoje chegar (${mesesTxt(r.prazo)} + ${mesesTxt(r.folga)} de folga). Amarelo: até 30 dias depois disso. A quantidade cobre até a próxima compra (+${mesesTxt(r.intervalo)}).</div>
       ${r.semEscopoCompras ? `<div class="atencao">${ic('alerta')}<span>Falta ligar o escopo <b>Pedidos de Compra</b> no app do Bling: enquanto isso, o que está a caminho conta como 0.</span></div>` : r.erroCompras ? `<div class="atencao">${ic('alerta')}<span>Não consegui ler os pedidos de compra: ${esc(r.erroCompras)}. A caminho conta como 0.</span></div>` : ''}
@@ -4244,7 +4324,7 @@ async function telaRitmo(recalcular) {
       const dd = x => Math.round((new Date(x + 'T12:00:00') - new Date(hojeStr + 'T12:00:00')) / 864e5);
       return `<section class="card rit-tl"><h3>Próximos pedidos</h3><ol class="tl">${prox.map(x => { const d = dd(x.pedirAte);
         return `<li class="${d < 0 ? 'atras' : d <= 15 ? 'logo' : ''}"><span class="tl-d"><b>${data(x.pedirAte).slice(0, 5)}</b><small>${d < 0 ? `há ${-d} d` : d === 0 ? 'hoje' : `em ${d} d`}</small></span>
-          <span class="tl-p"><b>${esc(nomeCurto(x.nome || x.codigo))}</b><small>${x.sugestao ? qtdUn(x, x.sugestao) : ''}</small></span></li>`; }).join('')}</ol></section>`; })()}
+          <span class="tl-p"><b>${esc(nomeCurto(x.caixaNome || x.nome || x.codigo))}</b><small>${x.sugestao ? qtdUn(x, x.sugestao) : ''}</small></span></li>`; }).join('')}</ol></section>`; })()}`) + `
     <details class="card rit-aj"><summary><b>Prazos da compra</b> <span class="note">${mesesTxt(r.prazo)} de entrega · ${mesesTxt(r.folga)} de folga · pedido a cada ${mesesTxt(r.intervalo)}</span></summary>
       <div class="rit-g"><label>Prazo de entrega (dias)<input id="rpz" type="number" min="1" max="720" value="${r.prazo}" inputmode="numeric"></label>
         <label>Folga para atraso (dias)<input id="rfg" type="number" min="1" max="365" value="${r.folga}" inputmode="numeric"></label>
@@ -4252,6 +4332,7 @@ async function telaRitmo(recalcular) {
       <button class="btn" id="rsalva">Salvar prazos</button>
       <div class="rit-calc"><span class="note">Histórico: ${r.diasHistorico ? plural(r.diasHistorico, 'dia', 'dias') : '—'} · calculado em ${dt(r.calculado) || '—'} (a cada 30 min)</span><button class="chip" id="rrecalc">Recalcular agora</button></div></details>`;
   draw();
+  document.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { RIT.filtro = RIT.filtro === b.dataset.rk ? 'todos' : b.dataset.rk; draw(); });
   $('#rbusca').oninput = e => { RIT.busca = e.target.value; draw(); };
   $('#rsalva').onclick = async () => { try { await call('vaiAcabar', { prazo: $('#rpz').value, folga: $('#rfg').value, intervalo: $('#rit').value }); toast('Prazos salvos', 'ok'); telaRitmo(); } catch (e) { toast(e.message, 'bad'); } };
   $('#rrecalc').onclick = () => telaRitmo(true);

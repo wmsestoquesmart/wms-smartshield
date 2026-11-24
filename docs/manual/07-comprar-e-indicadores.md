@@ -24,7 +24,14 @@ Diz o que precisa ser comprado, pensando que o fornecedor está na China e a mer
 
 **Filme em caixas:** filme aparece em caixas (43 filmes = 0,86 caixa de 50), pela maior caixa de película dele. A sugestão é arredondada para caixas inteiras.
 
-**No computador** o resumo, a **Situação do estoque** (quantos produtos em cada cor, numa barra) e os **Próximos pedidos** (o que precisa ser pedido primeiro, pela data "pedir até") ficam na coluna da esquerda; os produtos ficam em grade à direita. No celular aparecem um embaixo do outro.
+**No computador (tela larga)** a tela vira uma lista, um produto por linha:
+
+- No alto, quatro números: **Comprar agora**, **Em breve**, **Em dia** e **A caminho**. Clicar num deles mostra só aqueles produtos; clicar de novo volta a mostrar todos.
+- Cada linha tem a **barra de quanto o estoque dura** no ritmo de saída, de hoje até uns 14 meses. A parte cheia é o estoque; a parte listrada é o que já está a caminho. O **traço** é o limite para pedir (prazo de entrega + folga, 7,5 meses no padrão) e a faixa amarela logo depois é o "em breve". Barra que não passa do traço = comprar agora.
+- À direita: **Pedir até** (ou "Pedir já") e quanto **comprar** (filme em caixas, com os filmes embaixo).
+- Clicar na linha marca o produto, como a caixinha do celular. Parar o mouse em cima mostra a explicação ("Acaba em ~5 meses; a compra leva...").
+
+No celular continua com os cards, a situação do estoque e os próximos pedidos, um embaixo do outro. O filme aparece com o nome da caixa nos dois.
 
 **Marcar o que vai pedir agora:** toque no produto para marcar (a caixinha fica laranja); toque de novo para desmarcar. "Marcar vermelhos e amarelos" marca os sugeridos de uma vez; "Desmarcar" limpa. A marcação fica guardada no aparelho, e o filtro tem "Só os marcados".
 
