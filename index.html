@@ -1544,6 +1544,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .seg button{min-height:44px}.chip,.tabs button{min-height:44px}.hm-ver{min-height:44px}
 @media (min-width:1024px){ body.quiosque.com-lateral{padding-left:0} body.quiosque #gaveta{display:none!important} }
 @media (prefers-reduced-motion:reduce){.cf-bipe.erro,.cf-it.bipou{animation:none}}
+
+/* auditoria 24/11: alvos de 44 px restantes, textos mínimos de 12 px, botão desativado legível no escuro */
+.hm-bts .btn{min-height:44px}.ix-per button{min-height:44px}#brtenta{min-height:44px;display:inline-flex;align-items:center}
+.hcont.meia .anel b small{font-size:11px!important}
+.cf-brinde-t small{font-size:12px}
+html[data-theme=dark] .btn:disabled{opacity:.62}
 </style>
 </head>
 <body>
@@ -1554,7 +1560,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 <div id="tit"><h1 id="ttl"></h1><button type="button" id="titcfg" class="tit-cfg" hidden></button></div>
 <main id="app"><div class="card note">Carregando…</div></main>
 <nav id="barra" aria-label="Atalhos" hidden></nav>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="cam"><div id="camview" style="flex:1;position:relative;overflow:hidden"></div>
   <div class="camctl" id="camctl"></div>
   <div class="bar"><span style="flex:1">Aponte para o código de barras. Toque na imagem para focar.</span><button class="btn sec" style="width:auto;margin:0;padding:12px 18px" id="camclose">Fechar</button></div></div>
@@ -2284,7 +2290,7 @@ function telaEstoque() {
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')
         || '<div class="note">Bipe ou procure o produto que chegou ou que está com o saldo errado no Bling.</div>'}</div></div>
     <div id="frm" style="display:contents"></div>
-    <div class="card"><h3>${adm ? 'Últimas entradas e acertos' : 'Minhas entradas'}</h3><div class="list" id="hist"><div class="note">carregando…</div></div></div>`;
+    <div class="card"><h3 role="heading" aria-level="2">${adm ? 'Últimas entradas e acertos' : 'Minhas entradas'}</h3><div class="list" id="hist"><div class="note">carregando…</div></div></div>`;
     leitura.bind();
     document.querySelectorAll('[data-i]').forEach(el => el.onclick = async () => { const r = resultados[+el.dataset.i];
       if (!r.comp) return escolher(r); try { escolher(await call('produtoResumo', { id: r.id })); } catch (e) { toast(e.message, 'bad'); } });
@@ -2607,7 +2613,7 @@ function telaSaida() {
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: demonstração para cliente X">
       <button class="btn bad" id="dar">${pode('direto') ? `Dar baixa de ${SAI_Q.rot(qtd)} no Bling` : `Enviar saída de ${SAI_Q.rot(qtd)} para aprovação`}</button>
 </div>` : ''}
-    <div class="card"><h3>${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3>${S.usuario.admin ? '<div class="note">Saída rápida e brinde do Checkout, de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
+    <div class="card"><h3 role="heading" aria-level="2">${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3>${S.usuario.admin ? '<div class="note">Saída rápida e brinde do Checkout, de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
     leitura.bind();
     document.querySelectorAll('[data-i]').forEach(el => el.onclick = () => selecionar(resultados[+el.dataset.i]));
     if (prod) {
@@ -2668,10 +2674,10 @@ async function telaContagem() {
       <div class="cont-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Contagem de hoje"><i style="width:${pct}%"></i></div>
       ${feitos.length ? `<div class="hero-chips">${n.ok ? `<span class="hchip ok">${ic('check')} ${n.ok} ${n.ok === 1 ? 'bateu' : 'bateram'}</span>` : ''}${n.apr ? `<span class="hchip and">${ic('clock')} ${n.apr} em aprovação</span>` : ''}${n.rec ? `<span class="hchip atr">${ic('alerta')} ${n.rec} para recontar</span>` : ''}</div>` : ''}
       <p class="note">Conte sem olhar o sistema: o saldo do Bling só aparece depois que você confirma.</p></div>
-    ${LISTA.length ? `<section class="cont-bloco"><div class="feitos-cab"><h3>Para contar</h3><span class="qtd">${falta.length}</span></div>
+    ${LISTA.length ? `<section class="cont-bloco"><div class="feitos-cab"><h3 role="heading" aria-level="2">Para contar</h3><span class="qtd">${falta.length}</span></div>
       <div class="card list cont-lista">${falta.map(e => linha(e, false)).join('') || `<div class="vazio-ok">${ic('check')} Tudo contado hoje. Bom trabalho!</div>`}</div>
       ${falta.length ? '<p class="note" style="padding:0 4px">Na ordem do caminho pelas ruas. Produto sem endereço fica no fim.</p>' : ''}</section>
-    ${feitos.length ? `<section class="cont-bloco cont-feitos"><div class="feitos-cab"><h3>Contados hoje</h3><span class="qtd">${feitos.length}</span></div>
+    ${feitos.length ? `<section class="cont-bloco cont-feitos"><div class="feitos-cab"><h3 role="heading" aria-level="2">Contados hoje</h3><span class="qtd">${feitos.length}</span></div>
       <div class="card list cont-lista">${feitos.map(e => linha(e, true)).join('')}</div></section>` : ''}`
     : '<div class="card vazio">Nenhum produto para contar hoje. Ligue os produtos em Produtos › Ajustes.</div>'}`;
   document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => { const x = LISTA[+el.dataset.c];
@@ -3392,7 +3398,7 @@ async function telaSeparar(atualizar) {
     ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote${filtroAtivo.length ? ` (só ${esc(filtroAtivo.join(', '))}: troque em Filtros)` : ''}. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
         <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
       : `<button class="btn btn-trac" id="lote">${ic('caixa')} Separar vários pedidos juntos</button>`) : ''}${blocoTransp}${largo ? blocoFeitos : ''}</div>
-    <div class="sep-dir"><div class="sec-cab"><h3>A separar</h3><span class="qtd">${abertos.length}</span></div>
+    <div class="sep-dir"><div class="sec-cab"><h3 role="heading" aria-level="2">A separar</h3><span class="qtd">${abertos.length}</span></div>
     <div class="pc-lista">${abertos.map(card).join('') || `<div class="card vazio-ok">${ic('check')} Nenhum pedido esperando separação${filtroAtivo.length ? ' nessas transportadoras' : ''}.</div>`}</div>
     ${SEP.escolher ? `<button class="btn lote-bar" id="lfaz" ${SEP.sel.size ? '' : 'disabled'}>${SEP.sel.size ? `Separar ${plural(SEP.sel.size, 'pedido', 'pedidos')} juntos` : 'Escolha os pedidos'}</button>` : ''}
     ${largo ? '' : blocoFeitos}</div>`;
@@ -3499,7 +3505,7 @@ function telaPedido() {
     : `<div class="card bom"><h2 style="margin:0 0 6px">${ic('check')} Tudo separado</h2><div class="note">Leve tudo para a <b>bancada ${bancadaAtual()}</b> pelo caminho do mapa e confira bipando os produtos.</div><button class="btn" id="sconc">Cheguei na bancada: conferir</button></div>`}
     <button type="button" class="sp-mapa-bt${SEP.mapa ? ' aberto' : ''}" id="vermapa" aria-expanded="${SEP.mapa}" aria-controls="sprota">${ic('map-pin')}<span><b>${SEP.mapa ? 'Esconder o mapa' : 'Ver rota no mapa'}</b><small>${feito || !L ? `Volte para a bancada ${bancadaAtual()}` : `${plural(paradas, 'parada', 'paradas')} · cerca de ${R0.metros} m`}</small></span>${ic('chevron-down')}</button>
     ${SEP.mapa ? '<div class="card sp-rota" id="sprota"><div class="rota" id="rota"><div class="note">Carregando o mapa…</div></div></div>' : ''}
-    <div class="sec-cab"><h3>${P.lote ? 'Produtos do lote' : 'Itens do pedido'}</h3><span class="qtd">${feitas}/${P.linhas.length}</span></div>
+    <div class="sec-cab"><h3 role="heading" aria-level="2">${P.lote ? 'Produtos do lote' : 'Itens do pedido'}</h3><span class="qtd">${feitas}/${P.linhas.length}</span></div>
     <div class="sp-lista">${ordem.map(l => { const ok = l.separado >= l.qtd, at = l.chave === SEP.atual && !feito, e = l.enderecos[0];
       return `<button type="button" class="sp-it${ok ? ' ok' : ''}${at ? ' atual' : ''}" data-lin="${esc(l.chave)}" ${feito ? 'disabled' : ''}><span class="ck">${ok ? ic('check') : ''}</span>
         <span class="sp-it-c"><b>${esc(nomeCurto(l.nome || l.codigo))}</b><small>${esc(l.codigo)}${e ? ` · ${esc(e.completo || e.codigo)}` : ' · sem endereço'}</small>${porTxt(l)}</span>
@@ -3950,7 +3956,7 @@ async function telaReceb() {
   $('#app').innerHTML = `<div class="card"><h3>Nova nota do fornecedor</h3>
       <div class="note">Escolha o arquivo <b>XML</b> da nota (o fornecedor manda junto com o PDF). O WMS lista os itens para conferir, sugere onde guardar e, no fim, dá a entrada no Bling do que foi contado.</div>
       <label class="btn" style="margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ic('nota')} Escolher o XML da nota<input type="file" id="rxml" accept=".xml,text/xml,application/xml" hidden></label></div>
-    <div class="sec-cab"><h3>Notas recebidas</h3><span class="qtd">${l.length}</span></div>
+    <div class="sec-cab"><h3 role="heading" aria-level="2">Notas recebidas</h3><span class="qtd">${l.length}</span></div>
     <div class="pc-lista">${l.length ? l.map(x => { const ok = x.status === 'CONCLUIDO';
       return `<div class="pc ${ok ? 'feito' : 'normal'}" data-rcb="${x.id}"><div class="pc-top"><b class="pc-tit">NF ${esc(x.numero)}</b><span class="pc-tag${ok ? ' ok' : ''}">${ok ? 'No Bling' : 'Conferindo'}</span></div>
         <div class="pc-sub">${esc(x.fornecedor)}</div>
@@ -4803,7 +4809,7 @@ async function telaRitmo(recalcular, doCache) {
     ${(() => { // situação do estoque: quantos em cada cor, numa barra só
       const tot = r.produtos.length || 1, seg = [['agora', 'Comprar agora', 'var(--bad)'], ['breve', 'Em breve', 'var(--warn)'], ['ok', 'Em dia', 'var(--sucesso)']];
       const cam = r.produtos.filter(x => x.caminho > 0).length;
-      return `<section class="card rit-sit"><h3>Situação do estoque</h3>
+      return `<section class="card rit-sit"><h3 role="heading" aria-level="2">Situação do estoque</h3>
         <div class="rs-barra" role="img" aria-label="${seg.map(([k, t]) => `${t}: ${cont[k]}`).join(', ')}">${seg.map(([k, t, c]) => cont[k] ? `<i style="flex:${cont[k]};background:${c}" title="${t}: ${cont[k]}"></i>` : '').join('')}</div>
         <div class="rs-leg">${seg.map(([k, t, c]) => `<div><span style="background:${c}"></span><b>${cont[k]}</b><small>${t}</small></div>`).join('')}</div>
         <div class="rs-extra">${ic('caminhao')}<span>${cam ? `<b>${plural(cam, 'produto', 'produtos')}</b> com compra a caminho` : 'Nenhuma compra a caminho'}</span></div>
@@ -5057,8 +5063,8 @@ async function telaAprov() {
       ${quem(m)}<div class="pc-bts"><button class="btn sec" data-rj="${esc(m.id)}">Recusar</button><button class="btn" data-ap="${esc(m.id)}">Aprovar</button></div></div>`; };
   $('#app').innerHTML = !l.length ? `<div class="card ap-vazio">${ic('check')}<b>Nada esperando aprovação</b><span class="note">Contagens com diferença e saídas ou entradas de operadores aparecem aqui.</span></div>`
     : `<div class="ap-resumo"><b>${l.length}</b><span>${l.length === 1 ? 'esperando você' : 'esperando você'}</span><small>${[conts.length ? plural(conts.length, 'contagem', 'contagens') : '', movs.length ? plural(movs.length, 'lançamento', 'lançamentos') : ''].filter(Boolean).join(' · ')}</small></div>
-      ${conts.length ? `<div class="sec-cab"><h3>Contagens com diferença</h3><span class="qtd">${conts.length}</span></div><div class="pc-lista">${conts.map(cont).join('')}</div>` : ''}
-      ${movs.length ? `<div class="sec-cab"><h3>Saídas e entradas de operadores</h3><span class="qtd">${movs.length}</span></div><div class="pc-lista">${movs.map(mov).join('')}</div>` : ''}`;
+      ${conts.length ? `<div class="sec-cab"><h3 role="heading" aria-level="2">Contagens com diferença</h3><span class="qtd">${conts.length}</span></div><div class="pc-lista">${conts.map(cont).join('')}</div>` : ''}
+      ${movs.length ? `<div class="sec-cab"><h3 role="heading" aria-level="2">Saídas e entradas de operadores</h3><span class="qtd">${movs.length}</span></div><div class="pc-lista">${movs.map(mov).join('')}</div>` : ''}`;
   const decide = async (id, aprovar) => { try { busy($('#app'), true); await call('decidir', { id, aprovar }); toast(aprovar ? 'Lançado no Bling' : (String(id).startsWith('M') ? 'Recusado' : 'Marcado para recontar'), 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov(); };
   document.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const c = l.find(x => String(x.id) === b.dataset.ap);
