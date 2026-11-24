@@ -1428,6 +1428,12 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
   .ix-y,.ix-plot{height:200px}
 }
 body.com-lateral #app[data-tela=indic]{display:block}
+
+/* dia parado (domingo/feriado): fora da média, marcado no gráfico */
+.ix-b.parado::before{content:'';position:absolute;inset:0;border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 9%,transparent) 0 3px,transparent 3px 7px);z-index:0}
+.ix-b.parado i{position:relative;z-index:1;opacity:.45}
+.ix-b.esq:hover::after{left:0;transform:none}.ix-b.dir:hover::after{left:auto;right:0;transform:none}
+.ix-par{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 25%,transparent) 0 2px,transparent 2px 5px)}
 </style>
 </head>
 <body>
@@ -4298,6 +4304,22 @@ function abrirProduto(p) {
   };
   d.showModal(); setTimeout(() => { const i = $('#pqtd'); if (i) i.focus(); else $('#mvfecha').focus(); }, 50);
 }
+// Feriados nacionais calculados sozinhos (sem internet): os de data fixa e os que dependem da Páscoa
+// (Carnaval, Sexta-feira Santa, Corpus Christi). Usados para a média de pedidos por dia não contar dia parado.
+function feriados(ano) {
+  if (feriados.c && feriados.c[ano]) return feriados.c[ano];
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1, pascoa = Date.UTC(ano, mes - 1, dia);
+  const rel = (n, nome) => [new Date(pascoa + n * 864e5).toISOString().slice(0, 10), nome];
+  const fixo = (mm, dd, nome) => [`${ano}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`, nome];
+  const m_ = Object.fromEntries([fixo(1, 1, 'Ano Novo'), rel(-48, 'Carnaval'), rel(-47, 'Carnaval'), rel(-2, 'Sexta-feira Santa'), fixo(4, 21, 'Tiradentes'),
+    fixo(5, 1, 'Dia do Trabalho'), rel(60, 'Corpus Christi'), fixo(9, 7, 'Independência'), fixo(10, 12, 'Nossa Senhora Aparecida'), fixo(11, 2, 'Finados'),
+    fixo(11, 15, 'Proclamação da República'), fixo(11, 20, 'Consciência Negra'), fixo(12, 25, 'Natal')]);
+  (feriados.c = feriados.c || {})[ano] = m_; return m_;
+}
+// dia que não conta na média: domingo ou feriado (devolve o motivo; '' = dia de trabalho)
+const diaParado = iso => { const dt = new Date(iso + 'T12:00:00Z'); if (dt.getUTCDay() === 0) return 'domingo'; return feriados(dt.getUTCFullYear())[iso] || ''; };
 async function telaIndic() {
   const dias = S.indDias || 30;
   $('#app').innerHTML = '<div class="card note">Carregando…</div>';
@@ -4306,7 +4328,9 @@ async function telaIndic() {
   const sp = r.separacao, ct = r.contagem, en = r.enderecos;
   const mapa = Object.fromEntries(sp.porDia.map(x => [x.dia, x.n])), ds = [];
   for (let i = r.dias - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); ds.push([d, mapa[d] || 0]); }
-  const max = Math.max(1, ...ds.map(x => x[1])), media = sp.pedidos / r.dias, dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+  // média por dia de trabalho: sem domingos e feriados (os pedidos desses dias, se houver, continuam no total)
+  const uteis = ds.filter(([d]) => !diaParado(d)).length || 1;
+  const max = Math.max(1, ...ds.map(x => x[1])), media = sp.pedidos / uteis, dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
   const topo = Math.max(2, Math.ceil(max / 2) * 2); // escala com número redondo
   const totS = r.saidas.reduce((a, x) => a + x.unidades, 0), maxS = Math.max(1, ...r.saidas.map(x => x.unidades));
   const longe = x => x.classe === 'A' && x.prof !== null && (x.prof > 2 || x.nivel > 2);
@@ -4319,7 +4343,7 @@ async function telaIndic() {
   // ---- KPIs: o número grande e o contexto embaixo
   const kpi = (rot, val, un, sub, tom = '') => `<div class="ix-kpi ${tom}"><span class="ix-rot">${rot}</span><b>${val}${un ? `<i>${un}</i>` : ''}</b><small>${sub}</small></div>`;
   const kpis = [
-    kpi('Pedidos separados', n(sp.pedidos), '', `${n(Math.round(media * 10) / 10)} por dia · ${n(sp.unidades)} un`),
+    kpi('Pedidos separados', n(sp.pedidos), '', `${n(Math.round(media * 10) / 10)} por dia de trabalho · ${n(sp.unidades)} un`),
     kpi('Tempo médio', sp.tempoMedio === null ? '—' : n(sp.tempoMedio), sp.tempoMedio === null ? '' : 'min', 'por pedido, do início ao fim'),
     kpi('Contagens certas', acur === null ? '—' : acur, acur === null ? '' : '%', ct.total ? `${n(ct.certas)} de ${n(ct.total)} bateram com o Bling` : 'nenhuma contagem no período', acur === null ? '' : acur >= 95 ? 'ix-bom' : acur >= 80 ? 'ix-med' : 'ix-ruim'),
     kpi('Endereços ocupados', ocup === null ? '—' : ocup, ocup === null ? '' : '%', en.total ? `${n(en.ocupados)} de ${n(en.total)}${en.produtosSemEndereco ? ` · ${plural(en.produtosSemEndereco, 'produto', 'produtos')} sem endereço` : ''}` : 'nenhum endereço criado'),
@@ -4332,7 +4356,8 @@ async function telaIndic() {
       <div class="ix-area">
         <div class="ix-plot"><div class="ix-gl" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="ix-media" style="bottom:${media / topo * 100}%" aria-hidden="true"><span>média ${n(Math.round(media * 10) / 10)}</span></div>
-        <div class="ix-barras" style="gap:${ds.length > 45 ? 1 : 2}px">${ds.map(([d, v]) => `<div class="ix-b${d === hoje ? ' hoje' : ''}" data-t="${dm(d)} · ${plural(v, 'pedido', 'pedidos')}"><i style="height:${v ? Math.max(2, v / topo * 100) : 0}%"></i></div>`).join('')}</div></div>
+        <div class="ix-barras" style="gap:${ds.length > 45 ? 1 : 2}px">${ds.map(([d, v], ix) => { const p = diaParado(d), ponta = ix < ds.length * .15 ? ' esq' : ix > ds.length * .85 ? ' dir' : '';
+          return `<div class="ix-b${d === hoje ? ' hoje' : ''}${p ? ' parado' : ''}${ponta}" data-t="${dm(d)} · ${p ? esc(p.charAt(0).toUpperCase() + p.slice(1)) + ' · ' : ''}${plural(v, 'pedido', 'pedidos')}"><i style="height:${v ? Math.max(2, v / topo * 100) : 0}%"></i></div>`; }).join('')}</div></div>
         <div class="ix-x" aria-hidden="true" style="gap:${ds.length > 45 ? 1 : 2}px">${ds.map(([d], i) => `<span>${i % passo === 0 || i === ds.length - 1 ? dm(d) : ''}</span>`).join('')}</div>
       </div>
     </div>`;
@@ -4365,7 +4390,7 @@ async function telaIndic() {
   const cartao = (tit, extra, corpo, cls = '') => `<section class="card ix-card ${cls}"><div class="ix-cab"><h3>${tit}</h3>${extra ? `<span class="ix-extra">${extra}</span>` : ''}</div>${corpo}</section>`;
   $('#app').innerHTML = `<div class="ix-per" role="radiogroup" aria-label="Período">${[7, 30, 90].map(d => `<button type="button" role="radio" aria-checked="${d === dias}" class="${d === dias ? 'on' : ''}" data-dias="${d}">${d} dias</button>`).join('')}</div>
     <div class="ix-kpis">${kpis}</div>
-    ${cartao('Pedidos separados por dia', `maior dia: <b>${max}</b>`, graf, 'ix-larga')}
+    ${cartao('Pedidos separados por dia', `maior dia: <b>${max}</b>`, graf + (sp.pedidos ? `<p class="note ix-dica"><span class="ix-par" aria-hidden="true"></span> Domingos e feriados nacionais ficam fora da média (${plural(uteis, 'dia de trabalho', 'dias de trabalho')} no período).</p>` : ''), 'ix-larga')}
     <div class="ix-grade"><div class="ix-col">
       ${cartao('Separação por pessoa', sp.porPessoa.length ? plural(sp.porPessoa.length, 'pessoa', 'pessoas') : '', pessoas)}
       ${cartao('Saídas sem nota', totS ? `<b>${n(totS)}</b> un` : '', saidas + `<div class="ix-ent">${ic('entrada')}<span>Entradas no período: <b>${n(r.entradas.un)} un</b> em ${plural(r.entradas.n, 'lançamento', 'lançamentos')}</span></div>`)}
