@@ -4885,7 +4885,7 @@ async function telaAdmin(aba) {
             <div class="adsep"></div>
             <label for="satraso">Avisar pedido atrasado depois de</label>
             <div class="comund" style="max-width:220px"><input id="satraso" type="number" inputmode="numeric" min="1" max="240" value="${v.atraso}"><span>horas sem conferir</span></div>
-            <p class="note">Conta da data do pedido. Aparece um aviso no WMS de todos.</p>
+            <p class="note">Conta de quando o pedido entrou na separação (chegou numa das situações marcadas no Bling), não da data da venda. Aparece um aviso no WMS de todos.</p>
             <button class="btn" id="asalva">Salvar aviso</button></section>`;
         const salvarSits = async msg => {
           guardar();

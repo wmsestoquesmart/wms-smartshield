@@ -87,7 +87,7 @@ Para imprimir sem abrir a janela de impressão, o Chrome desse PC precisa ser ab
 
 ## Pedido atrasado
 
-Pedido não conferido há mais de **24 horas** (ajustável em Administração › Separação), contando da data do pedido, gera um aviso na tela e notificação no aparelho (se permitida). O mesmo pedido só avisa de novo depois de 2 horas. O aviso não aparece no meio da Administração, das Configurações, da Bancada e da conferência.
+Pedido não conferido há mais de **24 horas** (ajustável em Separação › Ajustes), contando de **quando o pedido entrou na separação** (chegou numa das situações marcadas no Bling), e não da data da venda, gera um aviso na tela e notificação no aparelho (se permitida). O mesmo pedido só avisa de novo depois de 2 horas. O aviso não aparece no meio da Administração, das Configurações, da Bancada e da conferência.
 
 ## Reabrir uma separação (admin)
 

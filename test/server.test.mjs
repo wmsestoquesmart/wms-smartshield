@@ -855,7 +855,8 @@ await t('pedidos atrasados: não conferidos há mais que o limite; o que saiu da
     ('A1','9001','Atrasado Um', (now() - interval '3 days')::date, 'ABERTO', now() - interval '3 days'),
     ('A2','9002','Separado Velho', (now() - interval '2 days')::date, 'SEPARADO', now() - interval '2 days'),
     ('A3','9003','Já foi no Bling', (now() - interval '2 days')::date, 'SEPARADO', now() - interval '2 days'),
-    ('A4','9004','Novo', now()::date, 'ABERTO', now())`;
+    ('A4','9004','Novo', now()::date, 'ABERTO', now()),
+    ('A5','9005','Venda antiga que acabou de entrar', (now() - interval '10 days')::date, 'ABERTO', now() - interval '2 hours')`;
   await sql`update separacoes set fora_da_lista=true where pedido_id='A3'`;
   ok(await api('salvarSituacoes', { ids: ['6'], atrasoHoras: 24 }, adm.sessao));
   const r = ok(await api('atrasados', {}, op.sessao));
@@ -864,6 +865,7 @@ await t('pedidos atrasados: não conferidos há mais que o limite; o que saiu da
   assert.ok(ids.includes('A1') && ids.includes('A2'), 'aberto e separado sem conferir, velhos');
   assert.ok(!ids.includes('A3'), 'saiu das situações a separar: já tratado no Bling');
   assert.ok(!ids.includes('A4'), 'pedido de hoje não está atrasado');
+  assert.ok(!ids.includes('A5'), 'conta de quando entrou na separação, não da data da venda');
   assert.equal(r.pedidos.find(p => p.id === 'A2').etapa, 'falta conferir');
   assert.ok(r.pedidos[0].horas >= r.pedidos[r.pedidos.length - 1].horas, 'mais velho primeiro');
   await sql`delete from separacoes where pedido_id in ('A1','A2','A3','A4')`;

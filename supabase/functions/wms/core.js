@@ -1021,13 +1021,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     });
   }
   // Pedidos atrasados: ainda não conferidos na bancada e esperando há mais que o limite (Administração › Separação).
-  // A espera conta da data do pedido no Bling (ou de quando entrou no WMS, o que vier antes).
+  // A espera conta de quando o pedido entrou na separação (chegou numa situação marcada), não da data da venda:
+  // pedido de venda que fica aberto dias antes de ir para separar não nasce atrasado.
   async function atrasados() {
     const h = (await cfg()).atrasoHoras;
     const rs = await q(`select pedido_id, numero, numero_loja, cliente, status, transportadora,
-        extract(epoch from now() - least(criado_em, (data::timestamp at time zone 'America/Sao_Paulo')))/3600 as horas
+        extract(epoch from now() - criado_em)/3600 as horas
       from separacoes where conferido_em is null and not fora_da_lista
-        and least(criado_em, (data::timestamp at time zone 'America/Sao_Paulo')) < now() - make_interval(hours => $1)
+        and criado_em < now() - make_interval(hours => $1)
       order by horas desc limit 50`, [h]);
     return { limiteHoras: h, pedidos: rs.map(r => ({ id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: transpMarket(r.transportadora, r.numero_loja),
       etapa: r.status === 'SEPARADO' ? 'falta conferir' : r.status === 'SEPARANDO' ? 'separando' : 'falta separar', horas: Math.floor(Number(r.horas)) })) };
