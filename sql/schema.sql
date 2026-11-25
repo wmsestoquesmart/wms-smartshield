@@ -323,3 +323,9 @@ create index if not exists produtos_sku_norm on produtos ((upper(replace(codigo,
 create index if not exists movimentos_codigo_data on movimentos(codigo, data);
 create index if not exists contagens_codigo on contagens(codigo, status);
 create index if not exists endereco_historico_data on endereco_historico(data);
+
+-- Erros para resolver (25/11/2026): saída ou entrada que o Bling recusou pode ser marcada "Resolvido por fora" em Aprovações
+-- (status RESOLVIDO), com quem e quando.
+alter table movimentos add column if not exists resolvido_por text not null default '';
+alter table movimentos add column if not exists resolvido_em  timestamptz;
+create index if not exists movimentos_status_data on movimentos(status, data);

@@ -29,3 +29,12 @@ Aqui ficam três tipos de pendência:
 - **Recusar** uma contagem marca como "recontar" (ou com a observação que você escrever).
 - Por que lançar a diferença e não o total: se houve uma venda entre a contagem e a aprovação, lançar o total apagaria essa venda. Veja [decisão 0005](../decisoes/0005-contagem-cega-e-aprovacao.md).
 - Nada muda no Bling sem um admin aprovar.
+
+### Erros para resolver
+
+Saída ou entrada (de operador aprovada, ou de admin direto) que o **Bling recusou** nos últimos 30 dias aparece no bloco **Erros para resolver**, com o motivo do Bling, quem lançou e quando. Antes, ela sumia de Aprovações sem jeito de tentar de novo.
+
+- **Tentar de novo:** lança de novo no Bling. Dois toques ao mesmo tempo lançam uma vez só. Se o Bling recusar de novo, continua na lista com o motivo novo.
+- **Resolvido por fora:** quando o estoque já foi acertado de outro jeito (no próprio Bling, por exemplo) ou o lançamento não é mais necessário. Não lança nada; guarda quem marcou e quando.
+- O que veio do **Recebimento** não entra aqui (ele tem o próprio "tentar de novo" na nota), nem o brinde do Checkout.
+- Quem vê: admin, ou operador com a permissão **Aprovações**. No Início do admin, o card Aprovações mostra "N erros para resolver".

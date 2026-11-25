@@ -819,6 +819,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const obs = 'WMS · ' + d.motivo + ' · ' + u.nome + (d.obs ? ' · ' + d.obs : '');
     const vu = await valorDe(p);
     const mov = { usuario: u.nome, tipo: 'SAIDA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '', produtoId: p.id };
+    await conferirLivre(u, p, qtd); // o Bling recusaria (saldo reservado para pedidos de venda): avisa já, antes de ir para Aprovações
     if (!pode(u, 'direto')) return movPendente(u, mov);
     try { mov.blingIds = await lancar(p, qtd, 'S', obs); mov.status = 'OK'; }
     catch (e) { mov.status = 'ERRO'; mov.erro = await explicarSaldo(p, qtd, String(e.message || e)); }
@@ -836,6 +837,30 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { fisico, livre: v === undefined || v === null ? fisico : Math.max(0, Math.min(fisico, Number(v))) };
   }
   const saldoDe = async p => (await saldoInfo(p)).fisico;
+  // Saída: a quantidade cabe no saldo LIVRE do Bling (físico menos o reservado para pedidos de venda)? Se não, recusa na hora,
+  // em vez de ir para Aprovações e o Bling recusar depois. Kit virtual: confere cada componente × quantidade.
+  // Quem não tem a permissão "saldo" (contagem cega) recebe a mensagem sem números. Sem conseguir ler o Bling, segue (o Bling decide).
+  async function conferirLivre(u, p, qtd) {
+    let alvos;
+    try {
+      if (virtual(p)) {
+        const comps = await produtos('where id = any($1::text[])', [p.componentes.map(c => String(c.id))]);
+        alvos = p.componentes.map(c => ({ p: comps.find(y => y.id === String(c.id)) || { id: String(c.id), codigo: String(c.id) }, q: qtd * Number(c.q || 1) }));
+      } else alvos = [{ p, q: qtd }];
+      for (const a of alvos) a.si = await saldoInfo(a.p);
+    } catch (e) { return; }
+    const falta = alvos.filter(a => a.q > a.si.livre);
+    if (!falta.length) return;
+    const reservado = falta.some(a => a.si.fisico > a.si.livre);
+    if (!pode(u, 'saldo')) erro(reservado ? 'O Bling não deixa tirar agora: há pedidos de venda reservando este produto.'
+      : 'O Bling não tem essa quantidade deste produto agora. Confira com um administrador.');
+    erro('O Bling não deixa tirar agora: ' + falta.map(a => `${a.p.codigo || a.p.id} tem ${a.si.livre} ${a.si.livre === 1 ? 'livre' : 'livres'}`
+      + (a.si.fisico > a.si.livre ? ` (${a.si.fisico - a.si.livre} reservados para pedidos de venda)` : '') + ` e a saída pede ${a.q}`).join(' · ') + '.');
+  }
+  // Mensagem de erro do Bling para quem não pode ver o saldo: tira os números do "Saldo insuficiente" (contagem cega)
+  const erroSemSaldo = (u, t) => !t || pode(u, 'saldo') || !/saldo insuficiente/i.test(t) ? t
+    : 'Saldo insuficiente no Bling: ' + (/reservad/i.test(t) ? 'havia pedidos de venda reservando este produto.' : 'o Bling não tinha essa quantidade livre.');
+  const semSaldoNaLista = (u, l) => l.map(m => m.erro ? { ...m, erro: erroSemSaldo(u, m.erro) } : m);
   async function produtoPorId(id) {
     const p = (await produtos('where id=$1', [String(id || '')]))[0];
     if (!p) erro('Produto não encontrado. Sincronize os produtos.'); return p;
@@ -891,14 +916,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (mov.status !== 'OK') erro(mov.erro);
     return { ok: true, codigo: p.codigo, diferenca: dif, saldo: novo };
   }
-  const ultimosEstoque = (u, d = {}) => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs from movimentos
+  const ultimosEstoque = async (u, d = {}) => semSaldoNaLista(u, await q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, resolvido_por from movimentos
                                   where tipo = any($1::text[]) and ($3::boolean or usuario=$4) order by id desc limit $2`,
-                                  [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(50, Math.max(1, Number(d.limite) || 10)), !!u.admin, u.nome]);
+                                  [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(50, Math.max(1, Number(d.limite) || 10)), !!u.admin, u.nome]));
 
   // Histórico de saídas (saída rápida e brinde do Checkout). Admin vê as de todos; operador, só as suas.
-  const minhasSaidas = (u, d = {}) => q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, pedido from movimentos
+  const minhasSaidas = async (u, d = {}) => semSaldoNaLista(u, await q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, pedido, resolvido_por from movimentos
                                where tipo in ('SAIDA','BRINDE') and ($1::boolean or usuario=$2) order by id desc limit $3`,
-                               [!!u.admin && !d.minhas, u.nome, Math.min(100, Math.max(1, Number(d.limite) || 8))]);
+                               [!!u.admin && !d.minhas, u.nome, Math.min(100, Math.max(1, Number(d.limite) || 8))]));
 
   // ------------------------------------------------------------- separação de pedidos (Fase 2)
   // O WMS puxa do Bling os pedidos nas situações que o admin marcou como "a separar".
@@ -2171,13 +2196,38 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     // reserva: só um aparelho consegue passar de PENDENTE para LANCANDO
     const m = (await q("update movimentos set status='LANCANDO' where id=$1 and status='PENDENTE' returning *", [id]))[0];
     if (!m) erro('Esse lançamento já foi decidido.');
-    const p = (m.produto_id && (await produtos('where id=$1', [m.produto_id]))[0]) || (await produtos('where codigo=$1 limit 1', [m.codigo]))[0];
-    if (!p) erro('Produto não existe mais no Bling. Sincronize os produtos.');
-    const op = m.tipo === 'SAIDA' ? 'S' : 'E';
-    const obs = 'WMS · ' + (op === 'E' ? 'Entrada · ' : '') + m.motivo + ' · ' + m.usuario + ' · aprovado por ' + u.nome + (m.obs ? ' · ' + m.obs : '');
-    try { const ids = await lancar(p, Number(m.quantidade), op, obs); await q("update movimentos set status='OK', bling_ids=$2, erro='' where id=$1", [id, ids]); }
-    catch (e) { const msg = await explicarSaldo(p, Number(m.quantidade), String(e.message || e)); await q("update movimentos set status='ERRO', erro=$2 where id=$1", [id, msg]); erro(msg); }
+    await lancarMov(u, m, 'aprovado por ');
     return pendentes();
+  }
+  // Lança no Bling um movimento já reservado (status LANCANDO): vira OK ou ERRO (com o motivo explicado).
+  async function lancarMov(u, m, quem) {
+    const p = (m.produto_id && (await produtos('where id=$1', [m.produto_id]))[0]) || (await produtos('where codigo=$1 limit 1', [m.codigo]))[0];
+    if (!p) { const msg = 'Produto não existe mais no Bling. Sincronize os produtos.'; await q("update movimentos set status='ERRO', erro=$2 where id=$1", [m.id, msg]); erro(msg); }
+    const op = m.tipo === 'SAIDA' ? 'S' : 'E';
+    const obs = 'WMS · ' + (op === 'E' ? 'Entrada · ' : '') + m.motivo + ' · ' + m.usuario + ' · ' + quem + u.nome + (m.obs ? ' · ' + m.obs : '');
+    try { const ids = await lancar(p, Number(m.quantidade), op, obs); await q("update movimentos set status='OK', bling_ids=$2, erro='' where id=$1", [m.id, ids]); }
+    catch (e) { const msg = op === 'S' ? await explicarSaldo(p, Number(m.quantidade), String(e.message || e)) : String(e.message || e);
+      await q("update movimentos set status='ERRO', erro=$2 where id=$1", [m.id, msg]); erro(erroSemSaldo(u, msg)); }
+  }
+  // ---- Erros para resolver (Aprovações): saída ou entrada que o Bling recusou nos últimos 30 dias.
+  // Fica de fora o que veio do Recebimento (tem o próprio "tentar de novo" na nota) e o brinde do Checkout.
+  const DE_ERROS = n => `tipo in ('SAIDA','ENTRADA') and status='ERRO' and data > now() - interval '30 days' and chave = ''
+                    and not (tipo='ENTRADA' and motivo=$${n} and obs like 'NF %')`;
+  const errosMov = async u => semSaldoNaLista(u, await q(`select tipo, 'M' || id as id, data, usuario, codigo, nome, quantidade, motivo, obs, erro
+                                                        from movimentos where ${DE_ERROS(1)} order by id desc limit 100`, [MOTIVOS_ENTRADA[0]]));
+  const idMov = d => { const id = Number(String((d && d.id) || '').replace(/^M/, '')); if (!(id > 0)) erro('Lançamento inválido.'); return id; };
+  // Tentar de novo: mesma proteção da aprovação (só um aparelho passa de ERRO para LANCANDO)
+  async function tentarDeNovo(u, d) {
+    const m = (await q(`update movimentos set status='LANCANDO' where id=$1 and ${DE_ERROS(2)} returning *`, [idMov(d), MOTIVOS_ENTRADA[0]]))[0];
+    if (!m) erro('Esse lançamento já foi resolvido.');
+    await lancarMov(u, m, 'tentado de novo por ');
+    return errosMov(u);
+  }
+  // Resolvido por fora (alguém acertou no Bling à mão, ou não precisa mais): sai da lista, com quem e quando
+  async function resolverErro(u, d) {
+    const r = await q(`update movimentos set status='RESOLVIDO', resolvido_por=$3, resolvido_em=now() where id=$1 and ${DE_ERROS(2)} returning id`, [idMov(d), MOTIVOS_ENTRADA[0], u.nome]);
+    if (!r.length) erro('Esse lançamento já foi resolvido.');
+    return errosMov(u);
   }
   async function decidir(u, d) {
     if (String(d.id).startsWith('M')) return decidirMov(u, d);
@@ -2205,7 +2255,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // ------------------------------------------------------------- entrada: a tela chama api(acao, dados, sessao)
   // Envio único: a tela manda um código por confirmação (_envio). Se a internet cair depois que o servidor recebeu e a pessoa
   // repetir, o servidor devolve o resultado da primeira vez em vez de lançar de novo no Bling.
-  const UMA_VEZ = ['saida', 'entrada', 'registrarContagem', 'corrigirQuantidade', 'finalizarPedido', 'acertarSaldo', 'concluirRecebimento', 'decidir'];
+  const UMA_VEZ = ['saida', 'entrada', 'registrarContagem', 'corrigirQuantidade', 'finalizarPedido', 'acertarSaldo', 'concluirRecebimento', 'decidir', 'tentarDeNovo'];
   async function umaVez(chave, acao, u, fn) {
     const k = chave.slice(0, 100);
     const novo = await q('insert into envios(chave, acao, usuario) values($1,$2,$3) on conflict (chave) do nothing returning chave', [k, acao, u.nome]);
@@ -2282,11 +2332,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         reservarImpressao: d => reservarImpressao(d),
         reimprimirEtiqueta: d => reimprimirEtiqueta(d),
       };
-      const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'enderecos', excluirEndereco: 'enderecos',
+      const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', errosMov: 'aprov', tentarDeNovo: 'aprov', resolverErro: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'enderecos', excluirEndereco: 'enderecos',
         saldoProduto: 'saldo', acertarSaldo: 'direto', concluirRecebimento: 'direto', liberarSemSaldo: 'enderecos' };
       const admin = {
         pendentes: async () => comCaixa(await pendentes()),
         decidir: async d => comCaixa(await decidir(u, d)),
+        errosMov: async () => comCaixa(await errosMov(u)),
+        tentarDeNovo: async d => comCaixa(await tentarDeNovo(u, d)),
+        resolverErro: async d => comCaixa(await resolverErro(u, d)),
         usuarios: () => listarUsuarios(),
         salvarUsuario: d => salvarUsuario(d),
         removerUsuario: d => removerUsuario(u, d),

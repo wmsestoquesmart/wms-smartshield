@@ -249,6 +249,8 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
   }
   /* Aprovações e Configurações: cartões lado a lado */
   body.com-lateral #app:is([data-tela=aprov],[data-tela=config]){grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}
+  body.com-lateral #app[data-tela=aprov]>.ap-erros{grid-column:1/-1}
+  body.com-lateral .ap-erros .pc-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));align-items:start}
   /* Contar e Pedido (tarefas passo a passo): uma coluna confortável, no centro */
   body.com-lateral #app:is([data-tela=contar],[data-tela=pedido],[data-tela=conferir]){max-width:820px;margin:0 auto;width:100%}
   @media (min-width:1200px){
@@ -888,7 +890,9 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .pc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--faixa)}
 .pc:active{transform:scale(.995)}
 .pc.rapido{--faixa:var(--laranja)}.pc.normal{--faixa:var(--warn)}.pc.feito{--faixa:var(--sucesso)}
-.pc.conta{--faixa:var(--info)}.pc.sai{--faixa:var(--bad)}.pc.ent{--faixa:var(--sucesso)}
+.pc.conta{--faixa:var(--info)}.pc.sai{--faixa:var(--bad)}.pc.ent{--faixa:var(--sucesso)}.pc.erro{--faixa:var(--warn)}.pc.erro .pc-bts{grid-template-columns:1fr 1fr}
+.ap-ok{display:flex;align-items:center;gap:10px;font-weight:600}.ap-ok svg{width:22px;height:22px;flex:none;color:var(--sucesso)}
+.pc-err{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bad-bg);color:var(--ink);font-size:14px;line-height:1.4;overflow-wrap:anywhere}.pc-err svg{width:18px;height:18px;flex:none;color:var(--bad);margin-top:1px}
 .pc.on{border-color:var(--acc-line);background:color-mix(in srgb,var(--acc) 6%,var(--card))}
 .pc-top{display:flex;align-items:center;gap:10px}
 .pc-tit{flex:1;min-width:0;font:800 22px/1.15 var(--font);letter-spacing:-.02em;overflow-wrap:anywhere}.pc-tit small{font-size:13px;font-weight:500;color:var(--mute);letter-spacing:0}
@@ -1776,10 +1780,10 @@ let S = { sessao: store.get('wms_sessao'), usuario: null, tela: 'home', hist: []
 const API = '__API_URL__';
 // Ações que lançam no Bling ou mudam o estoque: cada confirmação leva um código (_envio). Se a internet cair
 // e a pessoa repetir a MESMA coisa, vai o mesmo código e o servidor devolve o resultado da 1ª vez (não lança em dobro).
-const UMA_VEZ = ['saida', 'entrada', 'registrarContagem', 'corrigirQuantidade', 'finalizarPedido', 'acertarSaldo', 'concluirRecebimento', 'decidir'];
+const UMA_VEZ = ['saida', 'entrada', 'registrarContagem', 'corrigirQuantidade', 'finalizarPedido', 'acertarSaldo', 'concluirRecebimento', 'decidir', 'tentarDeNovo'];
 const ENVIO_PEND = new Map();
 // leituras que desenham uma tela: se a pessoa já foi para outra tela, a resposta atrasada é ignorada
-const DA_TELA = new Set(['separacao', 'contagemDoDia', 'abrirSeparacao', 'abrirLote', 'vaiAcabar', 'listarProdutos', 'recebimentos', 'abrirRecebimento', 'pendentes',
+const DA_TELA = new Set(['separacao', 'contagemDoDia', 'abrirSeparacao', 'abrirLote', 'vaiAcabar', 'listarProdutos', 'recebimentos', 'abrirRecebimento', 'pendentes', 'errosMov',
   'indicadores', 'separados', 'minhasSaidas', 'ultimosEstoque', 'usuarios', 'produtosAdmin', 'semEndereco', 'etiquetas', 'historicoEndereco']);
 // tempo máximo de espera (ms); as que falam muito com o Bling esperam mais
 const LENTAS = { finalizarPedido: 90000, concluirRecebimento: 90000, sincronizar: 60000, listarProdutos: 60000, vaiAcabar: 60000, liberarSemSaldo: 60000,
@@ -2193,7 +2197,7 @@ function quandoMov(x) {
 function linhaMov(m, semDia) {
   const q = Math.abs(Number(m.quantidade)), saiu = m.sinal < 0;
   const motivo = m.tipo === 'BRINDE' ? 'Brinde' + (m.pedido ? ' #' + m.pedido : '') : m.tipo === 'ACERTO' ? 'Acerto de saldo' : (m.motivo || (saiu ? 'Saída' : 'Entrada'));
-  const st = m.status === 'PENDENTE' ? `<span class="hm-st pend">${ic('clock')} Aguardando</span>` : m.status === 'RECUSADO' ? '<span class="hm-st">Recusado</span>'
+  const st = m.status === 'PENDENTE' ? `<span class="hm-st pend">${ic('clock')} Aguardando</span>` : m.status === 'RECUSADO' ? '<span class="hm-st">Recusado</span>' : m.status === 'RESOLVIDO' ? '<span class="hm-st">Resolvido</span>'
     : m.status === 'ERRO' ? `<button type="button" class="hm-st erro" data-err="${esc(m.erro || 'Erro desconhecido')}" aria-label="Não lançou no Bling: ver o motivo">${ic('x')} Erro</button>` : '';
   const hora = semDia ? new Date(m.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : quandoMov(m.data);
   return `<div class="hm ${saiu ? 'sai' : 'ent'}${m.status === 'RECUSADO' ? ' recus' : ''}"><div class="hm-c"><b>${esc(nomeCurto(m.nome || m.codigo))}</b><small>${esc(motivo)} · ${esc(m.usuario)} · ${hora}</small>${semDia && m.obs ? `<small class="hm-obs">${esc(m.obs)}</small>` : ''}</div>
@@ -2329,16 +2333,17 @@ async function telaHome() {
     caberHome();
   }).catch(e => { const el = $('#dInd'); if (el) { el.removeAttribute('aria-busy'); el.innerHTML = `<p class="note ind-erro">Não consegui carregar os números agora: ${esc(String(e.message || e).slice(0, 80))}</p>`; } });
   if (!u.admin) return;
-  call('pendentes').then(p => {
+  Promise.all([call('pendentes'), call('errosMov').catch(() => [])]).then(([p, er]) => {
     S.npend = p.length; put('dApr', String(p.length)); pintarMenu();
-    put('dApr2', p.length ? (p.length === 1 ? 'ajuste esperando você' : 'ajustes esperando você') : `${ic('check')} Nada esperando`);
-    const c = $('#cApr'); if (c) c.classList.toggle('tem', p.length > 0);
+    const txtEr = er.length ? `<b class="err">${plural(er.length, 'erro', 'erros')} para resolver</b>` : '';
+    put('dApr2', (p.length ? (p.length === 1 ? 'ajuste esperando você' : 'ajustes esperando você') : txtEr ? '' : `${ic('check')} Nada esperando`) + (p.length && txtEr ? ' · ' : '') + txtEr);
+    const c = $('#cApr'); if (c) c.classList.toggle('tem', p.length > 0 || er.length > 0);
     // só no computador: de onde vem o que está esperando e há quanto tempo
     const nc = p.filter(x => x.tipo === 'CONTAGEM').length, ns = p.filter(x => x.tipo === 'SAIDA').length, ne = p.filter(x => x.tipo === 'ENTRADA').length;
     const velho = p.length ? Math.min(...p.map(x => new Date(x.data).getTime())) : 0, hh = velho ? (Date.now() - velho) / 36e5 : 0;
     const ha = !velho ? '—' : hh < 1 ? 'menos de 1 h' : hh < 48 ? Math.floor(hh) + ' h' : Math.floor(hh / 24) + ' dias';
     const lin = (t, v, ic_) => `<div class="ad-l"><span>${ic(ic_)}${t}</span><b>${v}</b></div>`;
-    put('dAprDet', lin('Contagens com diferença', nc, 'check') + lin('Saídas de operadores', ns, 'saida') + lin('Entradas de operadores', ne, 'entrada') + lin('Esperando há', ha, 'clock'));
+    put('dAprDet', lin('Contagens com diferença', nc, 'check') + lin('Saídas de operadores', ns, 'saida') + lin('Entradas de operadores', ne, 'entrada') + (er.length ? lin('Erros para resolver', er.length, 'alerta') : '') + lin('Esperando há', ha, 'clock'));
   }).catch(e => falha('dApr', e));
   call('vaiAcabar').then(r => {
     const n = r.comprarAgora, c = $('#cRit'); if (!c || !n) return;
@@ -2751,13 +2756,16 @@ function carregarScript(src) {
 const movSt = m => m.status === 'OK' ? `<b class="ok mov-st" title="Lançado no Bling" aria-label="Lançado no Bling">${ic('check')}</b>`
   : m.status === 'PENDENTE' ? `<span class="st and">${ic('clock')} aprovação</span>`
   : m.status === 'RECUSADO' ? '<span class="st">recusado</span>'
+  : m.status === 'RESOLVIDO' ? `<span class="st" title="Erro resolvido por fora${m.resolvido_por ? ' por ' + esc(m.resolvido_por) : ''}">resolvido</span>`
   : `<button type="button" class="mov-x" data-err="${esc(m.erro || 'Erro desconhecido')}" aria-label="Não lançou no Bling: ver o motivo">${ic('x')}</button>`;
 function explicarErro(t) {
-  const amigo = /insuficiente|saldo/i.test(t) ? 'O Bling recusou a baixa porque não tem estoque suficiente desse produto. Confira o saldo (ou faça uma entrada) e lance de novo.'
+  const amigo = /reservad/i.test(t) ? 'O Bling recusou a baixa porque o produto estava reservado para pedidos de venda em aberto: só a parte livre pode sair.'
+    : /insuficiente|saldo/i.test(t) ? 'O Bling recusou a baixa porque não tinha estoque livre suficiente desse produto.'
     : /401|token|autoriza/i.test(t) ? 'O WMS perdeu a conexão com o Bling. Um administrador precisa reconectar em Administração › Bling.'
     : /inexistente|não existe|nao existe/i.test(t) ? 'O produto não existe mais no Bling. Sincronize os produtos em Produtos › Ajustes.'
-    : 'O Bling não aceitou esse lançamento. Nada foi alterado no estoque.';
-  confirmar({ titulo: `${ic('alerta')} Não foi lançado`, ok: 'Entendi', corpo: `<p style="margin:0 0 10px">${amigo}</p><p class="note" style="margin:0">Resposta do Bling: ${esc(t)}</p>` })
+    : 'O Bling não aceitou esse lançamento.';
+  const depois = pode('aprov') ? 'Nada mudou no estoque. Você pode tentar de novo em <b>Aprovações › Erros para resolver</b>.' : 'Nada mudou no estoque. Um administrador pode tentar de novo em Aprovações.';
+  confirmar({ titulo: `${ic('alerta')} Não foi lançado`, ok: 'Entendi', corpo: `<p style="margin:0 0 10px">${amigo}</p><p style="margin:0 0 10px">${depois}</p><p class="note" style="margin:0">Resposta do Bling: ${esc(t)}</p>` })
     .then(() => {}); setTimeout(() => { const c = $('#cnao'); if (c) c.remove(); }, 0);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-err]'); if (b) { e.preventDefault(); explicarErro(b.dataset.err); } });
@@ -5019,7 +5027,7 @@ async function telaIndic() {
 
 async function telaAprov() {
   $('#app').innerHTML = esqueleto();
-  let l; try { l = await call('pendentes'); } catch (e) { return mostrarErro($('#app'), e, telaAprov); }
+  let l, errs; try { [l, errs] = await Promise.all([call('pendentes'), call('errosMov').catch(() => [])]); } catch (e) { return mostrarErro($('#app'), e, telaAprov); }
   S.npend = l.length; pintarMenu();
   const conts = l.filter(x => x.tipo === 'CONTAGEM'), movs = l.filter(x => x.tipo !== 'CONTAGEM');
   const nf = v => Number(v).toLocaleString('pt-BR');
@@ -5034,10 +5042,34 @@ async function telaAprov() {
       <div class="pc-chips"><span class="pc-chip forte ${sai ? 'neg' : 'pos'}">${sai ? '−' : '+'}${m.porCaixa ? qtdCx(m.quantidade, m) : nf(m.quantidade) + ' un'}</span><span class="pc-chip">${esc(m.motivo)}</span></div>
       ${m.obs ? `<div class="pc-obs">${esc(m.obs)}</div>` : ''}
       ${quem(m)}<div class="pc-bts"><button class="btn sec" data-rj="${esc(m.id)}">Recusar</button><button class="btn" data-ap="${esc(m.id)}">Aprovar</button></div></div>`; };
-  $('#app').innerHTML = !l.length ? `<div class="card ap-vazio">${ic('check')}<b>Nada esperando aprovação</b><span class="note">Contagens com diferença e saídas ou entradas de operadores aparecem aqui.</span></div>`
+  // saída ou entrada que o Bling recusou: tentar de novo ou marcar como resolvido por fora
+  const errMov = m => { const sai = m.tipo === 'SAIDA';
+    return `<div class="pc erro">${topo(m, sai ? 'Saída' : 'Entrada')}
+      <div class="pc-chips"><span class="pc-chip forte ${sai ? 'neg' : 'pos'}">${sai ? '−' : '+'}${m.porCaixa ? qtdCx(m.quantidade, m) : nf(m.quantidade) + ' un'}</span><span class="pc-chip">${esc(m.motivo)}</span></div>
+      <div class="pc-err">${ic('alerta')}<span>${esc(m.erro || 'O Bling não aceitou.')}</span></div>
+      ${m.obs ? `<div class="pc-obs">${esc(m.obs)}</div>` : ''}
+      ${quem(m)}<div class="pc-bts"><button class="btn sec" data-rs="${esc(m.id)}">Resolvido por fora</button><button class="btn" data-td="${esc(m.id)}">Tentar de novo</button></div></div>`; };
+  const blocoErros = errs.length ? `<section class="ap-erros" aria-label="Erros para resolver"><div class="sec-cab"><h3 role="heading" aria-level="2">Erros para resolver</h3><span class="qtd">${errs.length}</span></div>
+      <p class="note" style="margin:-4px 4px 10px">O Bling recusou nos últimos 30 dias. Nada foi lançado.</p><div class="pc-lista">${errs.map(errMov).join('')}</div></section>` : '';
+  $('#app').innerHTML = !l.length ? (errs.length ? `<div class="card ap-ok">${ic('check')}<span>Nada esperando aprovação</span></div>${blocoErros}`
+      : `<div class="card ap-vazio">${ic('check')}<b>Nada esperando aprovação</b><span class="note">Contagens com diferença e saídas ou entradas de operadores aparecem aqui.</span></div>`)
     : `<div class="ap-resumo"><b>${l.length}</b><span>${l.length === 1 ? 'esperando você' : 'esperando você'}</span><small>${[conts.length ? plural(conts.length, 'contagem', 'contagens') : '', movs.length ? plural(movs.length, 'lançamento', 'lançamentos') : ''].filter(Boolean).join(' · ')}</small></div>
       ${conts.length ? `<div class="sec-cab"><h3 role="heading" aria-level="2">Contagens com diferença</h3><span class="qtd">${conts.length}</span></div><div class="pc-lista">${conts.map(cont).join('')}</div>` : ''}
-      ${movs.length ? `<div class="sec-cab"><h3 role="heading" aria-level="2">Saídas e entradas de operadores</h3><span class="qtd">${movs.length}</span></div><div class="pc-lista">${movs.map(mov).join('')}</div>` : ''}`;
+      ${movs.length ? `<div class="sec-cab"><h3 role="heading" aria-level="2">Saídas e entradas de operadores</h3><span class="qtd">${movs.length}</span></div><div class="pc-lista">${movs.map(mov).join('')}</div>` : ''}${blocoErros}`;
+  document.querySelectorAll('[data-td]').forEach(b => b.onclick = async () => {
+    const m = errs.find(x => String(x.id) === b.dataset.td), sai = m.tipo === 'SAIDA', q = Number(m.quantidade);
+    if (!await confirmar({ titulo: sai ? 'Tentar a baixa de novo?' : 'Tentar a entrada de novo?', ok: sai ? `Baixar ${qtdCx(q, m)}` : `Lançar +${qtdCx(q, m)}`, perigo: sai,
+      corpo: `<dl class="resumo"><dt>Produto</dt><dd><b>${esc(m.nome)}</b><br><span class="sku">${esc(m.codigo)}</span></dd><dt>${sai ? 'Saída' : 'Entrada'}</dt><dd><b class="${sai ? 'err' : 'ok'}">${sai ? '−' : '+'}${qtdCx(q, m)}</b></dd>
+        <dt>Pedido por</dt><dd>${esc(m.usuario)}</dd><dt>Erro de antes</dt><dd><small class="note">${esc(m.erro)}</small></dd></dl>
+        <p class="note" style="margin:10px 0 0">${sai ? 'Se o Bling ainda tiver o produto reservado para pedidos de venda, ele recusa de novo.' : 'Lança de novo no Bling.'}</p>` })) return;
+    try { busy($('#app'), true); await call('tentarDeNovo', { id: m.id }); toast('Lançado no Bling', 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov();
+  });
+  document.querySelectorAll('[data-rs]').forEach(b => b.onclick = async () => {
+    const m = errs.find(x => String(x.id) === b.dataset.rs);
+    if (!await confirmar({ titulo: 'Marcar como resolvido?', ok: 'Resolvido por fora',
+      corpo: `<p style="margin:0">Use quando o estoque já foi acertado de outro jeito (no próprio Bling, por exemplo) ou o lançamento não é mais necessário. <b>Nada é lançado no Bling.</b></p><p class="note" style="margin:10px 0 0">${esc(m.codigo)} · ${esc(m.nome)} · pedido por ${esc(m.usuario)}</p>` })) return;
+    try { busy($('#app'), true); await call('resolverErro', { id: m.id }); toast('Marcado como resolvido', 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov();
+  });
   const decide = async (id, aprovar) => { try { busy($('#app'), true); await call('decidir', { id, aprovar }); toast(aprovar ? 'Lançado no Bling' : (String(id).startsWith('M') ? 'Recusado' : 'Marcado para recontar'), 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov(); };
   document.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const c = l.find(x => String(x.id) === b.dataset.ap);

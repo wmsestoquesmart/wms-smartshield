@@ -1082,6 +1082,72 @@ await t('separados: guardados por 18 meses; lista de 90 dias e busca no históri
   assert.deepEqual(ficou, ['V1', 'V2'], 'a limpeza do dia apaga só o que passou de 18 meses');
   await sql`delete from separacoes where pedido_id in ('V1','V2')`;
 });
+await t('saída: confere o saldo livre do Bling na hora (reservado para pedidos de venda); operador sem números', async () => {
+  const opId = op.usuario.id, cabo = await idDe('CB-1-CC'), kit = await idDe('CXCELHD50');
+  ok(await api('salvarUsuario', { id: opId, permissoes: ['saida'] }, adm.sessao));
+  const n0 = (await sql`select count(*)::int n from movimentos`)[0].n, s3 = B.saldo[3], s2 = B.saldo[2];
+  B.reservado = { 3: s3 - 1 }; // só 1 livre
+  const r1 = await api('saida', { produtoId: cabo, quantidade: 2, motivo: 'Uso interno' }, op.sessao);
+  assert.equal(r1.erro, 'O Bling não deixa tirar agora: há pedidos de venda reservando este produto.');
+  const r2 = await api('saida', { produtoId: cabo, quantidade: 2, motivo: 'Uso interno' }, adm.sessao);
+  assert.match(r2.erro, /CB-1-CC tem 1 livre \(\d+ reservados para pedidos de venda\) e a saída pede 2/, 'admin vê quantos estão livres');
+  assert.equal(ok(await api('saida', { produtoId: cabo, quantidade: 1, motivo: 'Uso interno' }, op.sessao)).pendente, true, 'dentro do livre: vai para aprovação');
+  // kit virtual: confere os componentes (2 caixas = 100 filmes, só 60 livres)
+  B.reservado = { 2: s2 - 60 };
+  assert.match((await api('saida', { produtoId: kit, quantidade: 2, motivo: 'Demonstração' }, adm.sessao)).erro, /FPRCEL-HD tem 60 livres .* pede 100/);
+  assert.equal((await api('saida', { produtoId: kit, quantidade: 2, motivo: 'Demonstração' }, op.sessao)).erro, 'O Bling não deixa tirar agora: há pedidos de venda reservando este produto.');
+  B.reservado = {};
+  assert.match((await api('saida', { produtoId: cabo, quantidade: s3 + 5, motivo: 'Uso interno' }, op.sessao)).erro, /^O Bling não tem essa quantidade deste produto agora\. Confira com um administrador\.$/);
+  assert.equal(B.saldo[3], s3); assert.equal(B.saldo[2], s2, 'nada foi lançado');
+  assert.equal((await sql`select count(*)::int n from movimentos`)[0].n, n0 + 1, 'recusadas não viram movimento (só a que coube)');
+});
+await t('Erros para resolver: aprovação que o Bling recusou fica na lista; tentar de novo (uma vez só) e resolvido por fora', async () => {
+  const opId = op.usuario.id, cabo = await idDe('CB-1-CC');
+  const pend = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'SAIDA');
+  B.falharEstoque = true;
+  assert.match((await api('decidir', { id: pend.id, aprovar: true }, adm.sessao)).erro, /Saldo insuficiente no Bling/);
+  assert.ok(!ok(await api('pendentes', {}, adm.sessao)).some(x => x.id === pend.id), 'saiu das pendentes');
+  let er = ok(await api('errosMov', {}, adm.sessao)); const e1 = er.find(x => x.id === pend.id);
+  assert.ok(e1 && e1.usuario === 'Eduardo' && e1.tipo === 'SAIDA' && /tentou tirar 1 de CB-1-CC/.test(e1.erro), 'admin vê o motivo com números');
+  // o operador vê a saída com erro no histórico, sem números (contagem cega)
+  const h = ok(await api('minhasSaidas', {}, op.sessao))[0];
+  assert.equal(h.status, 'ERRO'); assert.match(h.erro, /^Saldo insuficiente no Bling/); assert.ok(!/\d/.test(h.erro), 'sem números: ' + h.erro);
+  // permissão: sem "aprov" não vê; com "aprov" vê, mas sem números se não tem "saldo"
+  assert.match((await api('errosMov', {}, op.sessao)).erro, /permissão/);
+  ok(await api('salvarUsuario', { id: opId, permissoes: ['saida', 'aprov'] }, adm.sessao));
+  assert.ok(!/\d/.test(ok(await api('errosMov', {}, op.sessao)).find(x => x.id === pend.id).erro));
+  // tentar de novo com o Bling ainda recusando: continua na lista
+  assert.match((await api('tentarDeNovo', { id: pend.id }, adm.sessao)).erro, /Saldo insuficiente/);
+  assert.equal((await sql`select status from movimentos where id=${Number(pend.id.slice(1))}`)[0].status, 'ERRO');
+  B.falharEstoque = false;
+  const antes = B.saldo[3];
+  const [a, b] = await Promise.all([api('tentarDeNovo', { id: pend.id }, adm.sessao), api('tentarDeNovo', { id: pend.id }, op.sessao)]);
+  assert.equal([a, b].filter(x => x.ok).length, 1, 'dois toques ao mesmo tempo lançam uma vez só');
+  assert.match([a, b].find(x => !x.ok).erro, /já foi resolvido/);
+  assert.equal(B.saldo[3], antes - 1); assert.match(B.lancamentos.at(-1).observacoes, /tentado de novo por/);
+  assert.equal((await sql`select status from movimentos where id=${Number(pend.id.slice(1))}`)[0].status, 'OK');
+  assert.ok(!ok(await api('errosMov', {}, adm.sessao)).some(x => x.id === pend.id));
+  // entrada de operador que falhou: resolvido por fora
+  ok(await api('salvarUsuario', { id: opId, permissoes: ['saida', 'estoque'] }, adm.sessao));
+  ok(await api('entrada', { produtoId: cabo, quantidade: 3, motivo: 'Devolução de cliente' }, op.sessao));
+  const pe = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'ENTRADA');
+  B.falharEstoque = true; assert.equal((await api('decidir', { id: pe.id, aprovar: true }, adm.sessao)).ok, false); B.falharEstoque = false;
+  assert.ok(ok(await api('errosMov', {}, adm.sessao)).some(x => x.id === pe.id && x.tipo === 'ENTRADA'));
+  const s = B.saldo[3]; ok(await api('resolverErro', { id: pe.id }, adm.sessao));
+  assert.equal(B.saldo[3], s, 'resolvido por fora não mexe no Bling');
+  const rr = (await sql`select status, resolvido_por, resolvido_em from movimentos where id=${Number(pe.id.slice(1))}`)[0];
+  assert.equal(rr.status, 'RESOLVIDO'); assert.equal(rr.resolvido_por, 'Danilo'); assert.ok(rr.resolvido_em);
+  assert.match((await api('resolverErro', { id: pe.id }, adm.sessao)).erro, /já foi resolvido/);
+  assert.match((await api('tentarDeNovo', { id: pe.id }, adm.sessao)).erro, /já foi resolvido/);
+  // fora da lista: erro do Recebimento (tem o próprio "tentar de novo"), brinde e erro com mais de 30 dias
+  await sql`insert into movimentos(usuario,tipo,motivo,codigo,quantidade,obs,status,erro,data) values
+    ('Danilo','ENTRADA','Compra / chegada de fornecedor','CB-1-CC',2,'NF 12 · Fornecedor','ERRO','x',now()),
+    ('Danilo','SAIDA','Uso interno','CB-1-CC',2,'','ERRO','x',now() - interval '40 days')`;
+  await sql`insert into movimentos(usuario,tipo,motivo,codigo,quantidade,chave,status,erro) values ('Checkout','BRINDE','Brinde de pedido','CB-1-CC',1,'k1','ERRO','x')`;
+  er = ok(await api('errosMov', {}, adm.sessao));
+  assert.ok(er.length >= 2 && er.every(x => ['SAIDA', 'ENTRADA'].includes(x.tipo) && !/^NF /.test(x.obs) && Date.now() - new Date(x.data) < 31 * 864e5), 'só saídas e entradas avulsas dos últimos 30 dias');
+  ok(await api('salvarUsuario', { id: opId, permissoes: null }, adm.sessao));
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');
