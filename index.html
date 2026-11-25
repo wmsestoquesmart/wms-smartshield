@@ -267,7 +267,7 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
   body.com-lateral .m3wrap .m3d{height:max(520px,calc(100vh - 330px))}
   body.com-lateral .m3info:has(.m3dica){display:block}
   body.com-lateral .m3info>*{margin-top:0!important}
-  body.com-lateral .m3dica{border:1px dashed var(--line2);border-radius:var(--r-lg);padding:24px 18px;text-align:center}
+  body.com-lateral .m3wrap .m3info{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;border-radius:var(--r-lg)}
   body.com-lateral .endgen{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
   body.com-lateral .endgen>.card{margin:0;height:100%}
   body.com-lateral .endgen>.card:last-child{order:-1}
@@ -700,6 +700,45 @@ body.m3-cheia{overflow:hidden}
   html body .m3wrap.cheia .m3d{border-radius:0;border:0}html body .m3wrap.cheia .m3info{max-height:42vh;padding:0 10px 10px}
   html body .m3wrap.cheia .m3d .teclas{display:none}}
 .m3d .leg{position:absolute;left:8px;bottom:8px;display:flex;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 10px;font-size:12px;color:var(--mute)}
+/* Painel do Mapa (endereço ou produto tocado): uma superfície só, linhas com divisória, nome em tamanho de leitura */
+.mp{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 16px 14px;margin-top:10px}
+.mp-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.mp-tit{min-width:0}
+.mp-cod{margin:0;font:500 24px/1.1 var(--mono);letter-spacing:-.02em;color:var(--ink)}
+.mp-cod span{color:var(--m3-achado,#1d6fe0);margin-left:1px}
+.mp-nomeg{margin:0;font:700 19px/1.3 var(--font);letter-spacing:-.01em;color:var(--ink);text-wrap:balance;overflow-wrap:anywhere}
+.mp-desc{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--mute)}
+.mp-x{flex:none;width:44px;height:44px;margin:-6px -6px 0 0;border:0;border-radius:var(--r-md);background:transparent;color:var(--mute);display:grid;place-items:center;cursor:pointer;transition:background-color var(--m-in) ease,color var(--m-in) ease,transform var(--m-press) ease}
+.mp-x:hover{background:var(--hover-bg,var(--card2));color:var(--ink)}.mp-x:active{transform:scale(.92)}.mp-x .i{width:20px;height:20px}
+.mp-x:focus-visible,.mp-meia:focus-visible,.mp-ir:focus-visible{outline:2px solid var(--m3-achado,#1d6fe0);outline-offset:2px}
+.mp-l{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;font:500 15px/1 var(--mono);background:var(--card);border:1px solid var(--line2);color:var(--ink);transition:background-color var(--m-in) ease,color var(--m-in) ease,border-color var(--m-in) ease}
+.mp-l.on{background:var(--m3-achado,#1d6fe0);border-color:transparent;color:#fff}
+.mp-esq{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:16px;padding:4px;border-radius:var(--r-md);background:var(--card2);border:1px solid var(--line)}
+.mp-meia{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;min-width:0;min-height:48px;padding:6px 8px;border-radius:9px;transition:background-color var(--m-in) ease,box-shadow var(--m-in) ease}
+.mp-meia:hover{background:var(--hover-bg,var(--card))}
+.mp-meia.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 12px -6px rgba(0,0,0,.25)}
+.mp-lado{font-size:13px;line-height:1.25;color:var(--mute)}
+.mp-meia.on .mp-lado{color:var(--ink)}
+.mp-lista{list-style:none;margin:8px 0 0;padding:0}
+.mp-prod{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.mp-prod>.mp-l{margin-top:1px}
+.mp-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.mp-nome{font-size:16px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.mp-codl{font:500 17px/1.2 var(--mono);color:var(--ink)}
+.mp-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;line-height:1.35;color:var(--mute)}
+.mp-sku{font-family:var(--mono);font-size:13px;color:var(--mute)}
+.mp-tag{font-size:12px;font-weight:600;line-height:1;padding:4px 8px;border-radius:999px;background:var(--acc2);color:var(--acc-text);border:1px solid var(--acc-line)}
+.mp-tag.res{background:transparent;color:var(--mute);border-color:var(--line2)}
+.mp-qtd{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;color:var(--mute);line-height:1}
+.mp-qtd b{font:700 22px/1 var(--font);font-variant-numeric:tabular-nums lining-nums;color:var(--ink)}
+.mp-vazio{margin:16px 0 4px;font-size:15px;color:var(--mute)}
+.mp-ir{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:calc(100% + 16px);margin:-8px -8px;padding:8px;border-radius:var(--r-md);transition:background-color var(--m-in) ease}
+.mp-ir:hover{background:var(--hover-bg,var(--card2))}.mp-ir>.i{flex:none;width:18px;height:18px;color:var(--mute)}
+.mp-acoes{display:grid;gap:8px;margin-top:16px}.mp-acoes .btn{margin:0}
+.mp .guardar{margin-top:14px}
+.mp-dica{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:16px;border-radius:var(--r-lg);border:1px dashed var(--line2);color:var(--mute)}
+.mp-dica .i{flex:none;width:20px;height:20px;margin-top:1px;color:var(--acc-text)}.mp-dica p{margin:0;font-size:15px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){.mp-x,.mp-meia,.mp-ir,.mp-l{transition:none}.mp-x:active{transform:none}}
 .m3d .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .card.alerta{border-color:var(--warn)}.card.bom{border-color:var(--acc-line)}.card.info{border-color:var(--info)}
 /* resposta ao mouse e ao toque (camada de movimento da skill: passar o mouse sobe 1px, apertar afunda) */
@@ -4168,14 +4207,14 @@ function descEnd(c) { const m = String(c).match(END_RE); return m ? `Rua ${+m[1]
 const meia = (m, cod) => m ? `<span class="meia">${metIc(metFisica(cod, POSICAO[m]))} posição ${POSICAO[m]}</span>` : '';
 const qtdTxt = q => q === null || q === undefined ? '' : ` <small class="note">· ${Number(q).toLocaleString('pt-BR')} aqui</small>`;
 const endTxt = l => ic('map-pin') + ' ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.completo || e.codigo)}</span>${qtdTxt(e.quantidade)}`).join(' ') + (l.length > 1 ? ' <small class="note">(destacado = principal)</small>' : '');
-const E = { aba: 'onde', vista: '3d', endereco: null, conteudo: null, produto: null, resultados: [], principal: false };
+const E = { aba: 'mapa', vista: '3d', endereco: null, conteudo: null, produto: null, resultados: [], principal: false };
 function abrirEnd(aba, patch) { Object.assign(E, { aba }, patch || {}); if (S.tela !== 'end') ir('end'); else telaEnd(); }
 async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { toast(e.message, 'bad'); } finally { busy(el, false); } }
 
 function telaEnd() {
   // Etiquetas (imprimir) só para o admin
-  const abas = { onde: 'Onde fica / Guardar', mapa: 'Mapa', sem: 'Sem endereço', ...(pode('enderecos') ? { etq: 'Etiquetas' } : {}) };
-  if (!abas[E.aba]) E.aba = 'onde';
+  const abas = { mapa: 'Mapa', onde: 'Onde fica / Guardar', sem: 'Sem endereço', ...(pode('enderecos') ? { etq: 'Etiquetas' } : {}) };
+  if (!abas[E.aba]) E.aba = 'mapa';
   guardaAbas(() => { $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === E.aba ? 'on' : ''}" data-ea="${k}">${v}</button>`).join('')}</div><div id="eb"></div>`; });
   document.querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { E.aba = b.dataset.ea; telaEnd(); });
   const box = $('#eb');
@@ -4185,6 +4224,15 @@ function telaEnd() {
   return endOnde(box);
 }
 
+// Nome do Bling todo em maiúsculas é difícil de ler: vira frase. Medidas (com número) e siglas continuam em maiúsculas.
+const SIGLAS = new Set(['UV', 'HD', 'USB', 'LED', 'LCD', 'OLED', 'PVC', 'TPU', 'UN', 'ML', 'PC', 'NF', 'CPU', 'GPS', 'RGB', 'ABS', 'PET', 'TV']);
+function nomeLegivel(n) {
+  n = String(n || ''); if (/[a-zà-ÿ]/.test(n)) return n; // já veio com minúsculas: fica como está
+  let primeira = true;
+  return n.replace(/[A-Za-zÀ-ÖØ-öø-ÿ0-9]+/g, w => { const fica = /\d/.test(w) || SIGLAS.has(w);
+    const r = fica ? w : primeira ? w[0] + w.slice(1).toLowerCase() : w.toLowerCase(); primeira = false; return r; });
+}
+const DICA = `<div class="m3dica mp-dica">${ic('map-pin')}<p>Toque numa prateleira do mapa ou procure um produto para ver o que tem nela.</p></div>`;
 // Onde guardar na prateleira: inteira, posição A (1ª metade do caminho) ou B (2ª). cod = endereço (para o ícone da metade), se já se sabe.
 const escolhaPos = (cod, atual, attr) => `<span class="metades" role="group" aria-label="Onde guardar na prateleira">${[['', 'Inteira'], ['A', 'A · 1ª metade'], ['B', 'B · 2ª metade']]
   .map(([v, t]) => `<button type="button" ${attr}="${v}" class="${atual === v ? 'on' : ''}" aria-pressed="${atual === v}">${v && cod ? metIc(metFisica(cod, v)) + ' ' : ''}${t}${v && cod ? ` (${ladoTxt(cod, v)})` : ''}</button>`).join('')}</span>`;
@@ -4322,7 +4370,7 @@ async function endMapa(box) {
     <div class="m3wrap"><div class="m3d" id="m3d"><div class="ctl"><button id="m3f" title="Tela cheia" aria-label="Abrir em tela cheia" aria-pressed="false">${ic('tela-cheia')}</button><button id="m3c" title="Ver tudo" aria-label="Ver tudo">Tudo</button><button id="m3t" title="Ver de cima" aria-label="Ver de cima">Cima</button></div>
       <div class="teclas" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> andar · <kbd>Shift</kbd>+setas girar · <kbd>+</kbd><kbd>−</kbd> aproximar · <kbd>Esc</kbd> sair</div>
       <div class="leg"><span><i style="background:var(--m3-ocup)"></i>com produto</span><span><i style="background:var(--m3-achado)"></i>achado</span><span>prateleira sem caixa = vazia</span></div></div>
-    <div id="m3info" class="m3info"><div class="note m3dica">Toque numa prateleira ou procure um produto para ver o que tem nela.</div></div></div>
+    <div id="m3info" class="m3info">${DICA}</div></div>
     <div class="note" style="margin-top:8px">Arraste para girar, use dois dedos (ou a rodinha do mouse) para aproximar e mover. No computador, clique no mapa e use as setas do teclado para andar (Shift + setas gira; + e − aproximam).</div></div>`;
   const corpo = !l.length ? `<div class="card note">Nenhum endereço criado ainda.${pode('enderecos') ? '' : ' Peça para um administrador criar.'}</div>` : E.vista === 'lista' ? lista : tres;
   box.innerHTML = vista + corpo + gen; // a troca 3D/Lista fica sempre em cima
@@ -4355,22 +4403,25 @@ async function montar3d(l) {
   catch (e) { el.innerHTML = `<div class="note" style="padding:16px">Não foi possível abrir o 3D neste aparelho (${esc(e.message)}). Use a vista Lista.</div>`; return; }
   if (!el.isConnected) return; // trocou de vista (ou de tela) enquanto o 3D carregava
   const canon = t => { const m = String(t).trim().match(END_RE); return m ? `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}` : null; };
-  const listaProd = (ps, cod) => `<div class="list" style="margin-top:8px">${ps.map(p => `<div class="it"><span><b>${esc(p.nome)}</b>${meia(p.metade, cod)}<br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}</small></span></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>`;
+  // Painel ao lado do mapa: o endereço no alto, um produto por linha (nome legível, SKU, quantidade à direita).
+  const qtdAqui = q => q === null || q === undefined ? '' : `<span class="mp-qtd"><b>${Number(q).toLocaleString('pt-BR')}</b>aqui</span>`;
+  const letra = (pos, on) => `<span class="mp-l${on ? ' on' : ''}" aria-hidden="true">${pos}</span>`;
+  const linhaProd = (p, foco) => { const pos = POSICAO[p.metade] || '';
+    return `<li class="mp-prod">${pos ? letra(pos, foco === pos) : ''}<span class="mp-txt"><span class="mp-nome">${pos ? `<span class="sr">Posição ${pos}: </span>` : ''}${esc(nomeLegivel(p.nome))}</span>
+      <span class="mp-meta"><span class="mp-sku">${esc(p.codigo)}</span><span class="mp-tag${p.principal ? '' : ' res'}">${p.principal ? 'principal' : 'reserva'}</span>${p.outros && p.outros.length ? `<span>também em ${p.outros.map(o => esc(o.codigo)).join(', ')}</span>` : ''}</span></span>${qtdAqui(p.quantidade)}</li>`; };
+  const listaProd = (ps, foco) => ps.length ? `<ul class="mp-lista">${ps.map(p => linhaProd(p, foco)).join('')}</ul>` : '<p class="mp-vazio">Prateleira vazia.</p>';
   // Prateleira dividida: as duas metades como quem está de frente para ela (esquerda | direita). Cada metade é um botão.
   const prateleira2 = (c, foco) => {
-    const soltos = c.produtos.filter(p => !p.metade);
-    const meiaBox = pos => { const ps = c.produtos.filter(p => p.metade === (pos === 'A' ? 'E' : 'D'));
-      const qtd = ps.map(p => p.quantidade).filter(q => q !== null && q !== undefined);
-      return `<button type="button" class="meia-b${ps.length ? '' : ' vazia'}${foco === pos ? ' on' : ''}" data-pos="${pos}" aria-pressed="${foco === pos}"
-          aria-label="Posição ${pos}, ${ps.length ? ps.map(p => p.nome).join(', ') : 'vazia'}">
-        <span class="mb-top"><span class="pl">${pos}</span><span class="pd">${pos === 'A' ? '1ª' : '2ª'} metade<br>${ladoTxt(c.endereco, pos)}</span></span>
-        ${ps.length ? ps.map(p => `<span class="mb-nome">${esc(p.nome)}</span><span class="mb-info">${esc(p.codigo)}${qtd.length ? ` · ${qtd.reduce((a, b) => a + b, 0)} un aqui` : ''}</span>`).join('')
-          : `<span class="vz">${soltos.length ? 'Sem posição marcada' : 'Vazia'}</span>`}</button>`; };
     const ordem = metFisica(c.endereco, 'A') === 'E' ? ['A', 'B'] : ['B', 'A'];
-    return `<div class="prat2-cab" title="Como se vê de frente para a prateleira"><span>← esquerda</span><span>direita →</span></div>
-      <div class="prat2" role="group" aria-label="Metades da prateleira">${ordem.map(meiaBox).join('')}</div>
-      ${soltos.length ? `<div class="note" style="margin-top:10px">Sem posição:</div>${listaProd(soltos, c.endereco)}` : ''}`;
+    const ps = [...c.produtos].sort((a, b) => (POSICAO[a.metade] || 'Z').localeCompare(POSICAO[b.metade] || 'Z'));
+    return `<div class="mp-esq" role="group" aria-label="Metades da prateleira, de frente para ela">${ordem.map(pos => {
+      const tem = c.produtos.some(p => POSICAO[p.metade] === pos);
+      return `<button type="button" class="mp-meia${foco === pos ? ' on' : ''}" data-pos="${pos}" aria-pressed="${foco === pos}">${letra(pos, foco === pos)}<span class="mp-lado">${pos === 'A' ? '1ª' : '2ª'} metade · ${ladoTxt(c.endereco, pos)}${tem ? '' : ' · vazia'}</span></button>`; }).join('')}</div>
+      ${listaProd(ps, foco)}`;
   };
+  const cabeca = (titulo, sub) => `<div class="mp-cab"><div class="mp-tit">${titulo}<p class="mp-desc">${sub}</p></div>
+    <button type="button" class="mp-x" data-fecha title="Fechar e ver o mapa todo" aria-label="Fechar e ver o mapa todo">${ic('x')}</button></div>`;
+  const fechar = () => { mapa.limpar(); aberto = null; info.innerHTML = DICA; };
   const dividido = c => c.produtos.length > 1 || c.produtos.some(p => p.metade);
   // Dois produtos sem A/B: pergunta qual fica na posição A (o outro vai sozinho para a B)
   const perguntaAB = c => c.produtos.length === 2 && c.produtos.some(p => !p.metade) ? `<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Dois produtos sem posição.</b><br>Qual fica na <b>posição A</b> (1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha)? O outro vai para a B.</span></div>
@@ -4379,10 +4430,12 @@ async function montar3d(l) {
   let aberto = null; // { codigo, c }
   function painel(c, pos) {
     const div = dividido(c);
-    info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(c.endereco)}${pos ? `<span style="color:var(--m3-achado,#1d6fe0)">${pos}</span>` : ''}</h2><div class="note">${descEnd(c.endereco)}</div>
-      ${div ? prateleira2(c, pos) : listaProd(c.produtos, c.endereco)}${perguntaAB(c)}
-      <button class="btn sec" id="m3abre">${pos ? `Guardar ou tirar na posição ${pos}` : 'Abrir para guardar ou tirar produtos'}</button>
-      <button class="btn sec" id="m3hist">Histórico deste endereço</button><div id="m3histbox"></div></div>`;
+    info.innerHTML = `<section class="mp" aria-label="Endereço ${esc(c.endereco)}">
+      ${cabeca(`<h2 class="mp-cod">${esc(c.endereco)}${pos ? `<span>${pos}</span>` : ''}</h2>`, descEnd(c.endereco))}
+      ${div ? prateleira2(c, pos) : listaProd(c.produtos)}${perguntaAB(c)}
+      <div class="mp-acoes"><button class="btn" id="m3abre">${pos ? `Guardar ou tirar na posição ${pos}` : 'Guardar ou tirar produtos'}</button>
+      <button class="btn sec" id="m3hist">Histórico deste endereço</button></div><div id="m3histbox"></div></section>`;
+    info.querySelector('[data-fecha]').onclick = fechar;
     ligarHist($('#m3hist'), $('#m3histbox'), { endereco: c.endereco });
     info.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => {
       const p = b.dataset.pos;
@@ -4396,11 +4449,12 @@ async function montar3d(l) {
     $('#m3abre').onclick = () => abrirEnd('onde', { endereco: c.endereco, posicao: pos || '', conteudo: null, produto: null, resultados: [] });
   }
   async function tocar(e) {
-    if (!e) { aberto = null; info.innerHTML = ''; return; } // soltou a seleção no mapa
+    if (!e) { aberto = null; info.innerHTML = DICA; return; } // soltou a seleção no mapa
     mapa.marcar([e.codigo + (e.pos || '')], false);
     if (aberto && aberto.codigo === e.codigo && info.querySelector('.endbox')) return painel(aberto.c, e.pos || '');
     aberto = null;
-    info.innerHTML = `<div class="endbox" style="margin-top:10px"><h2 style="margin:0;font-family:var(--mono)">${esc(e.codigo)}</h2><div class="note">${descEnd(e.codigo)}</div><div class="note" style="margin-top:8px">Carregando…</div></div>`;
+    info.innerHTML = `<section class="mp" aria-busy="true">${cabeca(`<h2 class="mp-cod">${esc(e.codigo)}</h2>`, descEnd(e.codigo))}<p class="mp-vazio">Carregando o que tem nela…</p></section>`;
+    info.querySelector('[data-fecha]').onclick = fechar;
     try {
       const c = await call('conteudoEndereco', { endereco: e.codigo });
       aberto = { codigo: e.codigo, c }; painel(c, e.pos || '');
@@ -4409,9 +4463,14 @@ async function montar3d(l) {
   function mostrarProduto(p) {
     lembrarProduto(p); const ends = p.enderecos || [];
     const achou = mapa.marcar(ends.map(x => x.completo || x.codigo), true);
-    info.innerHTML = `<div class="card" style="margin:10px 0 0"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div>
-      ${ends.length ? `<div style="margin-top:8px">${endTxt(ends)}</div>` : formGuardar()}
-      ${ends.length && !achou ? '<div class="note">Endereço fora do mapa.</div>' : ''}</div>`;
+    info.innerHTML = `<section class="mp" aria-label="${esc(p.nome)}">
+      ${cabeca(`<h2 class="mp-nomeg">${esc(nomeLegivel(p.nome))}</h2>`, `<span class="mp-sku">${esc(p.codigo)}</span>`)}
+      ${ends.length ? `<ul class="mp-lista">${ends.map(e => `<li class="mp-prod"><button type="button" class="mp-ir" data-ir="${esc(e.completo || e.codigo)}">
+          <span class="mp-txt"><span class="mp-codl">${esc(e.completo || e.codigo)}</span><span class="mp-meta"><span class="mp-tag${e.principal ? '' : ' res'}">${e.principal ? 'principal' : 'reserva'}</span><span>${descEnd(e.codigo)}</span></span></span>
+          ${qtdAqui(e.quantidade)}${ic('chevron-right')}</button></li>`).join('')}</ul>` : formGuardar()}
+      ${ends.length && !achou ? '<p class="mp-vazio">Esse endereço está fora do mapa.</p>' : ''}</section>`;
+    info.querySelector('[data-fecha]').onclick = fechar;
+    info.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => buscar(b.dataset.ir));
     if (!ends.length) ligarGuardar(p.id, r => { E.vista = '3d'; E.m3foco = r.enderecos[0] && r.enderecos[0].codigo; endMapa($('#eb')); }); // redesenha o mapa e mostra onde ficou
   }
   async function buscar(t) {
@@ -4596,6 +4655,7 @@ async function mapa3d(el, lista, aoTocar) {
   }
 
   let achados = null, sel = null, cima = false;
+  const limpar = () => { achados = null; sel = null; cores(); desenhar(); }; // solta a seleção sem mexer na câmera
   // o código com letra acha a metade; o código sem letra acha a prateleira inteira (as duas metades)
   const casa = (set, m) => m.userData.chaves.some(k => set.has(k)) || (m.userData.pos && set.has(m.userData.codigo));
   function cores() {
@@ -4661,7 +4721,7 @@ async function mapa3d(el, lista, aoTocar) {
     const hit = ray.intersectObjects(cxs, false)[0];
     // tocar de novo no endereço escolhido, ou num lugar sem endereço, solta a seleção: todas as caixas voltam ao normal
     if (hit && hit.object !== sel) return aoTocar(hit.object.userData);
-    if (sel || achados) { achados = null; sel = null; cores(); desenhar(); aoTocar(null); }
+    if (sel || achados) { limpar(); aoTocar(null); }
   });
   // ---- teclado: setas andam pelo galpão, Shift + setas giram/inclinam, + e - aproximam (segurar = contínuo)
   const tela = renderer.domElement; tela.tabIndex = 0;
@@ -4714,6 +4774,7 @@ async function mapa3d(el, lista, aoTocar) {
       if (focar && alvo.length) { cima = false; cores(); enquadrar(alvo); } else desenhar();
       return alvo.length > 0;
     },
+    limpar,
     verTudo() { achados = null; sel = null; cima = false; cores(); enquadrar(cxs); },
     deCima() { cima = true; cores(); enquadrar(cxs, true); },
   };

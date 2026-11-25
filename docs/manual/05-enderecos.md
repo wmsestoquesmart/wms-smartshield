@@ -12,8 +12,8 @@ O WMS também entende `r1 la p2 3`, `R1LAP23` e `R1.LA.P2.3`.
 
 ## Abas
 
+- **Mapa** (abre primeiro): as ruas e prateleiras, com vista 3D. Tocar num endereço destaca ele e mostra o que tem lá; tocar **de novo no mesmo endereço** ou **num lugar vazio** (chão, fora das estantes) solta a seleção e todas as caixas voltam a aparecer. O painel ao lado mostra o endereço, as metades A e B (na ordem em que se vê de frente), cada produto com o nome por extenso, o SKU, se é o endereço principal e a quantidade guardada ali; o **X** fecha e volta ao mapa todo. Procurando um produto, aparecem os endereços dele (tocar abre o endereço). O admin cria endereços aqui. Há também o botão que **tira dos endereços os produtos com saldo zero no Bling**.
 - **Onde fica / Guardar:** busque um produto ou endereço. Mostra o que está lá, a quantidade e o histórico. Daqui se **guarda** um produto num endereço, **tira**, muda a quantidade, escolhe a posição A/B e o endereço principal. Na hora de guardar, escolha **Inteira**, **A** ou **B** (bipar a etiqueta `…2A`/`…2B` já escolhe sozinho). Dá para mudar depois em cada produto do endereço, mesmo quando ele é o único da prateleira.
-- **Mapa:** as ruas e prateleiras, com vista 3D. Tocar num endereço destaca ele e mostra o que tem lá; tocar **de novo no mesmo endereço** ou **num lugar vazio** (chão, fora das estantes) solta a seleção e todas as caixas voltam a aparecer. O admin cria endereços aqui. Há também o botão que **tira dos endereços os produtos com saldo zero no Bling**.
 - **Sem endereço:** produtos ligados que ainda não têm lugar. Dá para guardar ali mesmo.
 - **Etiquetas** (admin): imprime as etiquetas.
 
