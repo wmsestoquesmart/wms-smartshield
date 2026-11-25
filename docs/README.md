@@ -46,3 +46,7 @@ Os registros de decisão ficam em [decisoes/](decisoes/README.md). Cada um expli
 - Mudou o jeito de usar uma tela: atualize a página do manual dela no mesmo commit.
 - Mudou uma regra de negócio: atualize o `CLAUDE.md` e, se for uma decisão nova ou que substitui outra, escreva um registro em `docs/decisoes/` (não apague o antigo: marque como substituído).
 - Para saber se uma página está desatualizada, compare a data do último commit dela com a do código que ela descreve (`git log -1 --format=%ad -- <arquivo>`).
+
+## Mapa no Obsidian
+
+`node scripts/obsidian.mjs` monta (ou atualiza) a pasta **WMS Smart Shield** no cofre do Obsidian deste computador: nota índice *Mapa do WMS*, mapa visual (*Mapa do WMS.canvas*), uma nota por tela, integração e tabela, ligadas entre si, e cópias do manual, do técnico e das decisões. A pasta é refeita a cada vez: anotações pessoais ficam fora dela. Rode de novo depois de mudar a documentação.
