@@ -1550,7 +1550,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: { token: d.token, notification: { title: m.titulo, body: m.texto },
           data: { tela: 'separar', pedidoId: String(m.pedidoId || '') },
-          android: { priority: 'high', notification: { channel_id: 'pedidos', sound: 'default', default_vibrate_timings: true } } } }) });
+          android: { priority: 'high', notification: { channel_id: 'pedidos', sound: 'default', default_vibrate_timings: true, icon: 'ic_stat_wms', color: '#FF4E00' } } } }) });
       if (r.ok) { enviados++; continue; }
       const j = await r.json().catch(() => ({})), st = (j.error && j.error.status) || '';
       // celular que desinstalou o app ou trocou de token: sai da lista

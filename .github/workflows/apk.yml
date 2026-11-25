@@ -52,6 +52,9 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' $M
           grep -q 'android.permission.CAMERA' $M
+          # notificação: ícone branco do escudo (ic_stat_wms, feito pelo icones.mjs) e cor laranja, em vez do quadrado
+          node manifesto.mjs $M
+          ls android/app/src/main/res/drawable-xxhdpi/ic_stat_wms.png
           npx cap sync android
 
       - name: Versão
