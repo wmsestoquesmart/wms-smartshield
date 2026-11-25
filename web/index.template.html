@@ -973,6 +973,22 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 @media (max-width:767px) and (max-height:680px){.hm-bts{display:none}}
 
 /* Início: "Ver todas" e a janela de movimentações */
+/* Início: números dos últimos 7 dias */
+.ind-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.ind{display:flex;flex-direction:column;gap:4px;min-width:0;padding:14px;background:var(--card)}
+.ind-r{font-size:13px;font-weight:600;color:var(--mute)}
+.ind-n{font:700 30px/1.05 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums;color:var(--ink);margin-top:2px}
+.ind-n small{font-size:.5em;font-weight:600;color:var(--mute);margin-left:2px;letter-spacing:0}
+.ind-s{font-size:13px;line-height:1.35;color:var(--mute)}
+.ind-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;height:52px;margin-top:8px}
+.ind-bar{display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end}
+.ind-bar i{display:block;width:100%;max-width:18px;border-radius:4px 4px 2px 2px;background:color-mix(in srgb,var(--acc-text) 35%,transparent)}
+.ind-bar.hoje i{background:var(--acc-text)}
+.ind-bar small{font-size:10px;line-height:1;color:var(--mute);text-transform:uppercase}
+.ind-sk{height:30px;width:45%;margin-top:4px}
+.ind-erro{grid-column:1/-1;margin:0;padding:14px;background:var(--card)}
+@media (min-width:1200px){body.com-lateral .ind-grid{grid-template-columns:repeat(4,minmax(0,1fr))}body.com-lateral .ind{padding:16px 18px}body.com-lateral .ind-n{font-size:34px}}
+@media (max-width:767px){.ind{padding:12px}.ind-n{font-size:26px}.ind-bars{height:40px}}
 .hm-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.hm-cab h3{margin:0!important}
 .hm-ver{display:inline-flex;align-items:center;gap:2px;background:none;border:0;color:var(--acc-text);font:700 14.5px var(--font);padding:8px 4px 8px 10px;margin:-8px -4px -8px 0;min-height:40px;cursor:pointer;border-radius:10px}
 .hm-ver svg{width:16px;height:16px}.hm-ver:active{opacity:.6}
@@ -2224,12 +2240,13 @@ async function verMovimentos() {
   carregar();
 }
 async function telaHome() {
-  // Admin: pedidos para separar e aprovações em destaque, contagem ao lado e um quadro de movimentações (saídas e entradas juntas).
-  // Operador: pedidos para separar em destaque, contagem de hoje e os botões de entrada (Recebimento) e saída.
+  // Admin: pedidos para separar e aprovações em destaque, os números dos últimos 7 dias e um quadro de movimentações (saídas e entradas juntas).
+  // Operador: pedidos para separar em destaque, os números (se tiver acesso aos Indicadores) e os botões de entrada e saída.
   const u = S.usuario, d = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }), hoje = d.charAt(0).toUpperCase() + d.slice(1);
   const ir_ = '<span class="ir">' + ic('chevron-right') + '</span>';
-  const cont = meia => `<button class="card dc${meia ? ' meia' : ' larga'} hcont" data-go="contagem">${ir_}<h3>Contagem de hoje</h3><div class="anelbox"><div class="anel" id="dAnel" role="img" aria-label="Progresso da contagem de hoje"><b id="dPct">…</b></div>
-      <div><span class="num" id="dCont">…</span><small class="note" id="dCont2">&nbsp;</small></div></div></button>`;
+  const sk = '<span class="sk sk-l" style="width:60%"></span><span class="sk ind-sk"></span>';
+  const ind = pode('indic') ? `<section class="card toda hind" aria-labelledby="indT"><div class="hm-cab"><h3 id="indT">Últimos 7 dias</h3><button type="button" class="hm-ver" data-go="indic">Ver indicadores ${ic('chevron-right')}</button></div>
+      <div class="ind-grid" id="dInd" aria-busy="true">${[1, 2, 3, 4].map(() => `<div class="ind">${sk}</div>`).join('')}</div></section>` : '';
   $('#app').innerHTML = `<div class="ola"><h2>Olá, ${esc((u.nome || '').split(' ')[0])}</h2><div class="note">${hoje}</div></div>
   ${EST && !EST.bling ? `<div class="card alerta"><b class="pend">Bling ainda não conectado.</b><div class="note">${u.admin ? 'Abra o menu › Administração › Bling.' : 'Peça para um administrador conectar.'}</div></div>` : ''}
   <div class="dash${u.admin ? '' : ' op'}">
@@ -2237,8 +2254,8 @@ async function telaHome() {
       <div class="hero-num"><span class="num" id="dSep">…</span><span class="hero-un" id="dSepUn"></span></div>
       <div class="hero-linha"><div class="hero-chips" id="dSepChips"></div><small class="note" id="dSep2">&nbsp;</small></div>
       <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>
-    ${u.admin ? `<button class="card dc meia haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><div class="apr-det so-desk" id="dAprDet"></div><small class="note" id="dApr2">&nbsp;</small></button>${cont(true)}`
-      : `${cont(false)}<div class="hacoes larga"><button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
+    ${u.admin ? `<button class="card dc larga haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><div class="apr-det so-desk" id="dAprDet"></div><small class="note" id="dApr2">&nbsp;</small></button>${ind}`
+      : `${ind}<div class="hacoes larga"><button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
     ${u.admin ? `<button class="card toda hritmo" id="cRit" data-go="ritmo" hidden>${ic('alerta')}<span id="dRit"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<div class="card toda hmov"><div class="hm-cab"><h3>Últimas movimentações</h3><button type="button" class="hm-ver" id="verMov">Ver todas ${ic('chevron-right')}</button></div>
       <div class="hm-lista" id="dMov">${esqLinhas(3)}</div>
@@ -2257,14 +2274,22 @@ async function telaHome() {
     const cta = $('#dSepCta'); if (cta) { cta.innerHTML = (abertos.length ? 'Separar pedidos ' : 'Ver os separados ') + ic('chevron-right'); cta.classList.toggle('vazio-cta', !abertos.length); }
     telaHomeAtraso();
   }).catch(e => falha('dSep', e));
-  call('contagemDoDia').then(l => {
-    const f = l.filter(x => x.feito).length;
-    put('dCont', `${f}<span class="note"> / ${l.length}</span>`);
-    put('dCont2', !l.length ? 'Nada para contar hoje.' : f === l.length ? `${ic('check')} Tudo contado.` : `${l.length - f === 1 ? 'Falta 1 produto' : `Faltam ${l.length - f} produtos`}.`);
-    const pct = l.length ? Math.round(f / l.length * 100) : 0, anel = $('#dAnel');
-    if (anel) { requestAnimationFrame(() => anel.style.setProperty('--p', pct)); anel.setAttribute('aria-label', `${pct}% da contagem de hoje feita`); }
-    put('dPct', `${pct}<small>%</small>`);
-  }).catch(e => falha('dCont', e));
+  if (pode('indic')) call('indicadores', { dias: 7 }).then(r => {
+    const el = $('#dInd'); if (!el) return;
+    const sp = r.separacao, ct = r.contagem, en = r.enderecos, n = v => Number(v).toLocaleString('pt-BR');
+    // pedidos por dia: os 7 últimos dias, hoje no fim
+    const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(Date.now() - (6 - i) * 864e5); return { k: d.toISOString().slice(0, 10), d }; });
+    const pd = new Map(sp.porDia.map(x => [x.dia, x.n])), vals = dias.map(x => pd.get(x.k) || 0), max = Math.max(1, ...vals);
+    const barras = `<div class="ind-bars" aria-hidden="true">${dias.map((x, i) => `<span class="ind-bar${i === 6 ? ' hoje' : ''}" title="${x.d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' })}: ${vals[i]}"><i style="height:${Math.max(4, vals[i] / max * 100)}%"></i><small>${x.d.toLocaleDateString('pt-BR', { weekday: 'narrow' })}</small></span>`).join('')}</div>`;
+    const tile = (rot, num, sub, extra = '') => `<div class="ind"><span class="ind-r">${rot}</span><b class="ind-n">${num}</b><span class="ind-s">${sub}</span>${extra}</div>`;
+    const pctC = ct.total ? Math.round(ct.certas / ct.total * 100) : null, pctE = en.total ? Math.round(en.ocupados / en.total * 100) : null;
+    el.innerHTML =
+      tile('Pedidos separados', n(sp.pedidos), sp.pedidos ? `${n(Math.round(sp.pedidos / 7 * 10) / 10)} por dia, ${plural(sp.unidades, 'unidade', 'unidades')}` : 'Nenhum pedido separado', barras) +
+      tile('Tempo por pedido', sp.tempoMedio === null ? '—' : `${n(sp.tempoMedio)}<small> min</small>`, sp.tempoMedio === null ? 'Ainda sem tempo medido' : 'em média, do início ao fim da separação') +
+      tile('Contagens certas', pctC === null ? '—' : `${pctC}<small>%</small>`, pctC === null ? 'Nenhuma contagem na semana' : `${ct.certas} de ${plural(ct.total, 'contagem', 'contagens')} sem diferença`) +
+      tile('Endereços ocupados', pctE === null ? '—' : `${pctE}<small>%</small>`, pctE === null ? 'Nenhum endereço criado' : `${n(en.ocupados)} de ${n(en.total)}${en.produtosSemEndereco ? ` · ${plural(en.produtosSemEndereco, 'produto', 'produtos')} sem endereço` : ''}`);
+    el.removeAttribute('aria-busy'); caberHome();
+  }).catch(e => { const el = $('#dInd'); if (el) { el.removeAttribute('aria-busy'); el.innerHTML = `<p class="note ind-erro">Não consegui carregar os números agora: ${esc(String(e.message || e).slice(0, 80))}</p>`; } });
   if (!u.admin) return;
   call('pendentes').then(p => {
     S.npend = p.length; put('dApr', String(p.length)); pintarMenu();
