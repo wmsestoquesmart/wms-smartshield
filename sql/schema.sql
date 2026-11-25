@@ -149,6 +149,15 @@ alter table separacoes add column if not exists transportadora text;
 alter table separacoes add column if not exists fora_da_lista boolean not null default false;
 -- já mandou a notificação de "pedido novo" (busca automática)
 alter table separacoes add column if not exists avisado boolean not null default false;
+-- saiu das situações "a separar" no Bling SEM ter sido separado pelo WMS (ex.: conferido direto no Checkout).
+-- Antes era apagado; agora fica marcado, fora de todas as listas, para o indicador "Uso do WMS".
+-- saiu_situacao: situação do Bling conferida depois (null = ainda não conferida). Cancelado é apagado.
+alter table separacoes add column if not exists saiu_sem_wms   boolean not null default false;
+alter table separacoes add column if not exists saiu_em        timestamptz;
+alter table separacoes add column if not exists saiu_situacao  text;
+-- linhas confirmadas à mão porque o produto não tem endereço (chave da linha -> quantidade)
+alter table separacoes add column if not exists sem_endereco   jsonb not null default '{}';
+create index if not exists separacoes_criado on separacoes (criado_em);
 -- Fila de impressão das etiquetas de envio: o celular confere e a etiqueta sai no PC da bancada.
 create table if not exists impressoes (
   id          bigserial primary key,

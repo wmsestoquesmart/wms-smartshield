@@ -36,7 +36,7 @@ O WMS **não guarda saldo oficial**: as quantidades por endereço são auxiliare
 
 | Tabela | Guarda |
 |---|---|
-| `separacoes` | um pedido de venda do Bling: `itens` (o que separar), `vendidos` (como vendido), `lidos` (quanto já foi separado por produto), `status` (ABERTO, SEPARANDO, SEPARADO), quem e quando separou/conferiu, `transportadora`, `fora_da_lista` (saiu das situações depois de separado), `avisado` (já gerou notificação). Separados com mais de 30 dias são apagados |
+| `separacoes` | um pedido de venda do Bling: `itens` (o que separar), `vendidos` (como vendido), `lidos` (quanto já foi separado por produto), `status` (ABERTO, SEPARANDO, SEPARADO), quem e quando separou/conferiu, `transportadora`, `fora_da_lista` (saiu das situações depois de separado), `avisado` (já gerou notificação), `saiu_sem_wms`/`saiu_em`/`saiu_situacao` (saiu das situações sem ser separado pelo WMS; cancelado é apagado), `sem_endereco` (linhas confirmadas à mão sem endereço). Separados e saídos ficam **18 meses** (548 dias) |
 | `impressoes` | fila da bancada: `bancada`, `link` (etiqueta do Bling ou `melhorenvio:<id>`), `tipo` (ETIQUETA ou DANFE, com `dados`), `status` (PENDENTE, IMPRESSA), erro e tentativas |
 
 ## Recebimento
@@ -84,7 +84,8 @@ O que o backup **não** precisa guardar: o estoque, que é do Bling.
   - impressões de mais de 60 dias;
   - envios repetidos de mais de 7 dias;
   - sessões vencidas;
-  - vendas de mais de 400 dias.
+  - vendas de mais de 400 dias;
+  - pedidos da separação (separados ou que saíram sem passar pelo WMS) de mais de 18 meses. Com ~100 pedidos por dia são até ~55 mil linhas, umas dezenas de MB.
 - **Chamadas à função:** 500 mil por mês.
   - **Cron:** ~22 mil por mês.
   - **Bancada:**

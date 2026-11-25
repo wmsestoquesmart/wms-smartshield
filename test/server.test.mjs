@@ -1016,6 +1016,72 @@ await t('revisão: envio único, aprovação em dois aparelhos, contagem substit
   const ib = await wms.interpretarBrinde('Limpa tela 500ml, Estufa UV, 30x Limpa tela');
   assert.deepEqual(ib.itens.map(i => i.codigo), ['LIMPATELA250']); assert.equal(ib.semMapa.length, 2);
 });
+await t('uso do WMS: pedido que sai da lista sem passar pelo WMS fica marcado (fora das listas); cancelado é apagado', async () => {
+  ok(await api('salvarSituacoes', { ids: ['6'] }, adm.sessao));
+  await sql`delete from produto_enderecos where produto_id=${await pid('PLAQUINHA')}`; // sem endereço: confirma à mão
+  const cfgSync =async () => sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`;
+  B.pedidos[521] = { id: 521, numero: 1021, numeroLoja: '2000123456789012', data: '2026-11-24', contato: { nome: 'Fora Um' }, situacao: { id: 6 }, itens: [{ codigo: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] };
+  B.pedidos[522] = { id: 522, numero: 1022, data: '2026-11-24', contato: { nome: 'Cancela' }, situacao: { id: 6 }, itens: [{ codigo: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] };
+  B.pedidos[523] = { id: 523, numero: 1023, data: '2026-11-24', contato: { nome: 'Pelo WMS' }, situacao: { id: 6 }, itens: [{ codigo: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] };
+  await cfgSync(); ok(await api('separacao', { atualizar: true }, op.sessao));
+  // 523 separado pelo WMS (sem endereço: confirmado à mão, fica registrado)
+  const p = ok(await api('abrirSeparacao', { pedidoId: '523' }, op.sessao));
+  ok(await api('separarLinha', { pedidoId: '523', chave: p.linhas[0].chave, semEndereco: true, qtd: 1 }, op.sessao));
+  assert.deepEqual(Object.keys((await sql`select sem_endereco from separacoes where pedido_id='523'`)[0].sem_endereco), [p.linhas[0].chave], 'linha sem endereço registrada');
+  assert.equal(ok(await api('concluirSeparacao', { pedidoId: '523' }, op.sessao)).status, 'SEPARADO');
+  // 521 conferido direto no Checkout do Bling (saiu da situação "Em aberto"); 522 cancelado
+  B.pedidos[521].situacao.id = 9; B.pedidos[522].situacao.id = 12;
+  await cfgSync(); const l = ok(await api('separacao', { atualizar: true }, op.sessao));
+  assert.ok(!l.pedidos.some(x => ['521', '522'].includes(x.id)), 'os dois saem da lista de separação');
+  const r521 = (await sql`select saiu_sem_wms, saiu_em, saiu_situacao from separacoes where pedido_id='521'`)[0];
+  assert.ok(r521 && r521.saiu_sem_wms && r521.saiu_em, 'saiu por fora: fica guardado e marcado');
+  assert.equal(r521.saiu_situacao, '9', 'guarda a situação do Bling');
+  assert.equal((await sql`select count(*)::int n from separacoes where pedido_id='522'`)[0].n, 0, 'cancelado é apagado (não conta como "saiu por fora")');
+  // fora de todas as listas: abrir, achar, atrasados, lote, mesma caixa, extensão
+  assert.match((await api('abrirSeparacao', { pedidoId: '521' }, op.sessao)).erro, /saiu da lista/);
+  assert.match((await api('acharPedido', { termo: '1021' }, op.sessao)).erro, /não está na lista/);
+  assert.match((await api('abrirLote', { pedidoIds: ['521'] }, op.sessao)).erro, /saiu da lista/);
+  await sql`update separacoes set criado_em = now() - interval '3 days' where pedido_id='521'`;
+  assert.ok(!ok(await api('atrasados', {}, op.sessao)).pedidos.some(x => x.id === '521'), 'não vira atrasado');
+  const tok = await cfg('TOKEN_EXTENSAO');
+  assert.equal((await (await http('GET', `?action=separacao&token=${tok}&pedido=1021`)).json()).encontrado, false, 'a extensão não acha (como antes)');
+  await sql`update separacoes set criado_em = now() where pedido_id='521'`;
+  // indicador
+  const u = ok(await api('indicadores', { dias: 7 }, adm.sessao)).uso;
+  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }), dh = u.porDia.find(x => x.dia === hoje);
+  assert.ok(dh && dh.wms >= 1 && dh.fora >= 1, 'por dia: separados pelo WMS e saídos por fora');
+  assert.equal(dh.total, dh.wms + dh.fora + dh.aberto);
+  const ml = u.porTransp.find(x => x.transportadora === 'Mercado Livre');
+  assert.ok(ml && ml.fora === 1, 'por transportadora (Mercado Livre reconhecido pelo número da loja)');
+  assert.equal(u.foraLista[0].numero, '1021'); assert.equal(u.foraLista[0].transportadora, 'Mercado Livre');
+  const se = ok(await api('indicadores', { dias: 7 }, adm.sessao)).semEndereco;
+  assert.ok(se.linhas >= 1 && se.produtos.some(x => x.codigo === 'PLAQUINHA'), 'linhas confirmadas sem endereço no indicador');
+  // voltou para "a separar" no Bling: volta para a lista
+  B.pedidos[521].situacao.id = 6; await cfgSync();
+  assert.ok(ok(await api('separacao', { atualizar: true }, op.sessao)).pedidos.some(x => x.id === '521'), 'voltou para a lista');
+  assert.equal((await sql`select saiu_sem_wms from separacoes where pedido_id='521'`)[0].saiu_sem_wms, false);
+  delete B.pedidos[521]; delete B.pedidos[522]; delete B.pedidos[523];
+  await cfgSync(); ok(await api('separacao', { atualizar: true }, op.sessao));
+  assert.equal((await sql`select count(*)::int n from separacoes where pedido_id='521'`)[0].n, 0, 'apagado no Bling (404): apagado aqui');
+});
+await t('separados: guardados por 18 meses; lista de 90 dias e busca no histórico por número ou cliente', async () => {
+  await sql`insert into separacoes(pedido_id, numero, cliente, status, separado_em, criado_em) values
+    ('V1','8001','Cliente Antigo Ltda','SEPARADO', now() - interval '200 days', now() - interval '200 days'),
+    ('V2','8002','Cliente Recente','SEPARADO', now() - interval '60 days', now() - interval '60 days'),
+    ('V3','8003','Velho Demais','SEPARADO', now() - interval '600 days', now() - interval '600 days'),
+    ('V4','8004','Saiu Velho','ABERTO', null, now() - interval '600 days')`;
+  await sql`update separacoes set saiu_sem_wms=true, saiu_em=now() - interval '600 days' where pedido_id='V4'`;
+  const l = ok(await api('separados', {}, op.sessao)).map(x => x.id);
+  assert.ok(l.includes('V2') && !l.includes('V1'), 'sem termo: últimos 90 dias');
+  assert.deepEqual(ok(await api('separados', { termo: 'antigo' }, op.sessao)).map(x => x.id), ['V1'], 'busca pelo cliente em todo o histórico');
+  assert.deepEqual(ok(await api('separados', { termo: '#8001' }, op.sessao)).map(x => x.id), ['V1'], 'busca pelo número');
+  assert.deepEqual(ok(await api('separados', { termo: '100%' }, op.sessao)), [], '% não vira curinga');
+  await sql`delete from config where chave='LIMPEZA'`; // o cron roda a limpeza uma vez por dia
+  assert.equal((await (await http('GET', '?action=cron&token=TOKEN-DO-CRON-0123456789')).json()).ok, true);
+  const ficou = (await sql`select pedido_id from separacoes where pedido_id in ('V1','V2','V3','V4') order by 1`).map(x => x.pedido_id);
+  assert.deepEqual(ficou, ['V1', 'V2'], 'a limpeza do dia apaga só o que passou de 18 meses');
+  await sql`delete from separacoes where pedido_id in ('V1','V2')`;
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

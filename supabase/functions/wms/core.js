@@ -567,8 +567,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function indicadores(d) {
     const dias = [7, 30, 90].includes(Number(d && d.dias)) ? Number(d.dias) : 30;
     const desde = `now() - interval '${dias} days'`;
-    const seps = await q(`select pedido_id, numero, usuario, itens, lidos, iniciado_em, separado_em from separacoes where status='SEPARADO' and separado_em >= ${desde}`);
+    const seps = await q(`select pedido_id, numero, usuario, itens, lidos, sem_endereco, iniciado_em, separado_em from separacoes where status='SEPARADO' and separado_em >= ${desde}`);
     const porDia = {}, porPessoa = {}, qtdProd = new Map(); let tempos = [];
+    // linhas confirmadas à mão porque o produto não tinha endereço
+    const semEndP = new Map(); let semEndLinhas = 0, semEndPedidos = 0;
+    for (const s of seps) {
+      const se = objeto(s.sem_endereco), ks = Object.keys(se);
+      if (ks.length) { semEndPedidos++; semEndLinhas += ks.length;
+        for (const l of lista(s.itens)) if (se[chaveLinha(l)] !== undefined) { const k = l.codigo || l.nome || '?', x = semEndP.get(k) || { codigo: l.codigo || '', nome: l.nome || '', vezes: 0 }; x.vezes++; semEndP.set(k, x); } }
+    }
     for (const s of seps) {
       const dia = new Date(s.separado_em).toISOString().slice(0, 10); porDia[dia] = (porDia[dia] || 0) + 1;
       const itens = lista(s.itens), un = itens.reduce((a, l) => a + Number(l.qtd || 0), 0);
@@ -593,12 +600,31 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                               and not (formato='E' and tipo_estoque='V' and jsonb_array_length(componentes) > 0)
                               and not exists (select 1 from produto_enderecos pe where pe.produto_id = p.id)`))[0].n;
     const movEnd = await q(`select acao, count(*)::int n from endereco_historico where data >= ${desde} group by acao`);
-    return { dias, separacao: { pedidos: seps.length, unidades: Object.values(porPessoa).reduce((a, p) => a + p.unidades, 0), tempoMedio: media(tempos),
+    return { dias, uso: await usoDoWms(dias), semEndereco: { linhas: semEndLinhas, pedidos: semEndPedidos, produtos: [...semEndP.values()].sort((a, b) => b.vezes - a.vezes).slice(0, 8) },
+      separacao: { pedidos: seps.length, unidades: Object.values(porPessoa).reduce((a, p) => a + p.unidades, 0), tempoMedio: media(tempos),
         porDia: Object.entries(porDia).sort().map(([dia, n]) => ({ dia, n })),
         porPessoa: Object.entries(porPessoa).map(([nome, p]) => ({ nome, pedidos: p.pedidos, unidades: p.unidades, tempoMedio: media(p.tempos) })).sort((a, b) => b.pedidos - a.pedidos) },
       contagem: { total: cont.length, certas: cont.filter(c => !Number(c.diferenca)).length, divergentes: Object.values(div).sort((a, b) => b.vezes - a.vezes || Math.abs(b.soma) - Math.abs(a.soma)).slice(0, 8) },
       abc: abc.slice(0, 40), totalProdutos: rank.length, saidas, entradas,
       enderecos: { total: totEnd, ocupados: ocup, produtosSemEndereco: semEnd, movimentos: movEnd } };
+  }
+  // Uso do WMS: dos pedidos que entraram na separação em cada dia (horário de Brasília), quantos foram separados pelo WMS,
+  // quantos saíram das situações "a separar" no Bling sem passar por ele e quantos ainda estão na lista. Por dia e por transportadora.
+  async function usoDoWms(dias) {
+    const rs = await q(`select to_char(criado_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia, coalesce(transportadora, '') as t,
+        case when numero_loja ~ '^2000[0-9]{12}$' then 'ML' when numero_loja ~* '^[0-9]{6}[A-Z0-9]{8}$' then 'SH' else '' end as k, min(numero_loja) as loja,
+        case when status = 'SEPARADO' then 'wms' when saiu_sem_wms then 'fora' else 'aberto' end as e, count(*)::int as n
+      from separacoes where criado_em >= now() - make_interval(days => $1) group by 1, 2, 3, 5`, [dias]);
+    const zero = () => ({ total: 0, wms: 0, fora: 0, aberto: 0 }), porDia = new Map(), porTransp = new Map(), tot = zero();
+    for (const r of rs) {
+      const t = transpMarket(r.t, r.loja), d = porDia.get(r.dia) || { dia: r.dia, ...zero() }, x = porTransp.get(t) || { transportadora: t, ...zero() };
+      for (const o of [d, x, tot]) { o[r.e] += r.n; o.total += r.n; }
+      porDia.set(r.dia, d); porTransp.set(t, x);
+    }
+    const fora = await q(`select numero, numero_loja, cliente, transportadora, criado_em, saiu_em from separacoes
+      where saiu_sem_wms and criado_em >= now() - make_interval(days => $1) order by saiu_em desc limit 20`, [dias]);
+    return { ...tot, porDia: [...porDia.values()].sort((a, b) => a.dia.localeCompare(b.dia)), porTransp: [...porTransp.values()].sort((a, b) => b.total - a.total),
+      foraLista: fora.map(r => ({ numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: transpMarket(r.transportadora, r.numero_loja), entrouEm: r.criado_em, saiuEm: r.saiu_em })) };
   }
   async function excluirEndereco(u, d) {
     const e = lerEndereco(d.endereco); if (!e) erro('Endereço inválido.');
@@ -1027,16 +1053,34 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
           [id, String(det.numero || ''), String(det.numeroLoja || ''), String((det.contato && det.contato.nome) || ''), det.data || null,
            JSON.stringify(await linhasDoPedido(det)), JSON.stringify(vendidosDoPedido(det)), transpMarket(await transporteDe(det), det.numeroLoja)]);
       }
-      for (const r of await q("select * from separacoes where status <> 'SEPARADO'")) await refazerLinhas(r);
-      // saiu das situações "a separar" sem ter sido separado (cancelado, mudou de situação...): sai da lista
-      if (!faltam) await q("delete from separacoes where status <> 'SEPARADO' and not (pedido_id = any($1::text[]))", [vistos]);
-      // separado que saiu das situações "a separar" já andou no Bling (ex.: conferido no Checkout): não é atrasado
-      if (!faltam) await q("update separacoes set fora_da_lista = not (pedido_id = any($1::text[])) where status = 'SEPARADO'", [vistos]);
-      await q("delete from separacoes where status = 'SEPARADO' and separado_em < now() - interval '30 days'");
+      for (const r of await q("select * from separacoes where status <> 'SEPARADO' and not saiu_sem_wms")) await refazerLinhas(r);
+      if (!faltam) {
+        // voltou para uma situação "a separar": volta para a lista
+        await q('update separacoes set saiu_sem_wms=false, saiu_em=null, saiu_situacao=null where saiu_sem_wms and pedido_id = any($1::text[])', [vistos]);
+        // saiu das situações "a separar" sem ter sido separado pelo WMS (ex.: conferido direto no Checkout): sai de todas
+        // as listas, mas fica guardado (marcado) para o indicador "Uso do WMS". Cancelado é apagado logo abaixo.
+        await q("update separacoes set saiu_sem_wms=true, saiu_em=now() where status <> 'SEPARADO' and not saiu_sem_wms and not (pedido_id = any($1::text[]))", [vistos]);
+        // separado que saiu das situações "a separar" já andou no Bling (ex.: conferido no Checkout): não é atrasado
+        await q("update separacoes set fora_da_lista = not (pedido_id = any($1::text[])) where status = 'SEPARADO'", [vistos]);
+      }
+      try { await conferirSaidos(inicio, nomes); } catch (e) { /* Bling fora: confere na próxima */ }
       await cfgSet('SEP_SYNC', agora().toISOString());
       try { if (Date.now() - inicio < 18000) await liberarSemSaldo(); } catch (e) { /* sem saldo agora: tenta na próxima */ }
       return { faltam };
     });
+  }
+  // Pedido que saiu da lista sem passar pelo WMS: confere a situação no Bling (poucos por vez, para não passar do tempo).
+  // Cancelado (ou apagado no Bling) não conta como "saiu por fora": é apagado. Os outros guardam a situação.
+  async function conferirSaidos(inicio, nomes) {
+    const cancelado = id => String(id) === '12' || /cancelad/i.test((nomes || {})[id] || '');
+    for (const r of await q('select pedido_id from separacoes where saiu_sem_wms and saiu_situacao is null order by saiu_em desc limit 8')) {
+      if (Date.now() - inicio > 20000) break;
+      let sit;
+      try { const det = (await bling('get', '/pedidos/vendas/' + r.pedido_id)).data; sit = String((det && det.situacao && det.situacao.id) ?? '?'); }
+      catch (e) { if (/^Bling 404/.test(String(e.message))) sit = 'APAGADO'; else break; }
+      if (sit === 'APAGADO' || cancelado(sit)) await q('delete from separacoes where pedido_id=$1 and saiu_sem_wms', [r.pedido_id]);
+      else await q('update separacoes set saiu_situacao=$2 where pedido_id=$1', [r.pedido_id, sit]);
+    }
   }
   // Pedidos atrasados: ainda não conferidos na bancada e esperando há mais que o limite (Administração › Separação).
   // A espera conta de quando o pedido entrou na separação (chegou numa situação marcada), não da data da venda:
@@ -1045,7 +1089,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const h = (await cfg()).atrasoHoras;
     const rs = await q(`select pedido_id, numero, numero_loja, cliente, status, transportadora,
         extract(epoch from now() - criado_em)/3600 as horas
-      from separacoes where conferido_em is null and not fora_da_lista
+      from separacoes where conferido_em is null and not fora_da_lista and not saiu_sem_wms
         and criado_em < now() - make_interval(hours => $1)
       order by horas desc limit 50`, [h]);
     return { limiteHoras: h, pedidos: rs.map(r => ({ id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: transpMarket(r.transportadora, r.numero_loja),
@@ -1053,7 +1097,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   async function listaSeparacao(d) {
     const sync = d && d.atualizar ? await sincronizarPedidos() : { faltam: 0 };
-    const rs = await q(`select * from separacoes where status <> 'SEPARADO' or separado_em > now() - interval '1 day'
+    const rs = await q(`select * from separacoes where not saiu_sem_wms and (status <> 'SEPARADO' or separado_em > now() - interval '1 day')
                         order by (status = 'SEPARADO'), separado_em desc nulls last, data nulls last, numero`);
     for (const r of rs) r.vendidos = await vendidosCanon(lista(r.vendidos));
     return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, pedidos: rs.map(r => {
@@ -1063,12 +1107,22 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         vendidos: lista(r.vendidos) };
     }) };
   }
-  // Pedidos já separados (o banco guarda 30 dias): os mais novos primeiro, com quem separou e quem conferiu
+  // Pedidos já separados (o banco guarda 18 meses): os dos últimos N dias (até 90), os mais novos primeiro, com quem separou
+  // e quem conferiu. Com d.termo (número do pedido, da loja ou cliente): procura em todo o histórico guardado.
+  const GUARDA_SEPARADOS = 548; // dias (18 meses)
   async function separados(d) {
-    const dias = Math.min(30, Math.max(1, Number(d && d.dias) || 30));
-    const rs = await q(`select pedido_id, numero, numero_loja, cliente, data, usuario, transportadora, separado_em, conferido_em, conferido_por, itens, vendidos
-                        from separacoes where status = 'SEPARADO' and coalesce(separado_em, conferido_em) > now() - make_interval(days => $1)
-                        order by coalesce(separado_em, conferido_em) desc limit 500`, [dias]);
+    const termo = String((d && d.termo) || '').trim().replace(/^#/, '').slice(0, 60);
+    const cols = `pedido_id, numero, numero_loja, cliente, data, usuario, transportadora, separado_em, conferido_em, conferido_por, itens, vendidos`;
+    let rs;
+    if (termo) {
+      const like = '%' + termo.toLowerCase().replace(/[\\%_]/g, c => '\\' + c) + '%';
+      rs = await q(`select ${cols} from separacoes where status = 'SEPARADO' and (numero = $1 or upper(numero_loja) = upper($1) or lower(cliente) like $2)
+                    order by coalesce(separado_em, conferido_em) desc nulls last limit 100`, [termo, like]);
+    } else {
+      const dias = Math.min(90, Math.max(1, Number(d && d.dias) || 90));
+      rs = await q(`select ${cols} from separacoes where status = 'SEPARADO' and coalesce(separado_em, conferido_em) > now() - make_interval(days => $1)
+                    order by coalesce(separado_em, conferido_em) desc limit 5000`, [dias]);
+    }
     for (const r of rs) r.vendidos = await vendidosCanon(lista(r.vendidos));
     return rs.map(r => { const it = lista(r.itens);
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, usuario: r.usuario || '', transportadora: transpMarket(r.transportadora, r.numero_loja),
@@ -1101,6 +1155,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function montarPedido(id, qq = q) {
     const r = (await qq('select * from separacoes where pedido_id=$1', [String(id)]))[0];
     if (!r) erro('Esse pedido não está na lista de separação. Atualize a lista.');
+    if (r.saiu_sem_wms) erro(`O pedido #${r.numero || r.pedido_id} saiu da lista de separação no Bling (mudou de situação lá). Atualize a lista.`);
     const it = lista(r.itens), li = objeto(r.lidos);
     const ids = it.filter(l => l.produtoId).map(l => l.produtoId), ends = await enderecosDe([...ids, ...it.filter(l => l.endProduto).map(l => l.endProduto)]);
     const cods = new Map((await produtos('where id = any($1::text[])', [[...ids, ...it.filter(l => l.endProduto).map(l => l.endProduto)]])).map(p => [p.id, [p.codigo, p.gtin, p.gtin_embalagem].filter(Boolean)]));
@@ -1116,7 +1171,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       return { ...v, produtoId: p ? p.id : '', codigos: [v.codigo, p && p.gtin, p && p.gtin_embalagem, f && f.codigo, f && f.gtin, f && f.gtin_embalagem].filter(Boolean) }; });
     // outros pedidos do mesmo cliente ainda não conferidos: podem ir na mesma caixa (ex.: a máquina num pedido e os acessórios em outro)
     const juntos = r.conferido_em || !String(r.cliente || '').trim() ? [] : (await qq(`select pedido_id, numero, status, vendidos from separacoes
-        where pedido_id <> $1 and conferido_em is null and not fora_da_lista and lower(trim(cliente)) = lower(trim($2)) order by numero`, [r.pedido_id, r.cliente]))
+        where pedido_id <> $1 and conferido_em is null and not fora_da_lista and not saiu_sem_wms and lower(trim(cliente)) = lower(trim($2)) order by numero`, [r.pedido_id, r.cliente]))
       .map(x => ({ id: x.pedido_id, numero: x.numero, status: x.status, itens: lista(x.vendidos) }));
     for (const x of juntos) x.itens = (await vendidosCanon(x.itens)).map(v => ({ codigo: v.codigo, nome: v.nome, qtd: v.qtd }));
     return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, transportadora: transpMarket(r.transportadora, r.numero_loja),
@@ -1126,7 +1181,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // bipar o pedido: número do pedido, número da loja (marketplace) ou o id do Bling
   async function acharPedido(d) {
     const t = String(d.termo || '').trim().replace(/^#/, ''); if (!t) erro('Bipe ou digite o número do pedido.');
-    const r = (await q(`select pedido_id from separacoes where pedido_id=$1 or numero=$1 or (numero_loja <> '' and upper(numero_loja)=upper($1))
+    const r = (await q(`select pedido_id from separacoes where not saiu_sem_wms and (pedido_id=$1 or numero=$1 or (numero_loja <> '' and upper(numero_loja)=upper($1)))
                         order by (status = 'SEPARADO') limit 1`, [t]))[0];
     if (!r) erro(`O pedido ${t} não está na lista de separação. Toque em "Atualizar do Bling" e confira se ele está numa situação "a separar".`);
     return { id: r.pedido_id };
@@ -1298,6 +1353,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await q("delete from envios where criado_em < now() - interval '7 days'");
     await q("delete from sessoes where expira < now() - interval '1 day'");
     await q("delete from vendas where data < (now() - interval '400 days')::date");
+    // separados e os que saíram da lista sem passar pelo WMS: guardados por 18 meses (histórico e indicador "Uso do WMS")
+    await q(`delete from separacoes where (status = 'SEPARADO' and coalesce(separado_em, conferido_em, criado_em) < now() - make_interval(days => $1))
+               or (saiu_sem_wms and saiu_em < now() - make_interval(days => $1))`, [GUARDA_SEPARADOS]);
   }
   async function cronSeparacao() {
     if (!JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]').length) return { ok: true, pulou: 'situações da separação não escolhidas' };
@@ -1509,7 +1567,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // pedido que entrou na lista e ainda não foi avisado: manda a notificação (agrupa se forem muitos)
   async function avisarNovos() {
-    const novos = await q("select pedido_id, numero, numero_loja, cliente, transportadora, itens from separacoes where not avisado and status <> 'SEPARADO' order by numero");
+    const novos = await q("select pedido_id, numero, numero_loja, cliente, transportadora, itens from separacoes where not avisado and status <> 'SEPARADO' and not saiu_sem_wms order by numero");
     if (!novos.length) return 0;
     await q('update separacoes set avisado=true where pedido_id = any($1::text[])', [novos.map(r => r.pedido_id)]);
     if (!(await cfgGet('FCM_CONTA'))) return 0;
@@ -1800,8 +1858,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   async function abrirSeparacao(u, d) {
     const r = (await q('select * from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0];
-    if (r) await refazerLinhas(r);
-    await q("update separacoes set status='SEPARANDO', usuario=$2, iniciado_em=now() where pedido_id=$1 and status='ABERTO'", [String(d.pedidoId), u.nome]);
+    if (r && !r.saiu_sem_wms) await refazerLinhas(r);
+    await q("update separacoes set status='SEPARANDO', usuario=$2, iniciado_em=now() where pedido_id=$1 and status='ABERTO' and not saiu_sem_wms", [String(d.pedidoId), u.nome]);
     return montarPedido(d.pedidoId);
   }
   // Uma linha: confere a etiqueta do endereço e o produto bipado; só então grava a quantidade separada.
@@ -1835,6 +1893,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       } else if (!l.produtoId && !d.conferido) erro('Confira esse item à mão e confirme.');
       return onde;
   }
+  // linha confirmada à mão porque o produto não tem endereço (para o indicador): chave -> quantidade confirmada
+  function marcarSemEndereco(r, l, onde, qtd) {
+    const m = objeto(r.sem_endereco), k = chaveLinha(l);
+    if (!onde && qtd > 0) m[k] = qtd; else delete m[k];
+    return m;
+  }
   // desconta do endereço o que saiu dele; zerou, o endereço fica livre (devolve o endereço liberado)
   async function descontarEndereco(qq, u, l, onde, saiu, ped) {
     if (!onde || onde.quantidade === null || !saiu) return null;
@@ -1855,7 +1919,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return tx(async qq => {
       await travar(qq, 601);
       const r = (await qq('select * from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0];
-      if (!r) erro('Esse pedido não está na lista de separação.');
+      if (!r || r.saiu_sem_wms) erro('Esse pedido não está na lista de separação.');
       if (r.status === 'SEPARADO') erro('Este pedido já foi separado.');
       const it = lista(r.itens), li = objeto(r.lidos), l = it.find(x => chaveLinha(x) === d.chave);
       if (!l) erro('Item não encontrado no pedido.');
@@ -1864,7 +1928,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       if (!(qtd >= 0 && qtd <= l.qtd)) erro(`Quantidade precisa ser de 0 a ${l.qtd}.`);
       const antes = Number(li[chaveLinha(l)] || 0);
       li[chaveLinha(l)] = qtd;
-      await qq('update separacoes set lidos=$2::text::jsonb, usuario=$3, status=$4 where pedido_id=$1', [r.pedido_id, JSON.stringify(li), u.nome, 'SEPARANDO']);
+      await qq('update separacoes set lidos=$2::text::jsonb, usuario=$3, status=$4, sem_endereco=$5::text::jsonb where pedido_id=$1',
+        [r.pedido_id, JSON.stringify(li), u.nome, 'SEPARANDO', JSON.stringify(marcarSemEndereco(r, l, onde, qtd))]);
       const liberado = await descontarEndereco(qq, u, l, onde, qtd - antes, 'pedido ' + (r.numero || r.pedido_id));
       return { ...(await montarPedido(r.pedido_id, qq)), liberado };
     });
@@ -1892,7 +1957,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function abrirLote(u, d) {
     const ids = idsLote(d);
     for (const id of ids) {
-      const r = (await q('select * from separacoes where pedido_id=$1', [id]))[0]; if (!r) erro(`O pedido ${id} saiu da lista de separação. Atualize a lista.`);
+      const r = (await q('select * from separacoes where pedido_id=$1', [id]))[0]; if (!r || r.saiu_sem_wms) erro(`O pedido ${r ? '#' + r.numero : id} saiu da lista de separação. Atualize a lista.`);
       await refazerLinhas(r);
       await q("update separacoes set status='SEPARANDO', usuario=$2, iniciado_em=now() where pedido_id=$1 and status='ABERTO'", [id, u.nome]);
     }
@@ -1902,7 +1967,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const ids = idsLote(d);
     return tx(async qq => {
       await travar(qq, 601);
-      const rs = (await qq('select * from separacoes where pedido_id = any($1::text[])', [ids])).sort((a, b) => ids.indexOf(a.pedido_id) - ids.indexOf(b.pedido_id));
+      const rs = (await qq('select * from separacoes where pedido_id = any($1::text[]) and not saiu_sem_wms', [ids])).sort((a, b) => ids.indexOf(a.pedido_id) - ids.indexOf(b.pedido_id));
       const comLinha = rs.map(r => ({ r, li: objeto(r.lidos), l: lista(r.itens).find(x => chaveLinha(x) === d.chave) })).filter(x => x.l);
       if (!comLinha.length) erro('Item não encontrado nos pedidos do lote.');
       const onde = await validarLinha(comLinha[0].l, d);
@@ -1916,7 +1981,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         const novo = Math.min(x.l.qtd, Math.max(0, Math.round(resto * 1000) / 1000)); resto -= novo;
         const antes = Number(x.li[d.chave] || 0); if (novo === antes) continue;
         x.li[d.chave] = novo; saiu += novo - antes; mexidos.push(x.r.pedido_id); peds.push(x.r.numero || x.r.pedido_id);
-        await qq('update separacoes set lidos=$2::text::jsonb, usuario=$3, status=$4 where pedido_id=$1', [x.r.pedido_id, JSON.stringify(x.li), u.nome, 'SEPARANDO']);
+        await qq('update separacoes set lidos=$2::text::jsonb, usuario=$3, status=$4, sem_endereco=$5::text::jsonb where pedido_id=$1',
+          [x.r.pedido_id, JSON.stringify(x.li), u.nome, 'SEPARANDO', JSON.stringify(marcarSemEndereco(x.r, x.l, onde, novo))]);
       }
       const liberado = await descontarEndereco(qq, u, comLinha[0].l, onde, saiu, (peds.length === 1 ? 'lote: pedido ' : 'lote: pedidos ') + peds.join(', '));
       // pedido com tudo separado já fica SEPARADO (libera a conferência)
@@ -1939,7 +2005,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     });
   }
   async function reabrirSeparacao(d) {
-    await q("update separacoes set status='SEPARANDO', separado_em=null, lidos='{}'::jsonb where pedido_id=$1", [String(d.pedidoId)]);
+    await q("update separacoes set status='SEPARANDO', separado_em=null, lidos='{}'::jsonb, sem_endereco='{}'::jsonb where pedido_id=$1", [String(d.pedidoId)]);
     const r = (await q('select * from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0]; if (r) await refazerLinhas(r);
     return montarPedido(d.pedidoId);
   }
@@ -1947,7 +2013,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function statusSeparacao(p) {
     const k = String(p.pedido || '').trim(), id = String(p.pedidoId || '').trim();
     if (!k && !id) return { ok: false, erro: 'Informe o pedido.' };
-    const r = (await q('select pedido_id, numero, status, usuario, separado_em from separacoes where pedido_id = any($1::text[]) or numero = any($1::text[]) or (numero_loja <> \'\' and numero_loja = any($1::text[])) order by (status = \'SEPARADO\') desc limit 1', [[k, id].filter(Boolean)]))[0];
+    const r = (await q('select pedido_id, numero, status, usuario, separado_em from separacoes where not saiu_sem_wms and (pedido_id = any($1::text[]) or numero = any($1::text[]) or (numero_loja <> \'\' and numero_loja = any($1::text[]))) order by (status = \'SEPARADO\') desc limit 1', [[k, id].filter(Boolean)]))[0];
     if (!r) return { ok: true, encontrado: false, separado: false };
     return { ok: true, encontrado: true, separado: r.status === 'SEPARADO', status: r.status, numero: r.numero, usuario: r.usuario, separadoEm: r.separado_em };
   }

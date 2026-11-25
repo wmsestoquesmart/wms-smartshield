@@ -62,7 +62,7 @@ async def main():
         # operador
         await menu(pg, 'sair'); await pg.click('text=Eduardo')
         for k in '4321': await pg.click(f'[data-k="{k}"]')
-        await pg.click('[data-k="ok"]'); await expect(pg.locator('#dCont')).to_be_visible()
+        await pg.click('[data-k="ok"]'); await expect(pg.locator('#dSep')).to_be_visible()
         await menu(pg, 'saida'); await pg.fill('#cod', '7898976428323'); await pg.press('#cod', 'Enter')
         await expect(pg.locator('.sel')).to_contain_text('CABO USB-C')
         await pg.click('[data-qdqtd="1"]'); await pg.click('[data-m="Uso interno"]'); await pg.click('#dar')
@@ -124,7 +124,7 @@ async def main():
         # recarregar a página mantém a sessão
         await menu(pg, 'config'); await pg.click('[data-cx=azul]'); await pg.click('[data-cx=laranja]')
         await pg.click('#ttl'); assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'tocar fora não desfaz a cor'
-        await pg.click('#marca'); await expect(pg.locator('#dCont')).to_be_visible()
+        await pg.click('#marca'); await expect(pg.locator('#dSep')).to_be_visible()
         await expect(pg.locator('#dMov')).to_contain_text('Cabo USB-C'); await expect(pg.locator('[data-go=estoque]')).to_be_visible()  # Início: últimas entradas
         assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja'
         await pg.reload(); await expect(pg.locator('#dApr')).to_be_visible()

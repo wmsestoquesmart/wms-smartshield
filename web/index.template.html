@@ -1036,6 +1036,10 @@ html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-bra
 
 /* Vai acabar */
 .hritmo{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;border:1.5px solid color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 9%,var(--card));color:var(--ink);font:500 15px var(--font);cursor:pointer}
+.huso{display:flex;align-items:center;gap:10px;min-height:48px;text-align:left;padding:12px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px var(--font);cursor:pointer}
+.huso[hidden]{display:none!important}.huso>svg:first-child{color:var(--sucesso);width:20px;height:20px;flex:none}.huso span{flex:1;min-width:0}.huso b{font-variant-numeric:tabular-nums}.huso>svg:last-child{width:18px;height:18px;color:var(--mute);flex:none}
+.huso.baixo{border-color:color-mix(in srgb,var(--warn) 50%,transparent);background:color-mix(in srgb,var(--warn) 8%,var(--card))}.huso.baixo>svg:first-child{color:var(--warn)}
+.huso:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .hritmo[hidden]{display:none!important}.hritmo>svg:first-child{color:var(--bad);width:20px;height:20px;flex:none}.hritmo span{flex:1}.hritmo>svg:last-child{width:18px;height:18px;color:var(--mute)}
 .rit-cab .rit-res{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.rit-res .num{font:800 40px/1 var(--font);color:var(--bad)}
 .rit-carga{margin:10px 0}.rit-carga .pc-barra{margin-top:6px}
@@ -1361,6 +1365,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .feitos .feitos-bts .btn svg{width:16px;height:16px}.feitos-bts .btn svg{width:17px;height:17px}
 .feitos #verfeitos{margin:0}.feitos #verfeitos svg{transition:transform .2s ease}
 @media (min-width:768px){dialog#seps{width:min(640px,calc(100vw - 32px))}}
+.seps-mais{display:flex;margin:10px auto 4px}.seps-antigo{width:100%;min-height:48px;margin:12px 0 4px}.seps-nota{margin:12px 4px 4px;text-align:center}
 .seps-busca{display:flex;gap:8px;align-items:center;padding:0 16px 10px}.seps-busca>.busca{flex:1}.seps-busca input{min-height:46px}
 #seps .mv-lista{padding:0 16px 16px}#seps .pf{border-bottom:1px solid var(--line);padding:12px 4px;border-radius:0}#seps .pf:hover{background:var(--card2)}
 #seps .mv-dia{display:flex;justify-content:space-between;align-items:center}#seps .mv-dia span{font-weight:700;color:var(--mute)}
@@ -1498,6 +1503,19 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 }
 body.com-lateral #app[data-tela=indic]{display:block}
 
+/* Uso do WMS: pelo WMS (verde), por fora (vermelho), ainda na lista (cinza) */
+.u-wm{background:var(--sucesso)!important}.u-fo{background:var(--bad)!important}.u-ab{background:var(--line2)!important}
+#ixUso{scroll-margin-top:84px}
+.u-res{display:flex;align-items:center;gap:14px;margin:-2px 0 14px}.u-res>span{display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:600;min-width:0}.u-res small{font-size:13px;font-weight:400;color:var(--mute);line-height:1.35}
+.u-pct{font:800 34px/1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink);flex:none}.u-pct i{font-style:normal;font-size:17px;margin-left:2px;color:var(--mute)}
+.u-pct.ix-bom{color:var(--sucesso)}.u-pct.ix-med{color:var(--warn)}.u-pct.ix-ruim{color:var(--bad)}
+.u-col{display:flex;flex-direction:column;width:100%;border-radius:4px 4px 0 0;overflow:hidden}.u-col i{display:block;width:100%;min-height:0;border-radius:0!important;opacity:1!important}
+.ix-b:hover .u-col{filter:brightness(1.08)}
+.u-leg{margin:10px 0 4px}.u-sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+.u-grade{display:grid;gap:18px;margin-top:14px}.u-h4{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.u-bar{display:flex}.u-bar i{border-radius:0}.u-bar i:first-child{border-radius:4px 0 0 4px}
+.u-nota{margin:0 0 6px;font-size:13.5px}.u-vz{color:var(--mute);background:var(--card2);font-weight:700}
+@media (min-width:900px){.u-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}}
 /* dia parado (domingo/feriado): fora da média, marcado no gráfico */
 .ix-b.parado::before{content:'';position:absolute;inset:0;border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 9%,transparent) 0 3px,transparent 3px 7px);z-index:0}
 .ix-b.parado i{position:relative;z-index:1;opacity:.45}
@@ -1765,7 +1783,7 @@ const DA_TELA = new Set(['separacao', 'contagemDoDia', 'abrirSeparacao', 'abrirL
   'indicadores', 'separados', 'minhasSaidas', 'ultimosEstoque', 'usuarios', 'produtosAdmin', 'semEndereco', 'etiquetas', 'historicoEndereco']);
 // tempo máximo de espera (ms); as que falam muito com o Bling esperam mais
 const LENTAS = { finalizarPedido: 90000, concluirRecebimento: 90000, sincronizar: 60000, listarProdutos: 60000, vaiAcabar: 60000, liberarSemSaldo: 60000,
-  separacao: 45000, indicadores: 45000, decidir: 45000, arquivoEtiqueta: 40000, testarNotificacao: 30000, saldoProduto: 30000 };
+  separacao: 45000, indicadores: 45000, separados: 45000, decidir: 45000, arquivoEtiqueta: 40000, testarNotificacao: 30000, saldoProduto: 30000 };
 let SAINDO = false;
 // 3D (three.js): baixa uma vez só e fica guardado. Começa sozinho pouco depois de entrar (quando o aparelho está livre),
 // para o Mapa e a caixa da separação abrirem sem esperar o download.
@@ -2239,6 +2257,16 @@ async function verMovimentos() {
   d.showModal(); $('#mvfecha').focus();
   carregar();
 }
+// Uso do WMS: o último dia antes de hoje com pedidos entrando na separação ("Ontem", ou "Sexta" depois do domingo)
+const diaSP = (ms = Date.now()) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+function usoUltimoDia(uso) {
+  const hoje = diaSP(), ontem = diaSP(Date.now() - 864e5);
+  const d = (uso.porDia || []).filter(x => x.dia < hoje && x.total > 0 && x.total > x.aberto).pop(); if (!d) return null;
+  const sem = new Date(d.dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '');
+  const rot = d.dia === ontem ? 'Ontem' : sem.charAt(0).toUpperCase() + sem.slice(1);
+  const feitos = d.wms + d.fora; // os que ainda estão na lista não contam (nem pelo WMS, nem por fora)
+  return { rot, dia: d.dia, wms: d.wms, fora: d.fora, total: feitos, pct: Math.round(d.wms / feitos * 100) };
+}
 async function telaHome() {
   // Admin: pedidos para separar e aprovações em destaque, os números dos últimos 7 dias e um quadro de movimentações (saídas e entradas juntas).
   // Operador: pedidos para separar em destaque, os números (se tiver acesso aos Indicadores) e os botões de entrada e saída.
@@ -2256,6 +2284,7 @@ async function telaHome() {
       <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>
     ${u.admin ? `<button class="card dc larga haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><div class="apr-det so-desk" id="dAprDet"></div><small class="note" id="dApr2">&nbsp;</small></button>${ind}`
       : `${ind}<div class="hacoes larga"><button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
+    ${u.admin ? `<button class="card toda huso" id="cUso" hidden>${ic('grafico')}<span id="dUso"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<button class="card toda hritmo" id="cRit" data-go="ritmo" hidden>${ic('alerta')}<span id="dRit"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<div class="card toda hmov"><div class="hm-cab"><h3>Últimas movimentações</h3><button type="button" class="hm-ver" id="verMov">Ver todas ${ic('chevron-right')}</button></div>
       <div class="hm-lista" id="dMov">${esqLinhas(3)}</div>
@@ -2288,7 +2317,16 @@ async function telaHome() {
       tile('Tempo por pedido', sp.tempoMedio === null ? '—' : `${n(sp.tempoMedio)}<small> min</small>`, sp.tempoMedio === null ? 'Ainda sem tempo medido' : 'em média, do início ao fim da separação') +
       tile('Contagens certas', pctC === null ? '—' : `${pctC}<small>%</small>`, pctC === null ? 'Nenhuma contagem na semana' : `${ct.certas} de ${plural(ct.total, 'contagem', 'contagens')} sem diferença`) +
       tile('Endereços ocupados', pctE === null ? '—' : `${pctE}<small>%</small>`, pctE === null ? 'Nenhum endereço criado' : `${n(en.ocupados)} de ${n(en.total)}${en.produtosSemEndereco ? ` · ${plural(en.produtosSemEndereco, 'produto', 'produtos')} sem endereço` : ''}`);
-    el.removeAttribute('aria-busy'); caberHome();
+    el.removeAttribute('aria-busy');
+    // admin: quantos pedidos do último dia passaram pelo WMS (leva aos Indicadores, no bloco "Uso do WMS")
+    const ud = u.admin && r.uso ? usoUltimoDia(r.uso) : null, cu = $('#cUso');
+    if (ud && cu) {
+      put('dUso', ud.fora ? `${ud.rot}: <b>${n(ud.wms)} de ${n(ud.total)}</b> ${ud.total === 1 ? 'pedido passou' : 'pedidos passaram'} pelo WMS (${ud.pct}%)`
+        : `${ud.rot}: <b>${ud.total === 1 ? 'o pedido passou' : `todos os ${n(ud.total)} pedidos passaram`}</b> pelo WMS`);
+      cu.classList.toggle('baixo', ud.pct < 80); cu.hidden = false;
+      cu.onclick = () => { S.indFoco = 'uso'; S.indDias = 7; ir('indic'); };
+    }
+    caberHome();
   }).catch(e => { const el = $('#dInd'); if (el) { el.removeAttribute('aria-busy'); el.innerHTML = `<p class="note ind-erro">Não consegui carregar os números agora: ${esc(String(e.message || e).slice(0, 80))}</p>`; } });
   if (!u.admin) return;
   call('pendentes').then(p => {
@@ -3144,35 +3182,47 @@ function linhaSeparado(p) {
       ${quem ? `<small class="pf-quem">${quem}</small>` : ''}</div>
     ${p.conferidoEm ? `<span class="pf-st ok">${ic('check')} Conferido</span>` : `<span class="pf-st falta">${ic('clock')} Falta conferir</span>`}</div>`;
 }
-// todos os pedidos separados (até 30 dias): busca, filtro e separados por dia; tocar abre o pedido
+// todos os pedidos separados (últimos 90 dias; mais antigos pela busca, até 18 meses): busca, filtro e separados por dia; tocar abre o pedido
 async function verSeparados() {
   let d = $('#seps'); if (!d) { d = document.createElement('dialog'); d.id = 'seps'; d.setAttribute('aria-labelledby', 'sepst'); document.body.appendChild(d); }
-  let l = null, filtro = 'todos', termo = '';
-  d.innerHTML = `<div class="mv-cab"><div><h2 id="sepst">Pedidos separados</h2><div class="note">Últimos 30 dias</div></div><button type="button" class="mv-x" id="sepsx" aria-label="Fechar">${ic('x')}</button></div>
+  let l = null, filtro = 'todos', termo = '', ver = 120, antigos = null; // antigos = { termo, lista } da busca no histórico
+  d.innerHTML = `<div class="mv-cab"><div><h2 id="sepst">Pedidos separados</h2><div class="note">Últimos 90 dias · mais antigos pela busca</div></div><button type="button" class="mv-x" id="sepsx" aria-label="Fechar">${ic('x')}</button></div>
     <div class="seps-busca"><label class="sr" for="sepsq">Procurar pedido</label><div class="busca" style="margin:0">${ic('lupa')}<input id="sepsq" type="search" placeholder="Pedido ou cliente" autocomplete="off"></div><span id="sepsfb"></span></div>
     <div class="mv-lista" id="sepsl">${esqLinhas(4)}</div>`;
   const fechar = () => { d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
   $('#sepsx').onclick = fechar; d.oncancel = e => { e.preventDefault(); fechar(); }; d.onclick = e => { if (e.target === d) fechar(); };
   const diaDe = x => { const t = new Date(x).toDateString(); return t === new Date().toDateString() ? 'Hoje' : t === new Date(Date.now() - 864e5).toDateString() ? 'Ontem'
-    : (s => s.charAt(0).toUpperCase() + s.slice(1))(new Date(x).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })); };
+    : (s => s.charAt(0).toUpperCase() + s.slice(1))(new Date(x).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', ...(new Date(x).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })); };
   const nomes = { todos: 'Todos', conf: 'Conferidos', falta: 'Falta conferir' };
   const barra = () => { $('#sepsfb').innerHTML = filtroBtn('sepsfil', filtro === 'todos' ? '' : nomes[filtro], filtro !== 'todos');
     $('#sepsfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Conferência', opcoes: Object.entries(nomes).map(([k, t]) => [k, t, !l ? null : k === 'todos' ? l.length : l.filter(p => !!p.conferidoEm === (k === 'conf')).length]), valor: filtro, padrao: 'todos' }],
       e => { filtro = e.st; barra(); draw(); }); };
   const draw = () => {
     if (!l) return;
-    const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), t = n(termo.trim());
-    const v = l.filter(p => (filtro === 'todos' || !!p.conferidoEm === (filtro === 'conf')) && (!t || n(p.numero).includes(t) || n(p.numeroLoja).includes(t) || n(p.cliente).includes(t)));
+    const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), t = n(termo.trim().replace(/^#/, ''));
+    // busca no hist\u00f3rico (mais de 90 dias) para o mesmo termo: junta com a lista
+    const base = antigos && antigos.termo === termo.trim() ? [...l, ...antigos.lista.filter(a => !l.some(p => p.id === a.id))] : l;
+    const v = base.filter(p => (filtro === 'todos' || !!p.conferidoEm === (filtro === 'conf')) && (!t || n(p.numero).includes(t) || n(p.numeroLoja).includes(t) || n(p.cliente).includes(t)));
     let dia = '', h = '';
-    v.forEach(p => { const dd = diaDe(p.separadoEm); if (dd !== dia) { dia = dd; h += `<div class="mv-dia">${esc(dd)}<span>${v.filter(x => diaDe(x.separadoEm) === dd).length}</span></div>`; } h += linhaSeparado(p); });
+    // conta por dia de todos; desenha s\u00f3 os primeiros (a lista de 90 dias pode ter milhares)
+    const porDia = {}; v.forEach(p => { const dd = diaDe(p.separadoEm); porDia[dd] = (porDia[dd] || 0) + 1; });
+    v.slice(0, ver).forEach(p => { const dd = diaDe(p.separadoEm); if (dd !== dia) { dia = dd; h += `<div class="mv-dia">${esc(dd)}<span>${porDia[dd]}</span></div>`; } h += linhaSeparado(p); });
+    if (v.length > ver) h += `<button type="button" class="fx-link seps-mais" id="sepsmais">Ver mais ${Math.min(120, v.length - ver)} ${ic('chevron-down')}</button>`;
+    const buscou = antigos && antigos.termo === termo.trim();
+    if (t && !buscou) h += `<button type="button" class="btn sec seps-antigo" id="sepsant">${ic('lupa')} Procurar "${esc(termo.trim())}" nos mais antigos</button>`;
+    else if (buscou && !antigos.lista.length) h += '<p class="note seps-nota">Nada com esse termo nos \u00faltimos 18 meses.</p>';
     $('#sepsl').innerHTML = h || `<div class="vazio">${t ? `Nenhum pedido separado com "${esc(termo.trim())}".` : 'Nenhum pedido separado aqui.'}</div>`;
+    const vm = $('#sepsmais'); if (vm) vm.onclick = () => { ver += 120; draw(); };
+    const ba = $('#sepsant'); if (ba) ba.onclick = async () => { const tt = termo.trim();
+      try { busy(ba, true); const r = await call('separados', { termo: tt }); antigos = { termo: tt, lista: r }; if (termo.trim() === tt) draw(); }
+      catch (e) { toast(e.message, 'bad'); busy(ba, false); } };
     $('#sepsl').querySelectorAll('[data-ped]').forEach(el => { el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
       el.onclick = async () => { try { busy($('#sepsl'), true); SEP.lote = null; SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); await endsRota().catch(() => {}); SEP.atual = null; d.close(); ir('pedido'); }
         catch (e) { toast(e.message, 'bad'); } finally { busy($('#sepsl'), false); } }; });
   };
-  $('#sepsq').oninput = e => { termo = e.target.value; draw(); };
+  $('#sepsq').oninput = e => { termo = e.target.value; ver = 120; draw(); };
   barra(); d.showModal();
-  try { l = await call('separados', { dias: 30 }); barra(); draw(); } catch (e) { mostrarErro($('#sepsl'), e, () => verSeparados()); }
+  try { l = await call('separados', { dias: 90 }); barra(); draw(); } catch (e) { mostrarErro($('#sepsl'), e, () => verSeparados()); }
 }
 async function telaSeparar(atualizar) {
   let r;
@@ -4905,20 +4955,58 @@ async function telaIndic() {
         <span class="ix-dif ${x.soma < 0 ? 'neg' : 'pos'}">${x.soma > 0 ? '+' : x.soma < 0 ? '−' : ''}${n(Math.abs(x.soma))}</span></div>`).join('')}</div>`;
   // ---- movimento nos endereços
   const mend = !movs.length ? vazio('Nada registrado no período.') : `<div class="ix-mend">${movs.map(x => { const h = HIST_ACAO[x.acao] || [x.acao, 'var(--mute)']; return `<div><i style="background:${h[1]}"></i><span>${esc(h[0])}</span><b>${n(x.n)}</b></div>`; }).join('')}</div>`;
-  const cartao = (tit, extra, corpo, cls = '') => `<section class="card ix-card ${cls}"><div class="ix-cab"><h3>${tit}</h3>${extra ? `<span class="ix-extra">${extra}</span>` : ''}</div>${corpo}</section>`;
+  const cartao = (tit, extra, corpo, cls = '', id = '') => `<section class="card ix-card ${cls}"${id ? ` id="${id}"` : ''}><div class="ix-cab"><h3>${tit}</h3>${extra ? `<span class="ix-extra">${extra}</span>` : ''}</div>${corpo}</section>`;
+  // ---- uso do WMS: dos pedidos que entraram na separação, quantos foram separados aqui e quantos saíram por fora no Bling
+  const us = r.uso || { total: 0, wms: 0, fora: 0, aberto: 0, porDia: [], porTransp: [], foraLista: [] };
+  const usPct = (w, f) => w + f ? Math.round(w / (w + f) * 100) : null, usoP = usPct(us.wms, us.fora);
+  const mapaU = Object.fromEntries(us.porDia.map(x => [x.dia, x])), dsU = [];
+  for (let i = r.dias - 1; i >= 0; i--) { const d = diaSP(Date.now() - i * 864e5); dsU.push([d, mapaU[d] || { total: 0, wms: 0, fora: 0, aberto: 0 }]); }
+  const topoU = Math.max(2, Math.ceil(Math.max(1, ...dsU.map(([, x]) => x.total)) / 2) * 2), hojeSP = diaSP();
+  const grafU = `<div class="ix-graf" role="img" aria-label="Pedidos que entraram na separação por dia: ${n(us.wms)} pelo WMS, ${n(us.fora)} por fora">
+      <div class="ix-y" aria-hidden="true"><span>${topoU}</span><span>${topoU / 2}</span><span>0</span></div>
+      <div class="ix-area"><div class="ix-plot"><div class="ix-gl" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="ix-barras" style="gap:${dsU.length > 45 ? 1 : 2}px">${dsU.map(([d, x], ix) => { const ponta = ix < dsU.length * .15 ? ' esq' : ix > dsU.length * .85 ? ' dir' : '', p = usPct(x.wms, x.fora);
+          return `<div class="ix-b${d === hojeSP ? ' hoje' : ''}${ponta}" data-t="${dm(d)} · ${x.total ? `${x.wms} pelo WMS, ${x.fora} por fora${x.aberto ? `, ${x.aberto} na lista` : ''}${p === null ? '' : ` (${p}%)`}` : 'nenhum pedido'}">
+            <span class="u-col" style="height:${x.total ? Math.max(2, x.total / topoU * 100) : 0}%"><i class="u-ab" style="flex:${x.aberto}"></i><i class="u-fo" style="flex:${x.fora}"></i><i class="u-wm" style="flex:${x.wms}"></i></span></div>`; }).join('')}</div></div>
+        <div class="ix-x" aria-hidden="true" style="gap:${dsU.length > 45 ? 1 : 2}px">${dsU.map(([d], i) => `<span>${i % passo === 0 || i === dsU.length - 1 ? dm(d) : ''}</span>`).join('')}</div></div></div>`;
+  // por transportadora (Correios, Azul, Shopee, Mercado Livre…), a que mais teve pedidos primeiro
+  const gU = {}; us.porTransp.forEach(x => { const g = grupoTransp(x.transportadora, ''), a = gU[g] = gU[g] || { g, total: 0, wms: 0, fora: 0, aberto: 0 }; ['total', 'wms', 'fora', 'aberto'].forEach(k => a[k] += x[k]); });
+  const trU = Object.values(gU).sort((a, b) => b.total - a.total || a.g.localeCompare(b.g));
+  const fdt = x => x ? new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const usoCorpo = !us.total ? vazio('Nenhum pedido entrou na separação no período.') : `
+      <div class="u-res"><b class="u-pct ${usoP === null ? '' : usoP >= 90 ? 'ix-bom' : usoP >= 70 ? 'ix-med' : 'ix-ruim'}">${usoP === null ? '—' : usoP + '<i>%</i>'}</b>
+        <span>${usoP === null ? 'Nenhum pedido saiu da lista ainda' : 'dos pedidos passaram pelo WMS'}<small>${plural(us.wms, 'separado', 'separados')} pelo WMS · ${n(us.fora)} ${us.fora === 1 ? 'saiu' : 'saíram'} por fora no Bling${us.aberto ? ` · ${n(us.aberto)} ainda na lista` : ''}</small></span></div>
+      ${grafU}
+      <div class="ix-leg u-leg"><span><i class="u-sw u-wm"></i>Pelo WMS</span><span><i class="u-sw u-fo"></i>Saiu por fora</span><span><i class="u-sw u-ab"></i>Ainda na lista</span></div>
+      <div class="u-grade"><div><h4 class="u-h4">Por transportadora</h4><div class="ix-sai">${trU.map(x => { const p = usPct(x.wms, x.fora), f = x.wms + x.fora;
+        return `<div class="ix-s"><div class="ix-pt"><span>${esc(x.g)}</span><span>${f ? `<b>${n(x.wms)}</b> de ${n(f)} · ${p}%` : 'na lista'}</span></div>
+          <div class="ix-bar u-bar"><i class="u-wm" style="width:${x.total ? x.wms / x.total * 100 : 0}%"></i><i class="u-fo" style="width:${x.total ? x.fora / x.total * 100 : 0}%"></i></div>
+          <small>${[x.fora ? `${n(x.fora)} por fora` : '', x.aberto ? `${n(x.aberto)} na lista` : '', !x.fora && f ? 'todos pelo WMS' : ''].filter(Boolean).join(' · ')}</small></div>`; }).join('')}</div></div>
+      <div><h4 class="u-h4">Últimos que saíram por fora</h4>${!us.foraLista.length ? vazio(`${ic('check')} Nenhum pedido saiu por fora no período.`) : `<div class="ix-divs">${us.foraLista.slice(0, S.indFora || 6).map(x => `
+        <div class="ix-d"><div class="ix-dn"><b>#${esc(x.numero)} · ${esc(nomeCliente(x.cliente))}</b><small>${esc([transpCurta(x.transportadora, x.cliente), `entrou ${fdt(x.entrouEm)}`, `saiu ${fdt(x.saiuEm)}`].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>
+        ${us.foraLista.length > (S.indFora || 6) ? `<button type="button" class="fx-link ix-mais" id="foramais">Ver mais ${us.foraLista.length - (S.indFora || 6)} ${ic('chevron-down')}</button>` : ''}`}</div></div>
+      <p class="note ix-dica">Conta pelo dia em que o pedido entrou na separação (chegou numa situação "a separar" no Bling). Por fora: saiu dessa situação no Bling sem ser separado aqui, por exemplo conferido direto no Checkout. Cancelado não conta.</p>`;
+  // ---- itens confirmados à mão porque o produto não tinha endereço
+  const se = r.semEndereco || { linhas: 0, pedidos: 0, produtos: [] };
+  const semEnd = !se.linhas ? vazio(`${ic('check')} Nenhum item confirmado à mão no período.`) : `<p class="note u-nota">${plural(se.linhas, 'item foi confirmado', 'itens foram confirmados')} à mão em ${plural(se.pedidos, 'pedido', 'pedidos')}, porque o produto não tinha endereço. Guarde esses produtos numa prateleira (Endereços) para a separação ficar mais rápida.</p>
+      <div class="ix-divs">${se.produtos.map(x => `<div class="ix-d"><div class="ix-dn"><b>${esc(nomeCurto(x.nome || x.codigo))}</b><small>${esc(x.codigo || 'sem SKU')}</small></div><span class="ix-dif u-vz">${plural(x.vezes, 'vez', 'vezes')}</span></div>`).join('')}</div>`;
   $('#app').innerHTML = `<div class="ix-per" role="radiogroup" aria-label="Período">${[7, 30, 90].map(d => `<button type="button" role="radio" aria-checked="${d === dias}" class="${d === dias ? 'on' : ''}" data-dias="${d}">${d} dias</button>`).join('')}</div>
     <div class="ix-kpis">${kpis}</div>
+    ${cartao('Uso do WMS', us.total ? `<b>${n(us.total)}</b> ${us.total === 1 ? 'pedido' : 'pedidos'}` : '', usoCorpo, 'ix-larga', 'ixUso')}
     ${cartao('Pedidos separados por dia', `maior dia: <b>${max}</b>`, graf + (sp.pedidos ? `<p class="note ix-dica"><span class="ix-par" aria-hidden="true"></span> Domingos e feriados (nacionais e de Cianorte) ficam fora da média (${plural(uteis, 'dia de trabalho', 'dias de trabalho')} no período).</p>` : ''), 'ix-larga')}
     <div class="ix-grade"><div class="ix-col">
       ${cartao('Separação por pessoa', sp.porPessoa.length ? plural(sp.porPessoa.length, 'pessoa', 'pessoas') : '', pessoas)}
       ${cartao('Saídas sem nota', totS ? `<b>${n(totS)}</b> un` : '', saidas + `<div class="ix-ent">${ic('entrada')}<span>Entradas no período: <b>${n(r.entradas.un)} un</b> em ${plural(r.entradas.n, 'lançamento', 'lançamentos')}</span></div>`)}
       ${cartao('Movimento nos endereços', totMov ? `<b>${n(totMov)}</b>` : '', mend)}
+      ${cartao('Confirmados sem endereço', se.linhas ? plural(se.linhas, 'item', 'itens') : '', semEnd)}
     </div><div class="ix-col">
       ${cartao('Curva ABC', 'o que mais sai', abc)}
       ${cartao('Contagens que não bateram', ct.divergentes.length ? plural(ct.divergentes.length, 'produto', 'produtos') : '', divs)}
     </div></div>`;
   document.querySelectorAll('[data-dias]').forEach(b => b.onclick = () => { S.indDias = Number(b.dataset.dias); S.indAbc = 8; telaIndic(); });
   const am = $('#abcmais'); if (am) am.onclick = () => { S.indAbc = verAbc + 10; const y = scrollY; telaIndic().then(() => scrollTo(0, y)); };
+  const fm = $('#foramais'); if (fm) fm.onclick = () => { S.indFora = 20; const y = scrollY; telaIndic().then(() => scrollTo(0, y)); };
+  if (S.indFoco === 'uso') { S.indFoco = null; const b = $('#ixUso'); if (b) b.scrollIntoView({ block: 'start' }); }
   document.querySelectorAll('[data-abc]').forEach(b => b.onclick = () => {
     const x = r.abc[+b.dataset.abc], pos = r.abc.indexOf(x) + 1;
     confirmar({ titulo: esc(nomeCurto(x.nome)), ok: 'Fechar', corpo: `<dl class="resumo"><dt>Nome</dt><dd>${esc(x.nome)}</dd><dt>SKU</dt><dd><span class="sku">${esc(x.codigo)}</span></dd>
