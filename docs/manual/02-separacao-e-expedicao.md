@@ -76,6 +76,7 @@ Com tudo separado, toque **"Cheguei na bancada: conferir"**. A tela mostra o ped
    - **Bipe errado** (produto que não é do pedido, ou um a mais): a conferência fica com um **aviso vermelho fixo** e treme; o aviso só some no próximo bipe certo. O produto bipado certo pisca em verde.
    - **Sem mouse no PC:** o campo de bipe fica sempre ativo. Com tudo bipado, **Enter** (com o campo vazio) leva ao brinde; Enter de novo confirma o brinde; com tudo certo, Enter conclui.
    - Dentro da conferência, da separação de um pedido e da contagem, a barra de baixo do celular some (para não sair sem querer); use a seta ← para voltar.
+   - **Câmera:** a cada leitura aparece um aviso em cima da imagem: **verde** com o produto e quanto já foi conferido ("Cabo USB-C · 1 de 2"), ou **vermelho** com o motivo ("Esse produto não é deste pedido"). O **QR do Instagram** da caixa é ignorado: a câmera pega o código de barras logo abaixo dele.
    - Pelo celular, a câmera da conferência lê **um produto atrás do outro** sem fechar; feche quando terminar. O botão voltar do Android, com a câmera aberta, só fecha a câmera.
 5. A tela final mostra **"Pedido conferido"** e o que foi para a impressora (etiqueta de envio e DANFE). Dá para **imprimir de novo** ou **mandar para a outra bancada**. O WMS também:
    - muda a situação do pedido no Bling para a escolhida em Administração › Separação;
