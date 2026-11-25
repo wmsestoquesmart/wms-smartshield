@@ -4052,6 +4052,7 @@ async function montar3d(l) {
     $('#m3abre').onclick = () => abrirEnd('onde', { endereco: c.endereco, posicao: pos || '', conteudo: null, produto: null, resultados: [] });
   }
   async function tocar(e) {
+    if (!e) { aberto = null; info.innerHTML = ''; return; } // soltou a seleção no mapa
     mapa.marcar([e.codigo + (e.pos || '')], false);
     if (aberto && aberto.codigo === e.codigo && info.querySelector('.endbox')) return painel(aberto.c, e.pos || '');
     aberto = null;
@@ -4313,7 +4314,10 @@ async function mapa3d(el, lista, aoTocar) {
     if (!xy || Math.hypot(e.clientX - xy[0], e.clientY - xy[1]) > 6) return; xy = null;
     const r = renderer.domElement.getBoundingClientRect();
     ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam);
-    const hit = ray.intersectObjects(cxs, false)[0]; if (hit) aoTocar(hit.object.userData);
+    const hit = ray.intersectObjects(cxs, false)[0];
+    // tocar de novo no endereço escolhido, ou num lugar sem endereço, solta a seleção: todas as caixas voltam ao normal
+    if (hit && hit.object !== sel) return aoTocar(hit.object.userData);
+    if (sel || achados) { achados = null; sel = null; cores(); desenhar(); aoTocar(null); }
   });
   // ---- teclado: setas andam pelo galpão, Shift + setas giram/inclinam, + e - aproximam (segurar = contínuo)
   const tela = renderer.domElement; tela.tabIndex = 0;
