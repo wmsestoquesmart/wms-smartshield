@@ -4185,18 +4185,27 @@ function telaEnd() {
   return endOnde(box);
 }
 
+// Onde guardar na prateleira: inteira, posição A (1ª metade do caminho) ou B (2ª). cod = endereço (para o ícone da metade), se já se sabe.
+const escolhaPos = (cod, atual, attr) => `<span class="metades" role="group" aria-label="Onde guardar na prateleira">${[['', 'Inteira'], ['A', 'A · 1ª metade'], ['B', 'B · 2ª metade']]
+  .map(([v, t]) => `<button type="button" ${attr}="${v}" class="${atual === v ? 'on' : ''}" aria-pressed="${atual === v}">${v && cod ? metIc(metFisica(cod, v)) + ' ' : ''}${t}${v && cod ? ` (${ladoTxt(cod, v)})` : ''}</button>`).join('')}</span>`;
 // Produto sem endereço: guardar ali mesmo (Onde fica e busca do Mapa), sem ir para "Sem endereço"
 const formGuardar = () => `<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Este produto ainda não tem endereço.</b><br>Bipe a etiqueta da prateleira ou digite o endereço para guardar.</span></div>
+  <div style="margin:4px 0 8px"><div class="note">Guardar na prateleira:</div>${escolhaPos('', '', 'data-gp')}</div>
   <div class="g-campos"><input id="gEnd" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off" enterkeyhint="done" aria-label="Endereço">
   <input id="gQtd" type="number" inputmode="numeric" min="0" placeholder="Qtd (opcional)" aria-label="Quantidade guardada (opcional)">
   <button class="btn" id="gOk" type="button">Guardar</button></div></div>`;
 function ligarGuardar(produtoId, depois) {
   const en = $('#gEnd'), qt = $('#gQtd'), ok = $('#gOk'); if (!en) return;
+  let pos = '';
+  document.querySelectorAll('[data-gp]').forEach(b => b.onclick = () => {
+    pos = b.dataset.gp; document.querySelectorAll('[data-gp]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+  });
   const guardar = async () => {
-    const v = en.value.trim(); if (!v) { toast('Bipe ou digite o endereço', 'bad'); return en.focus(); }
-    if (!ehEndereco(v)) { toast(`"${v}" não é um endereço (ex.: R1-LA-P2-3)`, 'bad'); return en.focus(); }
+    const t = en.value.trim(); if (!t) { toast('Bipe ou digite o endereço', 'bad'); return en.focus(); }
+    if (!ehEndereco(t)) { toast(`"${t}" não é um endereço (ex.: R1-LA-P2-3)`, 'bad'); return en.focus(); }
+    const L = lerEnd(t), v = L.base + (L.pos || pos); // etiqueta 2A/2B bipada vale mais que o botão
     ok.disabled = true; ok.textContent = 'Guardando…';
-    try { const r = await call('vincularEndereco', { produtoId, endereco: v, quantidade: qt.value.trim() === '' ? undefined : qt.value }); toast('Guardado em ' + v.toUpperCase(), 'ok'); vibrate([60, 40, 60]); depois(r); }
+    try { const r = await call('vincularEndereco', { produtoId, endereco: v, quantidade: qt.value.trim() === '' ? undefined : qt.value }); toast('Guardado em ' + v, 'ok'); vibrate([60, 40, 60]); depois(r); }
     catch (e) { toast(e.message, 'bad'); ok.disabled = false; ok.textContent = 'Guardar'; }
   };
   ok.onclick = guardar;
@@ -4227,7 +4236,8 @@ async function endOnde(box) {
     const leitura = campoLeitura(lido, E.endereco ? 'Produto (nome ou SKU)' : 'Endereço ou produto',
       p => acao(box, async () => { await escolher(p); draw(); }), { endereco: true });
     let h = `<div class="card">${leitura.html}
-      ${E.endereco ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:400;font-size:14px;color:var(--ink)"><input type="checkbox" id="pp" style="width:22px;height:22px;flex:none" ${E.principal ? 'checked' : ''}><span>Guardar aqui como endereço <b>principal</b> (onde se pega no dia a dia)</span></label>` : ''}
+      ${E.endereco ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:400;font-size:14px;color:var(--ink)"><input type="checkbox" id="pp" style="width:22px;height:22px;flex:none" ${E.principal ? 'checked' : ''}><span>Guardar aqui como endereço <b>principal</b> (onde se pega no dia a dia)</span></label>
+        <div style="margin-top:10px"><div class="note">Guardar na prateleira:</div>${escolhaPos(E.endereco, E.posicao || '', 'data-gpos')}</div>` : ''}
       <div class="note" style="margin-top:8px">${E.endereco ? 'Cada produto bipado fica guardado neste endereço. Bipe outro endereço para trocar de prateleira.'
         : 'Bipe ou digite um endereço (ex.: R1-LA-P2-3) para ver e guardar produtos nele. Bipe um produto para ver onde ele fica.'}</div>
       ${E.resultados.length ? `<div style="margin-top:8px">${E.resultados.map((r, i) => `<div class="prod" data-r="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div>` : ''}</div>`;
@@ -4237,7 +4247,7 @@ async function endOnde(box) {
           <button class="btn sec" id="fecha" style="flex:none;width:auto;margin:0;padding:10px 14px">Fechar</button></div>
         <div class="list" style="margin-top:8px">${c.produtos.map(p => `<div class="it"><span><b>${esc(p.nome)}</b>${meia(p.metade, c.endereco)}<br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small>
           <br><label class="qtdend">Quantidade aqui <input type="number" inputmode="numeric" min="0" data-qtd="${esc(p.id)}" value="${p.quantidade === null || p.quantidade === undefined ? '' : p.quantidade}" placeholder="—"></label>
-          ${c.produtos.length > 1 ? `<br><span class="metades" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ['E', `A · 1ª (${ladoTxt(c.endereco, 'A')})`], ['D', `B · 2ª (${ladoTxt(c.endereco, 'B')})`]].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}">${v ? metIc(metFisica(c.endereco, POSICAO[v])) + ' ' : ''}${t}</button>`).join('')}</span>` : ''}</span>
+          <br><span class="metades" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ['E', `A · 1ª (${ladoTxt(c.endereco, 'A')})`], ['D', `B · 2ª (${ladoTxt(c.endereco, 'B')})`]].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}">${v ? metIc(metFisica(c.endereco, POSICAO[v])) + ' ' : ''}${t}</button>`).join('')}</span></span>
           <button class="chip" data-tira="${esc(p.id)}" style="flex:none">tirar</button></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>
         ${c.produtos.length > 1 ? `<div class="note" style="margin-top:8px">Dois produtos aqui? Marque A (a 1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha) ou B (a 2ª, à ${ladoTxt(c.endereco, 'B')}) em um deles: o outro vai sozinho para a outra posição. Depois imprima as etiquetas A e B.</div>` : ''}
         ${c.produtos.length ? '<div class="note" style="margin-top:6px">A quantidade é descontada a cada separação. Chegou a 0, o produto sai deste endereço.</div>' : ''}
@@ -4256,6 +4266,7 @@ async function endOnde(box) {
     if ($('#ritp')) call('ritmoProduto', { produtoId: E.produto.id }).then(r => { const el = $('#ritp'); if (el && r) el.innerHTML = ritmoTxt(r, 0); }).catch(() => {});
     document.querySelectorAll('[data-r]').forEach(el => el.onclick = async () => { await acao(box, () => escolher(E.resultados[+el.dataset.r])); draw(); });
     const pp = $('#pp'); if (pp) pp.onchange = () => { E.principal = pp.checked; };
+    document.querySelectorAll('[data-gpos]').forEach(b => b.onclick = () => { E.posicao = b.dataset.gpos; draw(); });
     const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; E.posicao = ''; draw(); };
     document.querySelectorAll('[data-tira]').forEach(b => b.onclick = async () => {
       await acao(box, async () => { await call('desvincularEndereco', { produtoId: b.dataset.tira, endereco: E.endereco }); E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); toast('Tirado de ' + E.endereco, 'ok'); }); draw();
