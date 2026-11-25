@@ -1550,6 +1550,16 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .hcont.meia .anel b small{font-size:11px!important}
 .cf-brinde-t small{font-size:12px}
 html[data-theme=dark] .btn:disabled{opacity:.62}
+
+/* caixa 3D: ver o pedido nas outras caixas e o que ficaria de fora */
+.cx3d-cxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cx3d-cx{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:6px 4px;border-radius:12px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.cx3d-cx b{font:800 17px/1.1 var(--font);font-variant-numeric:tabular-nums}.cx3d-cx small{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.cx3d-cx.cabe small{color:var(--sucesso)}.cx3d-cx.falta small{color:var(--bad)}
+.cx3d-cx.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.cx3d-cx:focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+.cx3d-ok{display:flex;align-items:center;gap:6px;margin:0}.cx3d-ok svg{width:16px;height:16px;color:var(--sucesso)}
+.cx3d-leg>div.fora em{font-style:normal;font-weight:700;color:var(--bad)}
 </style>
 </head>
 <body>
@@ -2908,32 +2918,61 @@ let V3D = null;
 async function abrirCaixa3D(vendidos, info) {
   const c = caixaDoPedido(vendidos); if (!c) return;
   let d = $('#cx3d'); if (!d) { d = document.createElement('dialog'); d.id = 'cx3d'; d.setAttribute('aria-labelledby', 'cx3dt'); document.body.appendChild(d); }
-  const r = c.res, cont = {}; c.itens.forEach(i => { (cont[i.sku] = cont[i.sku] || { n: 0, it: i }).n++; });
   const dimTxt = b => b.dims.map(v => +(v / 10).toFixed(1)).join(' × ') + ' cm';
   const kg = g => (g / 1000).toLocaleString('pt-BR', { minimumFractionDigits: g < 10000 ? 2 : 1, maximumFractionDigits: g < 10000 ? 2 : 1 }) + ' kg';
-  d.innerHTML = `<div class="mv-cab"><div><h2 id="cx3dt">${c.ok ? 'Caixa ' + esc(c.id) : 'Não cabe numa caixa só'}</h2><div class="note">${c.ok ? dimTxt(r.box) + ' · ' : ''}${plural(c.itens.length, 'item', 'itens')}${info ? ' · ' + esc(info) : ''}</div></div>
+  // cada caixa: como ficaria e o que ficaria de fora (a recomendada é a menor onde cabe tudo)
+  const porVol = CAIXAS.slice().sort((x, y) => Number(x.id) - Number(y.id)); // na ordem dos números das caixas (11, 22, 33…)
+  const memo = {};
+  const montar = bx => memo[bx.id] || (memo[bx.id] = bx.id === c.res.box.id ? c.res : (() => {
+    const C = Packer.boxDims(bx, 0), r = Packer.packHard(c.itens, C, 40);
+    return { ok: !r.left.length, box: bx, inner: C, placed: r.placed, left: r.left, fill: r.vol / (C[0] * C[1] * C[2]), usedHeight: r.height }; })());
+  const rec = c.ok ? c.id : null;
+  let sel = c.res.box.id, lib3d = null;
+  d.innerHTML = `<div class="mv-cab"><div><h2 id="cx3dt"></h2><div class="note" id="cx3dsub"></div></div>
       ${c.gramas > 0 ? `<div class="cx3d-peso" title="Soma do peso dos produtos (sem a caixa)"><small>Peso</small><b>${c.semPeso.length ? '≈ ' : ''}${kg(c.gramas)}</b></div>` : ''}
       <button type="button" class="mv-x" id="cx3dx" aria-label="Fechar">${ic('x')}</button></div>
     <div class="cx3d-corpo">
-      ${c.ok ? '' : `<div class="atencao">${ic('alerta')}<span>Na maior caixa (${esc(c.id)}) não cabe tudo: ${plural((r.left || []).length, 'item fica', 'itens ficam')} de fora. Use duas caixas.</span></div>`}
+      <div class="cx3d-cxs" role="radiogroup" aria-label="Ver o pedido em outra caixa" id="cx3dcxs"></div>
+      <div id="cx3dav"></div>
       ${c.faltam.length ? `<div class="atencao">${ic('alerta')}<span>Sem medida cadastrada (fora do cálculo): ${c.faltam.map(esc).join(', ')}</span></div>` : ''}
       ${c.semPeso.length && c.gramas > 0 ? `<div class="note cx3d-semp">Peso sem: ${[...new Set(c.semPeso)].map(esc).join(', ')} (sem peso cadastrado).</div>` : ''}
       <div class="cx3d-palco" id="cx3dp"><div class="note cx3d-car">Carregando o 3D…</div></div>
       <div class="cx3d-ctrl"><button type="button" class="btn sec" id="cx3dplay" aria-label="Montar item por item">${ic('seta-dir')} Montar</button><input type="range" id="cx3dpasso" min="0" max="0" value="0" aria-label="Passo da montagem"></div>
       <div class="cx3d-passo" id="cx3dtxt" aria-live="polite"></div>
-      <div class="cx3d-leg">${Object.entries(cont).map(([sku, { n, it }]) => `<div><span class="sw" style="background:${c.cores[sku]}"></span><span><b>${n}×</b> ${esc(it.name)}<small>${esc(sku)}</small></span></div>`).join('')}</div>
+      <div class="cx3d-leg" id="cx3dleg"></div>
     </div>`;
   const fechar = () => { if (V3D) { V3D.dispose(); V3D = null; } d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
   $('#cx3dx').onclick = fechar; d.oncancel = e => { e.preventDefault(); fechar(); }; d.onclick = e => { if (e.target === d) fechar(); };
+  const passo = $('#cx3dpasso'), txt = $('#cx3dtxt'), play = $('#cx3dplay');
+  const grupo = l => { const g = {}; l.forEach(it => { (g[it.sku] = g[it.sku] || { n: 0, it }).n++; }); return g; };
+  // botões das caixas: cabe tudo / faltam N (calculado uma vez por caixa)
+  const chips = () => {
+    $('#cx3dcxs').innerHTML = porVol.map(bx => { const n = (montar(bx).left || []).length;
+      return `<button type="button" role="radio" aria-checked="${bx.id === sel}" class="cx3d-cx${bx.id === sel ? ' on' : ''}${n ? ' falta' : ' cabe'}" data-cx="${esc(bx.id)}">
+        <b>${esc(bx.id)}</b><small>${n ? `faltam ${n}` : bx.id === rec ? 'recomendada' : 'cabe tudo'}</small></button>`; }).join('');
+    d.querySelectorAll('[data-cx]').forEach(b => b.onclick = () => { if (b.dataset.cx !== sel) { sel = b.dataset.cx; mostrar(); } });
+  };
+  const mostrar = () => {
+    const bx = CAIXAS.find(x => x.id === sel), r = montar(bx), fora = r.left || [], gf = grupo(fora);
+    $('#cx3dt').textContent = `Caixa ${bx.id}${bx.id === rec ? ' (recomendada)' : ''}`;
+    $('#cx3dsub').textContent = `${dimTxt(bx)} · ${plural(c.itens.length, 'item', 'itens')}${info ? ' · ' + info : ''}`;
+    $('#cx3dav').innerHTML = fora.length
+      ? `<div class="atencao">${ic('alerta')}<span><b>Na caixa ${esc(bx.id)} ${plural(fora.length, 'item fica', 'itens ficam')} de fora:</b> ${Object.values(gf).map(({ n, it }) => `${n}× ${esc(it.name)}`).join(', ')}.${rec ? ` Use a caixa <b>${esc(rec)}</b>.` : ' Use duas caixas.'}</span></div>`
+      : `<div class="note ok cx3d-ok">${ic('check')} Cabe tudo · ocupa ${Math.round((r.fill || 0) * 100)}% da caixa${rec && bx.id !== rec ? ` (a ${esc(rec)} é menor e também serve)` : ''}</div>`;
+    $('#cx3dleg').innerHTML = Object.entries(grupo(c.itens)).map(([sku, { n, it }]) => { const f = gf[sku] ? gf[sku].n : 0;
+      return `<div class="${f ? 'fora' : ''}"><span class="sw" style="background:${c.cores[sku]}"></span><span><b>${n}×</b> ${esc(it.name)}<small>${esc(sku)}${f ? ` · <em>${f} de fora</em>` : ''}</small></span></div>`; }).join('');
+    chips();
+    if (V3D && lib3d) { V3D.pause(); play.innerHTML = ic('seta-dir') + ' Montar'; V3D.build(r, sku => c.cores[sku]); passo.max = V3D.total; passo.value = V3D.total; V3D.show(V3D.total, true); txt.innerHTML = ''; }
+  };
+  mostrar();
   d.showModal();
-  let lib; try { lib = await carregar3D(); } catch (e) { $('#cx3dp').innerHTML = `<div class="note cx3d-car">Não consegui carregar o 3D (sem internet?).</div>`; return; }
-  if (!d.open || !r.placed.length) return;
+  try { lib3d = await carregar3D(); } catch (e) { $('#cx3dp').innerHTML = `<div class="note cx3d-car">Não consegui carregar o 3D (sem internet?).</div>`; return; }
+  if (!d.open) return;
   if (V3D) V3D.dispose();
   $('#cx3dp').innerHTML = '';
-  const passo = $('#cx3dpasso'), txt = $('#cx3dtxt'), play = $('#cx3dplay');
   const fala = (n, p) => { passo.value = n; txt.innerHTML = !n ? '<b>Caixa vazia</b><span>Toque em Montar para ver item por item.</span>' : `<b>Passo ${n} de ${V3D.total} · ${esc(p.item.name)}</b><span>${esc(V3D.sentence(n))}</span>`; };
-  V3D = new lib.Viewer($('#cx3dp'), { onStep: (n, p) => fala(n, p) });
-  V3D.build(r, sku => c.cores[sku]);
+  V3D = new lib3d.Viewer($('#cx3dp'), { onStep: (n, p) => fala(n, p) });
+  V3D.build(montar(CAIXAS.find(x => x.id === sel)), sku => c.cores[sku]);
   passo.max = V3D.total; passo.value = V3D.total;
   passo.oninput = () => { V3D.pause(); play.innerHTML = ic('seta-dir') + ' Montar'; V3D.show(+passo.value, true); };
   play.onclick = () => { const on = V3D.play(() => (play.innerHTML = ic('seta-dir') + ' Montar')); play.innerHTML = on ? ic('minus') + ' Pausar' : ic('seta-dir') + ' Montar'; };

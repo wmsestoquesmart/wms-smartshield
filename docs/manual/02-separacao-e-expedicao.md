@@ -48,6 +48,8 @@ Em todo lugar que aparece o botão **"Caixa X · 3D"** (cada pedido na lista da 
 - **Montar** mostra item por item, com a frase de onde colocar ("deitada, no fundo da caixa, no canto de trás à esquerda"); a barrinha volta ou avança os passos;
 - se não couber numa caixa só, ou se algum produto não tem medida cadastrada, aparece um aviso.
 
+**Ver em outra caixa:** no alto da janela ficam as caixas **11, 22, 33, 44 e 55**. Cada uma diz se **cabe tudo** ou quantos itens **faltam** (ficariam de fora); a recomendada é a menor onde cabe tudo. Tocar numa caixa mostra o pedido montado nela e, se não couber, **quais produtos ficariam de fora** (na lista de baixo aparece "2 de fora" ao lado de cada produto).
+
 O botão só abre a caixa: não abre o pedido. Precisa de internet para carregar o 3D na primeira vez.
 
 - No canto de cima aparece o **peso** dos produtos (sem a caixa). Com "≈" quando algum produto não tem peso cadastrado.
