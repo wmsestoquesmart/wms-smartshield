@@ -1560,6 +1560,10 @@ html[data-theme=dark] .btn:disabled{opacity:.62}
 .cx3d-cx:focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
 .cx3d-ok{display:flex;align-items:center;gap:6px;margin:0}.cx3d-ok svg{width:16px;height:16px;color:var(--sucesso)}
 .cx3d-leg>div.fora em{font-style:normal;font-weight:700;color:var(--bad)}
+
+/* caixa 3D: a área do desenho não encolhe quando há avisos (a janela rola) */
+.cx3d-corpo>*{flex-shrink:0}
+.cx3d-palco{height:clamp(300px,52vh,480px)}
 </style>
 </head>
 <body>
@@ -3293,7 +3297,7 @@ async function abrirCaixa3D(vendidos, info) {
   const chips = () => {
     $('#cx3dcxs').innerHTML = porVol.map(bx => { const n = (montar(bx).left || []).length;
       return `<button type="button" role="radio" aria-checked="${bx.id === sel}" class="cx3d-cx${bx.id === sel ? ' on' : ''}${n ? ' falta' : ' cabe'}" data-cx="${esc(bx.id)}">
-        <b>${esc(bx.id)}</b><small>${n ? `faltam ${n}` : bx.id === rec ? 'recomendada' : 'cabe tudo'}</small></button>`; }).join('');
+        <b>${esc(bx.id)}</b><small>${n ? `faltam ${n}` : bx.id === rec ? 'ideal' : 'cabe tudo'}</small></button>`; }).join('');
     d.querySelectorAll('[data-cx]').forEach(b => b.onclick = () => { if (b.dataset.cx !== sel) { sel = b.dataset.cx; mostrar(); } });
   };
   const mostrar = () => {
