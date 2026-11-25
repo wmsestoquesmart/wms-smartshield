@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f4f0">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <title>WMS Smart Shield</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -739,6 +739,21 @@ body.m3-cheia{overflow:hidden}
 .mp-dica{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:16px;border-radius:var(--r-lg);border:1px dashed var(--line2);color:var(--mute)}
 .mp-dica .i{flex:none;width:20px;height:20px;margin-top:1px;color:var(--acc-text)}.mp-dica p{margin:0;font-size:15px;line-height:1.45}
 @media (prefers-reduced-motion:reduce){.mp-x,.mp-meia,.mp-ir,.mp-l{transition:none}.mp-x:active{transform:none}}
+/* Esqueleto de carregamento */
+.esq .card{display:flex;flex-direction:column;gap:10px}
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,var(--card2) 0%,var(--hover-bg,var(--line)) 50%,var(--card2) 100%);background-size:200% 100%;animation:sk 1.3s ease-in-out infinite}
+@keyframes sk{from{background-position:150% 0}to{background-position:-50% 0}}
+.sk-l{height:12px}.sk-l:first-child{height:16px}
+.sk-linhas{display:flex;flex-direction:column}
+.sk-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.sk-row:last-child{border-bottom:0}
+.sk-av{flex:none;width:36px;height:36px;border-radius:10px}
+.sk-col{flex:1;display:flex;flex-direction:column;gap:8px}
+.sk-chips{display:flex;gap:8px;margin-bottom:12px}.sk-chip{width:96px;height:40px;border-radius:999px}
+.sk-in{height:48px;border-radius:var(--r-md)}
+.sk-mapa{display:grid;gap:16px;margin-top:10px}.sk-3d{height:min(62vh,520px);border-radius:var(--r-lg)}.sk-pn{display:none}
+@media (min-width:1200px){body.com-lateral .sk-mapa{grid-template-columns:minmax(0,1fr) 340px}body.com-lateral .sk-pn{display:block;height:180px;border-radius:var(--r-lg)}}
+.m3-car{position:absolute;inset:0;border-radius:0}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
 .m3d .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .card.alerta{border-color:var(--warn)}.card.bom{border-color:var(--acc-line)}.card.info{border-color:var(--info)}
 /* resposta ao mouse e ao toque (camada de movimento da skill: passar o mouse sobe 1px, apertar afunda) */
@@ -1631,7 +1646,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <header><button id="menu" type="button" aria-label="Abrir menu" aria-controls="gaveta" aria-expanded="false" style="display:none"></button><button id="back" style="display:none" aria-label="Voltar"></button><a href="#" id="marca" aria-label="WMS Smart Shield: ir para o Início"><span>WMS</span><i class="logo" aria-hidden="true"></i></a><button id="tema" type="button"></button></header>
 <div id="scrim"></div><nav id="gaveta" aria-label="Menu"></nav>
 <div id="tit"><h1 id="ttl"></h1><button type="button" id="titcfg" class="tit-cfg" hidden></button></div>
-<main id="app"><div class="card note">Carregando…</div></main>
+<main id="app"><div class="esq" role="status" aria-busy="true"><span class="sr">Carregando…</span><div class="card"><span class="sk sk-l" style="width:34%"></span><span class="sk sk-l" style="width:70%"></span><span class="sk sk-l" style="width:52%"></span></div><div class="card"><span class="sk sk-l" style="width:28%"></span><span class="sk sk-l" style="width:62%"></span></div></div></main>
 <nav id="barra" aria-label="Atalhos" hidden></nav>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="cam"><div id="camview" style="flex:1;position:relative;overflow:hidden"></div>
@@ -1736,6 +1751,27 @@ const DA_TELA = new Set(['separacao', 'contagemDoDia', 'abrirSeparacao', 'abrirL
 const LENTAS = { finalizarPedido: 90000, concluirRecebimento: 90000, sincronizar: 60000, listarProdutos: 60000, vaiAcabar: 60000, liberarSemSaldo: 60000,
   separacao: 45000, indicadores: 45000, decidir: 45000, arquivoEtiqueta: 40000, testarNotificacao: 30000, saldoProduto: 30000 };
 let SAINDO = false;
+// 3D (three.js): baixa uma vez só e fica guardado. Começa sozinho pouco depois de entrar (quando o aparelho está livre),
+// para o Mapa e a caixa da separação abrirem sem esperar o download.
+let TRES = null;
+function carregar3d() {
+  return TRES || (TRES = Promise.all([import('three'), import('three/addons/controls/OrbitControls.js')]).catch(e => { TRES = null; throw e; }));
+}
+function preCarregar3d() {
+  const c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return; // economia de dados: só quando abrir
+  const vai = () => carregar3d().catch(() => {});
+  if (window.requestIdleCallback) requestIdleCallback(vai, { timeout: 8000 }); else setTimeout(vai, 3000);
+}
+// Esqueleto: o formato da tela em cinza pulsando, no lugar do "Carregando…"
+const skLinha = w => `<span class="sk sk-l" style="width:${w}%"></span>`;
+const esqLinhas = n => `<div class="sk-linhas" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<div class="sk-row"><span class="sk sk-av"></span><span class="sk-col">${skLinha([72, 58, 66, 50, 62][i % 5])}${skLinha([38, 30, 44, 34, 28][i % 5])}</span></div>`).join('')}</div>`;
+function esqueleto(tipo) {
+  const corpo = tipo === 'mapa'
+    ? `<div class="sk-chips"><span class="sk sk-chip"></span><span class="sk sk-chip"></span></div><div class="card"><span class="sk sk-in"></span><div class="sk-mapa"><span class="sk sk-3d"></span><span class="sk sk-pn"></span></div></div>`
+    : `<div class="card">${skLinha(34)}${esqLinhas(4)}</div><div class="card">${skLinha(26)}${esqLinhas(2)}</div>`;
+  return `<div class="esq" role="status" aria-busy="true"><span class="sr">Carregando…</span>${corpo}</div>`;
+}
+const MUDA_END = /^(gerarEnderecos|excluirEndereco|vincularEndereco|desvincularEndereco|metadeEndereco|quantidadeEndereco|liberarSemSaldo)$/;
 async function call(acao, dados) {
   dados = dados || {};
   const ver = S.ver;
@@ -1761,7 +1797,7 @@ async function call(acao, dados) {
   if (assin && !(r && /ainda está sendo processado/.test(r.erro || ''))) ENVIO_PEND.delete(assin); // o servidor respondeu: a próxima vez é outra confirmação
   if (r && r.erro === 'SESSAO') { if (!SAINDO) sair(); throw new Error('Sua sessão expirou. Entre de novo.'); }
   if (DA_TELA.has(acao) && ver !== S.ver) { const e = new Error(''); e.mudou = true; throw e; } // já está em outra tela
-  if (r && r.ok) return r.r;
+  if (r && r.ok) { if (MUDA_END.test(acao)) E.lista = null; return r.r; } // mexeu em endereço: o Mapa busca a lista de novo
   throw new Error((r && r.erro) || 'Erro desconhecido');
 }
 // Janela de confirmação. Devolve true se a pessoa confirmar. O foco começa em "Cancelar"
@@ -1914,7 +1950,7 @@ async function iniciar() {
   try {
     EST = await call('estado');
     if (!EST.temUsuarios) { S.tela = 'setup'; return render(); }
-    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; setTimeout(carregarMedidas, 800); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); return render(); } catch (e) {} }
+    if (S.sessao) { try { S.usuario = await call('eu'); S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); return render(); } catch (e) {} }
     S.tela = 'login'; render();
   } catch (e) {
     $('#app').innerHTML = `<div class="card"><div class="err" style="font-weight:600">${ic('alerta')} Não consegui abrir o WMS: ${esc(e.message)}</div>
@@ -2097,7 +2133,7 @@ async function baixarAtualizacao(C, versao) {
     d.close(); toast('Não consegui baixar a atualização: ' + (e.message || e), 'bad');
   } finally { if (ouvinte) ouvinte.remove(); }
 }
-function entrou(r) { setTimeout(carregarMedidas, 800); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
+function entrou(r) { setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
 
 // ============================================================ início
 // No celular o Início cabe numa tela só: mostra só as movimentações que cabem acima da barra de baixo (pelo menos 1)
@@ -2166,7 +2202,7 @@ async function verMovimentos() {
   let n = 30, filtro = 'todas', l = [];
   d.innerHTML = `<div class="mv-cab"><h2 id="movst">Movimentações</h2><button type="button" class="mv-x" id="mvfecha" aria-label="Fechar">${ic('x')}</button></div>
     <div class="fl-barra" id="mvfbar"></div>
-    <div class="mv-lista" id="mvlista"><div class="note">Carregando…</div></div>`;
+    <div class="mv-lista" id="mvlista">${esqLinhas(4)}</div>`;
   const fechar = () => { d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
   $('#mvfecha').onclick = fechar; d.oncancel = e => { e.preventDefault(); fechar(); };
   d.onclick = e => { if (e.target === d) fechar(); };
@@ -2205,7 +2241,7 @@ async function telaHome() {
       : `${cont(false)}<div class="hacoes larga"><button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
     ${u.admin ? `<button class="card toda hritmo" id="cRit" data-go="ritmo" hidden>${ic('alerta')}<span id="dRit"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<div class="card toda hmov"><div class="hm-cab"><h3>Últimas movimentações</h3><button type="button" class="hm-ver" id="verMov">Ver todas ${ic('chevron-right')}</button></div>
-      <div class="hm-lista" id="dMov"><div class="note">Carregando…</div></div>
+      <div class="hm-lista" id="dMov">${esqLinhas(3)}</div>
       <div class="hm-bts"><button class="btn sec" data-go="saida">${ic('saida')} Nova saída</button><button class="btn sec" data-go="estoque">${ic('entrada')} Nova entrada</button></div></div>` : ''}
   </div>`;
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ir(b.dataset.go));
@@ -2749,7 +2785,7 @@ function telaSaida() {
 // ============================================================ contagem cíclica
 let LISTA = [], ITEM = null;
 async function telaContagem() {
-  $('#app').innerHTML = '<div class="card note">Carregando a lista de hoje…</div>';
+  $('#app').innerHTML = esqueleto();
   try { LISTA = await call('contagemDoDia'); } catch (e) { return mostrarErro($('#app'), e, telaContagem); }
   const feitos = LISTA.map((x, i) => [x, i]).filter(([x]) => x.feito), falta = LISTA.map((x, i) => [x, i]).filter(([x]) => !x.feito);
   const n = { ok: feitos.filter(([x]) => x.status === 'OK' || x.status === 'APROVADO').length, apr: feitos.filter(([x]) => x.status === 'PENDENTE').length, rec: feitos.filter(([x]) => x.status === 'REJEITADO').length };
@@ -2990,7 +3026,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   e.preventDefault(); e.stopPropagation(); const x = CX3D[+b.dataset.cx3d]; if (x) abrirCaixa3D(x.vendidos, x.info); }, true);
 async function carregar3D() {
   if (carregar3D.v) return carregar3D.v;
-  const THREE = await import('three'), { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const [THREE, { OrbitControls }] = await carregar3d();
   /*__VIEWER__*/
   return (carregar3D.v = { Viewer, stepSentence });
 }
@@ -3089,7 +3125,7 @@ async function verSeparados() {
   let l = null, filtro = 'todos', termo = '';
   d.innerHTML = `<div class="mv-cab"><div><h2 id="sepst">Pedidos separados</h2><div class="note">Últimos 30 dias</div></div><button type="button" class="mv-x" id="sepsx" aria-label="Fechar">${ic('x')}</button></div>
     <div class="seps-busca"><label class="sr" for="sepsq">Procurar pedido</label><div class="busca" style="margin:0">${ic('lupa')}<input id="sepsq" type="search" placeholder="Pedido ou cliente" autocomplete="off"></div><span id="sepsfb"></span></div>
-    <div class="mv-lista" id="sepsl"><div class="note">Carregando…</div></div>`;
+    <div class="mv-lista" id="sepsl">${esqLinhas(4)}</div>`;
   const fechar = () => { d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
   $('#sepsx').onclick = fechar; d.oncancel = e => { e.preventDefault(); fechar(); }; d.onclick = e => { if (e.target === d) fechar(); };
   const diaDe = x => { const t = new Date(x).toDateString(); return t === new Date().toDateString() ? 'Hoje' : t === new Date(Date.now() - 864e5).toDateString() ? 'Ontem'
@@ -3116,7 +3152,7 @@ async function verSeparados() {
 async function telaSeparar(atualizar) {
   let r;
   if (atualizar === 'cache' && SEP.cache) r = SEP.cache;
-  else { $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+  else { $('#app').innerHTML = esqueleto();
     try { r = SEP.cache = await call('separacao', { atualizar: !!atualizar }); } catch (e) { return mostrarErro($('#app'), e, () => telaSeparar(atualizar)); } }
   // situação: separado já conferido na bancada, separado esperando a conferência, quem está separando (com barrinha) ou a separar
   const st = p => p.status === 'SEPARADO' ? (p.conferidoEm ? `<span class="st ok">${ic('check')} conferido</span>` : '<span class="st falta">falta conferir</span>')
@@ -3730,7 +3766,7 @@ function telaBancada() {
 const RCB = { id: null, r: null };
 async function telaReceb() {
   if (RCB.id) return telaRecebNota();
-  $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+  $('#app').innerHTML = esqueleto();
   let l; try { l = await call('recebimentos'); } catch (e) { return mostrarErro($('#app'), e, telaReceb); }
   if (S.tela !== 'receb' || RCB.id) return;
   $('#app').innerHTML = `<div class="card"><h3>Nova nota do fornecedor</h3>
@@ -3751,7 +3787,7 @@ async function telaReceb() {
   };
 }
 async function telaRecebNota() {
-  if (!RCB.r || RCB.r.id !== RCB.id) { $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+  if (!RCB.r || RCB.r.id !== RCB.id) { $('#app').innerHTML = esqueleto();
     try { RCB.r = await call('abrirRecebimento', { id: RCB.id }); } catch (e) { return mostrarErro($('#app'), e, telaReceb); } }
   if (S.tela !== 'receb') return;
   const R = RCB.r, fim = R.status === 'CONCLUIDO', adm = pode('direto');
@@ -4004,8 +4040,12 @@ async function endOnde(box) {
 }
 
 async function endMapa(box) {
-  box.innerHTML = '<div class="card note">Carregando…</div>';
-  let l; try { l = await call('enderecos'); } catch (e) { return mostrarErro(box, e, () => endMapa(box)); }
+  if (E.vista !== 'lista') carregar3d().catch(() => {}); // o 3D baixa junto com a lista, sem um esperar o outro
+  // A última lista abre o mapa na hora; a nova chega por trás e só redesenha se mudou (e ninguém está com um endereço aberto).
+  let l = E.lista;
+  if (!l) { box.innerHTML = esqueleto('mapa'); try { l = E.lista = await call('enderecos'); } catch (e) { return mostrarErro(box, e, () => endMapa(box)); } }
+  else call('enderecos').then(n => { if (JSON.stringify(n) === JSON.stringify(E.lista)) return; E.lista = n;
+    if (box.isConnected && E.aba === 'mapa' && !document.querySelector('#m3info .mp, .m3wrap.cheia')) endMapa(box); }).catch(() => {});
   const ruas = [...new Set(l.map(e => e.rua))];
   const gen = pode('enderecos') ? `<div class="endgen"><div class="card"><h3>Produtos sem estoque</h3><div class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</div><button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></div>
     <div class="card"><h3>Criar endereços</h3><div class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</div>
@@ -4023,7 +4063,7 @@ async function endMapa(box) {
        <div class="endmap">${er.filter(e => e.lado === ld).map(e => `<button class="${e.produtos ? 'tem' : ''}" data-e="${esc(e.codigo)}">P${e.prof}-${e.nivel}${e.produtos ? ' · ' + e.produtos : ''}</button>`).join('')}</div>`).join('')}</div>`;
   }).join('');
   const tres = `<div class="card"><div class="scan"><input id="m3q" placeholder="Achar produto (nome ou SKU) ou endereço" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button id="m3cam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
-    <div class="m3wrap"><div class="m3d" id="m3d"><div class="ctl"><button id="m3f" title="Tela cheia" aria-label="Abrir em tela cheia" aria-pressed="false">${ic('tela-cheia')}</button><button id="m3c" title="Ver tudo" aria-label="Ver tudo">Tudo</button><button id="m3t" title="Ver de cima" aria-label="Ver de cima">Cima</button></div>
+    <div class="m3wrap"><div class="m3d" id="m3d"><div class="sk m3-car" aria-hidden="true"></div><div class="ctl"><button id="m3f" title="Tela cheia" aria-label="Abrir em tela cheia" aria-pressed="false">${ic('tela-cheia')}</button><button id="m3c" title="Ver tudo" aria-label="Ver tudo">Tudo</button><button id="m3t" title="Ver de cima" aria-label="Ver de cima">Cima</button></div>
       <div class="teclas" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> andar · <kbd>Shift</kbd>+setas girar · <kbd>+</kbd><kbd>−</kbd> aproximar · <kbd>Esc</kbd> sair</div>
       <div class="leg"><span><i style="background:var(--m3-ocup)"></i>com produto</span><span><i style="background:var(--m3-achado)"></i>achado</span><span>prateleira sem caixa = vazia</span></div></div>
     <div id="m3info" class="m3info">${DICA}</div></div>
@@ -4043,11 +4083,11 @@ async function endMapa(box) {
   ['#gr', '#gp', '#gn'].forEach(s => $(s).oninput = prev); prev();
   $('#lsaldo').onclick = () => acao(box, async () => {
     const r = await call('liberarSemSaldo');
-    toast(r.liberados.length ? `Liberados: ${r.liberados.map(x => x.codigo + ' (' + x.enderecos.join(', ') + ')').join('; ')}` : 'Nenhum produto sem estoque nos endereços', 'ok'); endMapa(box);
+    toast(r.liberados.length ? `Liberados: ${r.liberados.map(x => x.codigo + ' (' + x.enderecos.join(', ') + ')').join('; ')}` : 'Nenhum produto sem estoque nos endereços', 'ok'); E.lista = null; endMapa(box);
   });
   $('#gok').onclick = () => acao(box, async () => {
     const r = await call('gerarEnderecos', { rua: $('#gr').value, profundidades: $('#gp').value, niveis: $('#gn').value, lados: lados() });
-    toast(r.criados ? `${r.criados} endereços criados` : 'Esses endereços já existiam', 'ok'); endMapa(box);
+    toast(r.criados ? `${r.criados} endereços criados` : 'Esses endereços já existiam', 'ok'); E.lista = null; endMapa(box);
   });
 }
 
@@ -4058,6 +4098,7 @@ async function montar3d(l) {
   try { mapa = await mapa3d(el, l, tocar); }
   catch (e) { el.innerHTML = `<div class="note" style="padding:16px">Não foi possível abrir o 3D neste aparelho (${esc(e.message)}). Use a vista Lista.</div>`; return; }
   if (!el.isConnected) return; // trocou de vista (ou de tela) enquanto o 3D carregava
+  el.querySelector('.m3-car')?.remove();
   const canon = t => { const m = String(t).trim().match(END_RE); return m ? `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}` : null; };
   // Painel ao lado do mapa: o endereço no alto, um produto por linha (nome legível, SKU, quantidade à direita).
   const qtdAqui = q => q === null || q === undefined ? '' : `<span class="mp-qtd"><b>${Number(q).toLocaleString('pt-BR')}</b>aqui</span>`;
@@ -4127,7 +4168,7 @@ async function montar3d(l) {
       ${ends.length && !achou ? '<p class="mp-vazio">Esse endereço está fora do mapa.</p>' : ''}</section>`;
     info.querySelector('[data-fecha]').onclick = fechar;
     info.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => buscar(b.dataset.ir));
-    if (!ends.length) ligarGuardar(p.id, r => { E.vista = '3d'; E.m3foco = r.enderecos[0] && r.enderecos[0].codigo; endMapa($('#eb')); }); // redesenha o mapa e mostra onde ficou
+    if (!ends.length) ligarGuardar(p.id, r => { E.vista = '3d'; E.m3foco = r.enderecos[0] && r.enderecos[0].codigo; E.lista = null; endMapa($('#eb')); }); // redesenha o mapa e mostra onde ficou
   }
   async function buscar(t) {
     t = String(t || '').trim(); if (!t) return;
@@ -4171,8 +4212,7 @@ async function montar3d(l) {
 }
 
 async function mapa3d(el, lista, aoTocar) {
-  const THREE = await import('three');
-  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const [THREE, { OrbitControls }] = await carregar3d();
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   // Medidas reais (1 = 1 m): prateleira de 1,80 m de comprimento por 0,80 m de fundo; nível fixo de 0,50 m.
   // O LB de uma rua e o LA da rua seguinte são a mesma estante, de costas uma para a outra: PASSO sem folga.
@@ -4437,7 +4477,7 @@ async function mapa3d(el, lista, aoTocar) {
 }
 
 async function endEtq(box) {
-  box.innerHTML = '<div class="card note">Carregando…</div>';
+  box.innerHTML = esqueleto();
   let todos; try { todos = await call('etiquetas', {}); } catch (e) { return mostrarErro(box, e, () => endEtq(box)); }
   if (!todos.length) { box.innerHTML = `<div class="card note">Nenhum endereço criado ainda. Crie as ruas em Endereços › Mapa.</div>`; return; }
   const ruas = [...new Set(todos.map(e => e.rua))];
@@ -4473,7 +4513,7 @@ async function endEtq(box) {
 }
 
 async function endSem(box) {
-  box.innerHTML = '<div class="card note">Carregando…</div>';
+  box.innerHTML = esqueleto();
   let l; try { l = await call('semEndereco'); } catch (e) { return mostrarErro(box, e, () => endSem(box)); }
   const sem = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
   const item = (p, i) => `<div class="it" data-s="${i}" style="cursor:pointer"><span><b>${esc(p.codigo || '(sem SKU)')}</b><br><small class="note">${esc(p.nome)}</small></span><b>${ic('chevron-right')}</b></div>`;
@@ -4528,7 +4568,7 @@ async function telaRitmo(recalcular, doCache) {
   if (!telaRitmo.mq) { telaRitmo.mq = matchMedia('(min-width:1100px)'); telaRitmo.mq.addEventListener('change', () => { if (S.tela === 'ritmo' && RIT.r) telaRitmo(false, true); }); }
   let r = doCache === true ? RIT.r : null;
   if (!r) {
-    $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+    $('#app').innerHTML = esqueleto();
     try { r = await call('vaiAcabar', recalcular === true ? { recalcular: true } : {}); } catch (e) { return mostrarErro($('#app'), e, () => telaRitmo()); }
     RIT.r = r;
   }
@@ -4775,7 +4815,7 @@ function feriados(ano) {
 const diaParado = iso => { const dt = new Date(iso + 'T12:00:00Z'); if (dt.getUTCDay() === 0) return 'domingo'; return feriados(dt.getUTCFullYear())[iso] || ''; };
 async function telaIndic() {
   const dias = S.indDias || 30;
-  $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+  $('#app').innerHTML = esqueleto();
   let r; try { r = await call('indicadores', { dias }); } catch (e) { return mostrarErro($('#app'), e, telaIndic); }
   const n = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   const sp = r.separacao, ct = r.contagem, en = r.enderecos;
@@ -4865,7 +4905,7 @@ async function telaIndic() {
 }
 
 async function telaAprov() {
-  $('#app').innerHTML = '<div class="card note">Carregando…</div>';
+  $('#app').innerHTML = esqueleto();
   let l; try { l = await call('pendentes'); } catch (e) { return mostrarErro($('#app'), e, telaAprov); }
   S.npend = l.length; pintarMenu();
   const conts = l.filter(x => x.tipo === 'CONTAGEM'), movs = l.filter(x => x.tipo !== 'CONTAGEM');
