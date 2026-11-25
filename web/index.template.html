@@ -1571,6 +1571,19 @@ html[data-theme=dark] .btn:disabled{opacity:.62}
 .cam-fb.on{opacity:1;transform:none}.cam-fb.ok{background:#15803d}.cam-fb.erro{background:#c62828}
 .cam-fb svg{flex:none;width:24px;height:24px}
 @media (prefers-reduced-motion:reduce){.cam-fb{transition:none}}
+
+/* janela de atualização do app */
+dialog#atualiz{width:min(400px,calc(100vw - 32px));border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:22px}
+dialog#atualiz::backdrop{background:rgba(0,0,0,.6)}
+dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
+.atz-topo{display:flex;align-items:center;gap:14px;margin-bottom:18px}.atz-topo img{flex:none;width:56px;height:56px;border-radius:14px}
+.atz-topo h2{margin:0;font-size:20px}.atz-topo .note{margin:2px 0 0;display:block}
+.atz-barra{height:14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);overflow:hidden}
+.atz-barra i{display:block;height:100%;width:0;border-radius:999px;background:var(--acc);transition:width .25s ease}
+.atz-num{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:10px}
+.atz-num b{font:800 26px/1 var(--font);font-variant-numeric:tabular-nums}.atz-num span{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.atz-dica{margin:14px 0 0;font-size:14px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){.atz-barra i{transition:none}}
 </style>
 </head>
 <body>
@@ -2019,18 +2032,25 @@ async function verificarAtualizacao() {
       corpo: `<p class="note" style="margin:0">Tem uma versão nova do app WMS (<b>${esc(v.nome || v.versao)}</b>; a deste celular é ${esc(info.version || String(tenho))}). Ela baixa aqui mesmo e o Android pede para instalar por cima. Nada se perde.</p>` }))) {
       store.set('wms_atualiz_depois', String(Date.now() + 6 * 3600000)); return; // pergunta de novo em 6 h
     }
-    await baixarAtualizacao(C);
+    await baixarAtualizacao(C, v.nome || v.versao);
   } catch (e) { console.warn('atualização', e); }
 }
-async function baixarAtualizacao(C) {
+async function baixarAtualizacao(C, versao) {
   const FS = C.Filesystem, FO = C.FileOpener, url = new URL('WMS-Smart-Shield.apk?v=' + Date.now(), location.href).href;
   if (!FS || !FO) { location.href = API + (API.includes('?') ? '&' : '?') + 'baixar=apk'; return; } // app antigo: baixa pelo Chrome
   let d = $('#atualiz'); if (!d) { d = document.createElement('dialog'); d.id = 'atualiz'; document.body.appendChild(d); }
-  d.innerHTML = `<h2>Baixando a atualização…</h2><div class="barra-prog"><i id="atprog"></i></div><p class="note" id="attxt" style="margin:8px 0 0">0%</p>`;
+  const mb = b => (b / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' MB';
+  d.setAttribute('aria-labelledby', 'att');
+  d.innerHTML = `<div class="atz-topo"><img src="icon-192.png" alt="" width="56" height="56"><div><h2 id="att">Atualizando o app</h2><span class="note">WMS${versao ? ' · versão ' + esc(String(versao)) : ''}</span></div></div>
+    <div class="atz-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="atbar"><i id="atprog"></i></div>
+    <div class="atz-num"><b id="attxt">0%</b><span id="atmb">começando…</span></div>
+    <p class="note atz-dica">Não feche o app. No fim, o Android pergunta se quer instalar: toque em <b>Atualizar</b> (ou Instalar). Nada se perde.</p>`;
   d.oncancel = e => e.preventDefault(); d.showModal();
   let ouvinte = null;
   try {
-    ouvinte = await FS.addListener('progress', p => { const pc = p.contentLength ? Math.round(p.bytes / p.contentLength * 100) : 0; const b = $('#atprog'); if (b) b.style.width = pc + '%'; const t = $('#attxt'); if (t) t.textContent = pc + '%'; });
+    ouvinte = await FS.addListener('progress', p => { const pc = p.contentLength ? Math.round(p.bytes / p.contentLength * 100) : 0;
+      const b = $('#atprog'); if (b) b.style.width = pc + '%'; const bar = $('#atbar'); if (bar) bar.setAttribute('aria-valuenow', pc);
+      const t = $('#attxt'); if (t) t.textContent = pc + '%'; const m = $('#atmb'); if (m && p.contentLength) m.textContent = `${mb(p.bytes)} de ${mb(p.contentLength)}`; });
     const r = await FS.downloadFile({ url, path: 'WMS-atualizacao.apk', directory: 'CACHE', progress: true });
     d.close();
     await FO.open({ filePath: r.path, contentType: 'application/vnd.android.package-archive', openWithDefault: true });
