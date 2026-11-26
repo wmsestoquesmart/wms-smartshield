@@ -1821,7 +1821,8 @@ const DA_TELA = new Set(['separacao', 'contagemDoDia', 'abrirSeparacao', 'abrirL
   'indicadores', 'separados', 'minhasSaidas', 'ultimosEstoque', 'usuarios', 'produtosAdmin', 'semEndereco', 'etiquetas', 'historicoEndereco']);
 // tempo máximo de espera (ms); as que falam muito com o Bling esperam mais
 const LENTAS = { finalizarPedido: 90000, concluirRecebimento: 90000, sincronizar: 60000, listarProdutos: 60000, vaiAcabar: 60000, liberarSemSaldo: 60000,
-  separacao: 45000, indicadores: 45000, separados: 45000, decidir: 45000, arquivoEtiqueta: 40000, testarNotificacao: 30000, saldoProduto: 30000 };
+  separacao: 45000, indicadores: 45000, separados: 45000, decidir: 45000, arquivoEtiqueta: 40000, testarNotificacao: 30000, saldoProduto: 30000,
+  refazerPendencia: 90000, tentarDeNovo: 45000 };
 let SAINDO = false;
 // 3D (three.js): baixa uma vez só e fica guardado. Começa sozinho pouco depois de entrar (quando o aparelho está livre),
 // para o Mapa e a caixa da separação abrirem sem esperar o download.
@@ -2942,6 +2943,13 @@ function telaContar() {
   ids.forEach(id => { $('#' + id).oninput = upd; });
   // endereço escolhido (bipado ou tocado): destaca e põe o cursor no campo dele
   const escolhe = i => { document.querySelectorAll('.ce').forEach((el, j) => el.classList.toggle('on', j === i)); const c = $('#q' + i); c.focus(); c.select(); };
+  // leitor de código de barras com o cursor num campo de quantidade: a etiqueta (começa com letra) vai para o campo de leitura,
+  // sem estragar o número já digitado; Enter na quantidade volta o cursor para a leitura (o próximo bipe cai lá)
+  if (varios) ids.forEach(id => $('#' + id).addEventListener('keydown', e => {
+    const cod = $('#cod'); if (!cod || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Enter') { e.preventDefault(); cod.value = ''; cod.focus(); return; }
+    if (e.key.length === 1 && /[a-z]/i.test(e.key)) { e.preventDefault(); cod.value = e.key; cod.focus(); }
+  }));
   function lido(t) {
     if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço.', 'bad'); }
     const i = ends.findIndex(e => e.codigo === lerEnd(t).base);
@@ -3582,7 +3590,9 @@ const horaCurta = x => x ? new Date(x).toLocaleTimeString('pt-BR', { hour: '2-di
 const tempoTxt = s => s < 120 ? '1 min' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h' : 'mais de 1 dia';
 const TIPO_PEND = { situacao: 'Situação no Bling', etiqueta: 'Etiqueta de envio', danfe: 'DANFE simplificada', brinde: 'Brinde', planilha: 'Planilha PEDIDOS' };
 // o que muda a tela da Separação (a cada minuto): pedidos, pendências e o aviso das bancadas (em minutos, não segundos)
-const sepSig = n => JSON.stringify([n.pedidos, n.pendencias, (n.bancadas || []).map(b => [b.problema, b.pendentes, b.paradas, b.problema ? Math.floor(b.esperaSeg / 60) : 0, b.problema && b.semSinalSeg !== null ? Math.floor(b.semSinalSeg / 60) : 0])]);
+// tempo da bancada em faixas (2, 5, 10, 30, 60 min): a tela não é redesenhada a cada minuto só pelo relógio do aviso
+const faixaMin = s => [120, 300, 600, 1800, 3600].filter(x => s >= x).length;
+const sepSig = n => JSON.stringify([n.pedidos, n.pendencias, (n.bancadas || []).map(b => [b.problema, b.pendentes, b.paradas, b.problema ? faixaMin(b.esperaSeg) : 0, b.problema && b.semSinalSeg !== null ? faixaMin(b.semSinalSeg) : 0])]);
 function linhaSeparado(p) {
   const tr = transpCurta(p.transportadora, p.cliente), cx = caixaDoPedido(p.vendidos);
   const quem = [p.usuario ? `Separado por ${esc(p.usuario)}${p.separadoEm ? ' às ' + horaCurta(p.separadoEm) : ''}` : p.separadoEm ? 'Separado às ' + horaCurta(p.separadoEm) : '',
@@ -3691,11 +3701,13 @@ async function telaSeparar(atualizar) {
         `${x.semSinalSeg === null ? 'A tela Bancada nunca foi aberta no PC dela' : `A bancada está sem sinal há ${tempoTxt(x.semSinalSeg)}`}. Abra a tela Bancada no PC da bancada ${x.bancada} ou mande tudo para a bancada ${outra}.`]
       : x.paradas ? [`Bancada ${x.bancada}: ${plural(x.paradas, 'impressão parou', 'impressões pararam')} de tentar`, 'A impressora não aceitou 3 vezes. Veja o motivo na tela Bancada do PC e toque em Imprimir de novo, ou mande para a outra bancada.']
       : [`Bancada ${x.bancada}: ${n} esperando há ${tempoTxt(x.esperaSeg)}`, 'A tela Bancada está aberta, mas não imprimiu. Confira a impressora (papel, ligada) no PC da bancada ou mande para a outra.'];
-    return `<section class="banc-alerta" role="alert">${ic('alerta')}<div class="ba-c"><b>${esc(tit)}</b><small>${esc(sub)}</small>
-      <div class="ba-bts"><button type="button" data-mover="${x.bancada}">Mandar para a bancada ${outra}</button>${largo ? `<button type="button" class="sec" data-abrebanc="${x.bancada}">Abrir a Bancada ${x.bancada} aqui</button>` : ''}</div></div></section>`; }).join('');
+    // a outra bancada também está parada (ou sem sinal): mandar para ela não resolve
+    const outraMal = (r.bancadas || []).some(y => y.bancada === outra && (y.problema || y.semSinal));
+    return `<section class="banc-alerta" role="status">${ic('alerta')}<div class="ba-c"><b>${esc(tit)}</b><small>${esc(outraMal ? `${x.semSinal ? 'A bancada está sem sinal' : 'A impressão está parada'}. A bancada ${outra} também está parada: abra a tela Bancada num PC (ou confira a impressora).` : sub)}</small>
+      <div class="ba-bts">${outraMal ? '' : `<button type="button" data-mover="${x.bancada}">Mandar para a bancada ${outra}</button>`}${largo ?`<button type="button" class="sec" data-abrebanc="${x.bancada}">Abrir a Bancada ${x.bancada} aqui</button>` : ''}</div></div></section>`; }).join('');
   // conferidos com pendência: o que não deu certo no Concluir fica aqui até tentar de novo ou marcar "Resolvido por fora"
   const pends = r.pendencias || [], nPend = pends.reduce((s, p) => s + p.pendencias.length, 0);
-  if (SEP.pendAberto === undefined) SEP.pendAberto = true;
+  if (SEP.pendAberto === undefined) SEP.pendAberto = largo || store.get('wms_pend') === '1'; // celular: começa fechado (o cabeçalho mostra quantas)
   const blocoPend = !pends.length ? '' : `<section class="fx pend${SEP.pendAberto ? '' : ' fechado'}" aria-label="Conferidos com pendência">
       <button type="button" class="fx-cab" id="pendcab" aria-expanded="${SEP.pendAberto}">
         <span class="fx-tit"><b>${plural(pends.length, 'conferido com pendência', 'conferidos com pendência')}</b><small>o que não deu certo no Concluir</small></span>
@@ -3745,13 +3757,13 @@ async function telaSeparar(atualizar) {
   document.querySelectorAll('[data-abrebanc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.abrebanc); ir('bancada'); });
   // conferidos com pendência
   const pendDe = v => { const [pid, id] = v.split('|'), p = pends.find(x => x.id === pid); return { p, x: p && p.pendencias.find(y => y.id === id) }; };
-  const pc = $('#pendcab'); if (pc) pc.onclick = () => { SEP.pendAberto = !SEP.pendAberto; telaSeparar('cache'); };
+  const pc = $('#pendcab'); if (pc) pc.onclick = () => { SEP.pendAberto = !SEP.pendAberto; store.set('wms_pend', SEP.pendAberto ? '1' : '0'); telaSeparar('cache'); };
   document.querySelectorAll('[data-pdre]').forEach(b => b.onclick = async () => {
     const { p, x } = pendDe(b.dataset.pdre); if (!x) return;
     try { busy(b, true); const r2 = await call('refazerPendencia', { pedidoId: p.id, id: x.id });
       if (r2.resolvido) toast(`#${p.numero}: ${TIPO_PEND[x.tipo] || 'pendência'} resolvida`, 'ok'); else toast(r2.msg || 'Ainda não deu certo', 'bad');
       if (SEP.cache) SEP.cache.pendencias = r2.pendencias; }
-    catch (e) { toast(e.message, 'bad'); }
+    catch (e) { toast(e.message, 'bad'); try { SEP.cache = await call('separacao', {}); } catch (e2) { /* fica a lista de antes */ } }
     telaSeparar('cache'); });
   document.querySelectorAll('[data-pdok]').forEach(b => b.onclick = async () => {
     const { p, x } = pendDe(b.dataset.pdok); if (!x) return;
@@ -3827,7 +3839,8 @@ function telaPedido() {
       ${SEP.passo === 'semend' ? `<div class="sp-aviso">${ic('alerta')}<span>${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e <b>bipe a etiqueta da prateleira de onde você pegou</b>: ele passa a ficar nela.</span></div>
           <div class="sp-acao">${leitura.html}</div><button class="btn sec" id="spula">Não está em prateleira</button>` : ''}
       ${SEP.passo === 'mao' ? `<div class="sp-aviso">${ic('alerta')}<span>Este item não está no WMS (sem cadastro sincronizado). Confira à mão.</span></div><button class="btn" id="smao">Conferi ${un(L)} à mão</button>` : ''}
-      ${SEP.passo === 'qtd' ? `${SEP.endereco ? `<div class="sp-ok">${ic('check')}<span>Etiqueta <b>${esc(SEP.endereco)}</b> ${semEnd ? `ok: ${esc(L.codigo)} passa a ficar nesta prateleira` : 'confirmada'}</span></div>` : ''}
+      ${SEP.passo === 'qtd' ? `${SEP.endereco ? (semEnd ? `<div class="sp-aviso">${ic('map-pin')}<span>Etiqueta <b>${esc(SEP.endereco)}</b>: ao confirmar, ${esc(L.codigo)} <b>passa a ficar nesta prateleira</b>. É a etiqueta de onde você pegou? Se não, toque em "Bipar a etiqueta de novo".</span></div>`
+            : `<div class="sp-ok">${ic('check')}<span>Etiqueta <b>${esc(SEP.endereco)}</b> confirmada</span></div>`) : ''}
           <label for="sqtd">Quantidade separada</label><div class="step"><button data-sq="-1" aria-label="Menos">${ic('minus')}</button><input id="sqtd" type="number" inputmode="numeric" value="${L.qtd}"><button data-sq="1" aria-label="Mais">${ic('plus')}</button></div>
           <button class="btn" id="sok">Separei ${L.porCaixa ? un(L) : nf(L.qtd) + ' un'}</button>
           ${SEP.endereco ? '<button type="button" class="sp-link" id="svolta">Bipar a etiqueta de novo</button>' : ''}` : ''}
@@ -3858,8 +3871,8 @@ function telaPedido() {
   async function lido(t) {
     if (SEP.passo === 'semend') { // sem endereço: a etiqueta de onde pegou vira o endereço dele (o servidor confere a prateleira)
       if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira de onde você pegou.', 'bad'); }
+      // sempre para na confirmação (mesmo com 1): bipe errado deixaria o produto morando na prateleira errada
       SEP.endereco = lerEnd(t).completo; vibrate(60);
-      if (L.qtd === 1) return enviar(1);
       SEP.passo = 'qtd'; return telaPedido();
     }
     if (SEP.passo === 'endereco') {
@@ -5544,9 +5557,10 @@ async function telaAprov() {
       <div class="pc-chips"><span class="pc-chip forte ${sai ? 'neg' : 'pos'}">${sai ? '−' : '+'}${m.porCaixa ? qtdCx(m.quantidade, m) : nf(m.quantidade) + ' un'}</span><span class="pc-chip">${esc(m.motivo)}</span></div>
       <div class="pc-err">${ic('alerta')}<span>${esc(m.erro || 'O Bling não aceitou.')}</span></div>
       ${m.obs ? `<div class="pc-obs">${esc(m.obs)}</div>` : ''}
-      ${quem(m)}<div class="pc-bts"><button class="btn sec" data-rs="${esc(m.id)}">Resolvido por fora</button><button class="btn" data-td="${esc(m.id)}">Tentar de novo</button></div></div>`; };
+      ${m.incerto ? `<div class="pc-obs"><b>O Bling pode ter lançado mesmo assim.</b> Confira o saldo no Bling, acerte por lá se precisar e toque em Resolvido por fora.</div>` : ''}
+      ${quem(m)}<div class="pc-bts"><button class="btn${m.incerto ? '' : ' sec'}" data-rs="${esc(m.id)}">Resolvido por fora</button>${m.incerto ? '' : `<button class="btn" data-td="${esc(m.id)}">Tentar de novo</button>`}</div></div>`; };
   const blocoErros = errs.length ? `<section class="ap-erros" aria-label="Erros para resolver"><div class="sec-cab"><h3 role="heading" aria-level="2">Erros para resolver</h3><span class="qtd">${errs.length}</span></div>
-      <p class="note" style="margin:-4px 4px 10px">O Bling recusou nos últimos 30 dias. Nada foi lançado.</p><div class="pc-lista">${errs.map(errMov).join('')}</div></section>` : '';
+      <p class="note" style="margin:-4px 4px 10px">Deram erro no Bling nos últimos 30 dias. Antes de tentar de novo, veja se não foi lançado de outro jeito (pela Saída ou Entrada, ou no próprio Bling).</p><div class="pc-lista">${errs.map(errMov).join('')}</div></section>` : '';
   $('#app').innerHTML = !l.length ? (errs.length ? `<div class="card ap-ok">${ic('check')}<span>Nada esperando aprovação</span></div>${blocoErros}`
       : `<div class="card ap-vazio">${ic('check')}<b>Nada esperando aprovação</b><span class="note">Contagens com diferença e saídas ou entradas de operadores aparecem aqui.</span></div>`)
     : `<div class="ap-resumo"><b>${l.length}</b><span>${l.length === 1 ? 'esperando você' : 'esperando você'}</span><small>${[conts.length ? plural(conts.length, 'contagem', 'contagens') : '', movs.length ? plural(movs.length, 'lançamento', 'lançamentos') : ''].filter(Boolean).join(' · ')}</small></div>

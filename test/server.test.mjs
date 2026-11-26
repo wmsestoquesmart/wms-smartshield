@@ -1056,10 +1056,15 @@ await t('uso do WMS: pedido que sai da lista sem passar pelo WMS fica marcado (f
   assert.equal(u.foraLista[0].numero, '1021'); assert.equal(u.foraLista[0].transportadora, 'Mercado Livre');
   const se = ok(await api('indicadores', { dias: 7 }, adm.sessao)).semEndereco;
   assert.ok(se.linhas >= 1 && se.produtos.some(x => x.codigo === 'PLAQUINHA'), 'linhas confirmadas sem endereço no indicador');
-  // voltou para "a separar" no Bling: volta para a lista
-  B.pedidos[521].situacao.id = 6; await cfgSync();
-  assert.ok(ok(await api('separacao', { atualizar: true }, op.sessao)).pedidos.some(x => x.id === '521'), 'voltou para a lista');
-  assert.equal((await sql`select saiu_sem_wms from separacoes where pedido_id='521'`)[0].saiu_sem_wms, false);
+  // voltou para "a separar" no Bling (trocaram o item): volta para a lista com os itens de agora, como pedido novo
+  await sql`update separacoes set criado_em = now() - interval '3 days', avisado = true where pedido_id='521'`;
+  B.pedidos[521].situacao.id = 6; B.pedidos[521].itens = [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }]; await cfgSync();
+  const volta = ok(await api('separacao', { atualizar: true }, op.sessao)).pedidos.find(x => x.id === '521');
+  assert.ok(volta, 'voltou para a lista');
+  assert.deepEqual(volta.vendidos.map(v => [v.codigo, v.qtd]), [['CB-1-CC', 2]], 'busca de novo os itens no Bling');
+  const rv = (await sql`select saiu_sem_wms, avisado, itens, extract(epoch from now() - criado_em)::int s from separacoes where pedido_id='521'`)[0];
+  assert.equal(rv.saiu_sem_wms, false); assert.equal(rv.avisado, false, 'avisa de novo'); assert.ok(rv.s < 60, 'o atraso conta de novo');
+  assert.deepEqual(rv.itens.map(l => l.codigo), ['CB-1-CC'], 'linhas refeitas');
   delete B.pedidos[521]; delete B.pedidos[522]; delete B.pedidos[523];
   await cfgSync(); ok(await api('separacao', { atualizar: true }, op.sessao));
   assert.equal((await sql`select count(*)::int n from separacoes where pedido_id='521'`)[0].n, 0, 'apagado no Bling (404): apagado aqui');
@@ -1183,7 +1188,8 @@ await t('nada some depois do Concluir: pendências guardadas no pedido, tentar d
   assert.equal(B.pedidos[530].situacao.id, 9);
   // brinde sem SKU continua pendente; resolvido por fora
   r = ok(await api('refazerPendencia', { pedidoId: '530', id: pid_('brinde') }, op.sessao)); assert.equal(r.resolvido, false); assert.match(r.msg, /sem SKU/);
-  r = ok(await api('resolverPendencia', { pedidoId: '530', id: pid_('brinde') }, op.sessao));
+  assert.match((await api('resolverPendencia', { pedidoId: '530', id: pid_('brinde') }, op.sessao)).erro, /só um administrador/, 'brinde que não baixou: operador não fecha');
+  r = ok(await api('resolverPendencia', { pedidoId: '530', id: pid_('brinde') }, adm.sessao));
   assert.deepEqual(r.pendencias.find(x => x.id === '530').pendencias.map(x => x.tipo), ['planilha']);
   ok(await api('resolverPendencia', { pedidoId: '530', id: pid_('planilha') }, op.sessao));
   assert.ok(!ok(await api('separacao', {}, op.sessao)).pendencias.some(x => x.id === '530'), 'sem pendência, sai do bloco');
@@ -1290,6 +1296,92 @@ await t('endereçar sem tarefa extra: regra "precisa de endereço", sugestão, g
   await sql`update contagens set status='OK' where codigo='CB-1-CC' and status='PENDENTE'`;
   await sql`delete from produto_enderecos`; await sql`delete from produtos where id in ('9101','9102','9103')`;
   for (const g of guardados) await sql`insert into produto_enderecos ${sql(g)}`;
+});
+await t('revisão: janela da busca, erro de um pedido, item sem cadastro, guardar desfeito, contagem 0, tentar de novo, fila reservada, situação e planilha', async () => {
+  ok(await api('salvarSituacoes', { ids: ['6'] }, adm.sessao));
+  const cfgSync = async () => sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`;
+  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const ped = (id, nome, itens) => { B.pedidos[id] = { id, numero: 1000 + id - 500, numeroLoja: '', data: hoje, contato: { nome }, situacao: { id: 6 }, itens: itens || [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] }; };
+  // 1) ainda "Em aberto", mas mais velho que a janela da busca: não "saiu por fora". Erro (400) de um pedido não trava os outros
+  ped(550, 'Janela'); ped(551, 'Erro 400'); ped(552, 'Depois do erro');
+  await cfgSync(); ok(await api('separacao', { atualizar: true }, op.sessao));
+  B.respeitarData = true; B.pedidos[550].data = '2020-01-01'; B.pedidos[551].situacao.id = 9; B.pedidos[552].situacao.id = 9; B.erroPedido = [551];
+  await cfgSync(); ok(await api('separacao', { atualizar: true }, op.sessao));
+  B.respeitarData = false; B.erroPedido = [];
+  const s = Object.fromEntries((await sql`select pedido_id, saiu_sem_wms, saiu_situacao from separacoes where pedido_id in ('550','551','552')`).map(x => [x.pedido_id, x]));
+  assert.equal(s['550'].saiu_situacao, 'JANELA', 'fora da janela, não saiu por fora');
+  assert.equal(s['551'].saiu_situacao, 'ERRO'); assert.equal(s['552'].saiu_situacao, '9', 'erro de um pedido não trava os outros');
+  const uso = ok(await api('indicadores', { dias: 7 }, adm.sessao)).uso;
+  assert.ok(!uso.foraLista.some(x => x.numero === '1050') && uso.foraLista.some(x => x.numero === '1052'), 'o indicador não conta o fora da janela');
+  // 2) item sem cadastro confirmado à mão não conta como "sem endereço"
+  ped(553, 'Avulso', [{ codigo: 'AVULSO-X', descricao: 'ITEM AVULSO', quantidade: 1 }]);
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const pa = ok(await api('abrirSeparacao', { pedidoId: '553' }, op.sessao));
+  ok(await api('separarLinha', { pedidoId: '553', chave: pa.linhas[0].chave, conferido: true, semEndereco: true, qtd: 1 }, op.sessao));
+  assert.equal(JSON.stringify((await sql`select sem_endereco from separacoes where pedido_id='553'`)[0].sem_endereco), '{}');
+  // 3) guardar na separação: produto bipado errado não guarda; linha que falha depois desfaz o guardar
+  const plqId = await pid('PLAQUINHA'), cboId = await pid('CB-1-CC');
+  await sql`delete from produto_enderecos where produto_id=${plqId}`;
+  const vazias = (await sql`select codigo from enderecos e where not exists (select 1 from produto_enderecos pe where pe.endereco=e.codigo) order by codigo limit 3`).map(x => x.codigo);
+  const [E, X, Y] = vazias;
+  ped(554, 'Guardar', [{ codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }]);
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const lt = ok(await api('abrirLote', { pedidoIds: ['554'] }, op.sessao)), ch = lt.linhas[0].chave;
+  const vinc = async () => (await sql`select count(*)::int n from produto_enderecos where produto_id=${plqId}`)[0].n;
+  assert.match((await api('separarLote', { pedidoIds: ['554'], chave: ch, endereco: E, qtd: 1, guardar: true, produto: 'CB-1-CC' }, op.sessao)).erro, /Esse é o CB-1-CC/);
+  assert.equal(await vinc(), 0, 'bipou o produto errado: não guardou');
+  assert.match((await api('separarLote', { pedidoIds: ['554'], chave: ch, endereco: E, qtd: 5, guardar: true }, op.sessao)).erro, /Quantidade precisa/);
+  assert.equal(await vinc(), 0, 'a linha falhou: o guardar foi desfeito');
+  ok(await api('separarLote', { pedidoIds: ['554'], chave: ch, endereco: E, qtd: 1, guardar: true }, op.sessao));
+  assert.equal(await vinc(), 1, 'deu certo: fica guardado');
+  // 4) contagem por endereço com 0 num deles: a quantidade de lá vira 0
+  ok(await api('vincularEndereco', { produtoId: cboId, endereco: X, quantidade: 10 }, op.sessao));
+  ok(await api('vincularEndereco', { produtoId: cboId, endereco: Y, quantidade: 3 }, op.sessao));
+  ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: 12, porEndereco: [{ endereco: X, quantidade: 0 }, { endereco: Y, quantidade: 12 }] }, op.sessao));
+  const qe = Object.fromEntries((await sql`select endereco, quantidade from produto_enderecos where produto_id=${cboId} and endereco in (${X}, ${Y})`).map(x => [x.endereco, Number(x.quantidade)]));
+  assert.deepEqual(qe, { [X]: 0, [Y]: 12 });
+  await sql`update contagens set status='OK' where codigo='CB-1-CC' and status='PENDENTE'`;
+  await sql`delete from produto_enderecos where endereco in (${E}, ${X}, ${Y})`;
+  // 5) tentar de novo: recusa se já foi refeito depois do erro, ou se o erro é incerto (o Bling pode ter lançado)
+  const [m1] = await sql`insert into movimentos(usuario,tipo,motivo,codigo,quantidade,obs,status,erro,data) values ('Danilo','SAIDA','Uso interno','CB-1-CC',2,'','ERRO','Bling 400: Saldo insuficiente',now() - interval '10 minutes') returning id`;
+  await sql`insert into movimentos(usuario,tipo,motivo,codigo,quantidade,obs,status,data) values ('Danilo','SAIDA','Uso interno','CB-1-CC',2,'','OK',now())`;
+  const [m2] = await sql`insert into movimentos(usuario,tipo,motivo,codigo,quantidade,obs,status,erro) values ('Danilo','ENTRADA','Devolução de cliente','PLAQUINHA',1,'','ERRO','Bling 500: erro interno') returning id`;
+  const [m3] = await sql`insert into movimentos(usuario,tipo,motivo,codigo,quantidade,obs,status,erro) values ('Danilo','SAIDA','Uso interno','CXCELHD50',1,'','ERRO','Bling 400: x ATENÇÃO: não consegui desfazer FPRCEL-HD (50) no Bling; confira o saldo antes de repetir.') returning id`;
+  const l0 = B.lancamentos.length;
+  assert.match((await api('tentarDeNovo', { id: 'M' + m1.id }, adm.sessao)).erro, /Já houve uma saída de 2 de CB-1-CC depois deste erro/);
+  assert.match((await api('tentarDeNovo', { id: 'M' + m2.id }, adm.sessao)).erro, /pode ter lançado/);
+  assert.match((await api('tentarDeNovo', { id: 'M' + m3.id }, adm.sessao)).erro, /pode ter lançado/);
+  assert.equal(B.lancamentos.length, l0, 'nada foi lançado');
+  const em = ok(await api('errosMov', {}, adm.sessao));
+  assert.equal(em.find(x => x.id === 'M' + m2.id).incerto, true); assert.equal(em.find(x => x.id === 'M' + m1.id).incerto, false);
+  await sql`update movimentos set status='RESOLVIDO' where id in (${m1.id}, ${m2.id}, ${m3.id})`;
+  // 6) mandar a fila para a outra bancada não leva a impressão que a bancada está imprimindo agora
+  await sql`update impressoes set status='IMPRESSA', impresso_em=now() where status='PENDENTE'`;
+  const [i1] = await sql`insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario,reservado_em,reservado_por) values (1,'R1','1','A','https://etq.example/r1.pdf','x',now(),'pc1') returning id`;
+  const [i2] = await sql`insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values (1,'R2','2','B','https://etq.example/r2.pdf','x') returning id`;
+  const mv = ok(await api('moverFila', { de: 1 }, op.sessao)); assert.equal(mv.movidas, 1);
+  const bb = Object.fromEntries((await sql`select id, bancada from impressoes where id in (${i1.id}, ${i2.id})`).map(x => [x.id, x.bancada]));
+  assert.equal(bb[i1.id], 1, 'a reservada fica'); assert.equal(bb[i2.id], 2);
+  await sql`update impressoes set status='IMPRESSA', impresso_em=now() where status='PENDENTE'`;
+  // 7) pendências: situação que já andou no Bling não volta para trás; planilha depois de 6 h não marca pelo nome
+  ped(555, 'Cliente Seis Horas');
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id='555'`;
+  B.falharSituacao = true;
+  ok(await api('finalizarPedido', { pedidoId: '555', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  B.falharSituacao = false;
+  const pp = ok(await api('separacao', {}, op.sessao)).pendencias.find(x => x.id === '555'), pe = tp => (pp.pendencias.find(x => x.tipo === tp) || {}).id;
+  B.pedidos[555].situacao.id = 15; // a equipe emitiu a nota: "Em andamento"
+  let r = ok(await api('refazerPendencia', { pedidoId: '555', id: pe('situacao') }, op.sessao));
+  assert.equal(r.resolvido, true); assert.equal(B.pedidos[555].situacao.id, 15, 'não voltou a situação');
+  if (pe('planilha')) {
+    await sql`update separacoes set conferido_em = now() - interval '7 hours' where pedido_id='555'`;
+    r = ok(await api('refazerPendencia', { pedidoId: '555', id: pe('planilha') }, op.sessao));
+    assert.equal(r.resolvido, false); assert.match(r.msg, /6 horas/);
+  }
+  await sql`update impressoes set status='IMPRESSA', impresso_em=now() where status='PENDENTE'`;
+  for (const id of [550, 551, 552, 553, 554, 555]) delete B.pedidos[id];
+  await sql`delete from separacoes where pedido_id in ('550','551','552','553','554','555')`;
 });
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);

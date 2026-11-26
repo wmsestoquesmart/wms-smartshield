@@ -34,7 +34,7 @@ Para separar cada item:
 
 1. **Passo 1:** vá até a prateleira e **bipe a etiqueta do endereço** (não o produto).
    - Prateleira com dois produtos exige a etiqueta exata (A ou B). Com um produto só, vale qualquer etiqueta daquela prateleira.
-   - **Produto sem endereço:** a placa fica amarela ("Sem endereço"). Pegue onde ele estiver e **bipe a etiqueta da prateleira de onde você pegou**: o produto passa a ficar nela (vira o endereço principal) e a linha segue como as outras. Se a prateleira já tem outro produto, bipe a etiqueta da metade (`…A` ou `…B`); com dois produtos, use outra prateleira. Se ele não estava em prateleira nenhuma, toque **Não está em prateleira** e confirme a quantidade à mão (conta em "Confirmados sem endereço" nos Indicadores).
+   - **Produto sem endereço:** a placa fica amarela ("Sem endereço"). Pegue onde ele estiver e **bipe a etiqueta da prateleira de onde você pegou**. A tela sempre pede para confirmar (mesmo com 1 unidade) e mostra "ao confirmar, o produto passa a ficar nesta prateleira": se bipou a etiqueta errada (a de baixo, a vizinha), toque **Bipar a etiqueta de novo**. Ao confirmar, o produto passa a ficar nela (vira o endereço principal) e a linha segue como as outras. Se o produto bipado não bate ou a linha não é aceita, o produto **não** fica guardado lá. Se a prateleira já tem outro produto, bipe a etiqueta da metade (`…A` ou `…B`); com dois produtos, use outra prateleira. Se ele não estava em prateleira nenhuma, toque **Não está em prateleira** e confirme a quantidade à mão (conta em "Confirmados sem endereço" nos Indicadores).
 2. **Passo 2:** a tela confirma a etiqueta ("Etiqueta R1-LA-P1-2 confirmada"). Confira a quantidade (− e +) e toque **"Separei 2 un"**. Se bipou a prateleira errada, use "Bipar a etiqueta de novo". Item com 1 unidade já é confirmado no bipe.
 3. **Caixa de película** aparece sempre como caixa ("1 cx · 50 filmes"). Se ela não tem endereço próprio, a tela manda pegar no endereço do filme.
 4. A quantidade pega é descontada do endereço. Chegou a 0, o produto sai daquele endereço.
@@ -94,8 +94,10 @@ Com tudo separado, toque **"Cheguei na bancada: conferir"**. A tela mostra o ped
 
 Na Separação, logo abaixo dos números do topo, o bloco **"N conferidos com pendência"** lista cada pedido conferido em que alguma parte do Concluir falhou: **situação no Bling**, **etiqueta de envio**, **DANFE simplificada**, **brinde** ou **planilha PEDIDOS**, cada uma com o motivo. Para cada pendência:
 
-- **Tentar de novo:** o WMS refaz **só aquele passo** (ex.: pede a etiqueta de novo ao Bling depois de ligar o escopo). Deu certo, a pendência sai do bloco; ainda não deu, ela fica com o motivo novo e "tentou de novo N vezes". A etiqueta e a DANFE **nunca vão em dobro** para a bancada: se já estiverem na fila, o WMS só marca como resolvido. O brinde também não baixa em dobro (refaz só o item que faltou).
-- **Resolvido por fora:** quando já foi feito de outro jeito (imprimiu pelo Bling, marcou a planilha à mão). O WMS não refaz nada; só tira do bloco. Quem resolveu e como fica guardado no pedido.
+- **Tentar de novo:** o WMS refaz **só aquele passo** (ex.: pede a etiqueta de novo ao Bling depois de ligar o escopo). Deu certo, a pendência sai do bloco; ainda não deu, ela fica com o motivo novo e "tentou de novo N vezes". A etiqueta e a DANFE **nunca vão em dobro** para a bancada: se já estiverem na fila, o WMS só marca como resolvido. O brinde também não baixa em dobro (refaz só o item que faltou). **Situação no Bling:** se o pedido já andou no Bling (nota emitida, Atendido), o WMS não volta a situação para trás; só marca como resolvida. **Planilha:** a planilha acha a linha só pelo nome do cliente, então depois de **6 horas** o WMS não tenta mais (poderia marcar outro pedido do mesmo cliente): marque PEDIDO PRONTO à mão e toque em Resolvido por fora.
+- **Resolvido por fora:** quando já foi feito de outro jeito (imprimiu pelo Bling, marcou a planilha à mão). O WMS não refaz nada; só tira do bloco. Quem resolveu e como fica guardado no pedido. **Brinde que não baixou** só pode ser marcado como resolvido por um admin (ou quem tem a permissão Aprovações), porque fechar sem baixar deixa o Bling com saldo a mais.
+
+No celular o bloco começa **fechado** (o cabeçalho mostra quantas pendências há); tocar abre, e o aparelho lembra a escolha.
 
 Não vira pendência o que é **regra**: Braspress, Rodonaves e outras sem etiqueta de envio (sai só a DANFE), e Shopee e Mercado Livre sem DANFE (sai só a etiqueta).
 
@@ -104,7 +106,9 @@ Não vira pendência o que é **regra**: Braspress, Rodonaves e outras sem etiqu
 No topo da Separação aparece um **aviso vermelho** quando uma bancada tem impressão esperando há mais de **2 minutos**, ou tem o que imprimir e está **sem sinal** há mais de 2 minutos (a tela Bancada daquele PC não consultou a fila), ou uma impressão parou depois de 3 falhas. O aviso diz o que fazer:
 
 - **Abra a tela Bancada no PC daquela bancada** (no computador, o próprio aviso tem **"Abrir a Bancada 1 aqui"**);
-- ou toque **"Mandar para a bancada 2"**: tudo o que espera na bancada 1 vai para a 2.
+- ou toque **"Mandar para a bancada 2"**: tudo o que espera na bancada 1 vai para a 2, menos a impressão que a bancada 1 está imprimindo naquele momento (assim não sai etiqueta em dobro).
+
+Se a outra bancada **também** está parada, o botão de mandar não aparece: o aviso diz para abrir a tela Bancada num PC (ou conferir a impressora).
 
 O aviso some sozinho quando a fila anda (a lista se atualiza a cada minuto).
 

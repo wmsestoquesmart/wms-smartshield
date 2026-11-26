@@ -96,8 +96,8 @@ export async function fakeFetch(url, opt = {}) {
   if (m === 'get' && path === '/situacoes/modulos/98310') return R(200, { data: [{ id: 6, nome: 'Em aberto', cor: '#E9DC40' }, { id: 15, nome: 'Em andamento', cor: '#3FB57A' }, { id: 9, nome: 'Atendido', cor: '#3FB57A' }] });
   if (m === 'get' && path.startsWith('/pedidos/vendas?')) {
     B.ultimaListaPedidos = path; (B.listasPedidos = B.listasPedidos || []).push(path);
-    const sits = [...path.matchAll(/idsSituacoes\[\]=(\d+)/g)].map(x => +x[1]);
-    return R(200, { data: Object.values(B.pedidos).filter(p => !sits.length || sits.includes(p.situacao.id)).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
+    const sits = [...path.matchAll(/idsSituacoes\[\]=(\d+)/g)].map(x => +x[1]), di = (path.match(/dataInicial=([\d-]+)/) || [])[1];
+    return R(200, { data: Object.values(B.pedidos).filter(p => !sits.length || sits.includes(p.situacao.id)).filter(p => !B.respeitarData || !di || !p.data || p.data >= di).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
   }
   if (m === 'patch' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)\/situacoes\/(\d+)$/))) { if (B.falharSituacao) return R(400, { error: { description: 'Situação inválida para o pedido' } }); if (B.pedidos[mm[1]]) B.pedidos[mm[1]].situacao = { id: +mm[2] }; return new Response(null, { status: 204 }); }
   if (m === 'get' && path.startsWith('/logisticas/etiquetas')) {
@@ -118,6 +118,7 @@ export async function fakeFetch(url, opt = {}) {
     const sit = +(path.match(/valorSituacao=(\d+)/) || [])[1];
     return R(200, { data: cs.filter(c => c.situacao.valor === sit).map(c => ({ id: c.id, situacao: c.situacao })) });
   }
+  if (m === 'get' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)$/)) && (B.erroPedido || []).includes(+mm[1])) return R(400, { error: { description: 'pedido com problema' } });
   if (m === 'get' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)$/))) return B.pedidos[mm[1]] ? R(200, { data: B.pedidos[mm[1]] }) : R(404, { error: { description: 'pedido' } });
   if (m === 'get' && (mm = path.match(/^\/produtos\/(\d+)$/))) return R(200, { data: B.produtos[mm[1]] });
   if (m === 'get' && path.startsWith('/estoques/saldos')) {
