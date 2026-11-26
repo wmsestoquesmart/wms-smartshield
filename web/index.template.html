@@ -3498,6 +3498,7 @@ async function telaSeparar(atualizar) {
   $('#app').innerHTML = `<div class="sep-lado">${bancAlerta}<div class="sep-sync${recente ? '' : ' velho'}"><i></i>${sync ? (recente ? `Sincronizado com o Bling · ${sync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : `Última busca no Bling · ${fdata(r.ultimaSync)}`) : 'Buscando os pedidos no Bling…'}</div>
     <div class="sep-kpis"><div class="on"><b>${todosAbertos.length}</b><span>para separar</span></div><div><b>${andando}</b><span>em andamento</span></div><div><b>${conferidos}</b><span>conferidos 24 h</span></div></div>
     ${blocoPend}
+    ${r.soTransp ? `<div class="note" style="margin:0 0 8px">${ic('caminhao')} Você vê só: <b>${esc(r.soTransp.join(', '))}</b> (escolhido pelo administrador)</div>` : ''}
     ${grupos.length > 1 || (grupos.length === 1 && grupos[0][0] !== 'Sem transportadora') ? `<div class="fl-barra">${filtroBtn('sepfil', !filtroAtivo.length ? '' : filtroAtivo.length === 1 ? filtroAtivo[0] : `${filtroAtivo[0]} +${filtroAtivo.length - 1}`, filtroAtivo.length > 0)}</div>` : ''}
     ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote${filtroAtivo.length ? ` (só ${esc(filtroAtivo.join(', '))}: troque em Filtros)` : ''}. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
         <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
@@ -5776,7 +5777,7 @@ async function telaAdmin(aba) {
         const ativos = l.filter(u => u.ativo).sort(ord), desat = l.filter(u => !u.ativo).sort(ord);
         const linha = u => `<button type="button" class="urow${u.ativo ? '' : ' off'}" data-u="${esc(u.id)}" aria-label="${esc(u.nome)}: abrir opções">
             <span class="uav" aria-hidden="true">${esc((u.nome || '?').trim().charAt(0).toUpperCase())}</span>
-            <span class="unome"><b>${esc(u.nome)}${u.id === eu ? ' <span class="ueu">você</span>' : ''}</b><small>${u.admin ? 'Administrador · pode tudo' : `Operador · ${u.padrao ? 'acesso padrão' : `${plural((u.perms || []).filter(k => PERM_TELAS[k]).length, 'tela', 'telas')}${(u.perms || []).some(k => PERM_ACOES[k]) ? ' + ações' : ''}`}`}</small></span>
+            <span class="unome"><b>${esc(u.nome)}${u.id === eu ? ' <span class="ueu">você</span>' : ''}</b><small>${u.admin ? 'Administrador · pode tudo' : `Operador · ${u.padrao ? 'acesso padrão' : `${plural((u.perms || []).filter(k => PERM_TELAS[k]).length, 'tela', 'telas')}${(u.perms || []).some(k => PERM_ACOES[k]) ? ' + ações' : ''}`}`}${u.transp ? ` · só ${esc(u.transp.join(', '))}` : ''}</small></span>
             <span class="uir" aria-hidden="true">${ic('chevron-right')}</span></button>`;
         box().innerHTML = `<div class="ad2"><section><div class="ucab"><h3>Usuários</h3><span class="note">${ativos.length} ${ativos.length === 1 ? 'ativo' : 'ativos'}</span></div>
             <div class="ulista">${ativos.map(linha).join('')}</div>
@@ -5809,6 +5810,10 @@ async function telaAdmin(aba) {
               <div class="pm-g"><h4>Telas</h4>${Object.entries(PERM_TELAS).map(([k, t]) => `<button type="button" class="pm" data-pm="${k}" role="switch" aria-checked="${(u.perms || []).includes(k)}"><span>${esc(t)}</span><i></i></button>`).join('')}</div>
               <div class="pm-g"><h4>Ações</h4>${Object.entries(PERM_ACOES).map(([k, [t, sub]]) => `<button type="button" class="pm" data-pm="${k}" role="switch" aria-checked="${(u.perms || []).includes(k)}"><span>${esc(t)}<small>${esc(sub)}</small></span><i></i></button>`).join('')}</div>
               <div class="pm-bts"><button class="btn" id="pmsalva">Salvar o acesso</button>${u.padrao ? '' : '<button class="btn sec" id="pmpadrao">Voltar ao padrão</button>'}</div></div>`}
+            <div class="ubloco"><div class="ucab"><h3 style="margin:0">Transportadoras na separação</h3><span class="note">${u.transp ? plural(u.transp.length, 'escolhida', 'escolhidas') : 'todas'}</span></div>
+              <div class="note" style="margin:4px 0 0">Ligue só as que ${esc(u.nome)} deve ver na Separação, no Início, nos avisos de atraso e nas notificações de pedido novo. Tudo desligado = vê todas.</div>
+              <div class="pm-g" id="utr"><div class="note">carregando…</div></div>
+              <div class="pm-bts"><button class="btn" id="utrsalva" disabled>Salvar transportadoras</button>${u.transp ? '<button class="btn sec" id="utrtodas">Ver todas</button>' : ''}</div></div>
             <div class="uperigo">${souEu ? '<div class="note">Você não pode remover o seu próprio usuário. Peça para outro administrador.</div>'
               : `<button class="btn bad-o" id="urem">${ic('x')} Remover ${esc(u.nome)}</button><div class="note">O que ${esc(u.nome)} já fez continua no histórico com o nome.</div>`}</div>`;
           const fechar = () => d.close();
@@ -5822,6 +5827,13 @@ async function telaAdmin(aba) {
           d.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'));
           const pms = $('#pmsalva'); if (pms) pms.onclick = async () => { const ps = [...d.querySelectorAll('[data-pm]')].filter(b => b.getAttribute('aria-checked') === 'true').map(b => b.dataset.pm);
             if (await salva({ id: u.id, permissoes: ps }, `Acesso de ${u.nome} salvo. Vale no próximo carregamento da tela dele.`)) fechar(); };
+          call('gruposTransp').then(gs => { const el = $('#utr'); if (!el) return; const tudo = [...new Set([...gs, ...(u.transp || [])])];
+            el.innerHTML = tudo.map(g => `<button type="button" class="pm" data-tr="${esc(g)}" role="switch" aria-checked="${!!(u.transp && u.transp.includes(g))}"><span>${esc(g)}</span><i></i></button>`).join('');
+            el.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true')); const sb = $('#utrsalva'); if (sb) sb.disabled = false; })
+            .catch(e => { const el = $('#utr'); if (el) el.innerHTML = `<div class="note">${esc(e.message)}</div>`; });
+          $('#utrsalva').onclick = async () => { if (!d.querySelector('[data-tr]')) return; const ts = [...d.querySelectorAll('[data-tr]')].filter(b => b.getAttribute('aria-checked') === 'true').map(b => b.dataset.tr);
+            if (await salva({ id: u.id, transportadoras: ts.length ? ts : null }, ts.length ? `${u.nome} vê só: ${ts.join(', ')}. Vale no próximo carregamento da tela dele.` : `${u.nome} vê todas as transportadoras`)) fechar(); };
+          const utt = $('#utrtodas'); if (utt) utt.onclick = async () => { if (await salva({ id: u.id, transportadoras: null }, `${u.nome} vê todas as transportadoras`)) fechar(); };
           const pmp = $('#pmpadrao'); if (pmp) pmp.onclick = async () => { if (await salva({ id: u.id, permissoes: null }, `${u.nome} voltou ao acesso padrão`)) fechar(); };
           $('#uadm').onclick = async () => { if (await salva({ id: u.id, admin: !u.admin }, u.admin ? `${u.nome} agora é operador` : `${u.nome} agora é administrador`)) fechar(); };
           const ur = $('#urem'); if (ur) ur.onclick = async () => {

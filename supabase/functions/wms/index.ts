@@ -76,13 +76,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const token = uuid().replace(/-/g, '') + uuid().replace(/-/g, '');
     await q(`insert into sessoes(token, usuario_id, expira) values($1,$2, now() + interval '${SESSAO_H} hours')`, [token, u.id]);
     await q('delete from sessoes where expira < now()');
-    return { sessao: token, usuario: { id: u.id, nome: u.nome, admin: u.admin, perms: permsDe(u) } };
+    return { sessao: token, usuario: { id: u.id, nome: u.nome, admin: u.admin, perms: permsDe(u), transp: transpDe(u) } };
   }
   // ---- Permissões (admin pode tudo; para o operador, o admin liga e desliga em Administração › Usuários)
   // telas do menu e ações sensíveis. Sem escolha salva (null), vale o padrão do operador.
   const PERM_TELAS = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos', 'ritmo', 'indic', 'aprov'];
   const PERM_ACOES = ['direto', 'saldo', 'enderecos'];
   const PERM_PADRAO = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'];
+  const transpDe = r => Array.isArray(r.transportadoras) && r.transportadoras.length ? r.transportadoras.map(String) : null;
   const permsDe = r => r.admin ? [...PERM_TELAS, ...PERM_ACOES]
     : (Array.isArray(r.permissoes) ? r.permissoes.filter(k => PERM_TELAS.includes(k) || PERM_ACOES.includes(k)) : PERM_PADRAO.slice());
   const pode = (u, k) => !!u && (u.admin || (u.perms || []).includes(k));
@@ -91,10 +92,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (!token) return null;
     const r = await q(`update sessoes s set expira = now() + interval '${SESSAO_H} hours'
                        from usuarios u where s.token=$1 and s.expira > now() and u.id = s.usuario_id and u.ativo
-                       returning u.id, u.nome, u.admin, u.permissoes`, [token]);
-    return r[0] ? { id: r[0].id, nome: r[0].nome, admin: r[0].admin, perms: permsDe(r[0]) } : null;
+                       returning u.id, u.nome, u.admin, u.permissoes, u.transportadoras`, [token]);
+    return r[0] ? { id: r[0].id, nome: r[0].nome, admin: r[0].admin, perms: permsDe(r[0]), transp: transpDe(r[0]) } : null;
   }
-  const listarUsuarios = async () => (await q('select id, nome, admin, ativo, permissoes from usuarios order by criado_em')).map(r => ({ id: r.id, nome: r.nome, admin: r.admin, ativo: r.ativo, perms: permsDe(r), padrao: !Array.isArray(r.permissoes) }));
+  const listarUsuarios = async () => (await q('select id, nome, admin, ativo, permissoes, transportadoras from usuarios order by criado_em')).map(r => ({ id: r.id, nome: r.nome, admin: r.admin, ativo: r.ativo, perms: permsDe(r), padrao: !Array.isArray(r.permissoes), transp: transpDe(r) }));
   // Remover usuário: apaga o cadastro e derruba a sessão. O histórico (saídas, contagens, separações) guarda o nome e continua.
   async function removerUsuario(u, d) {
     await tx(async qq => {
@@ -124,6 +125,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         if (d.permissoes !== undefined) { // lista de telas/ações; null volta ao padrão do operador
           const ps = d.permissoes === null ? null : (Array.isArray(d.permissoes) ? d.permissoes : []).map(String).filter(k => PERM_TELAS.includes(k) || PERM_ACOES.includes(k));
           await qq('update usuarios set permissoes=$2::text::jsonb where id=$1', [d.id, ps === null ? null : JSON.stringify([...new Set(ps)])]);
+        }
+        if (d.transportadoras !== undefined) { // famílias de transportadora que a pessoa vê na separação; null ou [] = todas
+          const ts = Array.isArray(d.transportadoras) ? [...new Set(d.transportadoras.map(x => String(x).trim().slice(0, 60)).filter(Boolean))].slice(0, 40) : [];
+          await qq('update usuarios set transportadoras=$2::text::jsonb where id=$1', [d.id, ts.length ? JSON.stringify(ts) : null]);
         }
         if (!ativo || d.pin) await qq('delete from sessoes where usuario_id=$1', [d.id]);
       } else {
@@ -1029,14 +1034,30 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const nomeCliente = c => String(c || '').replace(/\s+\(?[\d.\-\/]{11,18}\)?\s*$/, '').replace(/^\(?\d[\d.\-\/]{7,17}\)?\s+(?=\D)/, '').trim() || String(c || ''); // CPF/CNPJ no fim, ou o CNPJ do MEI na frente
   // transportadora curta para a notificação (a tela tem a mesma regra em transpCurta)
   function transpCurta(t, cliente) {
-    const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const n = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
     let ps = String(t || '').split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
     if (cliente) ps = ps.filter(x => n(x) !== n(cliente));
     if (!ps.length) return '';
     const tudo = ps.join(' ');
-    if (/correios/i.test(ps[0])) { const sv = /sedex/i.test(tudo) ? 'SEDEX' : /\bpac\b/i.test(tudo) ? 'PAC' : ''; return sv ? 'Correios · ' + sv : 'Correios'; }
-    if (/\bazul\b/i.test(ps[0])) { const r = ps.slice(1).join(' '), sv = /e-?commerce/i.test(r) ? 'e-commerce' : /express/i.test(r) ? 'Express' : r; return sv ? 'Azul · ' + sv : 'Azul'; }
-    return [...new Set(ps)].join(' · ');
+    const servCorreios = s => /sedex\s*10/i.test(s) ? 'SEDEX 10' : /sedex\s*12/i.test(s) ? 'SEDEX 12' : /sedex/i.test(s) ? 'SEDEX' : /mini\s*envio/i.test(s) ? 'Mini Envios' : /\bpac\b/i.test(s) ? 'PAC' : '';
+    // só o serviço dos Correios, sem o nome (ex.: "SEDEX CONTRATO AG", "PAC CONTRATO AG"): também é Correios
+    if (/correios/i.test(ps[0]) || ps.every(x => /\b(pac|sedex|mini ?envios?)\b/i.test(x))) { const sv = servCorreios(tudo); return sv ? 'Correios · ' + sv : 'Correios'; }
+    if (/\bazul\b/i.test(ps[0])) { const rest = ps.slice(1).join(' '), sv = /e-?commerce/i.test(rest) ? 'e-commerce' : /express/i.test(rest) ? 'Express' : rest; return sv ? 'Azul · ' + sv : 'Azul'; }
+    // resto: tira repetição e deixa em letras normais quando vem tudo em MAIÚSCULAS
+    const bonito = x => x === x.toUpperCase() && /[A-Z]{4}/.test(x) ? x.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()).replace(/\b(Pac|Sedex)\b/g, m => m.toUpperCase()) : x;
+    return [...new Set(ps.map(bonito))].join(' · ');
+  }
+  // família da transportadora (filtro da Separação e transportadoras de cada usuário). A tela tem a mesma regra em grupoTransp.
+  const grupoTransp = (t, cli) => { const c = transpCurta(t, cli); if (!c) return 'Sem transportadora'; const g = c.split(' · ')[0].trim();
+    return /shopee/i.test(g) ? 'Shopee' : /mercado/i.test(g) ? 'Mercado Livre' : /braspress/i.test(g) ? 'Braspress' : g; };
+  // usuário com transportadoras escolhidas pelo admin vê só os pedidos delas (null = todas)
+  const veTransp = (u, t, cli) => !u || !Array.isArray(u.transp) || !u.transp.length || u.transp.includes(grupoTransp(t, cli));
+  const soDoUsuario = (u, ps) => ps.filter(p => veTransp(u, p.transportadora, p.cliente));
+  const TRANSP_PADRAO = ['Correios', 'Azul', 'Shopee', 'Mercado Livre', 'Braspress', 'Sem transportadora'];
+  async function gruposTransp() {
+    const rs = await q("select distinct transportadora, numero_loja, cliente from separacoes where criado_em > now() - interval '180 days'");
+    const g = new Set(TRANSP_PADRAO); for (const r of rs) g.add(grupoTransp(transpMarket(r.transportadora, r.numero_loja), r.cliente));
+    return [...g].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }
   const SEM_PERMISSAO = 'O app do Bling ainda não pode ler pedidos de venda. Na Área do Integrador do Bling, ligue o escopo "Pedidos de Venda" no app "WMS Smart Shield" e depois toque em Reconectar ao Bling (Administração › Bling).';
   const comPermissao = async fn => { try { return await fn(); } catch (e) { if (/^Bling 403/.test(String(e.message))) erro(SEM_PERMISSAO); throw e; } };
@@ -1221,13 +1242,13 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Pedidos atrasados: ainda não conferidos na bancada e esperando há mais que o limite (Administração › Separação).
   // A espera conta de quando o pedido entrou na separação (chegou numa situação marcada), não da data da venda:
   // pedido de venda que fica aberto dias antes de ir para separar não nasce atrasado.
-  async function atrasados() {
+  async function atrasados(lim = 50) {
     const h = (await cfg()).atrasoHoras;
     const rs = await q(`select pedido_id, numero, numero_loja, cliente, status, transportadora,
         extract(epoch from now() - criado_em)/3600 as horas
       from separacoes where conferido_em is null and not fora_da_lista and not saiu_sem_wms
         and criado_em < now() - make_interval(hours => $1)
-      order by horas desc limit 50`, [h]);
+      order by horas desc limit $2`, [h, lim]);
     return { limiteHoras: h, pedidos: rs.map(r => ({ id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: transpMarket(r.transportadora, r.numero_loja),
       etapa: r.status === 'SEPARADO' ? 'falta conferir' : r.status === 'SEPARANDO' ? 'separando' : 'falta separar', horas: Math.floor(Number(r.horas)) })) };
   }
@@ -1812,10 +1833,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (!novos.length) return 0;
     await q('update separacoes set avisado=true where pedido_id = any($1::text[])', [novos.map(r => r.pedido_id)]);
     if (!(await cfgGet('FCM_CONTA'))) return 0;
-    const msg = novos.length === 1
+    const ur = await q('select id, nome, transportadoras from usuarios where ativo'), us = new Map(ur.map(r => [r.id, { transp: transpDe(r) }]));
+    const porNome = new Map(); ur.forEach(r => porNome.set(r.nome, porNome.has(r.nome) ? null : { transp: transpDe(r) })); // celular antigo, sem o id: pelo nome (nome repetido não vale)
+    const msgDe = novos => novos.length === 1
       ? { titulo: `Pedido novo #${novos[0].numero}`, texto: [nomeCliente(novos[0].cliente), transpCurta(transpMarket(novos[0].transportadora, novos[0].numero_loja), novos[0].cliente), plural(lista(novos[0].itens).length, 'item', 'itens')].filter(Boolean).join(' · '), pedidoId: novos[0].pedido_id }
       : { titulo: `${novos.length} pedidos novos para separar`, texto: novos.slice(0, 5).map(r => `#${r.numero} ${nomeCliente(r.cliente)}`).join(' · ') + (novos.length > 5 ? ' …' : ''), pedidoId: '' };
-    const r = await notificarTodos(msg);
+    const r = await notificarTodos(dev => { const u = dev.usuario_id ? us.get(dev.usuario_id) : porNome.get(dev.usuario), meus = novos.filter(x => veTransp(u, transpMarket(x.transportadora, x.numero_loja), x.cliente)); return meus.length ? msgDe(meus) : null; });
     return r.enviados;
   }
   // ---- Firebase: token de acesso pela conta de serviço (JWT assinado RS256) e envio para cada celular
@@ -1841,14 +1864,16 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await cfgSet('FCM_ACCESS', j.access_token); await cfgSet('FCM_EXPIRA', String(agora().getTime() + (Number(j.expires_in) || 3600) * 1000));
     return j.access_token;
   }
+  // m: a mensagem, ou uma função (celular) => mensagem ou null (null = esse celular não recebe)
   async function notificarTodos(m) {
-    const c = await contaFcm(), tok = await tokenFcm(), devs = await q('select token from dispositivos');
-    let enviados = 0; const erros = [];
+    const c = await contaFcm(), tok = await tokenFcm(), devs = await q('select token, usuario, usuario_id from dispositivos');
+    let enviados = 0, celulares = 0; const erros = [];
     for (const d of devs) {
+      const msg = typeof m === 'function' ? m(d) : m; if (!msg) continue; celulares++;
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${c.project_id}/messages:send`, { method: 'POST',
         headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: d.token, notification: { title: m.titulo, body: m.texto },
-          data: { tela: 'separar', pedidoId: String(m.pedidoId || '') },
+        body: JSON.stringify({ message: { token: d.token, notification: { title: msg.titulo, body: msg.texto },
+          data: { tela: 'separar', pedidoId: String(msg.pedidoId || '') },
           android: { priority: 'high', notification: { channel_id: 'pedidos', sound: 'default', default_vibrate_timings: true, icon: 'ic_stat_wms', color: '#FF4E00' } } } }) });
       if (r.ok) { enviados++; continue; }
       const j = await r.json().catch(() => ({})), st = (j.error && j.error.status) || '';
@@ -1856,12 +1881,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       if (r.status === 404 || st === 'NOT_FOUND' || st === 'UNREGISTERED' || /registration token/i.test((j.error && j.error.message) || '')) await q('delete from dispositivos where token=$1', [d.token]);
       else erros.push((j.error && j.error.message) || String(r.status));
     }
-    return { enviados, celulares: devs.length, erros };
+    return { enviados, celulares, erros };
   }
   async function registrarDispositivo(u, d) {
     const t = String(d.token || '').trim(); if (t.length < 20 || t.length > 4096) erro('Token do aparelho inválido.');
-    await q(`insert into dispositivos(token, usuario, aparelho) values($1,$2,$3) on conflict (token) do update set usuario=excluded.usuario, aparelho=excluded.aparelho, visto_em=now()`,
-      [t, u.nome, String(d.aparelho || '').slice(0, 80)]);
+    await q(`insert into dispositivos(token, usuario, usuario_id, aparelho) values($1,$2,$3,$4) on conflict (token) do update set usuario=excluded.usuario, usuario_id=excluded.usuario_id, aparelho=excluded.aparelho, visto_em=now()`,
+      [t, u.nome, u.id, String(d.aparelho || '').slice(0, 80)]);
     return { ok: true };
   }
   async function testarNotificacao(u) {
@@ -2618,7 +2643,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         historicoEndereco: d => historicoEndereco(d),
         semEndereco: () => semEndereco(),
         metadeEndereco: d => metadeEndereco(u, d),
-        atrasados: () => atrasados(),
+        atrasados: async () => { const r = await atrasados(u.transp ? 2000 : 50); return { ...r, pedidos: soDoUsuario(u, r.pedidos).slice(0, 50) }; },
         recebimentos: () => listarRecebimentos(),
         registrarDispositivo: d => registrarDispositivo(u, d),
         novoRecebimento: d => novoRecebimento(u, d),
@@ -2628,9 +2653,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         guardarRecebimento: d => guardarRecebimento(u, d),
         quantidadeEndereco: d => quantidadeEndereco(u, d),
         etiquetas: d => etiquetas(d),
-        separados: d => separados(d),
+        separados: async d => soDoUsuario(u, await separados(d)),
         medidas: () => medidas(),
-        separacao: d => listaSeparacao(d),
+        separacao: async d => { const r = await listaSeparacao(d); return { ...r, pedidos: soDoUsuario(u, r.pedidos), pendencias: soDoUsuario(u, r.pendencias || []), soTransp: u.transp || null }; },
         abrirSeparacao: d => abrirSeparacao(u, d),
         ritmoProduto: d => ritmoDoProduto(d.produtoId),
         listarProdutos: () => listarProdutos(u),
@@ -2651,8 +2676,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         impressaoDoPedido: d => impressaoDoPedido(d),
         estadoBancadas: () => estadoBancadas(),
         moverFila: d => moverFila(d),
-        refazerPendencia: d => refazerPendencia(u, d),
-        resolverPendencia: d => resolverPendencia(u, d),
+        refazerPendencia: async d => { const r = await refazerPendencia(u, d); return { ...r, pendencias: soDoUsuario(u, r.pendencias || []) }; },
+        resolverPendencia: async d => { const r = await resolverPendencia(u, d); return { ...r, pendencias: soDoUsuario(u, r.pendencias || []) }; },
       };
       const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', errosMov: 'aprov', tentarDeNovo: 'aprov', resolverErro: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'enderecos', excluirEndereco: 'enderecos',
         saldoProduto: 'saldo', acertarSaldo: 'direto', concluirRecebimento: 'direto', liberarSemSaldo: 'enderecos' };
@@ -2663,6 +2688,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         tentarDeNovo: async d => comCaixa(await tentarDeNovo(u, d)),
         resolverErro: async d => comCaixa(await resolverErro(u, d)),
         usuarios: () => listarUsuarios(),
+        gruposTransp: () => gruposTransp(),
         salvarUsuario: d => salvarUsuario(d),
         removerUsuario: d => removerUsuario(u, d),
         brindes: () => listarBrindes(),

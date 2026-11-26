@@ -1405,6 +1405,36 @@ await t('histórico de contagens: período, de quem é e sem saldo para quem nã
   assert.equal(h90.length - h30.length, 1, 'a de 40 dias fica fora dos 30 e dentro dos 90');
   assert.ok(ok(await api('historicoContagens', { periodo: 'hoje', limite: 100 }, adm.sessao)).length <= h30.length);
 });
+await t('transportadoras por usuário: a pessoa vê só as escolhidas', async () => {
+  const opId = op.usuario.id;
+  const todos = ok(await api('separacao', {}, adm.sessao)).pedidos;
+  const grupo = x => (x.transportadora || '').split(' · ')[0] || 'Sem transportadora';
+  const alvo = todos.find(x => grupo(x) === 'Correios') || todos.find(x => x.transportadora);
+  assert.ok(alvo, 'tem pedido com transportadora na lista');
+  const g = grupo(alvo);
+  assert.ok(ok(await api('gruposTransp', {}, adm.sessao)).includes(g), 'a família aparece para escolher');
+  assert.match((await api('gruposTransp', {}, op.sessao)).erro, /administradores/, 'só admin lista as famílias');
+  let us = ok(await api('salvarUsuario', { id: opId, transportadoras: [g, g, ' '] }, adm.sessao));
+  assert.deepEqual(us.find(x => x.id === opId).transp, [g], 'guarda sem repetir e sem vazio');
+  assert.deepEqual(ok(await api('eu', {}, op.sessao)).transp, [g], 'a sessão leva as transportadoras');
+  const meu = ok(await api('separacao', {}, op.sessao));
+  assert.deepEqual(meu.soTransp, [g]);
+  assert.ok(meu.pedidos.length > 0 && meu.pedidos.every(x => grupo(x) === g), 'só pedidos da família escolhida');
+  assert.equal(meu.pedidos.length, todos.filter(x => grupo(x) === g).length, 'todos os da família continuam');
+  const outro = todos.find(x => grupo(x) !== g);
+  if (outro) assert.ok(!meu.pedidos.some(x => x.id === outro.id), 'o de outra transportadora some');
+  const atr = ok(await api('atrasados', {}, op.sessao)); assert.ok(atr.pedidos.every(x => grupo(x) === g), 'atrasados também');
+  assert.ok((meu.pendencias || []).every(x => grupo(x) === g), 'pendências do Concluir também');
+  ok(await api('registrarDispositivo', { token: 'tok-transp-'.padEnd(40, 'x'), aparelho: 'teste' }, op.sessao));
+  assert.equal((await sql`select usuario_id from dispositivos where token like 'tok-transp-%'`)[0].usuario_id, opId, 'celular ligado pelo id do usuário');
+  await sql`delete from dispositivos where token like 'tok-transp-%'`;
+  assert.ok(ok(await api('separados', { dias: 90 }, op.sessao)).every(x => grupo(x) === g), 'separados também');
+  assert.equal(ok(await api('separacao', {}, adm.sessao)).pedidos.length, todos.length, 'quem não tem escolha vê tudo');
+  // vazio volta a ver todas
+  us = ok(await api('salvarUsuario', { id: opId, transportadoras: [] }, adm.sessao));
+  assert.equal(us.find(x => x.id === opId).transp, null);
+  const vol = ok(await api('separacao', {}, op.sessao)); assert.equal(vol.soTransp, null); assert.equal(vol.pedidos.length, todos.length);
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

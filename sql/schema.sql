@@ -304,6 +304,10 @@ alter table medidas enable row level security;
 
 -- Permissões por usuário (24/11/2026): telas e ações que um operador pode usar. null = padrão do operador. Admin pode tudo.
 alter table usuarios add column if not exists permissoes jsonb;
+-- famílias de transportadora que a pessoa vê na separação (Correios, Azul, Shopee…); null = todas (26/11/2026)
+alter table usuarios add column if not exists transportadoras jsonb;
+-- celular ligado ao usuário pelo id (o nome pode repetir ou mudar): a notificação respeita as transportadoras dele
+alter table dispositivos add column if not exists usuario_id text;
 
 -- Revisão de 24/11/2026: envio único (repetir depois de cair a internet não lança em dobro), impressão reservada por aparelho,
 -- bloqueio do PIN que cresce, índices das consultas mais usadas.

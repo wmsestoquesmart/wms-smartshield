@@ -52,6 +52,8 @@ Criar, trocar PIN, tornar admin, desativar. Sempre precisa existir ao menos um a
 
 Toque em **Salvar o acesso**; vale quando a tela da pessoa recarregar. **Voltar ao padrão** devolve o acesso padrão do operador (Separação, Recebimento, Saída, Entrada, Contagem, Endereços e Produtos, sem as ações). O **administrador pode tudo** e não tem essas chaves. O servidor confere: mesmo que alguém tente abrir uma tela pelo endereço, sem a permissão não consegue.
 
+**Transportadoras na separação** (26/11/2026): na mesma janela, ligue só as transportadoras que a pessoa deve ver (Correios, Azul, Shopee, Mercado Livre, Braspress, Sem transportadora…; a lista traz também as que apareceram nos pedidos dos últimos 6 meses) e toque em **Salvar transportadoras**. A pessoa passa a ver só os pedidos delas na Separação, no Início, em Todos os separados, nos avisos de pedido atrasado e nas **notificações de pedido novo** do celular dela. Tudo desligado (ou **Ver todas**) = vê todas. Vale para administrador também. Na lista de usuários aparece "· só Correios, Azul". O pedido de outra transportadora continua podendo ser aberto pelo número ou pela etiqueta (por exemplo, na conferência).
+
 ## Brindes
 
 Liga o **texto do brinde** que aparece na planilha/Checkout (ex.: "espátula", "2x limpa-tela") ao **SKU** e quantidade. Sem esse mapa, o brinde não baixa do estoque.
