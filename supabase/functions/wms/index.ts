@@ -1611,7 +1611,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function limpezaDiaria() {
     const dia = hoje(); if ((await cfgGet('LIMPEZA')) === dia) return;
     await cfgSet('LIMPEZA', dia);
-    await q("delete from impressoes where status='IMPRESSA' and criado_em < now() - interval '60 days'");
+    await q("delete from impressoes where status in ('IMPRESSA','DESCARTADA') and criado_em < now() - interval '60 days'");
     await q("delete from envios where criado_em < now() - interval '7 days'");
     await q("delete from sessoes where expira < now() - interval '1 day'");
     await q("delete from vendas where data < (now() - interval '400 days')::date");
@@ -2082,9 +2082,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const pend = await q(`select bancada, count(*)::int as n, min(coalesce(na_fila_em, criado_em)) as antiga, extract(epoch from now() - min(coalesce(na_fila_em, criado_em)))::int as espera,
                                  (count(*) filter (where tentativas >= 3))::int as paradas
                           from impressoes where status='PENDENTE' and criado_em > now() - interval '3 days' group by bancada`);
+    const par = await q(`select id, bancada, numero, cliente, tipo, erro from impressoes where status='PENDENTE' and tentativas >= 3 and criado_em > now() - interval '3 days' order by id`);
     return [1, 2].map(b => { const v = vis.find(x => x.chave === 'BANC_VISTO_' + b), p = pend.find(x => Number(x.bancada) === b) || { n: 0 };
       const semSinal = v ? Number(v.seg) : null, espera = p.n ? Number(p.espera) : 0;
-      return { bancada: b, vistoEm: v ? v.visto : null, semSinalSeg: semSinal, pendentes: p.n, maisAntiga: p.n ? p.antiga : null, esperaSeg: espera, paradas: p.paradas || 0,
+      return { bancada: b, vistoEm: v ? v.visto : null, semSinalSeg: semSinal, pendentes: p.n, maisAntiga: p.n ? p.antiga : null, esperaSeg: espera, paradas: p.paradas || 0, paradasLista: par.filter(x => Number(x.bancada) === b).map(x => ({ id: x.id, numero: x.numero, cliente: x.cliente, tipo: x.tipo, erro: x.erro })),
         semSinal: semSinal === null || semSinal > SEM_SINAL_S, problema: p.n > 0 && (espera > SEM_SINAL_S || semSinal === null || semSinal > SEM_SINAL_S || p.paradas > 0) }; });
   }
   // a tela de pedido concluído acompanha a impressão dele (a última etiqueta e a última DANFE)
@@ -2141,6 +2142,23 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function falhaImpressao(d) {
     await q("update impressoes set tentativas=tentativas+1, erro=$2, reservado_em=null where id=$1 and status='PENDENTE'", [Number(d.id), String(d.erro || 'erro').slice(0, 300)]);
     return { ok: true };
+  }
+  // impressão que não vai sair nunca (link do Bling vencido, envio não gerado no Melhor Envio...): sai da fila e vira
+  // pendência do pedido (Conferidos com pendência), para não sumir: lá dá para refazer ou marcar "Resolvido por fora"
+  async function tirarDaFila(u, d) {
+    const id = Number(d.id);
+    await tx(async qq => {
+      const x = (await qq("select * from impressoes where id=$1 and status='PENDENTE' for update", [id]))[0];
+      if (!x) erro('Essa impressão já saiu da fila. Atualize a tela.');
+      await qq("update impressoes set status='DESCARTADA', reservado_em=null, erro=$2 where id=$1", [id, (`Tirada da fila por ${u.nome}` + (x.erro ? ': ' + x.erro : '')).slice(0, 300)]);
+      const sp = (await qq('select pendencias from separacoes where pedido_id=$1 for update', [x.pedido_id]))[0];
+      if (sp) {
+        const tipo = x.tipo === 'DANFE' ? 'danfe' : 'etiqueta', l = lista(sp.pendencias);
+        l.push({ id: uuid().replace(/-/g, '').slice(0, 12), tipo, msg: (`Não imprimiu na bancada ${x.bancada} e foi tirada da fila` + (x.erro ? ': ' + x.erro : '')).slice(0, 500), em: agora().toISOString(), por: u.nome, bancada: x.bancada });
+        await qq('update separacoes set pendencias=$2::text::jsonb where pedido_id=$1', [x.pedido_id, JSON.stringify(l)]);
+      }
+    });
+    return { ok: true, bancadas: await estadoBancadas() };
   }
   async function marcarImpressa(d) {
     await q("update impressoes set status=$2, impresso_em=case when $2='IMPRESSA' then now() else null end, tentativas=0, erro='', reservado_em=null, na_fila_em=case when $2='PENDENTE' then now() else na_fila_em end where id=$1", [Number(d.id), d.reimprimir ? 'PENDENTE' : 'IMPRESSA']);
@@ -2615,7 +2633,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     listarProdutos: ['produtos'], corrigirQuantidade: ['produtos'], historicoContagens: ['contagem', 'aprov'],
     abrirSeparacao: ['separar'], separarLinha: ['separar'], concluirSeparacao: ['separar'], abrirLote: ['separar'], separarLote: ['separar'],
     finalizarPedido: ['separar'], brindeDoPedido: ['separar'], reimprimirEtiqueta: ['separar'],
-    impressaoDoPedido: ['separar'], estadoBancadas: ['separar'], moverFila: ['separar'], refazerPendencia: ['separar'], resolverPendencia: ['separar'],
+    impressaoDoPedido: ['separar'], estadoBancadas: ['separar'], moverFila: ['separar'], tirarDaFila: ['separar'], refazerPendencia: ['separar'], resolverPendencia: ['separar'],
   };
   async function api(acao, dados, sessao) {
     try {
@@ -2676,6 +2694,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         impressaoDoPedido: d => impressaoDoPedido(d),
         estadoBancadas: () => estadoBancadas(),
         moverFila: d => moverFila(d),
+        tirarDaFila: d => tirarDaFila(u, d),
         refazerPendencia: async d => { const r = await refazerPendencia(u, d); return { ...r, pendencias: soDoUsuario(u, r.pendencias || []) }; },
         resolverPendencia: async d => { const r = await resolverPendencia(u, d); return { ...r, pendencias: soDoUsuario(u, r.pendencias || []) }; },
       };

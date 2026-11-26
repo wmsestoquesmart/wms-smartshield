@@ -340,3 +340,6 @@ alter table separacoes add column if not exists pendencias jsonb not null defaul
 create index if not exists separacoes_pendencias on separacoes (conferido_em) where pendencias <> '[]'::jsonb;
 -- quando a impressão voltou para a fila (imprimir de novo, mandar para a outra bancada): conta a espera a partir daí
 alter table impressoes add column if not exists na_fila_em timestamptz;
+-- impressão que não sai nunca (link vencido, envio não gerado) pode ser tirada da fila: vira pendência do pedido (26/11/2026)
+alter table impressoes drop constraint if exists impressoes_status_check;
+alter table impressoes add constraint impressoes_status_check check (status in ('PENDENTE','IMPRESSA','DESCARTADA'));

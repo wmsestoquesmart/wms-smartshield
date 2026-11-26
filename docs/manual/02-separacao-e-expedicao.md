@@ -107,6 +107,7 @@ No topo da Separação aparece um **aviso vermelho** quando uma bancada tem impr
 
 - **Abra a tela Bancada no PC daquela bancada** (no computador, o próprio aviso tem **"Abrir a Bancada 1 aqui"**);
 - ou toque **"Mandar para a bancada 2"**: tudo o que espera na bancada 1 vai para a 2, menos a impressão que a bancada 1 está imprimindo naquele momento (assim não sai etiqueta em dobro).
+- **Impressão que parou de tentar** (3 falhas): o aviso mostra o pedido e o motivo (ex.: link do Bling vencido, envio ainda não gerado no Melhor Envio). **Tentar de novo** põe de volta na fila; **Tirar da fila** faz a bancada parar de tentar e o pedido vai para **Conferidos com pendência**, onde dá para refazer depois ou marcar **Resolvido por fora** (ex.: imprimiu pelo Bling). Sem isso, o aviso não some, mesmo com a bancada conectada.
 
 Se a outra bancada **também** está parada, o botão de mandar não aparece: o aviso diz para abrir a tela Bancada num PC (ou conferir a impressora).
 

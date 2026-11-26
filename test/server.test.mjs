@@ -1435,6 +1435,23 @@ await t('transportadoras por usuário: a pessoa vê só as escolhidas', async ()
   assert.equal(us.find(x => x.id === opId).transp, null);
   const vol = ok(await api('separacao', {}, op.sessao)); assert.equal(vol.soTransp, null); assert.equal(vol.pedidos.length, todos.length);
 });
+await t('impressão que parou de tentar: aparece no aviso e pode ser tirada da fila (vira pendência)', async () => {
+  await sql`update impressoes set status='IMPRESSA' where status='PENDENTE'`;
+  const sp = (await sql`select pedido_id, numero from separacoes order by pedido_id limit 1`)[0];
+  await sql`update separacoes set pendencias='[]'::jsonb where pedido_id=${sp.pedido_id}`;
+  const [im] = await sql`insert into impressoes(bancada, pedido_id, numero, cliente, link, status, tentativas, erro) values(2, ${sp.pedido_id}, ${sp.numero}, 'Cliente X', 'x', 'PENDENTE', 3, 'link vencido (403)') returning id`;
+  let b2 = ok(await api('separacao', {}, adm.sessao)).bancadas.find(x => x.bancada === 2);
+  assert.ok(b2.problema && b2.paradas === 1, 'parada vira aviso');
+  assert.deepEqual(b2.paradasLista.map(x => [x.id, x.erro]), [[Number(im.id), 'link vencido (403)']], 'o aviso lista a impressão e o motivo');
+  b2 = ok(await api('tirarDaFila', { id: im.id }, op.sessao)).bancadas.find(x => x.bancada === 2);
+  assert.ok(!b2.problema && !b2.paradasLista.length, 'tirada da fila: o aviso some');
+  const x = (await sql`select status, erro from impressoes where id=${im.id}`)[0];
+  assert.equal(x.status, 'DESCARTADA'); assert.match(x.erro, /Tirada da fila/);
+  const pd = (await sql`select pendencias from separacoes where pedido_id=${sp.pedido_id}`)[0].pendencias;
+  assert.ok(pd.some(y => y.tipo === 'etiqueta' && /tirada da fila/.test(y.msg) && !y.resolvido), 'vira pendência do pedido');
+  assert.match((await api('tirarDaFila', { id: im.id }, op.sessao)).erro, /já saiu da fila/, 'não tira duas vezes');
+  await sql`update separacoes set pendencias='[]'::jsonb where pedido_id=${sp.pedido_id}`;
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

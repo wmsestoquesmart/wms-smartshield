@@ -1723,6 +1723,10 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .banc-alerta .ba-bts button{min-height:44px;padding:0 14px;border-radius:12px;font:700 14px var(--sans,inherit);cursor:pointer;border:1px solid var(--bad-ink);background:var(--bad-ink);color:var(--bad)}
 .banc-alerta .ba-bts button.sec{background:transparent;color:var(--bad-ink)}
 .banc-alerta+.banc-alerta{margin-top:-6px}
+.banc-alerta .ba-par{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.banc-alerta .ba-it{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad-ink) 10%,transparent)}
+.banc-alerta .ba-it>span:first-child{flex:1 1 220px;min-width:0;font-size:14px;line-height:1.35}.banc-alerta .ba-it small{opacity:.9;overflow-wrap:anywhere}
+.banc-alerta .ba-it .ba-bts{margin-top:0}
 .fx.pend{margin-top:0;margin-bottom:14px;border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
 .fx-res.bad{color:var(--bad);background:var(--bad-bg)}
 .pd-ped{padding:10px 0 12px;border-top:1px solid var(--line)}.pd-ped:first-child{border-top:0}
@@ -3834,11 +3838,13 @@ async function telaSeparar(atualizar) {
   const bancAlerta = (r.bancadas || []).filter(x => x.problema).map(x => { const outra = x.bancada === 1 ? 2 : 1, n = plural(x.pendentes, 'impressão', 'impressões');
     const [tit, sub] = x.semSinal ? [`Bancada ${x.bancada}: ${n} esperando${x.esperaSeg > 120 ? ' há ' + tempoTxt(x.esperaSeg) : ''}`,
         `${x.semSinalSeg === null ? 'A tela Bancada nunca foi aberta no PC dela' : `A bancada está sem sinal há ${tempoTxt(x.semSinalSeg)}`}. Abra a tela Bancada no PC da bancada ${x.bancada} ou mande tudo para a bancada ${outra}.`]
-      : x.paradas ? [`Bancada ${x.bancada}: ${plural(x.paradas, 'impressão parou', 'impressões pararam')} de tentar`, 'A impressora não aceitou 3 vezes. Veja o motivo na tela Bancada do PC e toque em Imprimir de novo, ou mande para a outra bancada.']
+      : x.paradas ? [`Bancada ${x.bancada}: ${plural(x.paradas, 'impressão parou', 'impressões pararam')} de tentar`, 'Não conseguiu imprimir 3 vezes (o motivo está abaixo). Toque em Tentar de novo; se não vai sair (link vencido, envio não gerado), Tirar da fila: o pedido fica nos conferidos com pendência.']
       : [`Bancada ${x.bancada}: ${n} esperando há ${tempoTxt(x.esperaSeg)}`, 'A tela Bancada está aberta, mas não imprimiu. Confira a impressora (papel, ligada) no PC da bancada ou mande para a outra.'];
     // a outra bancada também está parada (ou sem sinal): mandar para ela não resolve
     const outraMal = (r.bancadas || []).some(y => y.bancada === outra && (y.problema || y.semSinal));
     return `<section class="banc-alerta" role="status">${ic('alerta')}<div class="ba-c"><b>${esc(tit)}</b><small>${esc(outraMal ? `${x.semSinal ? 'A bancada está sem sinal' : 'A impressão está parada'}. A bancada ${outra} também está parada: abra a tela Bancada num PC (ou confira a impressora).` : sub)}</small>
+      ${(x.paradasLista || []).length ? `<div class="ba-par">${x.paradasLista.map(i => `<div class="ba-it"><span><b>#${esc(i.numero)}</b> ${esc(nomeCliente(i.cliente))} · ${i.tipo === 'DANFE' ? 'DANFE' : 'etiqueta'}<br><small>${esc(i.erro || 'não imprimiu')}</small></span>
+        <span class="ba-bts"><button type="button" class="sec" data-reimp="${i.id}">Tentar de novo</button><button type="button" class="sec" data-tirar="${i.id}" data-num="${esc(i.numero)}">Tirar da fila</button></span></div>`).join('')}</div>` : ''}
       <div class="ba-bts">${outraMal ? '' : `<button type="button" data-mover="${x.bancada}">Mandar para a bancada ${outra}</button>`}${largo ?`<button type="button" class="sec" data-abrebanc="${x.bancada}">Abrir a Bancada ${x.bancada} aqui</button>` : ''}</div></div></section>`; }).join('');
   // conferidos com pendência: o que não deu certo no Concluir fica aqui até tentar de novo ou marcar "Resolvido por fora"
   const pends = r.pendencias || [], nPend = pends.reduce((s, p) => s + p.pendencias.length, 0);
@@ -3891,6 +3897,15 @@ async function telaSeparar(atualizar) {
       if (SEP.cache) SEP.cache.bancadas = m.bancadas; telaSeparar('cache'); }
     catch (e) { toast(e.message, 'bad'); busy(b, false); } });
   document.querySelectorAll('[data-abrebanc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.abrebanc); ir('bancada'); });
+  // impressão que parou de tentar: tentar de novo (volta para a fila) ou tirar da fila (vira pendência do pedido)
+  document.querySelectorAll('[data-reimp]').forEach(b => b.onclick = async () => {
+    try { busy(b, true); await call('marcarImpressa', { id: +b.dataset.reimp, reimprimir: true }); toast('Voltou para a fila: a bancada tenta de novo', 'ok'); telaSeparar(); }
+    catch (e) { toast(e.message, 'bad'); busy(b, false); } });
+  document.querySelectorAll('[data-tirar]').forEach(b => b.onclick = async () => {
+    if (!(await confirmar({ titulo: `Tirar o #${esc(b.dataset.num)} da fila?`, ok: 'Tirar da fila', cancelar: 'Voltar',
+      corpo: '<p class="note" style="margin:0">A bancada para de tentar imprimir. O pedido vai para "Conferidos com pendência": lá você tenta de novo depois ou marca "Resolvido por fora" (por exemplo, se imprimiu pelo Bling).</p>' }))) return;
+    try { busy(b, true); const m = await call('tirarDaFila', { id: +b.dataset.tirar }); toast('Tirada da fila. Ficou nos conferidos com pendência.', 'ok'); if (SEP.cache) SEP.cache.bancadas = m.bancadas; telaSeparar(); }
+    catch (e) { toast(e.message, 'bad'); busy(b, false); } });
   // conferidos com pendência
   const pendDe = v => { const [pid, id] = v.split('|'), p = pends.find(x => x.id === pid); return { p, x: p && p.pendencias.find(y => y.id === id) }; };
   const pc = $('#pendcab'); if (pc) pc.onclick = () => { SEP.pendAberto = !SEP.pendAberto; store.set('wms_pend', SEP.pendAberto ? '1' : '0'); telaSeparar('cache'); };
@@ -4416,7 +4431,7 @@ function telaBancada() {
     $('#app').innerHTML = `<div class="card"><div class="chips" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="chip ${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">Bancada ${n}</button>`).join('')}</div>
         <div class="banc-grande">${ic('caixa')} Bancada ${b}</div><div class="note" style="text-align:center">${esc(estado || 'Esperando etiquetas… deixe esta tela aberta neste computador.')}</div>
         <div class="note" style="text-align:center;margin-top:4px">Fora do expediente (antes das 8h, depois das 19h, sábado à tarde e domingo) ela confere a fila a cada 1 minuto. Pode fechar no fim do dia.</div></div>
-      <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.erro ? '' : ' · na fila'}</small>${x.status !== 'IMPRESSA' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
+      <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.status === 'DESCARTADA' ? ' · tirada da fila' : x.erro ? '' : ' · na fila'}</small>${x.status === 'PENDENTE' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
           <button class="chip nw" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || '<div class="note">Nenhuma etiqueta ainda.</div>'}</div></div>
       <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com esta opção (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão):</div>
         <div class="code" style="margin-top:8px;user-select:all">${esc(atalho)}</div>
