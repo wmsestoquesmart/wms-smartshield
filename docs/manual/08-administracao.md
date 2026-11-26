@@ -100,6 +100,8 @@ Se aparecer "Success", abra o app WMS: o celular trava nele. (Em qualquer celula
 
 **Atualizar o app num celular travado:** Configurações › "Celular fixo no WMS" › **Liberar por 10 minutos** (só administrador vê). Quando o app pedir atualização, ela libera sozinha por 5 minutos para o instalador do Android abrir. A trava volta quando o WMS abre de novo.
 
+**Melhorias da tela no celular travado:** o WMS percebe sozinho quando sai versão nova da tela e recarrega (o login continua), assim que estiver no Início ou na lista da Separação, sem janela aberta. Para forçar: Configurações › **Atualizar a tela agora** (vale em qualquer aparelho).
+
 **Desfazer:** Configurações › "Celular fixo no WMS" › **Desativar o modo quiosque**.
 
 **Se der erro** ("Not allowed to set the device owner because there are already some accounts"): ainda há conta no celular; tire e repita. Se um dia precisar soltar o celular sem o app, a restauração de fábrica pelo modo de recuperação (botão de energia + volume) sempre funciona, mas apaga o celular.

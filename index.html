@@ -2285,7 +2285,21 @@ async function baixarAtualizacao(C, versao) {
     d.close(); toast('Não consegui baixar a atualização: ' + (e.message || e), 'bad');
   } finally { if (ouvinte) ouvinte.remove(); }
 }
-function entrou(r) { setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
+// ---- Tela nova publicada: recarrega sozinho (o login continua) quando a pessoa está no Início ou na lista da Separação,
+// sem janela aberta e sem digitar. Assim o celular travado no WMS (quiosque) pega as melhorias sem ninguém mexer.
+let VER_TELA = null, TELA_NOVA = false;
+async function vigiarVersaoTela() {
+  clearTimeout(vigiarVersaoTela.t); vigiarVersaoTela.t = setTimeout(vigiarVersaoTela, TELA_NOVA ? 20000 : 3 * 60000);
+  if (location.protocol === 'file:') return;
+  if (!TELA_NOVA) {
+    try { const r = await fetch(location.pathname + '?v=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), v = r.ok && (r.headers.get('etag') || r.headers.get('last-modified'));
+      if (!v) return; if (VER_TELA === null) { VER_TELA = v; return; } if (v !== VER_TELA) TELA_NOVA = true; } catch (e) { return; }
+  }
+  if (!TELA_NOVA) return;
+  const livre = ['home', 'separar', 'login'].includes(S.tela) && !document.querySelector('dialog[open]') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !SEP.escolher;
+  if (livre) location.reload();
+}
+function entrou(r) { setTimeout(vigiarVersaoTela, 5000); setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
 
 // ============================================================ início
 // No celular o Início cabe numa tela só: mostra só as movimentações que cabem acima da barra de baixo (pelo menos 1)
@@ -2677,6 +2691,8 @@ function telaConfig() {
         ${TOQUE ? '' : '<button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button>'}</div>
       <div class="card"><h3>App Android</h3><div class="note">Instale o WMS como app no celular (abre direto, com a câmera liberada). Na primeira vez o Android pede para permitir "instalar apps desconhecidos".</div>
         <a class="btn sec" id="baixaapp" href="${window.Capacitor ? API + (API.includes('?') ? '&' : '?') + 'baixar=apk' : 'WMS-Smart-Shield.apk'}" ${window.Capacitor ? '' : 'download'} style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ic('entrada')} Baixar o app (APK)</a></div>
+      <div class="card"><h3>Atualizar a tela</h3><div class="note">Pega a versão mais nova do WMS sem sair da conta. O WMS também faz isso sozinho quando sai versão nova, assim que a tela estiver no Início ou na Separação.</div>
+        <button class="btn sec" id="recarregar" style="margin-top:10px">Atualizar a tela agora</button></div>
       <div id="cardquiosque"></div>
       <div class="card"><h3>Aviso de pedido atrasado</h3><div class="note">O aviso sempre aparece dentro do WMS. Para receber também como notificação do aparelho (com o WMS em segundo plano), permita aqui.</div>
         ${!('Notification' in window) ? '<div class="note" style="margin-top:8px">Este aparelho não aceita notificação de página: o aviso aparece só dentro do WMS.</div>'
@@ -2690,6 +2706,7 @@ function telaConfig() {
     const ba = $('#baixaapp'), CP = window.Capacitor && window.Capacitor.Plugins;
     if (ba && CP && CP.Filesystem && CP.FileOpener) ba.onclick = e => { e.preventDefault(); baixarAtualizacao(CP); }; // no app: baixa e instala sem sair
     const nb = $('#notif'); if (nb) nb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} draw(); };
+    $('#recarregar').onclick = () => location.reload();
     cardQuiosque();
   };
   draw();
