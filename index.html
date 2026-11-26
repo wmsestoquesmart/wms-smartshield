@@ -2398,12 +2398,12 @@ async function telaHome() {
   $('#app').innerHTML = `<div class="ola"><h2>Olá, ${esc((u.nome || '').split(' ')[0])}</h2><div class="note">${hoje}</div></div>
   ${EST && !EST.bling ? `<div class="card alerta"><b class="pend">Bling ainda não conectado.</b><div class="note">${u.admin ? 'Abra o menu › Administração › Bling.' : 'Peça para um administrador conectar.'}</div></div>` : ''}
   <div class="dash${u.admin ? '' : ' op'}">
-    <button class="card dc hero" data-go="separar" aria-describedby="dSepCta"><h3>Pedidos para separar</h3>
+    ${pode('separar') ? `<button class="card dc hero" data-go="separar" aria-describedby="dSepCta"><h3>Pedidos para separar</h3>
       <div class="hero-num"><span class="num" id="dSep">…</span><span class="hero-un" id="dSepUn"></span></div>
       <div class="hero-linha"><div class="hero-chips" id="dSepChips"></div><small class="note" id="dSep2">&nbsp;</small></div>
-      <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>
+      <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>` : ''}
     ${u.admin ? `<button class="card dc larga haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><div class="apr-det so-desk" id="dAprDet"></div><small class="note" id="dApr2">&nbsp;</small></button>${ind}`
-      : `${ind}<div class="hacoes larga"><button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button><button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button></div>`}
+      : `${ind}${pode('estoque') || pode('saida') ? `<div class="hacoes larga">${pode('estoque') ? `<button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button>` : ''}${pode('saida') ? `<button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button>` : ''}</div>` : ''}`}
     ${u.admin ? `<button class="card toda huso" id="cUso" hidden>${ic('grafico')}<span id="dUso"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<button class="card toda hritmo" id="cRit" data-go="ritmo" hidden>${ic('alerta')}<span id="dRit"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<div class="card toda hmov"><div class="hm-cab"><h3>Últimas movimentações</h3><button type="button" class="hm-ver" id="verMov">Ver todas ${ic('chevron-right')}</button></div>
@@ -2413,7 +2413,7 @@ async function telaHome() {
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => ir(b.dataset.go));
   const put = (id, h) => { const el = $('#' + id); if (el) el.innerHTML = h; };
   const falha = (id, e) => put(id, `<span class="note" style="font:inherit;font-size:14px">${esc(String(e.message || e).slice(0, 60))}</span>`);
-  call('separacao').then(r => {
+  if (pode('separar')) call('separacao').then(r => {
     const abertos = r.pedidos.filter(x => x.status !== 'SEPARADO'), feitos = r.pedidos.length - abertos.length, andando = abertos.filter(x => x.status === 'SEPARANDO').length;
     const novos = abertos.length - andando;
     put('dSep', String(abertos.length)); put('dSepUn', abertos.length === 1 ? 'pedido esperando' : abertos.length ? 'pedidos esperando' : 'pedidos esperando');
