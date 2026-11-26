@@ -928,6 +928,7 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .pc .pc-bt{margin:14px 0 0;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.pc-bt svg{width:18px;height:18px}
 .pc-bts{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:14px}.pc-bts .btn{margin:0}
 .pc .sel{box-sizing:border-box;width:28px;height:28px;border-radius:8px;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--acc-ink)}.pc.on .sel{background:var(--acc);border-color:var(--acc)}.pc .sel svg{width:16px;height:16px}
+.hs-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.hs-cab h3{margin:0}.hs-cab+.note{margin-top:4px}
 .sec-cab{display:flex;align-items:center;gap:8px;margin:20px 4px 10px}.sec-cab h3{margin:0}
 .sec-cab .qtd{font:700 13px var(--font);padding:2px 9px;border-radius:999px;background:var(--ink);color:var(--bg)}
 /* Separação no modelo novo */
@@ -2864,7 +2865,7 @@ const linhaEntrada = m => { const q = Number(m.quantidade); return `<div class="
 const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
 let SAI_Q = null, ENT_Q = null, ACE_Q = null;
 function telaSaida() {
-  let limHist = 15, prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [], saldo = null, saldoErro = '', deCaixa = null;
+  let limHist = 15, perHist = store.get('wms_sai_per') || '', prod = null, qtd = 1, motivo = store.get('wms_motivo') || '', resultados = [], saldo = null, saldoErro = '', deCaixa = null;
   // O saldo do Bling aparece só para admin: a contagem do dia é cega, o operador não pode ver o saldo antes de contar.
   const verSaldo = pode('saldo');
   async function selecionar(p) {
@@ -2897,7 +2898,7 @@ function telaSaida() {
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: demonstração para cliente X">
       <button class="btn bad" id="dar">${pode('direto') ? `Dar baixa de ${SAI_Q.rot(qtd)} no Bling` : `Enviar saída de ${SAI_Q.rot(qtd)} para aprovação`}</button>
 </div>` : ''}
-    <div class="card"><h3 role="heading" aria-level="2">${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3>${S.usuario.admin ? '<div class="note">Saída rápida e brinde do Checkout, de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
+    <div class="card"><div class="hs-cab"><h3 role="heading" aria-level="2">${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3><span id="histfil"></span></div>${S.usuario.admin ? '<div class="note">Saída rápida e brinde do Checkout, de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
     leitura.bind();
     document.querySelectorAll('[data-i]').forEach(el => el.onclick = () => selecionar(resultados[+el.dataset.i]));
     if (prod) {
@@ -2932,8 +2933,12 @@ function telaSaida() {
   }
   async function historico() {
     try {
-      const h = await call('minhasSaidas', { limite: limHist }); const el = $('#hist'); if (!el) return;
-      el.innerHTML = h.length ? h.map(linhaSaida).join('') : '<div class="note">Nenhuma ainda.</div>';
+      const PER = [['', 'Todas'], ['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
+      const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', (PER.find(x => x[0] === perHist) || ['', ''])[1], !!perHist);
+        $('#histper').onclick = () => abrirFiltros([{ id: 'per', titulo: 'Período', opcoes: PER, valor: perHist, padrao: '' }],
+          e => { perHist = e.per; store.set('wms_sai_per', perHist); limHist = 15; historico(); }); }
+      const h = await call('minhasSaidas', { limite: limHist, periodo: perHist }); const el = $('#hist'); if (!el) return;
+      el.innerHTML = h.length ? h.map(linhaSaida).join('') : `<div class="note">${perHist ? 'Nenhuma saída nesse período.' : 'Nenhuma ainda.'}</div>`;
       const mais = $('#histmais'); if (mais) { mais.style.display = h.length < limHist || limHist >= 100 ? 'none' : ''; mais.onclick = () => { limHist = Math.min(100, limHist + 30); historico(); }; }
     } catch (e) {}
   }
