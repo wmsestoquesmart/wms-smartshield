@@ -3669,8 +3669,8 @@ function linhaSeparado(p) {
 // todos os pedidos separados (últimos 90 dias; mais antigos pela busca, até 18 meses): busca, filtro e separados por dia; tocar abre o pedido
 async function verSeparados() {
   let d = $('#seps'); if (!d) { d = document.createElement('dialog'); d.id = 'seps'; d.setAttribute('aria-labelledby', 'sepst'); document.body.appendChild(d); }
-  let l = null, filtro = 'todos', termo = '', ver = 120, antigos = null; // antigos = { termo, lista } da busca no histórico
-  d.innerHTML = `<div class="mv-cab"><div><h2 id="sepst">Pedidos separados</h2><div class="note">Últimos 90 dias · mais antigos pela busca</div></div><button type="button" class="mv-x" id="sepsx" aria-label="Fechar">${ic('x')}</button></div>
+  let l = null, filtro = 'todos', termo = '', ver = 120, antigos = null, per = ['hoje', '7', '30', '90'].includes(store.get('wms_seps_per')) ? store.get('wms_seps_per') : '90'; // antigos = { termo, lista } da busca no histórico
+  d.innerHTML = `<div class="mv-cab"><div><h2 id="sepst">Pedidos separados</h2><div class="note" id="sepsper"></div></div><button type="button" class="mv-x" id="sepsx" aria-label="Fechar">${ic('x')}</button></div>
     <div class="seps-busca"><label class="sr" for="sepsq">Procurar pedido</label><div class="busca" style="margin:0">${ic('lupa')}<input id="sepsq" type="search" placeholder="Pedido ou cliente" autocomplete="off"></div><span id="sepsfb"></span></div>
     <div class="mv-lista" id="sepsl">${esqLinhas(4)}</div>`;
   const fechar = () => { d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
@@ -3678,14 +3678,22 @@ async function verSeparados() {
   const diaDe = x => { const t = new Date(x).toDateString(); return t === new Date().toDateString() ? 'Hoje' : t === new Date(Date.now() - 864e5).toDateString() ? 'Ontem'
     : (s => s.charAt(0).toUpperCase() + s.slice(1))(new Date(x).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', ...(new Date(x).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })); };
   const nomes = { todos: 'Todos', conf: 'Conferidos', falta: 'Falta conferir' };
-  const barra = () => { $('#sepsfb').innerHTML = filtroBtn('sepsfil', filtro === 'todos' ? '' : nomes[filtro], filtro !== 'todos');
-    $('#sepsfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Conferência', opcoes: Object.entries(nomes).map(([k, t]) => [k, t, !l ? null : k === 'todos' ? l.length : l.filter(p => !!p.conferidoEm === (k === 'conf')).length]), valor: filtro, padrao: 'todos' }],
-      e => { filtro = e.st; barra(); draw(); }); };
+  // período: a lista já vem com 90 dias; o filtro corta aqui mesmo (mais antigos só pela busca)
+  const PERS = [['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
+  const noPer = p => { if (per === '90') return true; const t = new Date(p.separadoEm);
+    return per === 'hoje' ? t.toDateString() === new Date().toDateString() : t.getTime() > Date.now() - Number(per) * 864e5; };
+  const barra = () => { const perNome = PERS.find(x => x[0] === per)[1];
+    $('#sepsper').textContent = `${perNome} · mais antigos pela busca`;
+    $('#sepsfb').innerHTML = filtroBtn('sepsfil', [per === '90' ? '' : perNome, filtro === 'todos' ? '' : nomes[filtro]].filter(Boolean).join(' · '), filtro !== 'todos' || per !== '90');
+    $('#sepsfil').onclick = () => abrirFiltros([
+      { id: 'per', titulo: 'Período', opcoes: PERS.map(([k, t]) => [k, t, !l ? null : l.filter(p => { const o = per; per = k; const r = noPer(p); per = o; return r; }).length]), valor: per, padrao: '90' },
+      { id: 'st', titulo: 'Conferência', opcoes: () => { const dl = l ? l.filter(noPer) : null; return Object.entries(nomes).map(([k, t]) => [k, t, !dl ? null : k === 'todos' ? dl.length : dl.filter(p => !!p.conferidoEm === (k === 'conf')).length]); }, valor: filtro, padrao: 'todos' }],
+      e => { const mudou = e.per !== per; per = e.per; filtro = e.st; store.set('wms_seps_per', per); if (mudou) ver = 120; barra(); draw(); }); };
   const draw = () => {
     if (!l) return;
     const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), t = n(termo.trim().replace(/^#/, ''));
     // busca no hist\u00f3rico (mais de 90 dias) para o mesmo termo: junta com a lista
-    const base = antigos && antigos.termo === termo.trim() ? [...l, ...antigos.lista.filter(a => !l.some(p => p.id === a.id))] : l;
+    const base = antigos && antigos.termo === termo.trim() ? [...l.filter(noPer), ...antigos.lista.filter(a => !l.some(p => p.id === a.id && noPer(p)))] : l.filter(noPer);
     const v = base.filter(p => (filtro === 'todos' || !!p.conferidoEm === (filtro === 'conf')) && (!t || n(p.numero).includes(t) || n(p.numeroLoja).includes(t) || n(p.cliente).includes(t)));
     let dia = '', h = '';
     // conta por dia de todos; desenha s\u00f3 os primeiros (a lista de 90 dias pode ter milhares)
@@ -3695,7 +3703,7 @@ async function verSeparados() {
     const buscou = antigos && antigos.termo === termo.trim();
     if (t && !buscou) h += `<button type="button" class="btn sec seps-antigo" id="sepsant">${ic('lupa')} Procurar "${esc(termo.trim())}" nos mais antigos</button>`;
     else if (buscou && !antigos.lista.length) h += '<p class="note seps-nota">Nada com esse termo nos \u00faltimos 18 meses.</p>';
-    $('#sepsl').innerHTML = h || `<div class="vazio">${t ? `Nenhum pedido separado com "${esc(termo.trim())}".` : 'Nenhum pedido separado aqui.'}</div>`;
+    $('#sepsl').innerHTML = h || `<div class="vazio">${t ? `Nenhum pedido separado com "${esc(termo.trim())}".` : per === '90' ? 'Nenhum pedido separado aqui.' : 'Nenhum pedido separado nesse período.'}</div>`;
     const vm = $('#sepsmais'); if (vm) vm.onclick = () => { ver += 120; draw(); };
     const ba = $('#sepsant'); if (ba) ba.onclick = async () => { const tt = termo.trim();
       try { busy(ba, true); const r = await call('separados', { termo: tt }); antigos = { termo: tt, lista: r }; if (termo.trim() === tt) draw(); }
