@@ -1148,6 +1148,80 @@ await t('Erros para resolver: aprovação que o Bling recusou fica na lista; ten
   assert.ok(er.length >= 2 && er.every(x => ['SAIDA', 'ENTRADA'].includes(x.tipo) && !/^NF /.test(x.obs) && Date.now() - new Date(x.data) < 31 * 864e5), 'só saídas e entradas avulsas dos últimos 30 dias');
   ok(await api('salvarUsuario', { id: opId, permissoes: null }, adm.sessao));
 });
+await t('nada some depois do Concluir: pendências guardadas no pedido, tentar de novo (sem impressão em dobro), resolvido por fora', async () => {
+  B.pedidos[530] = { id: 530, numero: 1030, numeroLoja: '', data: '2026-11-26', contato: { nome: 'Cliente Pendente' }, situacao: { id: 6 },
+    transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 30, servico: 'SEDEX' }] }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id='530'`;
+  // tudo falha: situação no Bling, etiqueta (sem escopo), DANFE (sem nota), brinde (sem SKU) e planilha (cliente não está lá)
+  B.falharSituacao = true; B.semEscopoLogistica = true;
+  const f = ok(await api('finalizarPedido', { pedidoId: '530', bancada: 1, conferidos: { 'CB-1-CC': 1 }, brinde: 'brinde misterioso' }, op.sessao));
+  B.falharSituacao = false;
+  assert.equal(f.pendencias, 5); assert.ok(f.pedido.conferidoEm, 'o pedido fica conferido');
+  let lp = ok(await api('separacao', {}, op.sessao));
+  assert.equal(lp.bancadas.length, 2);
+  let pp = lp.pendencias.find(x => x.id === '530');
+  assert.deepEqual(pp.pendencias.map(x => x.tipo).sort(), ['brinde', 'danfe', 'etiqueta', 'planilha', 'situacao']);
+  assert.match(pp.pendencias.find(x => x.tipo === 'etiqueta').msg, /Logísticas/);
+  const pid_ = tp => pp.pendencias.find(x => x.tipo === tp).id;
+  // etiqueta: o Bling ainda recusa -> continua, com o motivo novo; depois dá certo e vai para a fila uma vez só
+  let r = ok(await api('refazerPendencia', { pedidoId: '530', id: pid_('etiqueta') }, op.sessao));
+  assert.equal(r.resolvido, false); assert.match(r.msg, /Logísticas/);
+  assert.equal(r.pendencias.find(x => x.id === '530').pendencias.find(x => x.tipo === 'etiqueta').tentativas, 1);
+  B.semEscopoLogistica = false;
+  r = ok(await api('refazerPendencia', { pedidoId: '530', id: pid_('etiqueta') }, op.sessao));
+  assert.equal(r.resolvido, true); assert.ok(!r.pendencias.find(x => x.id === '530').pendencias.some(x => x.tipo === 'etiqueta'), 'resolvida sai da lista');
+  assert.match((await api('refazerPendencia', { pedidoId: '530', id: pid_('etiqueta') }, op.sessao)).erro, /já foi resolvida/);
+  assert.equal((await sql`select count(*)::int n from impressoes where pedido_id='530' and tipo='ETIQUETA'`)[0].n, 1);
+  // DANFE: a nota saiu; dois toques ao mesmo tempo põem uma DANFE só na fila
+  B.pedidos[530].notaFiscal = { id: 9001 };
+  const [a, b] = await Promise.all([api('refazerPendencia', { pedidoId: '530', id: pid_('danfe') }, op.sessao), api('refazerPendencia', { pedidoId: '530', id: pid_('danfe') }, adm.sessao)]);
+  assert.ok([a, b].some(x => x.ok && x.r.resolvido), 'uma das duas resolve');
+  assert.equal((await sql`select count(*)::int n from impressoes where pedido_id='530' and tipo='DANFE'`)[0].n, 1, 'DANFE não vai em dobro');
+  // situação: o Bling aceita agora
+  r = ok(await api('refazerPendencia', { pedidoId: '530', id: pid_('situacao') }, op.sessao)); assert.equal(r.resolvido, true);
+  assert.equal(B.pedidos[530].situacao.id, 9);
+  // brinde sem SKU continua pendente; resolvido por fora
+  r = ok(await api('refazerPendencia', { pedidoId: '530', id: pid_('brinde') }, op.sessao)); assert.equal(r.resolvido, false); assert.match(r.msg, /sem SKU/);
+  r = ok(await api('resolverPendencia', { pedidoId: '530', id: pid_('brinde') }, op.sessao));
+  assert.deepEqual(r.pendencias.find(x => x.id === '530').pendencias.map(x => x.tipo), ['planilha']);
+  ok(await api('resolverPendencia', { pedidoId: '530', id: pid_('planilha') }, op.sessao));
+  assert.ok(!ok(await api('separacao', {}, op.sessao)).pendencias.some(x => x.id === '530'), 'sem pendência, sai do bloco');
+  const guard = lista => (typeof lista === 'string' ? JSON.parse(lista) : lista);
+  const hist = guard((await sql`select pendencias from separacoes where pedido_id='530'`)[0].pendencias);
+  assert.ok(hist.every(x => x.resolvido) && hist.find(x => x.tipo === 'brinde').como === 'por fora' && hist.find(x => x.tipo === 'etiqueta').como === 'refeito', 'o histórico fica guardado no pedido');
+  // por regra não é pendência: Braspress sem etiqueta de envio e Shopee sem DANFE
+  B.pedidos[531] = { id: 531, numero: 1031, numeroLoja: '', data: '2026-11-26', contato: { nome: 'Loja do João' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'BRASPRESS TRANSPORTES URGENTES LTDA' } }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  B.pedidos[532] = { id: 532, numero: 1032, numeroLoja: '26112458W6UHUZ', data: '2026-11-26', contato: { nome: 'Loja do João' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: '' } }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id in ('531','532')`;
+  for (const id of ['531', '532']) {
+    const g = ok(await api('finalizarPedido', { pedidoId: id, bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+    assert.equal(g.pendencias, 0, id + ': ' + g.avisos.join(' | '));
+  }
+  // batimento da bancada: a tela Bancada consultando a fila grava quando foi vista
+  ok(await api('filaImpressao', { bancada: 2 }, op.sessao));
+  await sql`update config set valor=(now() - interval '6 minutes')::text where chave='BANC_VISTO_1'`;
+  let est = ok(await api('estadoBancadas', {}, op.sessao));
+  const b2 = est.find(x => x.bancada === 2), b1 = est.find(x => x.bancada === 1);
+  assert.ok(b2.semSinalSeg <= 5 && !b2.semSinal, 'bancada 2 acabou de ser vista');
+  assert.ok(b1.pendentes >= 2 && b1.semSinalSeg >= 355 && b1.semSinal && b1.problema, 'bancada 1 com etiquetas e sem sinal há 6 min');
+  let ip = ok(await api('impressaoDoPedido', { pedidoId: '530' }, op.sessao));
+  assert.deepEqual(ip.itens.map(x => [x.tipo, x.status, x.bancada]), [['ETIQUETA', 'PENDENTE', 1], ['DANFE', 'PENDENTE', 1]]);
+  // manda a fila da bancada 1 para a 2: a espera conta de novo
+  const mv = ok(await api('moverFila', { de: 1 }, op.sessao));
+  assert.ok(mv.movidas >= 2); assert.equal(mv.para, 2);
+  est = mv.bancadas; assert.equal(est.find(x => x.bancada === 1).pendentes, 0); assert.ok(est.find(x => x.bancada === 2).esperaSeg <= 5);
+  ip = ok(await api('impressaoDoPedido', { pedidoId: '530' }, op.sessao));
+  for (const x of ip.itens) ok(await api('marcarImpressa', { id: x.id }, op.sessao));
+  ip = ok(await api('impressaoDoPedido', { pedidoId: '530' }, op.sessao));
+  assert.ok(ip.itens.every(x => x.status === 'IMPRESSA' && x.impressoEm && x.bancada === 2));
+  // limpa: o que sobrou na fila não atrapalha os outros testes
+  await sql`update impressoes set status='IMPRESSA', impresso_em=now() where status='PENDENTE'`;
+  delete B.pedidos[530]; delete B.pedidos[531]; delete B.pedidos[532];
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

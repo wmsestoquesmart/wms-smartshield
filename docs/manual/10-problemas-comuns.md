@@ -7,7 +7,7 @@
 | Lançamento com um **X** vermelho | O Bling recusou (ex.: saldo insuficiente) | Toque no X para ver o motivo |
 | Comprar mostra "a caminho" zerado e um aviso | Falta o escopo Pedidos de Compra | Ligar o escopo no app do Bling e reconectar |
 | Pedido não aparece na Separação | Situação do pedido não está marcada, ou o pedido é mais antigo que o limite de dias | Administração › Separação: conferir situações e dias |
-| Concluí a conferência mas a etiqueta não saiu | PC da bancada fora da tela Bancada, Chrome sem `--kiosk-printing`, ou o Bling/Melhor Envio não entregou a etiqueta | Ver o aviso que apareceu ao concluir; abrir a tela Bancada no PC; se preciso, imprimir pelo Bling |
+| Concluí a conferência mas a etiqueta não saiu | PC da bancada fora da tela Bancada, Chrome sem `--kiosk-printing`, ou o Bling/Melhor Envio não entregou a etiqueta | A tela de pedido concluído diz se imprimiu ou se a bancada está sem sinal; o que falhou fica em Separação › Conferidos com pendência ("Tentar de novo"). Abrir a tela Bancada no PC ou "Mandar para a bancada 2"; se preciso, imprimir pelo Bling e marcar "Resolvido por fora" |
 | A janela de impressão abre a cada etiqueta | O Chrome do PC da bancada não foi aberto com `--kiosk-printing` | Criar um atalho do Chrome com `--kiosk-printing` no fim do destino e deixar a térmica como impressora padrão do Windows |
 | Produto não aparece na busca | Produto desligado no WMS, ou não sincronizado | Administração › Produtos: sincronizar e ligar |
 | Brinde não baixou | Texto do brinde não está ligado a um SKU | Administração › Brindes |

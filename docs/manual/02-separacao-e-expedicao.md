@@ -86,11 +86,31 @@ Com tudo separado, toque **"Cheguei na bancada: conferir"**. A tela mostra o ped
    - dá baixa do brinde no Bling;
    - marca **PEDIDO PRONTO** na planilha.
 
-   Se uma dessas partes falhar, a tela final fica amarela com o aviso, mas o pedido fica conferido. Resolva o que falhou à mão (ex.: imprimir a etiqueta pelo Bling).
+   Se uma dessas partes falhar, a tela final mostra o que deu errado, mas o pedido fica conferido. **Nada some:** o que falhou fica guardado no pedido e aparece em **Separação › Conferidos com pendência** (veja abaixo).
+
+   **A impressão é acompanhada:** por até 40 segundos depois de concluir, a linha "Impressão" diz o que está acontecendo na bancada: **"Esperando a bancada 1 imprimir…"**, **"Impresso às 14:02"**, **"A bancada 1 não conseguiu imprimir: …"** (o motivo que a Bancada mandou) ou **"Bancada 1 sem sinal há 6 min"** (a tela Bancada daquele PC está fechada ou o PC está desligado). Se passar dos 40 segundos sem imprimir, aparece "Ainda não saiu na bancada 1: confira a impressora". Com qualquer problema, o botão **Mandar p/ bancada 2** fica em destaque.
+
+## Conferidos com pendência
+
+Na Separação, logo abaixo dos números do topo, o bloco **"N conferidos com pendência"** lista cada pedido conferido em que alguma parte do Concluir falhou: **situação no Bling**, **etiqueta de envio**, **DANFE simplificada**, **brinde** ou **planilha PEDIDOS**, cada uma com o motivo. Para cada pendência:
+
+- **Tentar de novo:** o WMS refaz **só aquele passo** (ex.: pede a etiqueta de novo ao Bling depois de ligar o escopo). Deu certo, a pendência sai do bloco; ainda não deu, ela fica com o motivo novo e "tentou de novo N vezes". A etiqueta e a DANFE **nunca vão em dobro** para a bancada: se já estiverem na fila, o WMS só marca como resolvido. O brinde também não baixa em dobro (refaz só o item que faltou).
+- **Resolvido por fora:** quando já foi feito de outro jeito (imprimiu pelo Bling, marcou a planilha à mão). O WMS não refaz nada; só tira do bloco. Quem resolveu e como fica guardado no pedido.
+
+Não vira pendência o que é **regra**: Braspress, Rodonaves e outras sem etiqueta de envio (sai só a DANFE), e Shopee e Mercado Livre sem DANFE (sai só a etiqueta).
+
+## Aviso da bancada parada
+
+No topo da Separação aparece um **aviso vermelho** quando uma bancada tem impressão esperando há mais de **2 minutos**, ou tem o que imprimir e está **sem sinal** há mais de 2 minutos (a tela Bancada daquele PC não consultou a fila), ou uma impressão parou depois de 3 falhas. O aviso diz o que fazer:
+
+- **Abra a tela Bancada no PC daquela bancada** (no computador, o próprio aviso tem **"Abrir a Bancada 1 aqui"**);
+- ou toque **"Mandar para a bancada 2"**: tudo o que espera na bancada 1 vai para a 2.
+
+O aviso some sozinho quando a fila anda (a lista se atualiza a cada minuto).
 
 ## Bancada (impressão)
 
-O PC de cada bancada fica aberto na tela **Bancada** (Configurações › "Usar este computador para imprimir as etiquetas", ou o endereço terminado em `#bancada`). Ele olha a fila a cada 8 segundos no expediente, a cada 1 minuto fora dele (antes das 8h, depois das 19h, sábado depois das 13h e domingo) e a cada 3 enquanto está imprimindo e imprime etiqueta e DANFE de cada pedido conferido naquela bancada. Cada etiqueta é **reservada** pelo PC que vai imprimir: dois PCs na mesma bancada não imprimem em dobro. No PC, a tela Bancada fica sem o menu lateral (modo quiosque). A tela Bancada é só no computador: no app do celular ela não abre, e o botão "Usar este computador…" não aparece no celular.
+O PC de cada bancada fica aberto na tela **Bancada** (Configurações › "Usar este computador para imprimir as etiquetas", ou o endereço terminado em `#bancada`). Ele olha a fila a cada 8 segundos no expediente, a cada 1 minuto fora dele (antes das 8h, depois das 19h, sábado depois das 13h e domingo) e a cada 3 enquanto está imprimindo e imprime etiqueta e DANFE de cada pedido conferido naquela bancada. Cada etiqueta é **reservada** pelo PC que vai imprimir: dois PCs na mesma bancada não imprimem em dobro. No PC, a tela Bancada fica sem o menu lateral (modo quiosque). A tela Bancada é só no computador: no app do celular ela não abre, e o botão "Usar este computador…" não aparece no celular. Cada vez que a tela Bancada olha a fila, o WMS anota que aquela bancada está **viva**; é assim que a Separação e a tela de pedido concluído sabem que uma bancada está "sem sinal".
 
 Para imprimir sem abrir a janela de impressão, o Chrome desse PC precisa ser aberto com a opção `--kiosk-printing` e a impressora térmica como padrão. Veja [Problemas comuns](10-problemas-comuns.md).
 

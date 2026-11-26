@@ -329,3 +329,10 @@ create index if not exists endereco_historico_data on endereco_historico(data);
 alter table movimentos add column if not exists resolvido_por text not null default '';
 alter table movimentos add column if not exists resolvido_em  timestamptz;
 create index if not exists movimentos_status_data on movimentos(status, data);
+
+-- Nada some depois do "Concluir" (26/11/2026): o que falhou (situação no Bling, etiqueta, DANFE, brinde, planilha) fica no pedido
+-- até alguém "Tentar de novo" ou marcar "Resolvido por fora": [{id, tipo, msg, em, por, bancada, ..., resolvido?, resolvidoPor?, como?}].
+alter table separacoes add column if not exists pendencias jsonb not null default '[]';
+create index if not exists separacoes_pendencias on separacoes (conferido_em) where pendencias <> '[]'::jsonb;
+-- quando a impressão voltou para a fila (imprimir de novo, mandar para a outra bancada): conta a espera a partir daí
+alter table impressoes add column if not exists na_fila_em timestamptz;

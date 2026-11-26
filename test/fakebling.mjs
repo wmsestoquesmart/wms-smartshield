@@ -99,7 +99,7 @@ export async function fakeFetch(url, opt = {}) {
     const sits = [...path.matchAll(/idsSituacoes\[\]=(\d+)/g)].map(x => +x[1]);
     return R(200, { data: Object.values(B.pedidos).filter(p => !sits.length || sits.includes(p.situacao.id)).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
   }
-  if (m === 'patch' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)\/situacoes\/(\d+)$/))) { if (B.pedidos[mm[1]]) B.pedidos[mm[1]].situacao = { id: +mm[2] }; return new Response(null, { status: 204 }); }
+  if (m === 'patch' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)\/situacoes\/(\d+)$/))) { if (B.falharSituacao) return R(400, { error: { description: 'Situação inválida para o pedido' } }); if (B.pedidos[mm[1]]) B.pedidos[mm[1]].situacao = { id: +mm[2] }; return new Response(null, { status: 204 }); }
   if (m === 'get' && path.startsWith('/logisticas/etiquetas')) {
     if (B.semEscopoLogistica) return R(403, { error: { description: 'insufficient_scope' } });
     const id = (path.match(/idsVendas\[\]=(\d+)/) || [])[1];

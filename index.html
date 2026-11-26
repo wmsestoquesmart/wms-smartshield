@@ -1637,6 +1637,25 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 @media (min-width:1024px){ body.quiosque.com-lateral{padding-left:0} body.quiosque #gaveta{display:none!important} }
 @media (prefers-reduced-motion:reduce){.cf-bipe.erro,.cf-it.bipou{animation:none}}
 
+/* nada some depois do Concluir (26/11): impressão acompanhada, aviso de bancada parada, conferidos com pendência */
+.cf-imp{display:flex!important;align-items:center;gap:6px;margin-top:4px;font-weight:600;color:var(--mute)!important;white-space:normal}
+.cf-imp:empty{display:none!important}.cf-imp svg{flex:none;width:15px!important;height:15px!important;margin:0!important;color:currentColor!important}
+.cf-imp.ok{color:var(--sucesso)!important}.cf-imp.bad{color:var(--bad)!important}.cf-imp.esp svg{animation:cf-gira 1.6s linear infinite}
+@keyframes cf-gira{to{transform:rotate(360deg)}}
+.banc-alerta{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;padding:14px 16px;border-radius:var(--r-lg);background:var(--bad);color:var(--bad-ink)}
+.banc-alerta>svg{flex:none;width:24px;height:24px;margin-top:2px}
+.banc-alerta .ba-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.banc-alerta b{font-size:16.5px;line-height:1.3}.banc-alerta small{font-size:14px;line-height:1.4;opacity:.95}
+.banc-alerta .ba-bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.banc-alerta .ba-bts button{min-height:44px;padding:0 14px;border-radius:12px;font:700 14px var(--sans,inherit);cursor:pointer;border:1px solid var(--bad-ink);background:var(--bad-ink);color:var(--bad)}
+.banc-alerta .ba-bts button.sec{background:transparent;color:var(--bad-ink)}
+.banc-alerta+.banc-alerta{margin-top:-6px}
+.fx.pend{margin-top:0;margin-bottom:14px;border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.fx-res.bad{color:var(--bad);background:var(--bad-bg)}
+.pd-ped{padding:10px 0 12px;border-top:1px solid var(--line)}.pd-ped:first-child{border-top:0}
+.pd-ped>small{display:block;margin-top:2px;font-size:13px;color:var(--mute)}
+.pd-it{margin-top:10px}.pd-it .pc-err{margin-top:0}.pd-it .pc-err b{display:block;font-size:14px}.pd-it .pc-err small{display:block;color:var(--ink);font-size:13.5px}
+.pd-it .pc-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pd-it .pc-bts .btn{min-height:44px}
+
 /* auditoria 24/11: alvos de 44 px restantes, textos mínimos de 12 px, botão desativado legível no escuro */
 .hm-bts .btn{min-height:44px}.ix-per button{min-height:44px}#brtenta{min-height:44px;display:inline-flex;align-items:center}
 .hcont.meia .anel b small{font-size:11px!important}
@@ -3524,6 +3543,11 @@ function alturaSeparar() {
 }
 // pedido já separado (bloco verde e lista "Todos os separados"): número, cliente, caixa/transportadora, quem separou e a conferência
 const horaCurta = x => x ? new Date(x).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+// "há 6 min", "há 2 h": segundos em texto curto
+const tempoTxt = s => s < 120 ? '1 min' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h' : 'mais de 1 dia';
+const TIPO_PEND = { situacao: 'Situação no Bling', etiqueta: 'Etiqueta de envio', danfe: 'DANFE simplificada', brinde: 'Brinde', planilha: 'Planilha PEDIDOS' };
+// o que muda a tela da Separação (a cada minuto): pedidos, pendências e o aviso das bancadas (em minutos, não segundos)
+const sepSig = n => JSON.stringify([n.pedidos, n.pendencias, (n.bancadas || []).map(b => [b.problema, b.pendentes, b.paradas, b.problema ? Math.floor(b.esperaSeg / 60) : 0, b.problema && b.semSinalSeg !== null ? Math.floor(b.semSinalSeg / 60) : 0])]);
 function linhaSeparado(p) {
   const tr = transpCurta(p.transportadora, p.cliente), cx = caixaDoPedido(p.vendidos);
   const quem = [p.usuario ? `Separado por ${esc(p.usuario)}${p.separadoEm ? ' às ' + horaCurta(p.separadoEm) : ''}` : p.separadoEm ? 'Separado às ' + horaCurta(p.separadoEm) : '',
@@ -3626,13 +3650,33 @@ async function telaSeparar(atualizar) {
       <div class="fx-barra" role="progressbar" aria-label="Conferidos" aria-valuemin="0" aria-valuemax="${feitos.length}" aria-valuenow="${feitos.length - faltaConf.length}"><i style="width:${pctConf}%"></i></div>
       ${SEP.feitosAberto ? `<div class="fx-lista">${(SEP.verFeitos ? ordemFeitos : ordemFeitos.slice(0, 4)).map(linhaFx).join('')}</div>
       <div class="fx-pe">${feitos.length > 4 ? `<button type="button" class="fx-link" id="verfeitos">${SEP.verFeitos ? 'Mostrar menos' : `Ver mais ${feitos.length - 4}`}${SEP.verFeitos ? '' : ' ' + ic('chevron-down')}</button>` : '<span></span>'}<button type="button" class="fx-link forte" id="todosfeitos">Todos os separados ${ic('chevron-right')}</button></div>` : ''}</section>`;
+  // impressão parada: etiqueta esperando há mais de 2 min ou bancada com fila e sem sinal (a tela Bancada do PC não está aberta)
+  const bancAlerta = (r.bancadas || []).filter(x => x.problema).map(x => { const outra = x.bancada === 1 ? 2 : 1, n = plural(x.pendentes, 'impressão', 'impressões');
+    const [tit, sub] = x.semSinal ? [`Bancada ${x.bancada}: ${n} esperando${x.esperaSeg > 120 ? ' há ' + tempoTxt(x.esperaSeg) : ''}`,
+        `${x.semSinalSeg === null ? 'A tela Bancada nunca foi aberta no PC dela' : `A bancada está sem sinal há ${tempoTxt(x.semSinalSeg)}`}. Abra a tela Bancada no PC da bancada ${x.bancada} ou mande tudo para a bancada ${outra}.`]
+      : x.paradas ? [`Bancada ${x.bancada}: ${plural(x.paradas, 'impressão parou', 'impressões pararam')} de tentar`, 'A impressora não aceitou 3 vezes. Veja o motivo na tela Bancada do PC e toque em Imprimir de novo, ou mande para a outra bancada.']
+      : [`Bancada ${x.bancada}: ${n} esperando há ${tempoTxt(x.esperaSeg)}`, 'A tela Bancada está aberta, mas não imprimiu. Confira a impressora (papel, ligada) no PC da bancada ou mande para a outra.'];
+    return `<section class="banc-alerta" role="alert">${ic('alerta')}<div class="ba-c"><b>${esc(tit)}</b><small>${esc(sub)}</small>
+      <div class="ba-bts"><button type="button" data-mover="${x.bancada}">Mandar para a bancada ${outra}</button>${largo ? `<button type="button" class="sec" data-abrebanc="${x.bancada}">Abrir a Bancada ${x.bancada} aqui</button>` : ''}</div></div></section>`; }).join('');
+  // conferidos com pendência: o que não deu certo no Concluir fica aqui até tentar de novo ou marcar "Resolvido por fora"
+  const pends = r.pendencias || [], nPend = pends.reduce((s, p) => s + p.pendencias.length, 0);
+  if (SEP.pendAberto === undefined) SEP.pendAberto = true;
+  const blocoPend = !pends.length ? '' : `<section class="fx pend${SEP.pendAberto ? '' : ' fechado'}" aria-label="Conferidos com pendência">
+      <button type="button" class="fx-cab" id="pendcab" aria-expanded="${SEP.pendAberto}">
+        <span class="fx-tit"><b>${plural(pends.length, 'conferido com pendência', 'conferidos com pendência')}</b><small>o que não deu certo no Concluir</small></span>
+        <span class="fx-res bad">${ic('alerta')} ${plural(nPend, 'pendência', 'pendências')}</span><span class="fx-ch">${ic('chevron-down')}</span></button>
+      ${SEP.pendAberto ? `<div class="pd-lista">${pends.map(p => `<div class="pd-ped"><div class="fx-l1"><b>#${esc(p.numero)}</b><span class="fx-cli">${esc(nomeCliente(p.cliente))}</span></div>
+        <small>${[p.conferidoEm ? `Conferido${p.conferidoPor ? ' por ' + p.conferidoPor : ''} ${fdata(p.conferidoEm)}` : '', transpCurta(p.transportadora, p.cliente)].filter(Boolean).map(esc).join(' · ')}</small>
+        ${p.pendencias.map(x => `<div class="pd-it"><div class="pc-err">${ic('alerta')}<span><b>${esc(TIPO_PEND[x.tipo] || x.tipo)}</b><small>${esc(x.msg)}${x.tentativas ? ` (tentou de novo ${plural(x.tentativas, 'vez', 'vezes')})` : ''}</small></span></div>
+          <div class="pc-bts"><button class="btn sec" data-pdok="${esc(p.id + '|' + x.id)}">Resolvido por fora</button><button class="btn" data-pdre="${esc(p.id + '|' + x.id)}">Tentar de novo</button></div></div>`).join('')}</div>`).join('')}</div>` : ''}</section>`;
   // no PC: quantos pedidos de cada transportadora (tocar filtra)
   const corGrupo = g => { const p = todosAbertos.find(x => gp(x) === g); return p ? servicoEnvio(p.transportadora, p.cliente).cor : ''; };
   const blocoTransp = largo && grupos.length ? `<div class="tp-bloco"><h3>Por transportadora</h3>${grupos.map(([g, n]) => { const on = filtroAtivo.includes(g);
     return `<button type="button" class="tp-l ${corGrupo(g)}${on ? ' on' : ''}" data-tp="${esc(g)}" aria-pressed="${on}"><i></i><span>${esc(g)}</span><b>${n}</b></button>`; }).join('')}
     ${filtroAtivo.length ? `<button type="button" class="tp-limpa" id="tplimpa">Mostrar todas</button>` : ''}</div>` : '';
-  $('#app').innerHTML = `<div class="sep-lado"><div class="sep-sync${recente ? '' : ' velho'}"><i></i>${sync ? (recente ? `Sincronizado com o Bling · ${sync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : `Última busca no Bling · ${fdata(r.ultimaSync)}`) : 'Buscando os pedidos no Bling…'}</div>
+  $('#app').innerHTML = `<div class="sep-lado">${bancAlerta}<div class="sep-sync${recente ? '' : ' velho'}"><i></i>${sync ? (recente ? `Sincronizado com o Bling · ${sync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : `Última busca no Bling · ${fdata(r.ultimaSync)}`) : 'Buscando os pedidos no Bling…'}</div>
     <div class="sep-kpis"><div class="on"><b>${todosAbertos.length}</b><span>para separar</span></div><div><b>${andando}</b><span>em andamento</span></div><div><b>${conferidos}</b><span>conferidos 24 h</span></div></div>
+    ${blocoPend}
     ${grupos.length > 1 || (grupos.length === 1 && grupos[0][0] !== 'Sem transportadora') ? `<div class="fl-barra">${filtroBtn('sepfil', !filtroAtivo.length ? '' : filtroAtivo.length === 1 ? filtroAtivo[0] : `${filtroAtivo[0]} +${filtroAtivo.length - 1}`, filtroAtivo.length > 0)}</div>` : ''}
     ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote${filtroAtivo.length ? ` (só ${esc(filtroAtivo.join(', '))}: troque em Filtros)` : ''}. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
         <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
@@ -3656,8 +3700,31 @@ async function telaSeparar(atualizar) {
   clearInterval(SEP.relogio); SEP.relogio = setInterval(async () => {
     if (S.tela !== 'separar') return clearInterval(SEP.relogio);
     if (SEP.escolher || document.querySelector('dialog[open]')) return;
-    try { const n = await call('separacao', {}); if (S.tela === 'separar' && !SEP.escolher && JSON.stringify(n.pedidos) !== JSON.stringify((SEP.cache || {}).pedidos)) { SEP.cache = n; const y = scrollY; telaSeparar('cache'); scrollTo(0, y); } } catch (e) { /* tenta no próximo */ }
+    try { const n = await call('separacao', {}); if (S.tela === 'separar' && !SEP.escolher && sepSig(n) !== sepSig(SEP.cache || {})) { SEP.cache = n; const y = scrollY; telaSeparar('cache'); scrollTo(0, y); } } catch (e) { /* tenta no próximo */ }
   }, 60000);
+  // aviso da bancada: mandar a fila para a outra ou abrir a tela Bancada neste PC
+  document.querySelectorAll('[data-mover]').forEach(b => b.onclick = async () => {
+    try { busy(b, true); const m = await call('moverFila', { de: +b.dataset.mover }); toast(m.movidas ? `${plural(m.movidas, 'impressão mandada', 'impressões mandadas')} para a bancada ${m.para}` : 'Nada mais esperando nessa bancada', 'ok');
+      if (SEP.cache) SEP.cache.bancadas = m.bancadas; telaSeparar('cache'); }
+    catch (e) { toast(e.message, 'bad'); busy(b, false); } });
+  document.querySelectorAll('[data-abrebanc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.abrebanc); ir('bancada'); });
+  // conferidos com pendência
+  const pendDe = v => { const [pid, id] = v.split('|'), p = pends.find(x => x.id === pid); return { p, x: p && p.pendencias.find(y => y.id === id) }; };
+  const pc = $('#pendcab'); if (pc) pc.onclick = () => { SEP.pendAberto = !SEP.pendAberto; telaSeparar('cache'); };
+  document.querySelectorAll('[data-pdre]').forEach(b => b.onclick = async () => {
+    const { p, x } = pendDe(b.dataset.pdre); if (!x) return;
+    try { busy(b, true); const r2 = await call('refazerPendencia', { pedidoId: p.id, id: x.id });
+      if (r2.resolvido) toast(`#${p.numero}: ${TIPO_PEND[x.tipo] || 'pendência'} resolvida`, 'ok'); else toast(r2.msg || 'Ainda não deu certo', 'bad');
+      if (SEP.cache) SEP.cache.pendencias = r2.pendencias; }
+    catch (e) { toast(e.message, 'bad'); }
+    telaSeparar('cache'); });
+  document.querySelectorAll('[data-pdok]').forEach(b => b.onclick = async () => {
+    const { p, x } = pendDe(b.dataset.pdok); if (!x) return;
+    if (!await confirmar({ titulo: 'Marcar como resolvido?', ok: 'Resolvido por fora',
+      corpo: `<p style="margin:0">Use quando já foi feito de outro jeito (no próprio Bling, na planilha, imprimindo pelo Bling). <b>O WMS não refaz nada.</b></p><p class="note" style="margin:10px 0 0">#${esc(p.numero)} · ${esc(TIPO_PEND[x.tipo] || x.tipo)}</p>` })) return;
+    try { const r2 = await call('resolverPendencia', { pedidoId: p.id, id: x.id }); toast('Marcado como resolvido', 'ok'); if (SEP.cache) SEP.cache.pendencias = r2.pendencias; }
+    catch (e) { toast(e.message, 'bad'); }
+    telaSeparar('cache'); });
   const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
   on('lote', () => { SEP.escolher = true; SEP.sel = null; telaSeparar('cache'); });
   on('lsair', () => { SEP.escolher = false; SEP.sel = null; telaSeparar('cache'); });
@@ -3874,6 +3941,33 @@ async function desenharRota(box, P, atual) {
 // Bipa cada produto do pedido (a caixa de película aceita o código do filme), confirma o brinde da planilha,
 // e ao concluir: situação no Bling, etiqueta de envio na impressora da bancada e PEDIDO PRONTO na planilha.
 const CONF = { id: null, lidos: {}, brinde: null, brindeOk: false, fim: null, junto: null, extras: [] };
+// Pedido concluído: acompanha a impressão dele por até 40 s (uma consulta leve a cada 4 s) e diz se saiu, se a bancada
+// não conseguiu imprimir ou se ela está sem sinal (a tela Bancada do PC fechada). Aí o "Mandar p/ bancada" fica em destaque.
+function desenharImp(f) {
+  const el = $('#cfimp'); if (!el) return;
+  const im = CONF.imp, its = im ? im.itens : [], banc = its.length ? its[0].bancada : f.bancada, b = im ? (im.bancadas || []).find(x => x.bancada === banc) : null;
+  const erroImp = its.find(x => x.status !== 'IMPRESSA' && x.erro);
+  let cls = 'esp', icn = 'clock', txt = `Esperando a bancada ${banc} imprimir…`;
+  if (its.length && its.every(x => x.status === 'IMPRESSA')) { cls = 'ok'; icn = 'check'; txt = `Impresso às ${horaCurta(its.map(x => x.impressoEm).sort().pop())}`; }
+  else if (erroImp) { cls = 'bad'; icn = 'alerta'; txt = `A bancada ${banc} não conseguiu imprimir: ${erroImp.erro}`; }
+  else if (b && b.semSinal) { cls = 'bad'; icn = 'alerta'; txt = b.semSinalSeg === null ? `A tela Bancada ${banc} nunca foi aberta no PC dela` : `Bancada ${banc} sem sinal há ${tempoTxt(b.semSinalSeg)}`; }
+  else if (CONF.impFim) { cls = 'bad'; icn = 'alerta'; txt = `Ainda não saiu na bancada ${banc}: confira a impressora`; }
+  el.className = 'cf-imp ' + cls; el.innerHTML = ic(icn) + '<span>' + esc(txt) + '</span>';
+  const ob = $('#outrab'); if (ob) ob.classList.toggle('sec', cls !== 'bad'); // problema: mandar para a outra bancada vira o botão em destaque
+}
+function acompanharImpressao(f, pedidoId, rod) {
+  clearTimeout(CONF.impT); Object.assign(CONF, { impRodada: rod, imp: null, impFim: false });
+  const ini = Date.now(), id = CONF.id;
+  const passo = async () => {
+    if (CONF.impRodada !== rod || CONF.id !== id || !CONF.fim) return;
+    if (S.tela !== 'conferir') { CONF.impRodada = null; return; } // saiu da tela: ao voltar, começa de novo
+    try { const r = await call('impressaoDoPedido', { pedidoId }); if (CONF.impRodada !== rod) return; CONF.imp = r; } catch (e) { /* tenta na próxima */ }
+    const feito = CONF.imp && CONF.imp.itens.length && CONF.imp.itens.every(x => x.status === 'IMPRESSA');
+    if (!feito && Date.now() - ini < 40000) CONF.impT = setTimeout(passo, 4000); else CONF.impFim = !feito;
+    desenharImp(f);
+  };
+  desenharImp(f); passo();
+}
 async function telaConferir() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
   if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null });
@@ -3898,10 +3992,11 @@ async function telaConferir() {
     // as quatro coisas que o Concluir faz, cada uma com ✓ ou o que deu errado
     const av = [...(f.avisos || [])], tira = re => { const i = av.findIndex(a => re.test(a)); return i < 0 ? '' : av.splice(i, 1)[0]; };
     const aSit = tira(/situa[çc][ãa]o no bling/i), aBr = tira(/brinde/i), aPl = tira(/planilha/i);
-    const chk = (ok, t, sub) => `<li class="${ok === null ? 'na' : ok ? 'ok' : 'falhou'}">${ic(ok === false ? 'alerta' : 'check')}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span></li>`;
+    const chk = (ok, t, sub, extra) => `<li class="${ok === null ? 'na' : ok ? 'ok' : 'falhou'}">${ic(ok === false ? 'alerta' : 'check')}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}${extra || ''}</span></li>`;
+    const imprime = !f.repetido && (f.etiqueta || f.danfe);
     const checks = f.repetido ? '' : `<ul class="cf-chk" aria-label="O que foi feito">
         ${chk(!aSit, 'Situação no Bling', aSit ? esc(aSit) : 'mudou para conferido')}
-        ${chk(bom, 'Impressão', `${saiu}${f.etiqueta || f.danfe ? ` · bancada ${f.bancada}` : ''}`)}
+        ${chk(bom, 'Impressão', `${saiu}${f.etiqueta || f.danfe ? ` · bancada ${f.bancada}` : ''}`, imprime ? '<small class="cf-imp" id="cfimp" aria-live="polite"></small>' : '')}
         ${chk(aBr ? false : CONF.brindeOk ? true : null, 'Brinde', aBr ? esc(aBr) : CONF.brindeOk ? 'baixado no Bling' : 'sem brinde')}
         ${chk(aPl ? false : true, 'Planilha', aPl ? esc(aPl) : 'PEDIDO PRONTO')}</ul>`;
     const prox = !SEP.lote && ((SEP.cache || {}).pedidos || []).find(x => x.status === 'SEPARADO' && !x.conferidoEm && x.id !== P.id && !(f.juntos || []).some(j => j.id === x.id));
@@ -3911,6 +4006,7 @@ async function telaConferir() {
         ${checks || `<div class="cf-fim-imp">${ic('nota')}<span><b>${saiu}</b></span></div>`}
         ${(f.juntos || []).length && f.etiqueta ? `<div class="note">Mesma caixa: a etiqueta e a DANFE são do pedido #${esc(f.envio || P.numero)} (o do frete); o outro só vai junto na caixa.</div>` : ''}
         ${av.length ? `<div class="atencao">${ic('alerta')}<span>${av.map(esc).join('<br>')}</span></div>` : ''}
+        ${f.pendencias ? `<div class="note cf-fim-pend">O que não deu certo ficou em <b>Separação › Conferidos com pendência</b>, para tentar de novo depois.</div>` : ''}
         ${f.etiqueta || f.danfe ? `<div class="pc-bts cf-fim-bts"><button class="btn sec" id="denovo">Imprimir de novo</button><button class="btn sec" id="outrab">Mandar p/ bancada ${f.bancada === 1 ? 2 : 1}</button></div>` : ''}
         <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : prox ? `Conferir o próximo: #${esc(prox.numero)}` : 'Voltar para a separação'} ${ic('seta-dir')}</button></section>`;
     setTimeout(() => { const b = $('#prox'); if (b) b.focus({ preventScroll: true }); }, 60); // Enter do leitor/teclado vai para o próximo
@@ -3918,9 +4014,11 @@ async function telaConferir() {
       if (SEP.lote) { try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: SEP.lote.ids }); S.hist = []; return ir('pedido', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
       if (prox) { try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: prox.id }); S.hist = []; return ir('conferir', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
       S.hist = []; ir('separar', false); };
-    const reimp = async n => { try { await call('reimprimirEtiqueta', { pedidoId: f.envioId || P.id, bancada: n }); f.bancada = n; store.set('wms_bancada', String(n)); toast(`Etiqueta mandada para a bancada ${n}`, 'ok'); telaConferir(); } catch (e) { toast(e.message, 'bad'); } };
+    const reimp = async n => { try { await call('reimprimirEtiqueta', { pedidoId: f.envioId || P.id, bancada: n }); f.bancada = n; f.reimp = (f.reimp || 0) + 1; store.set('wms_bancada', String(n)); toast(`Etiqueta mandada para a bancada ${n}`, 'ok'); telaConferir(); } catch (e) { toast(e.message, 'bad'); } };
     const ob = $('#outrab'); if (ob) ob.onclick = () => reimp(f.bancada === 1 ? 2 : 1);
     const dn = $('#denovo'); if (dn) dn.onclick = () => reimp(f.bancada);
+    if (imprime) { const rod = (f.envioId || P.id) + '|' + f.bancada + '|' + (f.reimp || 0);
+      if (CONF.impRodada !== rod) acompanharImpressao(f, f.envioId || P.id, rod); else desenharImp(f); }
     return;
   }
   const leitura = `<div class="scan"><input id="cfq" placeholder="${tudo ? (podeFim ? 'Tudo certo: Enter conclui' : 'Tudo bipado: Enter vai ao brinde') : 'Bipe cada produto do pedido'}" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="cfcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`;

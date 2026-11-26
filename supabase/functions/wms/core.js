@@ -1125,7 +1125,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const rs = await q(`select * from separacoes where not saiu_sem_wms and (status <> 'SEPARADO' or separado_em > now() - interval '1 day')
                         order by (status = 'SEPARADO'), separado_em desc nulls last, data nulls last, numero`);
     for (const r of rs) r.vendidos = await vendidosCanon(lista(r.vendidos));
-    return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, pedidos: rs.map(r => {
+    return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, bancadas: await estadoBancadas(), pendencias: await listaPendencias(), pedidos: rs.map(r => {
       const it = lista(r.itens), li = objeto(r.lidos);
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
         transportadora: transpMarket(r.transportadora, r.numero_loja), separadoEm: r.separado_em, conferidoEm: r.conferido_em || null, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
@@ -1239,6 +1239,50 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Shopee e Mercado Livre: só a etiqueta de envio (a DANFE simplificada não é impressa)
   const SO_ETIQUETA = /shopee|mercado ?(livre|envios?)/i;
   const semDanfe = x => SO_ETIQUETA.test(String(x.transportadora || ''));
+  const escopoLog = m => /scope|escopo|403/i.test(m) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '';
+  const escopoNf = m => /scope|escopo|403/i.test(m) ? ' (ligue o escopo "Notas Fiscais" no app do Bling e reconecte)' : '';
+  // Cada passo do Concluir separado, para o "Tentar de novo" das pendências refazer só aquele passo.
+  // Situação "conferido" no Bling (sem situação escolhida em Ajustes: nada a fazer)
+  async function situacaoConferido(x) { const sit = await cfgGet('SIT_CONFERIDO'); if (sit) await bling('patch', `/pedidos/vendas/${x.id}/situacoes/${sit}`); }
+  // etiqueta de envio: uma só, do primeiro pedido que tiver (Melhor Envio, senão Bling). nfDe(x) = nota do pedido (para o Melhor Envio) ou null
+  async function etiquetaNaFila(peds, bancada, u, nfDe, tag) {
+    const comMe = !!(await cfgGet('ME_REFRESH'));
+    let etiqueta = false, envio = null, origem = ''; const semEtq = [], errosEtq = [], obs = [];
+    for (const x of peds.filter(temEtiquetaEnvio)) {
+      if (etiqueta) break;
+      const nf = comMe ? await nfDe(x) : null;
+      if (nf) {
+        try { const m = await etiquetaMe(nf);
+          if (m) { await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, 'melhorenvio:' + m.id, u.nome]);
+            etiqueta = true; envio = x; origem = 'Melhor Envio' + (m.servico ? ' · ' + m.servico : ''); continue; } }
+        catch (e) { errosEtq.push(tag(x) + 'Melhor Envio: ' + e.message); }
+      }
+      try {
+        const r = ((await bling('get', `/logisticas/etiquetas?formato=PDF&idsVendas[]=${x.id}`)).data || [])[0];
+        if (r && r.link) {
+          await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, r.link, u.nome]);
+          etiqueta = true; envio = x; origem = 'Bling'; if (r.observacao) obs.push(tag(x) + 'Bling: ' + r.observacao);
+        } else semEtq.push(r && r.observacao ? tag(x) + r.observacao : '');
+      } catch (e) { errosEtq.push(tag(x) + 'Etiqueta: ' + e.message + escopoLog(e.message)); }
+    }
+    return { etiqueta, envio, origem, semEtq, errosEtq, obs };
+  }
+  // DANFE simplificada de um pedido na fila (junto = pedidos na mesma caixa: a etiqueta mostra de qual pedido é)
+  async function danfeNaFila(x, nf, bancada, u, junto) {
+    const dados = junto ? { ...nf, junto: `Pedido #${x.numero}` } : nf;
+    await q("insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario,tipo,dados) values($1,$2,$3,$4,'',$5,'DANFE',$6::text::jsonb)",
+      [bancada, x.id, x.numero, x.cliente, u.nome, JSON.stringify(dados)]);
+  }
+  // brinde do pedido: devolve o que deu errado ('' = baixou tudo). A baixa é idempotente (repetir refaz só o que faltou)
+  async function brindeDoConcluir(p, texto, u) {
+    const b = await baixarBrinde({ pedido: p.numero, cliente: p.cliente, texto, usuario: u.nome });
+    return [b.erro ? 'Brinde não baixou: ' + b.erro : '', b.semMapa && b.semMapa.length ? 'Brinde sem SKU na aba Brindes (não baixou): ' + b.semMapa.join(', ') : ''].filter(Boolean).join(' · ');
+  }
+  // PEDIDO PRONTO na planilha: devolve o que deu errado ('' = marcou ou a planilha não está configurada)
+  async function planilhaPronto(p) {
+    const j = await planilha('done', p.cliente);
+    return j && !(j.atualizadas || []).length ? 'Planilha: nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.' : '';
+  }
   async function finalizarPedido(u, d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
     const juntos = (Array.isArray(d.juntos) ? d.juntos : []).filter(j => j && j.pedidoId && String(j.pedidoId) !== String(d.pedidoId));
@@ -1265,62 +1309,103 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     });
     if (!peds) { // não imprime de novo: para isso existe "Imprimir de novo"
       const p = await montarPedido(d.pedidoId);
-      return { pedido: p, juntos: [], repetido: true, etiqueta: false, soDanfe: false, semDanfe: false, transportadora: p.transportadora || '', origem: '', danfe: false, danfes: 0, envio: '', envioId: '', bancada,
+      return { pedido: p, juntos: [], repetido: true, etiqueta: false, soDanfe: false, semDanfe: false, transportadora: p.transportadora || '', origem: '', danfe: false, danfes: 0, envio: '', envioId: '', bancada, pendencias: 0,
         avisos: ['Este pedido já estava conferido: nada foi impresso de novo. Se a etiqueta não saiu, use "Imprimir de novo".'] };
     }
-    const p = peds[0], avisos = []; let etiqueta = false;
+    const p = peds[0], avisos = [];
     const tag = x => peds.length > 1 ? `Pedido #${x.numero}: ` : '';
+    // o que falhar fica guardado no pedido (Separação › Conferidos com pendência), com "Tentar de novo" e "Resolvido por fora"
+    const pend = new Map(peds.map(x => [x.id, []]));
+    const anota = (x, tipo, msg, extra) => pend.get(x.id).push({ id: uuid().replace(/-/g, '').slice(0, 12), tipo, msg: String(msg).slice(0, 500), em: agora().toISOString(), por: u.nome, bancada, ...(extra || {}) });
     if (d.brinde && String(d.brinde).trim()) {
-      try { const b = await baixarBrinde({ pedido: p.numero, cliente: p.cliente, texto: d.brinde, usuario: u.nome });
-        if (b.semMapa && b.semMapa.length) avisos.push('Brinde sem SKU na aba Brindes (não baixou): ' + b.semMapa.join(', ')); }
-      catch (e) { avisos.push('Brinde não baixou: ' + e.message); }
+      let m = ''; try { m = await brindeDoConcluir(p, d.brinde, u); } catch (e) { m = 'Brinde não baixou: ' + e.message; }
+      if (m) { avisos.push(m); anota(p, 'brinde', m, { texto: String(d.brinde).slice(0, 300) }); }
     }
     // nota fiscal de cada pedido (DANFE simplificada e busca da etiqueta no Melhor Envio)
     const comDanfe = (await cfgGet('IMPRIMIR_DANFE')) !== '0', comMe = !!(await cfgGet('ME_REFRESH'));
     const nfs = new Map(), nfErros = new Map();
     if (comDanfe || comMe) for (const x of peds) { try { nfs.set(x.id, await danfeDoPedido(x.id)); } catch (e) { nfErros.set(x.id, e); } }
-    const sit = await cfgGet('SIT_CONFERIDO');
-    if (sit) for (const x of peds) { try { await bling('patch', `/pedidos/vendas/${x.id}/situacoes/${sit}`); } catch (e) { avisos.push(tag(x) + 'Situação no Bling não mudou: ' + e.message); } }
-    // etiqueta de envio: uma só, do primeiro pedido que tiver (Melhor Envio, senão Bling)
-    let origem = '', envio = null; const semEtq = [], errosEtq = [];
+    for (const x of peds) { try { await situacaoConferido(x); } catch (e) { const m = 'Situação no Bling não mudou: ' + e.message; avisos.push(tag(x) + m); anota(x, 'situacao', m); } }
     const comEtq = peds.filter(temEtiquetaEnvio), soDanfe = !comEtq.length; // ex.: Braspress: não tem etiqueta de envio, só a DANFE
-    for (const x of comEtq) {
-      if (etiqueta) break;
-      const nf = nfs.get(x.id);
-      if (comMe && nf) {
-        try { const m = await etiquetaMe(nf);
-          if (m) { await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, 'melhorenvio:' + m.id, u.nome]);
-            etiqueta = true; envio = x; origem = 'Melhor Envio' + (m.servico ? ' · ' + m.servico : ''); continue; } }
-        catch (e) { errosEtq.push(tag(x) + 'Melhor Envio: ' + e.message); }
-      }
-      try {
-        const r = ((await bling('get', `/logisticas/etiquetas?formato=PDF&idsVendas[]=${x.id}`)).data || [])[0];
-        if (r && r.link) {
-          await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, r.link, u.nome]);
-          etiqueta = true; envio = x; origem = 'Bling'; if (r.observacao) avisos.push(tag(x) + 'Bling: ' + r.observacao);
-        } else semEtq.push(r && r.observacao ? tag(x) + r.observacao : '');
-      } catch (e) { errosEtq.push(tag(x) + 'Etiqueta: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '')); }
-    }
+    const et = await etiquetaNaFila(peds, bancada, u, async x => nfs.get(x.id) || null, tag);
+    const { etiqueta, envio, origem, semEtq, errosEtq } = et; avisos.push(...et.obs);
     // pedido sozinho: todo erro aparece; pedidos juntos: só se nenhum deu etiqueta (o pedido sem frete não tem etiqueta mesmo)
     if (peds.length === 1 || !etiqueta) avisos.push(...errosEtq); else avisos.push(...errosEtq.filter(a => /Melhor Envio/.test(a) && a.startsWith(tag(envio))));
     if (!etiqueta && semEtq.length) avisos.push((peds.length > 1 ? 'Nenhum dos pedidos tem etiqueta' : 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido') + (semEtq.filter(Boolean).length ? ': ' + semEtq.filter(Boolean).join('; ') : '.'));
+    if (!etiqueta && !soDanfe) anota(p, 'etiqueta', [...errosEtq, ...semEtq.filter(Boolean)].join(' · ') || 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido.', { pedidos: comEtq.map(x => x.id) });
     // DANFE: só a do pedido do envio (o que tem o frete); sem etiqueta nenhuma, a do pedido aberto na conferência
     let danfe = 0; const pulaDanfe = semDanfe(envio || p);
     if (comDanfe && !pulaDanfe) {
-      const alvo = [envio || p];
-      for (const x of alvo) {
-        try {
-          const nf = nfs.get(x.id); if (!nf) throw nfErros.get(x.id) || new Error('nota não encontrada');
-          const dados = peds.length > 1 ? { ...nf, junto: `Pedido #${x.numero}` } : nf;
-          await q("insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario,tipo,dados) values($1,$2,$3,$4,'',$5,'DANFE',$6::text::jsonb)",
-            [bancada, (envio || p).id, x.numero, x.cliente, u.nome, JSON.stringify(dados)]);
-          danfe++;
-        } catch (e) { avisos.push(tag(x) + 'DANFE simplificada: ' + e.message + (/scope|escopo|403/i.test(e.message) ? ' (ligue o escopo "Notas Fiscais" no app do Bling e reconecte)' : '')); }
-      }
+      const x = envio || p;
+      try {
+        const nf = nfs.get(x.id); if (!nf) throw nfErros.get(x.id) || new Error('nota não encontrada');
+        await danfeNaFila(x, nf, bancada, u, peds.length > 1); danfe++;
+      } catch (e) { const m = 'DANFE simplificada: ' + e.message + escopoNf(e.message); avisos.push(tag(x) + m); anota(x, 'danfe', m, { junto: peds.length > 1 }); }
     }
-    try { const j = await planilha('done', p.cliente); if (j && !(j.atualizadas || []).length) avisos.push('Planilha: nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.'); }
-    catch (e) { avisos.push(e.message); }
-    return { pedido: p, juntos: peds.slice(1), etiqueta, soDanfe, semDanfe: pulaDanfe, transportadora: p.transportadora || '', origem, danfe: danfe > 0, danfes: danfe, envio: envio ? envio.numero : '', envioId: envio ? envio.id : '', bancada, avisos };
+    { let m = ''; try { m = await planilhaPronto(p); } catch (e) { m = e.message; } if (m) { avisos.push(m); anota(p, 'planilha', m); } }
+    let nPend = 0;
+    for (const x of peds) { const l = pend.get(x.id); nPend += l.length; await q('update separacoes set pendencias=$2::text::jsonb where pedido_id=$1', [x.id, JSON.stringify(l)]); }
+    return { pedido: p, juntos: peds.slice(1), etiqueta, soDanfe, semDanfe: pulaDanfe, transportadora: p.transportadora || '', origem, danfe: danfe > 0, danfes: danfe, envio: envio ? envio.numero : '', envioId: envio ? envio.id : '', bancada, avisos, pendencias: nPend };
+  }
+  // ---- pendências do Concluir: o que falhou fica no pedido até alguém refazer ou marcar "Resolvido por fora"
+  async function listaPendencias() {
+    const rs = await q(`select pedido_id, numero, numero_loja, cliente, transportadora, conferido_em, conferido_por, pendencias from separacoes
+                        where pendencias <> '[]'::jsonb and exists (select 1 from jsonb_array_elements(pendencias) e where e->>'resolvido' is null)
+                        order by conferido_em desc nulls last limit 100`);
+    return rs.map(r => ({ id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: transpMarket(r.transportadora, r.numero_loja),
+      conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, pendencias: lista(r.pendencias).filter(x => !x.resolvido).map(x => ({ id: x.id, tipo: x.tipo, msg: x.msg, em: x.em, tentativas: x.tentativas || 0 })) }));
+  }
+  // muda uma pendência (ainda não resolvida) com o pedido travado
+  async function mudarPendencia(pedidoId, id, fn) {
+    return tx(async qq => {
+      const r = (await qq('select pendencias from separacoes where pedido_id=$1 for update', [pedidoId]))[0];
+      if (!r) erro('Pedido não encontrado.');
+      const l = lista(r.pendencias), i = l.findIndex(x => x.id === id && !x.resolvido);
+      if (i < 0) erro('Essa pendência já foi resolvida. Atualize a lista.');
+      l[i] = fn(l[i]);
+      await qq('update separacoes set pendencias=$2::text::jsonb where pedido_id=$1', [pedidoId, JSON.stringify(l)]);
+      return l[i];
+    });
+  }
+  // refaz só o passo da pendência. Devolve o que ainda deu errado ('' = deu certo)
+  async function refazerPasso(u, pedidoId, pe) {
+    const ped = async id => { const s = (await q('select pedido_id, numero, numero_loja, cliente, transportadora from separacoes where pedido_id=$1', [id]))[0];
+      return s && { id: s.pedido_id, numero: s.numero, cliente: s.cliente, transportadora: transpMarket(s.transportadora, s.numero_loja) }; };
+    const x = await ped(pedidoId); if (!x) erro('Pedido não encontrado.');
+    const bancada = [1, 2].includes(Number(pe.bancada)) ? Number(pe.bancada) : 1;
+    if (pe.tipo === 'situacao') { await situacaoConferido(x); return ''; }
+    if (pe.tipo === 'brinde') return brindeDoConcluir(x, pe.texto || '', u);
+    if (pe.tipo === 'planilha') return planilhaPronto(x);
+    if (pe.tipo === 'danfe') {
+      // já está na fila (ex.: refeito em outro aparelho): não vai em dobro
+      if ((await q("select 1 from impressoes where pedido_id=$1 and tipo='DANFE' limit 1", [x.id])).length) return '';
+      try { await danfeNaFila(x, await danfeDoPedido(x.id), bancada, u, !!pe.junto); return ''; } catch (e) { return 'DANFE simplificada: ' + e.message + escopoNf(e.message); }
+    }
+    if (pe.tipo === 'etiqueta') {
+      const ids = (lista(pe.pedidos).length ? lista(pe.pedidos) : [x.id]).map(String);
+      if ((await q("select 1 from impressoes where pedido_id = any($1::text[]) and tipo='ETIQUETA' limit 1", [ids])).length) return '';
+      const peds = (await Promise.all(ids.map(ped))).filter(Boolean);
+      const r = await etiquetaNaFila(peds, bancada, u, async y => { try { return await danfeDoPedido(y.id); } catch (e) { return null; } }, y => peds.length > 1 ? `Pedido #${y.numero}: ` : '');
+      return r.etiqueta ? '' : [...r.errosEtq, ...r.semEtq.filter(Boolean)].join(' · ') || 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido.';
+    }
+    erro('Pendência desconhecida.');
+  }
+  async function refazerPendencia(u, d) {
+    const pedidoId = String(d.pedidoId || ''), id = String(d.id || '');
+    // reserva: dois toques (ou dois aparelhos) não refazem o mesmo passo ao mesmo tempo
+    const pe = await mudarPendencia(pedidoId, id, x => {
+      if (x.fazendo && Date.parse(x.fazendo) > agora().getTime() - 120000) erro('Alguém já está tentando de novo esta pendência. Aguarde uns segundos.');
+      return { ...x, fazendo: agora().toISOString() }; });
+    let falha = ''; try { falha = await refazerPasso(u, pedidoId, pe); } catch (e) { falha = String(e.message || e); }
+    await mudarPendencia(pedidoId, id, x => { const y = { ...x }; delete y.fazendo;
+      if (falha) Object.assign(y, { msg: falha.slice(0, 500), tentativas: (y.tentativas || 0) + 1, tentadoEm: agora().toISOString() });
+      else Object.assign(y, { resolvido: agora().toISOString(), resolvidoPor: u.nome, como: 'refeito' });
+      return y; });
+    return { resolvido: !falha, msg: falha, pendencias: await listaPendencias() };
+  }
+  async function resolverPendencia(u, d) {
+    await mudarPendencia(String(d.pedidoId || ''), String(d.id || ''), x => ({ ...x, resolvido: agora().toISOString(), resolvidoPor: u.nome, como: 'por fora' }));
+    return { pendencias: await listaPendencias() };
   }
   // ---- DANFE simplificada (etiqueta): o Bling não gera pela API; o WMS monta a partir do XML da nota autorizada
   async function gunzip64(b64) {
@@ -1826,8 +1911,40 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await q('delete from recebimentos where id=$1', [r.id]); return listarRecebimentos();
   }
   // fila de impressão do PC da bancada
-  const filaImpressao = d => q(`select id, pedido_id, criado_em, numero, cliente, usuario, status, impresso_em, tipo, erro, tentativas from impressoes
-                                where bancada=$1 and (status='PENDENTE' or criado_em > now() - interval '12 hours') order by id desc limit 30`, [Number(d.bancada) || 1]);
+  // cada consulta da tela Bancada é o "batimento" daquela bancada: grava quando ela foi vista (uma escrita)
+  async function filaImpressao(d) {
+    const b = Number(d.bancada) || 1;
+    if (b === 1 || b === 2) await q("insert into config(chave, valor) values($1, now()::text) on conflict (chave) do update set valor=excluded.valor", ['BANC_VISTO_' + b]);
+    return q(`select id, pedido_id, criado_em, numero, cliente, usuario, status, impresso_em, tipo, erro, tentativas from impressoes
+              where bancada=$1 and (status='PENDENTE' or criado_em > now() - interval '12 hours') order by id desc limit 30`, [b]);
+  }
+  // Estado das bancadas: visto há quanto tempo (s), quantas impressões esperando e há quanto tempo a mais antiga espera (s).
+  // problema = tem o que imprimir e (espera há mais de 2 min, a bancada está sem sinal há mais de 2 min ou parou de tentar).
+  const SEM_SINAL_S = 120;
+  async function estadoBancadas() {
+    const vis = await q(`select chave, valor::timestamptz as visto, extract(epoch from now() - valor::timestamptz)::int as seg from config where chave in ('BANC_VISTO_1','BANC_VISTO_2')`);
+    const pend = await q(`select bancada, count(*)::int as n, min(coalesce(na_fila_em, criado_em)) as antiga, extract(epoch from now() - min(coalesce(na_fila_em, criado_em)))::int as espera,
+                                 (count(*) filter (where tentativas >= 3))::int as paradas
+                          from impressoes where status='PENDENTE' and criado_em > now() - interval '3 days' group by bancada`);
+    return [1, 2].map(b => { const v = vis.find(x => x.chave === 'BANC_VISTO_' + b), p = pend.find(x => Number(x.bancada) === b) || { n: 0 };
+      const semSinal = v ? Number(v.seg) : null, espera = p.n ? Number(p.espera) : 0;
+      return { bancada: b, vistoEm: v ? v.visto : null, semSinalSeg: semSinal, pendentes: p.n, maisAntiga: p.n ? p.antiga : null, esperaSeg: espera, paradas: p.paradas || 0,
+        semSinal: semSinal === null || semSinal > SEM_SINAL_S, problema: p.n > 0 && (espera > SEM_SINAL_S || semSinal === null || semSinal > SEM_SINAL_S || p.paradas > 0) }; });
+  }
+  // a tela de pedido concluído acompanha a impressão dele (a última etiqueta e a última DANFE)
+  async function impressaoDoPedido(d) {
+    const id = String(d.pedidoId || '');
+    const itens = await q(`select id, tipo, bancada, status, impresso_em as "impressoEm", erro, tentativas from impressoes
+                           where id in (select max(id) from impressoes where pedido_id=$1 group by tipo) order by id`, [id]);
+    return { itens, bancadas: await estadoBancadas() };
+  }
+  // manda tudo o que espera numa bancada para a outra (ex.: o PC da bancada 1 está desligado)
+  async function moverFila(d) {
+    const de = Number(d.de), para = de === 1 ? 2 : 1; if (de !== 1 && de !== 2) erro('Bancada inválida.');
+    const r = await q(`update impressoes set bancada=$2, tentativas=0, erro='', reservado_em=null, na_fila_em=now()
+                       where bancada=$1 and status='PENDENTE' and criado_em > now() - interval '3 days' returning id`, [de, para]);
+    return { movidas: r.length, para, bancadas: await estadoBancadas() };
+  }
   async function arquivoEtiqueta(d) {
     const r = (await q('select link, tipo, dados from impressoes where id=$1', [Number(d.id)]))[0]; if (!r) erro('Etiqueta não encontrada.');
     if (r.tipo === 'DANFE') return { tipo: 'danfe', dados: r.dados };
@@ -1852,7 +1969,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
     // Shopee e Mercado Livre: só a etiqueta (a DANFE gravada antes da regra não sai de novo)
     const sp = (await q('select transportadora, numero_loja from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0], soEtq = !!sp && semDanfe({ transportadora: transpMarket(sp.transportadora, sp.numero_loja) });
-    const r = await q(`update impressoes set bancada=$2, status='PENDENTE', impresso_em=null, tentativas=0, erro='', reservado_em=null
+    const r = await q(`update impressoes set bancada=$2, status='PENDENTE', impresso_em=null, tentativas=0, erro='', reservado_em=null, na_fila_em=now()
                        where id in (select max(id) from impressoes where pedido_id=$1 group by tipo) and not ($3 and tipo='DANFE') returning id`, [String(d.pedidoId), bancada, soEtq]);
     if (!r.length) erro('Este pedido não tem etiqueta do Bling para imprimir. Imprima pelo Bling.');
     return { ok: true, bancada };
@@ -1869,7 +1986,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { ok: true };
   }
   async function marcarImpressa(d) {
-    await q("update impressoes set status=$2, impresso_em=case when $2='IMPRESSA' then now() else null end, tentativas=0, erro='', reservado_em=null where id=$1", [Number(d.id), d.reimprimir ? 'PENDENTE' : 'IMPRESSA']);
+    await q("update impressoes set status=$2, impresso_em=case when $2='IMPRESSA' then now() else null end, tentativas=0, erro='', reservado_em=null, na_fila_em=case when $2='PENDENTE' then now() else na_fila_em end where id=$1", [Number(d.id), d.reimprimir ? 'PENDENTE' : 'IMPRESSA']);
     return { ok: true };
   }
   // Pedido que ainda não começou a ser separado: refaz as linhas com os endereços de agora
@@ -2275,6 +2392,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     listarProdutos: ['produtos'], corrigirQuantidade: ['produtos'],
     abrirSeparacao: ['separar'], separarLinha: ['separar'], concluirSeparacao: ['separar'], abrirLote: ['separar'], separarLote: ['separar'],
     finalizarPedido: ['separar'], brindeDoPedido: ['separar'], reimprimirEtiqueta: ['separar'],
+    impressaoDoPedido: ['separar'], estadoBancadas: ['separar'], moverFila: ['separar'], refazerPendencia: ['separar'], resolverPendencia: ['separar'],
   };
   async function api(acao, dados, sessao) {
     try {
@@ -2331,6 +2449,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         falhaImpressao: d => falhaImpressao(d),
         reservarImpressao: d => reservarImpressao(d),
         reimprimirEtiqueta: d => reimprimirEtiqueta(d),
+        impressaoDoPedido: d => impressaoDoPedido(d),
+        estadoBancadas: () => estadoBancadas(),
+        moverFila: d => moverFila(d),
+        refazerPendencia: d => refazerPendencia(u, d),
+        resolverPendencia: d => resolverPendencia(u, d),
       };
       const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', errosMov: 'aprov', tentarDeNovo: 'aprov', resolverErro: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'enderecos', excluirEndereco: 'enderecos',
         saldoProduto: 'saldo', acertarSaldo: 'direto', concluirRecebimento: 'direto', liberarSemSaldo: 'enderecos' };
