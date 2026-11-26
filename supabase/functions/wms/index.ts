@@ -1339,6 +1339,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Shopee e Mercado Livre: só a etiqueta de envio (a DANFE simplificada não é impressa)
   const SO_ETIQUETA = /shopee|mercado ?(livre|envios?)/i;
   const semDanfe = x => SO_ETIQUETA.test(String(x.transportadora || ''));
+  // Shopee e Mercado Livre não ficam na planilha PEDIDOS: o Concluir não marca PEDIDO PRONTO (nem vira pendência)
+  const semPlanilha = x => SO_ETIQUETA.test(transpMarket(x.transportadora, x.numeroLoja !== undefined ? x.numeroLoja : x.numero_loja));
   const escopoLog = m => /scope|escopo|403/i.test(m) ? ' (ligue o escopo "Logísticas" no app do Bling e reconecte)' : '';
   const escopoNf = m => /scope|escopo|403/i.test(m) ? ' (ligue o escopo "Notas Fiscais" no app do Bling e reconecte)' : '';
   // Cada passo do Concluir separado, para o "Tentar de novo" das pendências refazer só aquele passo.
@@ -1442,7 +1444,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         await danfeNaFila(x, nf, bancada, u, peds.length > 1); danfe++;
       } catch (e) { const m = 'DANFE simplificada: ' + e.message + escopoNf(e.message); avisos.push(tag(x) + m); anota(x, 'danfe', m, { junto: peds.length > 1 }); }
     }
-    { let m = ''; try { m = await planilhaPronto(p); } catch (e) { m = e.message; } if (m) { avisos.push(m); anota(p, 'planilha', m); } }
+    if (!semPlanilha(p)) { let m = ''; try { m = await planilhaPronto(p); } catch (e) { m = e.message; } if (m) { avisos.push(m); anota(p, 'planilha', m); } }
     let nPend = 0;
     for (const x of peds) { const l = pend.get(x.id); nPend += l.length; await q('update separacoes set pendencias=$2::text::jsonb where pedido_id=$1', [x.id, JSON.stringify(l)]); }
     return { pedido: p, juntos: peds.slice(1), etiqueta, soDanfe, semDanfe: pulaDanfe, transportadora: p.transportadora || '', origem, danfe: danfe > 0, danfes: danfe, envio: envio ? envio.numero : '', envioId: envio ? envio.id : '', bancada, avisos, pendencias: nPend };
@@ -1453,7 +1455,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                         where pendencias <> '[]'::jsonb and exists (select 1 from jsonb_array_elements(pendencias) e where e->>'resolvido' is null)
                         order by conferido_em desc nulls last limit 100`);
     return rs.map(r => ({ id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: transpMarket(r.transportadora, r.numero_loja),
-      conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, pendencias: lista(r.pendencias).filter(x => !x.resolvido).map(x => ({ id: x.id, tipo: x.tipo, msg: x.msg, em: x.em, tentativas: x.tentativas || 0 })) }));
+      conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, pendencias: lista(r.pendencias).filter(x => !x.resolvido && !(x.tipo === 'planilha' && semPlanilha(r)))
+        .map(x => ({ id: x.id, tipo: x.tipo, msg: x.msg, em: x.em, tentativas: x.tentativas || 0 })) })).filter(r => r.pendencias.length);
   }
   // muda uma pendência (ainda não resolvida) com o pedido travado
   async function mudarPendencia(pedidoId, id, fn) {
@@ -1482,6 +1485,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
     if (pe.tipo === 'brinde') return brindeDoConcluir(x, pe.texto || '', u);
     if (pe.tipo === 'planilha') {
+      if (semPlanilha(x)) return ''; // Shopee / Mercado Livre: não ficam na planilha
       // a planilha acha a linha só pelo nome do cliente: dias depois, a linha em EXPEDIÇÃO pode ser de outro pedido dele
       const c = (await q('select conferido_em from separacoes where pedido_id=$1', [x.id]))[0];
       if (c && c.conferido_em && Date.now() - new Date(c.conferido_em).getTime() > 6 * 3600000)

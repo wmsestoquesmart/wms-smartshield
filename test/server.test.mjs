@@ -1196,7 +1196,13 @@ await t('nada some depois do Concluir: pendências guardadas no pedido, tentar d
   assert.match((await api('resolverPendencia', { pedidoId: '530', id: pid_('brinde') }, op.sessao)).erro, /só um administrador/, 'brinde que não baixou: operador não fecha');
   r = ok(await api('resolverPendencia', { pedidoId: '530', id: pid_('brinde') }, adm.sessao));
   assert.deepEqual(r.pendencias.find(x => x.id === '530').pendencias.map(x => x.tipo), ['planilha']);
-  ok(await api('resolverPendencia', { pedidoId: '530', id: pid_('planilha') }, op.sessao));
+  { // Shopee / Mercado Livre não ficam na planilha: a pendência de planilha some da lista, e "Tentar de novo" resolve sem chamar a planilha
+    const [orig] = await sql`select transportadora from separacoes where pedido_id='530'`;
+    await sql`update separacoes set transportadora='Shopee Xpress' where pedido_id='530'`;
+    assert.ok(!ok(await api('separacao', {}, op.sessao)).pendencias.some(x => x.id === '530'), 'Shopee: pendência de planilha não aparece');
+    const rr = ok(await api('refazerPendencia', { pedidoId: '530', id: pid_('planilha') }, op.sessao)); assert.equal(rr.resolvido, true, 'Shopee: planilha resolvida sem tentar');
+    await sql`update separacoes set transportadora=${orig.transportadora} where pedido_id='530'`;
+  }
   assert.ok(!ok(await api('separacao', {}, op.sessao)).pendencias.some(x => x.id === '530'), 'sem pendência, sai do bloco');
   const guard = lista => (typeof lista === 'string' ? JSON.parse(lista) : lista);
   const hist = guard((await sql`select pendencias from separacoes where pedido_id='530'`)[0].pendencias);
