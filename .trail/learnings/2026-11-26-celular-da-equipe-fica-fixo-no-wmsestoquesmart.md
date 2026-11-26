@@ -3,7 +3,7 @@ title: "Celular da equipe fica fixo no WMS com o app como dono do aparelho (quio
 author: Wmsestoquesmart
 date: 2026-11-26
 branch: main
-cost: { minutes: 56, tokens: 452966 }
+cost: { minutes: 63, tokens: 476725 }
 id: l-057801d8
 scope: repo
 status: active
@@ -25,6 +25,7 @@ touches:
 O Eduardo escolheu o quiosque de verdade para os celulares Xiaomi/Redmi/Poco da equipe, because precisa impedir de fato o uso de outros apps: o app WMS vira dono do aparelho e trava o celular nele. O admin libera por minutos ou desativa em Configurações.
 No app Android, a tela zera os espaços de segurança (--sa-top/--sa-bottom), because o próprio app já fica abaixo da barra do Android e o WebView novo ainda informa a altura da barra, o que deixava o topo com espaço em dobro. O app é reconhecido pelo "; wv)" do navegador, because o aviso do Capacitor chega tarde demais.
 O filtro de transportadora de cada usuário fica no servidor, because a tela sozinha não cobre a notificação de pedido novo nem o Início. A família da transportadora usa a mesma regra da tela, por isso a função que encurta a transportadora no servidor passou a ser igual à da tela.
+O espaço da barra do Android no topo da tela é zerado só até o Android 14, because ali o app fica abaixo da barra e o WebView novo informa a altura dela mesmo assim (espaço em dobro). Do Android 15 em diante o app é desenhado por baixo da barra e o espaço é necessário. O app também esconde a barra de cima ao abrir (puxar mostra por uns segundos), a pedido do Eduardo.
 
 ## Tried and ruled out
 - Fixar tela do Android: descartado because qualquer pessoa com o PIN do aparelho sai da trava.
@@ -34,6 +35,7 @@ O filtro de transportadora de cada usuário fica no servidor, because a tela soz
 - Script de medição colado com replace no primeiro </body>: ruled out because o modelo tem </body> dentro de strings de JS (impressão da DANFE). O script caiu ali, quebrou a página para todo mundo por cerca de 3 minutos e foi revertido.
 - Ligar celular e usuário pelo nome guardado no celular: ruled out because nome pode repetir e mudar; o celular recebia as transportadoras de outra pessoa (achado da revisão).
 - Filtrar os atrasados depois do corte de 50: ruled out because, com muitos atrasados de outra transportadora, os da pessoa sumiam.
+- Zerar o espaço em todo Android: ruled out because no celular Android 15+ a hora e a bateria ficaram por cima do cabeçalho.
 
 ## Watch out
 - Não foi testado em aparelho real. Xiaomi pode atrapalhar ao tirar as contas e na depuração USB de segurança; otherwise o comando do adb fails with "already some accounts".
@@ -50,3 +52,6 @@ In the code: web/index.template.html, a classe app-android no script do início 
 - Abrir pedido pelo número ou pela etiqueta não é filtrado, de propósito (conferência).
 
 In the code: supabase/functions/wms/core.js (grupoTransp, veTransp, soDoUsuario, gruposTransp, avisarNovos, notificarTodos aceita função; ações separacao/separados/atrasados/refazerPendencia/resolverPendencia), usuarios.transportadoras e dispositivos.usuario_id em sql/schema.sql, bloco "Transportadoras na separação" em web/index.template.html.
+- O Xiaomi recusa "adb install" (INSTALL_FAILED_USER_RESTRICTED), mesmo com o app dono do aparelho, so o app novo entra pela atualização dentro do próprio app.
+
+In the code: script do início em web/index.template.html (versão do Android pelo navegador, classe app-android, --sa-top/--sa-bottom); esconderBarra no MainActivity gerado por app/quiosque.mjs.
