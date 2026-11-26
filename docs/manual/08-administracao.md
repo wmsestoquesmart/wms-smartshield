@@ -96,7 +96,7 @@ Para um celular da equipe abrir **só o WMS** (sem barra, sem outros apps, sem s
 adb shell dpm set-device-owner br.com.smartshield.wms/.AdminReceiver
 ```
 
-Se aparecer "Success", abra o app WMS: o celular trava nele. O botão Início volta para o WMS e as notificações de pedido novo continuam aparecendo.
+Se aparecer "Success", abra o app WMS: o celular trava nele. (Em qualquer celular, o app WMS esconde a barra de cima do Android, com hora e bateria; para ver, puxe de cima para baixo e ela some de novo sozinha.) O botão Início volta para o WMS e as notificações de pedido novo continuam aparecendo.
 
 **Atualizar o app num celular travado:** Configurações › "Celular fixo no WMS" › **Liberar por 10 minutos** (só administrador vê). Quando o app pedir atualização, ela libera sozinha por 5 minutos para o instalador do Android abrir. A trava volta quando o WMS abre de novo.
 

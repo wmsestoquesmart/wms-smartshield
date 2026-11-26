@@ -28,6 +28,9 @@ public class AdminReceiver extends DeviceAdminReceiver {
 writeFileSync(join(javaDir, 'MainActivity.java'), `package br.com.smartshield.wms;
 
 import android.os.Bundle;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -40,7 +43,25 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        esconderBarra();
         Quiosque.aplicar(this);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) esconderBarra();
+    }
+
+    // barra de cima do Android (hora, bateria, notificações) escondida no WMS: puxar de cima mostra por uns segundos
+    private void esconderBarra() {
+        try {
+            WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(WindowInsetsCompat.Type.statusBars());
+        } catch (Exception e) {
+            android.util.Log.w("WMS", "barra", e);
+        }
     }
 }
 `);
