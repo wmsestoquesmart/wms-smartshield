@@ -559,6 +559,8 @@ await t('separação em lote: soma os pedidos, divide a quantidade e cada pedido
   const cb = await pid('CB-1-CC');
   let L = ok(await api('abrirLote', { pedidoIds: ['507', '508'] }, op.sessao));
   assert.equal(L.lote, true); assert.equal(L.pedidos.length, 2);
+  const ini = await sql`select distinct iniciado_em from separacoes where pedido_id in ('507','508')`;
+  assert.equal(ini.length, 1, 'os pedidos do lote têm o mesmo início (o indicador reconhece a viagem)');
   let cabo = L.linhas.find(l => l.codigo === 'CB-1-CC');
   assert.equal(cabo.qtd, 4, '1 + 3 cabos numa linha só'); assert.deepEqual(cabo.por.map(x => [x.numero, x.qtd]), [['1007', 1], ['1008', 3]]);
   if (!cabo.enderecos.length) { ok(await api('vincularEndereco', { produtoId: cb, endereco: 'R1-LB-P1-3' }, op.sessao)); L = ok(await api('abrirLote', { pedidoIds: ['507', '508'] }, op.sessao)); cabo = L.linhas.find(l => l.codigo === 'CB-1-CC'); }
@@ -860,6 +862,9 @@ await t('indicadores: separação, contagens, ABC e endereços', async () => {
   const r = ok(await api('indicadores', { dias: 30 }, adm.sessao));
   assert.equal(r.dias, 30); assert.ok(r.separacao.pedidos >= 1, 'conta os pedidos separados');
   assert.ok(r.abc.length && r.abc[0].classe === 'A', 'o que mais sai é A');
+  const A = r.abcResumo.A; assert.equal(A.perto + A.longe + A.sem, A.produtos, 'perto + longe + sem endereço = todos os A');
+  assert.match(r.separacao.primeiroDia, /^\d{4}-\d{2}-\d{2}$/, '1º dia com pedido separado (para o "começou em")');
+  if (r.abc.length === r.totalProdutos) assert.equal(r.semEndereco.total, r.abc.reduce((a, x) => a + x.pedidos, 0), 'total de itens: só os com cadastro (item sem cadastro não conta)');
   assert.ok(r.contagem.total >= 1); assert.ok(r.enderecos.total >= 1);
   assert.match((await api('indicadores', {}, op.sessao)).erro, /administradores/);
 });

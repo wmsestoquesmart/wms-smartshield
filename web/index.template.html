@@ -1468,14 +1468,22 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 
 /* ===== Indicadores ===== */
 .ix-per{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px}
+.ix-topo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:12px}.ix-topo .ix-per{margin:0}
+.ix-pertxt{margin:0;font-size:13.5px;color:var(--mute);min-width:0}.ix-pertxt b{color:var(--ink);font-weight:700}
 .ix-per button{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:none;color:var(--mute);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
 .ix-per button.on{background:var(--ink);color:var(--bg)}.ix-per button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .ix-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .ix-kpi{display:flex;flex-direction:column;gap:2px;min-width:0;padding:14px 16px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line)}
-.ix-rot{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.ix-kpi b{font:800 32px/1.1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink);margin-top:4px}.ix-kpi b i{font-style:normal;font-size:16px;font-weight:700;margin-left:3px;color:var(--mute)}
-.ix-kpi small{font-size:13px;color:var(--mute);line-height:1.35}
+.ix-rot{font-size:14.5px;font-weight:700;line-height:1.25;color:var(--ink)}
+.ix-kpi b{font:800 32px/1.05 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}.ix-kpi b i{font-style:normal;font-size:16px;font-weight:700;margin-left:3px;color:var(--mute)}
+.ix-kpi small{font-size:12.5px;color:var(--mute);line-height:1.35}
 .ix-kpi.ix-bom b{color:var(--sucesso)}.ix-kpi.ix-med b{color:var(--warn)}.ix-kpi.ix-ruim b{color:var(--bad)}
+#ixSemEnd{cursor:pointer}#ixSemEnd:hover{background:var(--card2)}#ixSemEnd:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:560px){
+  .ix-kpis{grid-template-columns:1fr;gap:6px}
+  .ix-kpi{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:12px;align-items:center;padding:10px 12px}
+  .ix-kpi b{grid-row:1/3;font-size:26px;text-align:right}.ix-kpi b i{font-size:13px}
+}
 .ix-card{margin:0 0 12px}.ix-cab{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px}.ix-cab h3{margin:0}
 .ix-extra{font-size:13.5px;color:var(--mute);white-space:nowrap}.ix-extra b{color:var(--ink);font-variant-numeric:tabular-nums}
 .ix-vazio{padding:18px 4px;color:var(--mute);font-size:14.5px;display:flex;align-items:center;gap:6px}.ix-vazio svg{width:16px;height:16px;color:var(--sucesso)}
@@ -1489,7 +1497,8 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .ix-media span{position:absolute;right:0;bottom:3px;font-size:11px;font-weight:700;color:var(--mute);background:var(--card);padding:0 4px;border-radius:4px}
 .ix-barras{position:relative;height:100%;display:flex;align-items:flex-end;gap:2px}
 .ix-b{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;position:relative;cursor:default}
-.ix-b i{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;opacity:.85;transition:opacity .12s ease}
+.ix-b i{display:block;width:100%;background:color-mix(in srgb,var(--ink) 55%,transparent);border-radius:4px 4px 0 0;transition:opacity .12s ease}
+.ix-b.hoje i{background:color-mix(in srgb,var(--ink) 78%,transparent)}
 .ix-b.hoje i{opacity:1}.ix-b:hover i{opacity:1;filter:brightness(1.08)}
 .ix-b:hover::after{content:attr(data-t);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:var(--bg);font:600 12px var(--font);padding:5px 8px;border-radius:8px;z-index:3;pointer-events:none}
 .ix-b:hover::before{content:'';position:absolute;inset:0 0 0 0;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:4px;z-index:-1}
@@ -1499,6 +1508,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .ix-bar.fina{height:5px;margin:5px 0 0}
 .ix-pes,.ix-sai{display:flex;flex-direction:column;gap:14px}
 .ix-p{display:flex;gap:12px;align-items:flex-start}.ix-av{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--acc2);color:var(--acc-text);font-weight:800}
+.ix-av.ix-av-sem{background:var(--card2);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line2)}
 .ix-pc{flex:1;min-width:0}.ix-pt{display:flex;justify-content:space-between;gap:10px;font-size:14.5px}.ix-pt b{font-variant-numeric:tabular-nums}.ix-pt>span:last-child{color:var(--mute);white-space:nowrap}
 .ix-pc small,.ix-s small{font-size:12.5px;color:var(--mute)}
 /* ABC */
@@ -1514,9 +1524,8 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .ix-dn{flex:1;min-width:0;display:flex;flex-direction:column}.ix-dn b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ix-dn small{font-size:12.5px;color:var(--mute)}
 .ix-dif{flex:none;font:800 14px var(--font);font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:999px}
 .ix-dif.neg{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}.ix-dif.pos{color:var(--sucesso);background:color-mix(in srgb,var(--sucesso) 12%,transparent)}
-.ix-ent{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}.ix-ent svg{width:18px;height:18px;color:var(--sucesso)}
-.ix-mend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.ix-mend>div{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px}.ix-mend i{flex:none;width:10px;height:10px;border-radius:3px}.ix-mend span{flex:1;min-width:0}.ix-mend b{font-variant-numeric:tabular-nums}
+.ix-dif.sob{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.ix-d.u-dv{flex-wrap:wrap;row-gap:4px}.ix-d.u-dv .ix-dn{flex:1 1 180px}.ix-dif{white-space:nowrap}
 @media (min-width:900px){
   .ix-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
   .ix-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.ix-col{display:flex;flex-direction:column;gap:12px;min-width:0}.ix-col .ix-card{margin:0}
@@ -1549,6 +1558,34 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .u-grade{display:grid;gap:18px;margin-top:14px}.u-h4{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .u-bar{display:flex}.u-bar i{border-radius:0}.u-bar i:first-child{border-radius:4px 0 0 4px}
 .u-nota{margin:0 0 6px;font-size:13.5px}.u-vz{color:var(--mute);background:var(--card2);font-weight:700}
+/* demais blocos dos Indicadores: neutro (cinza), atenção (amarelo), ruim (vermelho) */
+.ix-neu{background:color-mix(in srgb,var(--ink) 55%,transparent)!important}
+.u-ne,.s-br{background:color-mix(in srgb,var(--ink) 35%,transparent)!important}
+.u-tm{background:color-mix(in srgb,var(--ink) 16%,transparent)!important}
+.u-am,.u-lg,.s-us{background:var(--warn)!important}.s-pe{background:var(--bad)!important}
+.u-t.tq b{color:var(--warn)}.u-t.tn b,.u-t.tb b{color:var(--mute)}
+.u-tp:not(.ix-bom):not(.ix-med):not(.ix-ruim){color:var(--ink)}b.u-tp{flex:none}
+.u-rap{font-weight:700;color:var(--sucesso);background:color-mix(in srgb,var(--sucesso) 12%,transparent);padding:1px 8px;border-radius:999px}
+.u-ent{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.u-tiles.u-t1{grid-template-columns:minmax(0,1fr);margin:0}
+.u-t4{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:560px){.u-t4{grid-template-columns:1fr}}
+button.ix-d.u-se{text-align:left;background:none;border:0;border-radius:10px;color:inherit;font:inherit;cursor:pointer;padding:10px 6px;margin:0 -6px;width:calc(100% + 12px)}
+button.ix-d.u-se:hover{background:var(--card2)}button.ix-d.u-se:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.ix-dn .u-nums{margin-top:2px}.ix-dn .u-nums span{min-width:0}
+/* pedidos por dia: barras neutras (o laranja da marca não tem sentido de bom/ruim e no escuro parece o amarelo de atenção) */
+.ix-sw-ped{background:color-mix(in srgb,var(--ink) 55%,transparent)}
+.ix-sw-hoje{background:color-mix(in srgb,var(--ink) 78%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 22%,transparent)}
+.ix-par.ix-par-b{position:relative;width:14px;height:12px}.ix-par.ix-par-b::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:65%;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--ink) 55%,transparent);opacity:.45}
+.ix-sw-media{display:inline-block;width:16px;height:0;border-top:2px dashed color-mix(in srgb,var(--ink) 45%,transparent)}
+.ix-leg .ix-par{margin:0}
+.ix-b.hoje i{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 25%,transparent)}
+.ix-card .cls.A{background:var(--ink);color:var(--bg)}
+.c-a{background:var(--ink)!important}.c-b{background:color-mix(in srgb,var(--ink) 45%,transparent)!important}.c-c{background:var(--line2)!important}
+.u-sem{color:var(--bad);font-weight:700}
+.ix-abcq{display:flex;flex-direction:column;align-items:flex-end}.ix-abcq em{font-style:normal;font-size:12px;font-weight:600;color:var(--mute)}
+.ix-abcn .u-nums{font-size:12.5px;color:var(--mute)}
+.u-okA{display:flex;align-items:center;gap:6px;margin:0 0 14px}.u-okA svg{width:16px;height:16px;color:var(--sucesso)}
+.atencao.erro{border-left-color:var(--bad)}
 @media (min-width:900px){.u-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}}
 /* dia parado (domingo/feriado): fora da média, marcado no gráfico */
 .ix-b.parado::before{content:'';position:absolute;inset:0;border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 9%,transparent) 0 3px,transparent 3px 7px);z-index:0}
@@ -5082,90 +5119,234 @@ async function telaIndic() {
   let r; try { r = await call('indicadores', { dias }); } catch (e) { return mostrarErro($('#app'), e, telaIndic); }
   const n = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   const sp = r.separacao, ct = r.contagem, en = r.enderecos;
-  const mapa = Object.fromEntries(sp.porDia.map(x => [x.dia, x.n])), ds = [];
-  for (let i = r.dias - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); ds.push([d, mapa[d] || 0]); }
-  // média por dia de trabalho: sem domingos e feriados (os pedidos desses dias, se houver, continuam no total)
-  const uteis = ds.filter(([d]) => !diaParado(d)).length || 1;
-  const max = Math.max(1, ...ds.map(x => x[1])), media = sp.pedidos / uteis, dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
-  const topo = Math.max(2, Math.ceil(max / 2) * 2); // escala com número redondo
-  const totS = r.saidas.reduce((a, x) => a + x.unidades, 0), maxS = Math.max(1, ...r.saidas.map(x => x.unidades));
-  const longe = x => x.classe === 'A' && x.prof !== null && (x.prof > 2 || x.nivel > 2);
-  const verAbc = S.indAbc || 8, maxAbc = Math.max(1, ...r.abc.map(x => x.qtd));
   const pct = (a, b) => b ? Math.round(a / b * 100) : null;
-  const acur = pct(ct.certas, ct.total), ocup = pct(en.ocupados, en.total);
-  const maxP = Math.max(1, ...sp.porPessoa.map(p => p.pedidos));
-  const movs = en.movimentos.slice().sort((a, b) => b.n - a.n), totMov = movs.reduce((a, x) => a + x.n, 0);
+  // % de acerto: só dá 100 quando é tudo mesmo (199 de 200 mostra 99%, não "100%, Todas. Ótimo!")
+  const pctOk = (a, b) => b ? (a >= b ? 100 : Math.min(99, Math.round(a / b * 100))) : null;
   const vazio = t => `<div class="ix-vazio">${t}</div>`;
-  // ---- KPIs: o número grande e o contexto embaixo
-  const kpi = (rot, val, un, sub, tom = '') => `<div class="ix-kpi ${tom}"><span class="ix-rot">${rot}</span><b>${val}${un ? `<i>${un}</i>` : ''}</b><small>${sub}</small></div>`;
+  const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7), hojeSP = diaSP();
+  // cores com o mesmo sentido em todos os blocos: verde bom, amarelo atenção, vermelho ruim (limites 90/70)
+  const corU = p => p >= 90 ? 'ix-bom' : p >= 70 ? 'ix-med' : 'ix-ruim';
+  const dezU = (p, o = 'pedidos') => { const k = Math.round(p / 10), ped = o === 'pedidos';
+    return k <= 0 ? (ped ? 'Quase nenhum pedido' : 'Quase nenhuma contagem') : k >= 10 ? (ped ? 'Quase todos os pedidos' : 'Quase todas as contagens') : `${k} de cada 10 ${o}`; };
+  const fmtPct = v => v > 0 && v < 1 ? '<1%' : Math.round(v) + '%';
+  // ---- pedidos separados por dia (horário de Brasília), sem o período vazio antes da 1ª separação
+  const mapa = Object.fromEntries(sp.porDia.map(x => [x.dia, x.n])), ds = [];
+  for (let i = r.dias - 1; i >= 0; i--) { const d = diaSP(Date.now() - i * 864e5); ds.push([d, mapa[d] || 0]); }
+  // corta só quando o 1º pedido separado pelo WMS (de todos os tempos, vem do servidor) cai dentro do período;
+  // um domingo ou dia sem pedido no começo da janela não é "começo". O desenho mostra no mínimo 7 dias.
+  const iniS = sp.primeiroDia && sp.primeiroDia > ds[0][0] ? ds.findIndex(([d]) => d >= sp.primeiroDia) : 0;
+  const comecouS = iniS > 0 ? sp.primeiroDia : null, corteS = iniS > 0 ? Math.min(iniS, Math.max(0, ds.length - 7)) : 0;
+  ds.splice(0, corteS);
+  // média por dia de trabalho, desde o começo: sem domingos e feriados (os pedidos desses dias continuam no total)
+  // e sem hoje, que ainda não acabou (os pedidos de hoje ficam no gráfico, mas fora da média)
+  const desdeS = comecouS || ds[0][0], hojeN = mapa[hojeSP] || 0;
+  const uteis = ds.filter(([d]) => d >= desdeS && !diaParado(d)).length || 1;
+  const uteisPas = ds.filter(([d]) => d >= desdeS && d !== hojeSP && !diaParado(d)).length;
+  const maxD = ds.reduce((a, x) => x[1] >= a[1] ? x : a, ['', 0]), max = Math.max(1, maxD[1]);
+  const pedMed = uteisPas ? sp.pedidos - hojeN : sp.pedidos, diasMed = uteisPas || 1;
+  const media = pedMed / diasMed, mediaTxt = n(Math.round(media * 10) / 10);
+  const topo = Math.max(2, Math.ceil(max / 2) * 2); // escala com número redondo
+  const totLin = sp.porPessoa.reduce((a, p) => a + (p.linhas || 0), 0);
+  // ---- quadros do alto: número, rótulo em negrito e o que ele conta
+  const acur = pctOk(ct.certas, ct.total);
+  const se0 = en.produtosSemEndereco || 0;
+  const kpi = (val, un, rot, sub, tom = '', extra = '') => `<div class="ix-kpi ${tom}"${extra}><b>${val}${un ? `<i>${un}</i>` : ''}</b><span class="ix-rot">${rot}</span><small>${sub}</small></div>`;
   const kpis = [
-    kpi('Pedidos separados', n(sp.pedidos), '', `${n(Math.round(media * 10) / 10)} por dia de trabalho · ${n(sp.unidades)} un`),
-    kpi('Tempo médio', sp.tempoMedio === null ? '—' : n(sp.tempoMedio), sp.tempoMedio === null ? '' : 'min', 'por pedido, do início ao fim'),
-    kpi('Contagens certas', acur === null ? '—' : acur, acur === null ? '' : '%', ct.total ? `${n(ct.certas)} de ${n(ct.total)} bateram com o Bling` : 'nenhuma contagem no período', acur === null ? '' : acur >= 95 ? 'ix-bom' : acur >= 80 ? 'ix-med' : 'ix-ruim'),
-    kpi('Endereços ocupados', ocup === null ? '—' : ocup, ocup === null ? '' : '%', en.total ? `${n(en.ocupados)} de ${n(en.total)}${en.produtosSemEndereco ? ` · ${plural(en.produtosSemEndereco, 'produto', 'produtos')} sem endereço` : ''}` : 'nenhum endereço criado'),
+    kpi(n(sp.pedidos), '', sp.pedidos === 1 ? 'pedido separado' : 'pedidos separados',
+      sp.pedidos ? `≈ ${mediaTxt} por dia de trabalho · ${plural(totLin, 'item', 'itens')} de pedido. Conta no dia em que a separação terminou.` : 'nenhum pedido separado no período'),
+    kpi(sp.tempoMedio === null ? '—' : n(sp.tempoMedio), sp.tempoMedio === null ? '' : 'min', 'por pedido, em média',
+      sp.tempoMedio === null ? 'sem tempo medido no período' : `de abrir o pedido até pegar o último item. Não conta a conferência na bancada.${sp.lote ? ' No lote, cada pedido conta a viagem toda.' : ''}`),
+    kpi(acur === null ? '—' : acur, acur === null ? '' : '%', acur === null ? 'nenhuma contagem no período' : 'das contagens bateram com o Bling',
+      ct.total ? `${n(ct.certas)} de ${plural(ct.total, 'contagem', 'contagens')}. Toda diferença vai para Aprovações.` : 'a contagem do dia aparece em Contagem',
+      acur === null ? '' : corU(acur)),
+    kpi(n(se0), '', se0 ? (se0 === 1 ? 'produto sem endereço' : 'produtos sem endereço') : 'todos os produtos têm endereço',
+      `${se0 ? 'guarde numa prateleira (toque para abrir Endereços › Sem endereço). ' : ''}${en.total ? `Prateleiras: ${n(en.ocupados)} de ${n(en.total)} com produto.` : 'Nenhum endereço criado.'}`,
+      !se0 ? 'ix-bom' : se0 <= 10 ? 'ix-med' : 'ix-ruim', se0 ? ' role="button" tabindex="0" id="ixSemEnd" aria-label="Abrir os produtos sem endereço"' : ''),
   ].join('');
   // ---- gráfico de pedidos por dia: uma cor, linha de média, escala com 3 marcas
-  const passo = ds.length > 45 ? 15 : ds.length > 10 ? 5 : 1, hoje = new Date().toISOString().slice(0, 10);
+  const passo = Math.max(1, Math.ceil(ds.length / 8));
   const graf = !sp.pedidos ? vazio('Nenhum pedido separado no período.') : `
-    <div class="ix-graf" role="img" aria-label="Pedidos separados por dia: média de ${n(media)} por dia, maior dia com ${max}">
+    <p class="u-frase"><b class="u-pct">${mediaTxt}</b><span>pedidos por dia de trabalho, em média<small>${plural(pedMed, 'pedido', 'pedidos')} em ${plural(diasMed, 'dia de trabalho', 'dias de trabalho')}${uteisPas ? (hojeN ? ` (hoje, ainda em andamento, não entra: ${plural(hojeN, 'pedido', 'pedidos')} até agora)` : ' (hoje não entra: ainda não acabou)') : ''}. Domingos e feriados não entram na média.</small></span></p>
+    <div class="u-cab2"><h4 class="u-h4">Por dia</h4><div class="ix-leg u-leg">
+      <span><i class="u-sw ix-sw-ped"></i>Pedidos do dia</span><span><i class="ix-sw-media"></i>Média (${mediaTxt})</span>
+      <span><i class="ix-par ix-par-b"></i>Domingo ou feriado</span><span><i class="u-sw ix-sw-hoje"></i>Hoje (ainda não acabou)</span></div></div>
+    <div class="ix-graf" role="img" aria-label="Pedidos separados por dia: média de ${mediaTxt} por dia de trabalho, maior dia ${maxD[0] ? dm(maxD[0]) : ''} com ${max}">
       <div class="ix-y" aria-hidden="true"><span>${topo}</span><span>${topo / 2}</span><span>0</span></div>
       <div class="ix-area">
         <div class="ix-plot"><div class="ix-gl" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="ix-media" style="bottom:${media / topo * 100}%" aria-hidden="true"><span>média ${n(Math.round(media * 10) / 10)}</span></div>
+        <div class="ix-media" style="bottom:${media / topo * 100}%" aria-hidden="true"></div>
         <div class="ix-barras" style="gap:${ds.length > 45 ? 1 : 2}px">${ds.map(([d, v], ix) => { const p = diaParado(d), ponta = ix < ds.length * .15 ? ' esq' : ix > ds.length * .85 ? ' dir' : '';
-          return `<div class="ix-b${d === hoje ? ' hoje' : ''}${p ? ' parado' : ''}${ponta}" data-t="${dm(d)} · ${p ? esc(p.charAt(0).toUpperCase() + p.slice(1)) + ' · ' : ''}${plural(v, 'pedido', 'pedidos')}"><i style="height:${v ? Math.max(2, v / topo * 100) : 0}%"></i></div>`; }).join('')}</div></div>
-        <div class="ix-x" aria-hidden="true" style="gap:${ds.length > 45 ? 1 : 2}px">${ds.map(([d], i) => `<span>${i % passo === 0 || i === ds.length - 1 ? dm(d) : ''}</span>`).join('')}</div>
+          return `<div class="ix-b${d === hojeSP ? ' hoje' : ''}${p ? ' parado' : ''}${ponta}" data-t="${dm(d)} · ${d === hojeSP ? 'hoje, até agora · ' : ''}${p ? esc(p.charAt(0).toUpperCase() + p.slice(1)) + ' · ' : ''}${plural(v, 'pedido', 'pedidos')}"><i style="height:${v ? Math.max(2, v / topo * 100) : 0}%"></i></div>`; }).join('')}</div></div>
+        <div class="ix-x" aria-hidden="true" style="gap:${ds.length > 45 ? 1 : 2}px">${ds.map(([d], i) => `<span>${(i % passo === 0 && ds.length - 1 - i >= passo / 2) || i === ds.length - 1 ? dm(d) : ''}</span>`).join('')}</div>
       </div>
-    </div>`;
-  // ---- por pessoa: barra de pedidos + unidades e tempo
-  const pessoas = !sp.porPessoa.length ? vazio('Ninguém separou pedidos no período.') : `<div class="ix-pes">${sp.porPessoa.map(p => `
-      <div class="ix-p"><span class="ix-av" aria-hidden="true">${esc((p.nome || '?').trim().charAt(0).toUpperCase())}</span>
-        <div class="ix-pc"><div class="ix-pt"><b>${esc(p.nome)}</b><span><b>${n(p.pedidos)}</b> ${p.pedidos === 1 ? 'pedido' : 'pedidos'}</span></div>
-          <div class="ix-bar"><i style="width:${p.pedidos / maxP * 100}%"></i></div>
-          <small>${n(p.unidades)} un · ${p.tempoMedio === null ? 'sem tempo medido' : n(p.tempoMedio) + ' min por pedido'}</small></div></div>`).join('')}</div>`;
-  // ---- curva ABC
+    </div>
+    <p class="note u-nota2">${comecouS ? `Começou em ${dm(comecouS)}, o 1º dia com pedido separado pelo WMS. ` : ''}Conta no dia em que a separação terminou. Feriados: nacionais e de Cianorte.</p>`;
+  // ---- separação por pessoa: quem separou quanto do total (barra = % do total)
+  const totP = sp.porPessoa.reduce((a, p) => a + p.pedidos, 0) || 1;
+  // pedidos sem o nome de quem separou (de antes do login por pessoa) não são uma pessoa: ficam no fim e fora da frase
+  const temNome = p => p && p.nome && p.nome !== '—';
+  const nomeP = p => temNome(p) ? p.nome : 'Sem nome';
+  const comNome = sp.porPessoa.filter(temNome), semNomeP = sp.porPessoa.find(p => !temNome(p));
+  const listaP = semNomeP ? [...comNome, semNomeP] : comNome;
+  const topo1 = comNome[0], topP = topo1 ? Math.round(topo1.pedidos / totP * 100) : 0;
+  const semP = semNomeP ? Math.round(semNomeP.pedidos / totP * 100) : 0;
+  const comT = comNome.filter(p => p.tempoMedio !== null);
+  const rapido = comT.length > 1 ? comT.reduce((a, b) => b.tempoMedio < a.tempoMedio ? b : a) : null;
+  const fraseP = !topo1 || semP > topP
+    ? `<p class="u-frase"><b class="u-pct">${semP}<i>%</i></b><span>dos pedidos estão sem o nome de quem separou<small>São pedidos de antes do login por pessoa. ${comNome.length ? `Com nome: ${plural(comNome.length, 'pessoa separou', 'pessoas separaram')} no período.` : 'Nenhum pedido com nome no período.'}</small></span></p>`
+    : `<p class="u-frase"><b class="u-pct">${topP}<i>%</i></b><span>dos pedidos foram separados por ${esc(nomeP(topo1))}
+      <small>${comNome.length === 1 ? 'Só uma pessoa separou no período. Com mais gente treinada, a separação não para quando ela falta.'
+        : `${plural(comNome.length, 'pessoa separou', 'pessoas separaram')} no período. ${topP >= 70 ? 'A separação depende muito de uma pessoa.' : topP >= 50 ? 'A maior parte fica com uma pessoa só.' : 'O trabalho está bem dividido.'}`}</small></span></p>`;
+  const pessoas = !sp.porPessoa.length ? vazio('Ninguém separou pedidos no período.') : `
+    ${fraseP}
+    <div class="u-cab2"><h4 class="u-h4">Quem separou</h4><span class="ix-leg u-leg">% dos pedidos do período</span></div>
+    <div class="ix-pes">${listaP.map(p => { const pc = Math.round(p.pedidos / totP * 100); return `
+      <div class="ix-p">${temNome(p) ? `<span class="ix-av" aria-hidden="true">${esc(nomeP(p).trim().charAt(0).toUpperCase())}</span>` : '<span class="ix-av ix-av-sem" aria-hidden="true">?</span>'}
+        <div class="ix-pc"><div class="ix-pt"><b>${esc(nomeP(p))}</b><b class="u-tp">${pc}%</b></div>
+          <div class="ix-bar"><i class="ix-neu" style="width:${p.pedidos / totP * 100}%"></i></div>
+          <small class="u-nums"><span><b>${n(p.pedidos)}</b>&nbsp;${p.pedidos === 1 ? 'pedido' : 'pedidos'}</span>${p.linhas ? `<span>${plural(p.linhas, 'item', 'itens')} pegos</span>` : ''}
+            <span>${p.tempoMedio === null ? 'tempo não medido' : n(p.tempoMedio) + ' min por pedido'}</span>${p === rapido ? '<span class="u-rap">mais rápido</span>' : ''}${temNome(p) ? '' : '<span>pedidos de antes do login por pessoa</span>'}</small></div></div>`; }).join('')}</div>
+    <p class="note u-nota2">Tempo por pedido: de abrir o pedido até ele ficar completo. Pedido parado mais de 4 horas não entra na média.${sp.lote ? ' No lote, cada pedido conta a viagem toda.' : ''}</p>`;
+  // ---- itens pegos sem prateleira (confirmados em "Não está em prateleira")
+  const se = r.semEndereco || { linhas: 0, pedidos: 0, total: 0, aindaSem: 0, produtosTotal: 0, produtos: [] };
+  const seTot = se.total || 0, pctP = seTot ? pctOk(seTot - se.linhas, seTot) : null;
+  const cemU = p => { const k = 100 - p; return k <= 0 ? 'Todos. Ótimo!' : `${k} de cada 100 itens foram pegos sem bipar a etiqueta da prateleira. O ideal é 100%.`; };
+  const prodsSE = se.produtos.slice().sort((a, b) => (!!a.temEndereco - !!b.temEndereco) || b.vezes - a.vezes);
+  const semEnd = !seTot && !se.linhas ? vazio('Nenhum pedido separado no período.') : !se.linhas ? vazio(`${ic('check')} Todos os itens do período saíram de uma prateleira.`) : `
+    ${pctP === null ? '' : `<p class="u-frase"><b class="u-pct ${corU(pctP)}">${pctP}<i>%</i></b><span>dos itens separados saíram de uma prateleira<small>${cemU(pctP)}</small></span></p>
+    <div class="u-prop" aria-hidden="true">${seTot - se.linhas > 0 ? `<i class="u-wm" style="flex:${seTot - se.linhas}"></i>` : ''}<i class="u-fo" style="flex:${se.linhas}"></i></div>`}
+    <div class="u-tiles">
+      <div class="u-t tf"><b>${n(se.linhas)}</b><span>Itens sem prateleira</span><small>confirmados em "Não está em prateleira", sem bipar etiqueta</small></div>
+      <div class="u-t ta"><b>${n(se.pedidos)}</b><span>Pedidos com esse caso</span><small>com pelo menos 1 item assim</small></div>
+      <div class="u-t ${se.aindaSem ? 'tq' : 'tw'}"><b>${n(se.aindaSem || 0)}</b><span>Continuam sem prateleira</span><small>${se.aindaSem ? 'guarde para a próxima separação ser rápida' : 'todos já foram guardados'}</small></div></div>
+    <div class="u-cab2"><h4 class="u-h4">Produtos</h4><div class="ix-leg u-leg"><span><i class="u-sw u-fo"></i>Falta guardar</span><span><i class="u-sw u-wm"></i>Já guardado</span></div></div>
+    <div class="ix-divs">${prodsSE.map(x => `<${x.temEndereco ? 'div' : `button type="button" data-guardar="${esc(x.busca || x.codigo || '')}"`} class="ix-d u-se">
+      <div class="ix-dn"><b>${esc(nomeCurto(x.nome || x.codigo))}</b><small class="u-nums"><span><i class="u-sw ${x.temEndereco ? 'u-wm' : 'u-fo'}"></i>${x.temEndereco ? 'já guardado em ' + esc(x.endereco) : 'ainda sem prateleira · toque para guardar'}</span><span>${esc(x.codigo || 'sem SKU')}</span></small></div>
+      <b class="u-tp ${x.temEndereco ? 'ix-bom' : 'ix-ruim'}" title="vezes em que foi pego sem prateleira">${n(x.vezes)}×</b></${x.temEndereco ? 'div' : 'button'}>`).join('')}</div>
+    ${se.produtosTotal > se.produtos.length ? `<p class="note u-nota2">e mais ${plural(se.produtosTotal - se.produtos.length, 'produto', 'produtos')}.</p>` : ''}
+    ${se.aindaSem ? `<button type="button" class="fx-link ix-mais" id="seguardar">Guardar os que faltam ${ic('chevron-right')}</button>` : ''}
+    <p class="note ix-dica">O número à direita (×) é quantas vezes o produto foi pego sem prateleira. Conta cada item de pedido (não as unidades). Item sem cadastro no Bling não conta.</p>`;
+  // ---- saídas sem nota: brinde de pedido (neutro), uso e outros (atenção), perda (ruim)
+  const verR = pode('saldo'), rs = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const totS = r.saidas.reduce((a, x) => a + x.unidades, 0), totL = r.saidas.reduce((a, x) => a + x.vezes, 0);
+  const grpS = x => x.tipo === 'BRINDE' ? 'br' : /perda|quebra/i.test(x.motivo || '') ? 'pe' : 'us';
+  const somaS = (g, k = 'unidades') => r.saidas.filter(x => grpS(x) === g).reduce((a, x) => a + Number(x[k] || 0), 0);
+  const sBr = somaS('br'), sUs = somaS('us'), sPe = somaS('pe'), vPe = somaS('pe', 'valor');
+  const nomeS = x => x.tipo === 'BRINDE' ? 'Brinde de pedido (Checkout)' : x.motivo || 'Sem motivo';
+  const pS = v => totS ? Math.round(v / totS * 100) : 0;
+  const saidas = !r.saidas.length ? vazio(`${ic('check')} Nada saiu sem nota no período.`) : `
+    <p class="u-frase"><b class="u-pct">${n(totS)}</b><span>${totS === 1 ? 'unidade saiu' : 'unidades saíram'} do estoque sem nota fiscal
+      <small>${sPe ? `${n(sPe)} por perda ou quebra (${pS(sPe)}%)${verR && vPe ? `, ${rs(vPe)} em produtos` : ''}. O resto foi brinde de pedido, uso interno, demonstração ou outro motivo.` : 'Nenhuma perda ou quebra no período. Ótimo!'}</small></span></p>
+    <div class="u-prop" aria-hidden="true">${[[sBr, 's-br'], [sUs, 's-us'], [sPe, 's-pe']].filter(([v]) => v).map(([v, c]) => `<i class="${c}" style="flex:${v}"></i>`).join('')}</div>
+    <div class="u-tiles">
+      <div class="u-t tb"><b>${n(sBr)}</b><span>Brindes de pedido</span><small>conferidos no Checkout e enviados junto com o pedido</small></div>
+      <div class="u-t tq"><b>${n(sUs)}</b><span>Uso, demonstração e outros</span><small>saída rápida: uso interno, demonstração, brinde avulso ou outro motivo</small></div>
+      <div class="u-t tf"><b>${n(sPe)}</b><span>Perda / quebra</span><small>produto que estragou, quebrou ou sumiu</small></div></div>
+    <div class="u-cab2"><h4 class="u-h4">Por motivo</h4><div class="ix-leg u-leg"><span><i class="u-sw s-br"></i>Brinde de pedido</span><span><i class="u-sw s-us"></i>Uso, demonstração e outros</span><span><i class="u-sw s-pe"></i>Perda</span></div></div>
+    <div class="ix-sai">${r.saidas.map(x => `
+      <div class="ix-s"><div class="ix-pt"><span>${esc(nomeS(x))}</span><b class="u-tp">${pS(x.unidades)}%</b></div>
+        <div class="ix-bar"><i class="s-${grpS(x)}" style="width:${x.unidades / (totS || 1) * 100}%"></i></div>
+        <small class="u-nums"><span><b>${n(x.unidades)}</b>&nbsp;${x.unidades === 1 ? 'unidade' : 'unidades'}</span><span>${plural(x.vezes, 'lançamento', 'lançamentos')}</span>${verR && x.valor ? `<span>${rs(x.valor)}</span>` : ''}</small></div>`).join('')}</div>`;
+  const entradas = `<div class="u-ent"><div class="u-cab2"><h4 class="u-h4">Entradas no período</h4></div>
+    ${!r.entradas.n ? vazio('Nenhuma entrada no período.') : `<div class="u-tiles u-t1"><div class="u-t tw"><b>${n(r.entradas.un)}</b><span>${r.entradas.un === 1 ? 'unidade entrou' : 'unidades entraram'} no estoque</span>
+      <small>em ${plural(r.entradas.n, 'lançamento', 'lançamentos')}: recebimento de fornecedor, devolução e entrada rápida. Acerto de saldo não entra aqui.</small></div></div>`}</div>
+    <p class="note u-nota2">Só conta o que já foi baixado no Bling; saída esperando aprovação ou com erro fica de fora. Caixa de película conta 1 por caixa; filme avulso, 1 por filme.</p>`;
+  // ---- trabalho nas prateleiras: guardar, separar, acertos e retiradas (o histórico de cada prateleira)
+  const mv = Object.fromEntries(en.movimentos.map(x => [x.acao, x.n])), g = k => mv[k] || 0;
+  // a baixa que zera a prateleira grava SEPAROU e logo depois TIROU 'acabou na separação': conta uma vez só (o zerou é um detalhe dela)
+  // TIROU_DESFEZ é o sistema desfazendo um "guardar" da separação que não foi confirmada: não é alguém tirando à mão
+  const guard = g('GUARDOU'), zerouSep = g('TIROU_ACABOU'), sepN = g('SEPAROU'),
+    acertos = g('QUANTIDADE') + g('POSICAO') + g('PRINCIPAL'), tirados = g('TIROU'), limpos = g('TIROU_ZERADO') + g('TIROU_DESFEZ'),
+    criou = g('CRIOU'), excluiu = g('EXCLUIU'), totMov = guard + sepN + acertos + tirados;
+  const mend = !totMov && !limpos && !criou && !excluiu ? vazio('Ninguém mexeu nas prateleiras no período.') : `
+    <p class="u-frase"><b class="u-pct">${n(guard)}</b><span>${guard === 1 ? 'vez que um produto foi guardado' : 'vezes que um produto foi guardado'} numa prateleira<small>${plural(sepN, 'baixa', 'baixas')} na separação e ${plural(acertos, 'acerto', 'acertos')} no período.</small></span></p>
+    ${totMov ? `<div class="u-cab2"><h4 class="u-h4">Divisão do trabalho</h4><div class="ix-leg u-leg"><span><i class="u-sw u-wm"></i>Guardados</span><span><i class="u-sw u-ne"></i>Separação</span><span><i class="u-sw u-am"></i>Acertos</span><span><i class="u-sw u-tm"></i>Tirados à mão</span></div></div>
+    <div class="u-prop" aria-hidden="true">${[[guard, 'u-wm'], [sepN, 'u-ne'], [acertos, 'u-am'], [tirados, 'u-tm']].filter(([v]) => v).map(([v, c]) => `<i class="${c}" style="flex:${v}"></i>`).join('')}</div>` : ''}
+    <div class="u-tiles u-t4">
+      <div class="u-t tw"><b>${n(guard)}</b><span>Guardados</span><small>colocados numa prateleira (recebimento, Onde fica ou bipando na separação)</small></div>
+      <div class="u-t tn"><b>${n(sepN)}</b><span>Pegos na separação</span><small>baixas na prateleira ao separar${zerouSep ? `; ${n(zerouSep)} ${zerouSep === 1 ? 'delas zerou' : 'delas zeraram'} a prateleira` : ''}</small></div>
+      <div class="u-t tq"><b>${n(acertos)}</b><span>Acertos</span><small>quantidade corrigida, posição A/B ou endereço principal trocado</small></div>
+      <div class="u-t tn"><b>${n(tirados)}</b><span>Tirados à mão</span><small>${limpos ? `alguém tirou da prateleira (ex.: mudou de lugar); mais ${n(limpos)} ${limpos === 1 ? 'tirado' : 'tirados'} pelo sistema (saldo zerou no Bling ou separação desfeita)` : 'alguém tirou o produto da prateleira (ex.: mudou de lugar)'}</small></div></div>
+    ${criou || excluiu ? `<p class="note u-nota2">Mapa: ${plural(criou, 'endereço criado', 'endereços criados')}${excluiu ? `, ${plural(excluiu, 'excluído', 'excluídos')}` : ''} no período (não entra nos números acima).</p>` : ''}
+    <p class="note ix-dica">Cada número é uma mudança registrada no histórico da prateleira (não a soma das unidades). O histórico completo fica em Endereços › Onde fica.</p>`;
+  // ---- curva ABC: poucos produtos fazem quase tudo o que sai
+  const ar = r.abcResumo || null, totAbc = ar ? ar.total : r.abc.reduce((a, x) => a + x.qtd, 0);
+  const nA = ar ? ar.A.produtos : r.abc.filter(x => x.classe === 'A').length;
+  const qCl = k => ar ? ar[k].qtd : r.abc.filter(x => x.classe === k).reduce((a, x) => a + x.qtd, 0);
+  const longe = x => x.classe === 'A' && x.prof !== null && (x.prof > 2 || x.nivel > 2);
+  const verAbc = S.indAbc || 8;
+  // perto/longe/sem endereço de todos os A (o servidor conta; a lista só traz os 40 que mais saem)
+  const lA = r.abc.filter(x => x.classe === 'A'), rA = ar && ar.A.sem !== undefined ? ar.A : null;
+  const aSem = rA ? rA.sem : lA.filter(x => !x.endereco).length, aLonge = rA ? rA.longe : lA.filter(x => x.endereco && longe(x)).length, aPerto = rA ? rA.perto : lA.length - aSem - aLonge;
+  const pctA = totAbc ? Math.round(qCl('A') / totAbc * 100) : 0;
+  const unA = x => x.porCaixa > 1 ? 'cx' : 'un';
+  const fat = x => totAbc ? x.qtd / totAbc * 100 : 0;
+  const ond = x => !x.endereco ? '<span class="u-sem"><i class="u-sw u-fo"></i>sem endereço</span>'
+    : `<span><i class="u-sw ${longe(x) ? 'u-lg' : 'u-wm'}"></i>${esc(x.endereco)}${longe(x) ? ' · longe' : ''}</span>`;
   const abcLinha = (x, i) => `<button type="button" class="ix-abc" data-abc="${i}"><span class="cls ${x.classe}">${x.classe}</span>
-      <span class="ix-abcn"><b>${esc(nomeCurto(x.nome))}</b><small>${esc(x.codigo)}${x.endereco ? ' · ' + esc(x.endereco) : ' · sem endereço'}${longe(x) ? ' · <span class="pend">longe</span>' : ''}</small>
-        <span class="ix-bar fina"><i style="width:${x.qtd / maxAbc * 100}%"></i></span></span>
-      <span class="ix-abcq">${n(x.qtd)}<small>un</small></span></button>`;
+      <span class="ix-abcn"><b>${esc(nomeCurto(x.nome))}</b>
+        <span class="ix-bar fina"><i class="c-${x.classe.toLowerCase()}" style="width:${Math.max(2, fat(x))}%"></i></span>
+        <small class="u-nums">${ond(x)}<span>${plural(x.pedidos, 'pedido', 'pedidos')}</span></small></span>
+      <span class="ix-abcq"><span>${n(x.qtd)}<small>${unA(x)}</small></span><em>${fmtPct(fat(x))}</em></span></button>`;
   const abc = !r.abc.length ? vazio('Sem separações no período para montar a curva.') : `
-      <div class="ix-leg"><span><i class="cls A">A</i> 80% do volume</span><span><i class="cls B">B</i> próximos 15%</span><span><i class="cls C">C</i> o resto</span></div>
+      <p class="u-frase"><b class="u-pct">${n(nA)}</b><span>${nA === 1 ? 'produto faz' : 'produtos fazem'} ${pctA}% do que sai da prateleira<small>${pct(nA, r.totalProdutos)}% dos ${n(r.totalProdutos)} produtos separados no período. Eles devem ficar perto da entrada.</small></span></p>
+      <div class="u-prop" aria-hidden="true">${[['A', 'c-a'], ['B', 'c-b'], ['C', 'c-c']].filter(([k]) => qCl(k)).map(([k, c]) => `<i class="${c}" style="flex:${qCl(k)}"></i>`).join('')}</div>
+      ${aSem + aLonge ? `<div class="u-tiles">
+        <div class="u-t tw"><b>${n(aPerto)}</b><span>A perto da entrada</span><small>até a P2 e no nível 1 ou 2</small></div>
+        <div class="u-t tq"><b>${n(aLonge)}</b><span>A longe</span><small>depois da P2 ou no nível 3; vale trazer para perto</small></div>
+        <div class="u-t tf"><b>${n(aSem)}</b><span>A sem endereço</span><small>a separação confirma à mão; guarde numa prateleira</small></div></div>`
+        : `<p class="note u-nota2 u-okA">${ic('check')} Todos os produtos A estão perto da entrada.</p>`}
+      <div class="u-cab2"><h4 class="u-h4">Os que mais saem</h4><div class="ix-leg u-leg"><span><i class="cls A">A</i>80% do volume</span><span><i class="cls B">B</i>próximos 15%</span><span><i class="cls C">C</i>últimos 5%</span></div></div>
       <div class="ix-abcs">${r.abc.slice(0, verAbc).map(abcLinha).join('')}</div>
-      ${r.abc.length > verAbc ? `<button type="button" class="fx-link ix-mais" id="abcmais">Ver mais ${Math.min(10, r.abc.length - verAbc)} ${ic('chevron-down')}</button>` : ''}
-      <p class="note ix-dica">Produto A deve ficar perto da P1 e no nível 1 ou 2. Toque para ver os detalhes.</p>`;
-  // ---- saídas sem nota
-  const saidas = !r.saidas.length ? vazio('Nenhuma saída no período.') : `<div class="ix-sai">${r.saidas.map(x => `
-      <div class="ix-s"><div class="ix-pt"><span>${esc(x.tipo === 'BRINDE' ? 'Brinde do Checkout' : x.motivo || x.tipo)}</span><span><b>${n(x.unidades)}</b> un · ${totS ? Math.round(x.unidades / totS * 100) : 0}%</span></div>
-        <div class="ix-bar"><i style="width:${x.unidades / maxS * 100}%"></i></div><small>${plural(x.vezes, 'lançamento', 'lançamentos')}</small></div>`).join('')}</div>`;
-  // ---- contagens que não bateram
-  const divs = !ct.divergentes.length ? vazio(ct.total ? `${ic('check')} Todas as contagens do período bateram.` : 'Nenhuma contagem no período.') : `<div class="ix-divs">${ct.divergentes.map(x => `
-      <div class="ix-d"><div class="ix-dn"><b>${esc(x.nome)}</b><small>${esc(x.codigo)} · ${plural(x.vezes, 'vez', 'vezes')}</small></div>
-        <span class="ix-dif ${x.soma < 0 ? 'neg' : 'pos'}">${x.soma > 0 ? '+' : x.soma < 0 ? '−' : ''}${n(Math.abs(x.soma))}</span></div>`).join('')}</div>`;
-  // ---- movimento nos endereços
-  const mend = !movs.length ? vazio('Nada registrado no período.') : `<div class="ix-mend">${movs.map(x => { const h = HIST_ACAO[x.acao] || [x.acao, 'var(--mute)']; return `<div><i style="background:${h[1]}"></i><span>${esc(h[0])}</span><b>${n(x.n)}</b></div>`; }).join('')}</div>`;
+      ${r.abc.length > verAbc ? `<button type="button" class="fx-link ix-mais" id="abcmais">Ver mais ${Math.min(10, r.abc.length - verAbc)} de ${r.abc.length} ${ic('chevron-down')}</button>`
+        : r.abc.length > 8 ? `<button type="button" class="fx-link ix-mais" id="abcmenos">Ver menos</button>` : ''}
+      <p class="note ix-dica">Conta as unidades e caixas separadas pelo WMS nos últimos ${r.dias} dias; pedido que saiu por fora não entra. A = os produtos que mais saem, até somar cerca de 80% do volume: ficam melhor até a P2 e no nível 1 ou 2.${r.totalProdutos > r.abc.length ? ` A lista mostra os ${r.abc.length} que mais saem.` : ''} Toque num produto para ver os detalhes.</p>`;
+  // ---- contagens: quanto bateu e onde errou (filme em caixas)
+  const verDiv = S.indDiv || 8, nDiv = ct.produtosComDiferenca ?? ct.divergentes.length;
+  const totPend = ct.divergentes.reduce((a, x) => a + (x.pendentes || 0), 0);
+  const difTxt = x => qtdCx(Math.abs(x.soma), x) + (x.porCaixa > 1 ? '' : ' un');
+  const tagD = x => x.soma < 0 ? `<span class="ix-dif neg">falta ${difTxt(x)}</span>` : x.soma > 0 ? `<span class="ix-dif sob">sobra ${difTxt(x)}</span>` : '<span class="ix-dif u-vz">se anulou</span>';
+  const faltas = ct.faltas ?? null, sobras = ct.sobras ?? null;
+  const divs = !ct.total ? vazio('Nenhuma contagem no período.') : `
+    <p class="u-frase"><b class="u-pct ${corU(acur)}">${acur}<i>%</i></b><span>das contagens bateram com o Bling<small>${ct.certas >= ct.total ? 'Todas. Ótimo!' : `${dezU(acur, 'contagens')}. O ideal é 100%.`}</small></span></p>
+    <div class="u-prop" aria-hidden="true">${ct.certas ? `<i class="u-wm" style="flex:${ct.certas}"></i>` : ''}${faltas === null ? (ct.total - ct.certas ? `<i class="u-fo" style="flex:${ct.total - ct.certas}"></i>` : '')
+      : `${faltas ? `<i class="u-fo" style="flex:${faltas}"></i>` : ''}${sobras ? `<i class="u-lg" style="flex:${sobras}"></i>` : ''}`}</div>
+    ${faltas === null ? '' : `<div class="u-tiles">
+      <div class="u-t tw"><b>${n(ct.certas)}</b><span>Bateram</span><small>o contado foi igual ao Bling</small></div>
+      <div class="u-t tf"><b>${n(faltas)}</b><span>Faltou produto</span><small>contou menos que o Bling: pode ser perda ou saída sem nota</small></div>
+      <div class="u-t tq"><b>${n(sobras)}</b><span>Sobrou produto</span><small>contou mais que o Bling: pode ser entrada não lançada</small></div></div>`}
+    ${!ct.divergentes.length ? vazio(`${ic('check')} Todas as contagens do período bateram.`) : `
+    <div class="u-cab2"><h4 class="u-h4">Produtos com diferença (${n(nDiv)})</h4><div class="ix-leg u-leg"><span><i class="u-sw u-fo"></i>Falta</span><span><i class="u-sw u-lg"></i>Sobra</span></div></div>
+    <div class="ix-divs">${ct.divergentes.slice(0, verDiv).map(x => `
+      <div class="ix-d u-dv"><div class="ix-dn"><b>${esc(nomeCurto(x.nome))}</b>
+        <small>${esc(x.codigo)} · ${(x.total || x.vezes) === 1 ? 'contado 1 vez, não bateu' : `errou ${x.vezes} de ${x.total || x.vezes} contagens`}${x.pendentes ? ` · <span class="pend">${x.pendentes === 1 ? '1 esperando aprovação' : `${x.pendentes} esperando aprovação`}</span>` : ''}</small></div>${tagD(x)}</div>`).join('')}</div>
+    ${ct.divergentes.length > verDiv ? `<button type="button" class="fx-link ix-mais" id="divmais">Ver mais ${ct.divergentes.length - verDiv} ${ic('chevron-down')}</button>` : ''}
+    ${nDiv > ct.divergentes.length ? `<p class="note u-nota2">A lista mostra os ${ct.divergentes.length} que mais erraram.</p>` : ''}
+    ${totPend && pode('aprov') ? `<button type="button" class="fx-link ix-mais" id="divaprov">Abrir Aprovações (${n(totPend)}) ${ic('chevron-right')}</button>` : ''}`}
+    <p class="note ix-dica">Diferença = o que foi contado menos o saldo do Bling, somando as contagens do produto no período. Filme aparece em caixas. Contagem mandada para recontar não entra; a que foi trocada por uma recontagem também não.</p>`;
   const cartao = (tit, extra, corpo, cls = '', id = '') => `<section class="card ix-card ${cls}"${id ? ` id="${id}"` : ''}><div class="ix-cab"><h3>${tit}</h3>${extra ? `<span class="ix-extra">${extra}</span>` : ''}</div>${corpo}</section>`;
   // ---- uso do WMS: dos pedidos que entraram na separação, quantos foram separados aqui e quantos saíram por fora no Bling
   const us = r.uso || { total: 0, wms: 0, fora: 0, aberto: 0, porDia: [], porTransp: [], foraLista: [] };
-  const usPct = (w, f) => w + f ? Math.round(w / (w + f) * 100) : null, usoP = usPct(us.wms, us.fora);
+  const usPct = (w, f) => pctOk(w, w + f), usoP = usPct(us.wms, us.fora);
   const mapaU = Object.fromEntries(us.porDia.map(x => [x.dia, x])), dsU = [];
   for (let i = r.dias - 1; i >= 0; i--) { const d = diaSP(Date.now() - i * 864e5); dsU.push([d, mapaU[d] || { total: 0, wms: 0, fora: 0, aberto: 0 }]); }
   // o indicador só começou a contar em 26/11/2026: o gráfico começa no 1º dia com pedido (no mínimo 7 dias), sem um mês vazio na frente
-  const ini = dsU.findIndex(([, x]) => x.total), cortou = ini > 0 && dsU.length - ini >= 7 ? ini : ini > 0 ? Math.max(0, dsU.length - 7) : 0;
-  const comecouU = cortou > 0 ? dsU[cortou][0] : null; dsU.splice(0, cortou);
+  // corta só quando o 1º pedido que entrou na separação (de todos os tempos, vem do servidor) cai dentro do período
+  const iniU = us.primeiroDia && us.primeiroDia > dsU[0][0] ? dsU.findIndex(([d]) => d >= us.primeiroDia) : 0;
+  const comecouU = iniU > 0 ? us.primeiroDia : null, cortou = iniU > 0 ? Math.min(iniU, Math.max(0, dsU.length - 7)) : 0;
+  dsU.splice(0, cortou);
   const passoU = Math.max(1, Math.ceil(dsU.length / 8));
-  const topoU = Math.max(2, Math.ceil(Math.max(1, ...dsU.map(([, x]) => x.total)) / 2) * 2), hojeSP = diaSP();
+  const topoU = Math.max(2, Math.ceil(Math.max(1, ...dsU.map(([, x]) => x.total)) / 2) * 2);
   const grafU = `<div class="ix-graf" role="img" aria-label="Pedidos que entraram na separação por dia: ${n(us.wms)} pelo WMS, ${n(us.fora)} por fora">
       <div class="ix-y" aria-hidden="true"><span>${topoU}</span><span>${topoU / 2}</span><span>0</span></div>
       <div class="ix-area"><div class="ix-plot"><div class="ix-gl" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="ix-barras" style="gap:${dsU.length > 45 ? 1 : 2}px">${dsU.map(([d, x], ix) => { const ponta = ix < dsU.length * .15 ? ' esq' : ix > dsU.length * .85 ? ' dir' : '', p = usPct(x.wms, x.fora);
           return `<div class="ix-b${d === hojeSP ? ' hoje' : ''}${ponta}" data-t="${dm(d)} · ${x.total ? `${x.wms} pelo WMS, ${x.fora} por fora${x.aberto ? `, ${x.aberto} na lista` : ''}${p === null ? '' : ` (${p}%)`}` : 'nenhum pedido'}">
             <span class="u-col" style="height:${x.total ? Math.max(2, x.total / topoU * 100) : 0}%"><i class="u-ab" style="flex:${x.aberto}"></i><i class="u-fo" style="flex:${x.fora}"></i><i class="u-wm" style="flex:${x.wms}"></i></span></div>`; }).join('')}</div></div>
-        <div class="ix-x" aria-hidden="true" style="gap:${dsU.length > 45 ? 1 : 2}px">${dsU.map(([d], i) => `<span>${i % passoU === 0 || i === dsU.length - 1 ? dm(d) : ''}</span>`).join('')}</div></div></div>`;
+        <div class="ix-x" aria-hidden="true" style="gap:${dsU.length > 45 ? 1 : 2}px">${dsU.map(([d], i) => `<span>${(i % passoU === 0 && dsU.length - 1 - i >= passoU / 2) || i === dsU.length - 1 ? dm(d) : ''}</span>`).join('')}</div></div></div>`;
   // por transportadora (Correios, Azul, Shopee, Mercado Livre…), a que mais teve pedidos primeiro
   const gU = {}; us.porTransp.forEach(x => { const g = grupoTransp(x.transportadora, ''), a = gU[g] = gU[g] || { g, total: 0, wms: 0, fora: 0, aberto: 0 }; ['total', 'wms', 'fora', 'aberto'].forEach(k => a[k] += x[k]); });
   const trU = Object.values(gU).sort((a, b) => b.total - a.total || a.g.localeCompare(b.g));
-  const corU = p => p >= 90 ? 'ix-bom' : p >= 70 ? 'ix-med' : 'ix-ruim';
-  const dezU = p => { const k = Math.round(p / 10); return k <= 0 ? 'Quase nenhum pedido' : k >= 10 ? 'Quase todos os pedidos' : `${k} de cada 10 pedidos`; };
   const fdt = x => x ? new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   const usoCorpo = !us.total ? vazio('Nenhum pedido entrou na separação no período.') : `
       <p class="u-frase">${usoP === null ? 'Nenhum pedido saiu da lista ainda: o % aparece quando o primeiro for conferido.'
@@ -5186,33 +5367,41 @@ async function telaIndic() {
         <div class="ix-d"><div class="ix-dn"><b>#${esc(x.numero)} · ${esc(nomeCliente(x.cliente))}</b><small>${esc([transpCurta(x.transportadora, x.cliente), `saiu ${fdt(x.saiuEm)}`].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>
         ${us.foraLista.length > (S.indFora || 6) ? `<button type="button" class="fx-link ix-mais" id="foramais">Ver mais ${us.foraLista.length - (S.indFora || 6)} ${ic('chevron-down')}</button>` : ''}`}</div></div>
       <p class="note ix-dica">Conta pelo dia em que o pedido entrou na separação (chegou numa situação "a separar" no Bling). Por fora: saiu dessa situação no Bling sem ser separado aqui, por exemplo conferido direto no Checkout. Cancelado não conta.</p>`;
-  // ---- itens confirmados à mão porque o produto não tinha endereço
-  const se = r.semEndereco || { linhas: 0, pedidos: 0, produtos: [] };
-  const semEnd = !se.linhas ? vazio(`${ic('check')} Nenhum item confirmado à mão no período.`) : `<p class="note u-nota">${plural(se.linhas, 'item foi confirmado', 'itens foram confirmados')} à mão em ${plural(se.pedidos, 'pedido', 'pedidos')}, porque o produto não tinha endereço. Guarde esses produtos numa prateleira (Endereços) para a separação ficar mais rápida.</p>
-      <div class="ix-divs">${se.produtos.map(x => `<div class="ix-d"><div class="ix-dn"><b>${esc(nomeCurto(x.nome || x.codigo))}</b><small>${esc(x.codigo || 'sem SKU')}</small></div><span class="ix-dif u-vz">${plural(x.vezes, 'vez', 'vezes')}</span></div>`).join('')}</div>`;
-  $('#app').innerHTML = `<div class="ix-per" role="radiogroup" aria-label="Período">${[7, 30, 90].map(d => `<button type="button" role="radio" aria-checked="${d === dias}" class="${d === dias ? 'on' : ''}" data-dias="${d}">${d} dias</button>`).join('')}</div>
+  const perTxt = `Últimos ${r.dias} dias · ${comecouS ? `desde ${dm(comecouS)}, quando a separação pelo WMS começou` : `${dm(ds[0][0])} a ${dm(hojeSP)}`} · <b>${plural(uteis, 'dia de trabalho', 'dias de trabalho')}</b>`;
+  $('#app').innerHTML = `<div class="ix-topo"><div class="ix-per" role="radiogroup" aria-label="Período">${[7, 30, 90].map(d => `<button type="button" role="radio" aria-checked="${d === dias}" class="${d === dias ? 'on' : ''}" data-dias="${d}">${d} dias</button>`).join('')}</div>
+      <p class="ix-pertxt">${perTxt}</p></div>
     <div class="ix-kpis">${kpis}</div>
     ${cartao('Uso do WMS', us.total ? `<b>${n(us.total)}</b> ${us.total === 1 ? 'pedido' : 'pedidos'}` : '', usoCorpo, 'ix-larga', 'ixUso')}
-    ${cartao('Pedidos separados por dia', `maior dia: <b>${max}</b>`, graf + (sp.pedidos ? `<p class="note ix-dica"><span class="ix-par" aria-hidden="true"></span> Domingos e feriados (nacionais e de Cianorte) ficam fora da média (${plural(uteis, 'dia de trabalho', 'dias de trabalho')} no período).</p>` : ''), 'ix-larga')}
+    ${cartao('Pedidos separados por dia', sp.pedidos ? `maior dia: <b>${n(max)}</b> em ${dm(maxD[0])}` : '', graf, 'ix-larga')}
     <div class="ix-grade"><div class="ix-col">
-      ${cartao('Separação por pessoa', sp.porPessoa.length ? plural(sp.porPessoa.length, 'pessoa', 'pessoas') : '', pessoas)}
-      ${cartao('Saídas sem nota', totS ? `<b>${n(totS)}</b> un` : '', saidas + `<div class="ix-ent">${ic('entrada')}<span>Entradas no período: <b>${n(r.entradas.un)} un</b> em ${plural(r.entradas.n, 'lançamento', 'lançamentos')}</span></div>`)}
-      ${cartao('Movimento nos endereços', totMov ? `<b>${n(totMov)}</b>` : '', mend)}
-      ${cartao('Confirmados sem endereço', se.linhas ? plural(se.linhas, 'item', 'itens') : '', semEnd)}
+      ${cartao('Separação por pessoa', sp.pedidos ? `<b>${n(sp.pedidos)}</b> ${sp.pedidos === 1 ? 'pedido' : 'pedidos'}` : '', pessoas)}
+      ${cartao('Itens pegos sem prateleira', se.linhas ? `<b>${n(se.linhas)}</b> ${se.linhas === 1 ? 'item' : 'itens'}` : '', semEnd)}
+      ${cartao('Saídas sem nota', totL ? `<b>${n(totL)}</b> ${totL === 1 ? 'lançamento' : 'lançamentos'}` : '', saidas + entradas)}
+      ${cartao('Trabalho nas prateleiras', totMov ? `<b>${n(totMov)}</b> ${totMov === 1 ? 'mudança' : 'mudanças'}` : '', mend)}
     </div><div class="ix-col">
-      ${cartao('Curva ABC', 'o que mais sai', abc)}
-      ${cartao('Contagens que não bateram', ct.divergentes.length ? plural(ct.divergentes.length, 'produto', 'produtos') : '', divs)}
+      ${cartao('Curva ABC', r.totalProdutos ? `<b>${n(r.totalProdutos)}</b> ${r.totalProdutos === 1 ? 'produto separado' : 'produtos separados'}` : '', abc)}
+      ${cartao('Contagens', ct.total ? `<b>${n(ct.total)}</b> ${ct.total === 1 ? 'contagem' : 'contagens'}` : '', divs)}
     </div></div>`;
-  document.querySelectorAll('[data-dias]').forEach(b => b.onclick = () => { S.indDias = Number(b.dataset.dias); S.indAbc = 8; telaIndic(); });
-  const am = $('#abcmais'); if (am) am.onclick = () => { S.indAbc = verAbc + 10; const y = scrollY; telaIndic().then(() => scrollTo(0, y)); };
-  const fm = $('#foramais'); if (fm) fm.onclick = () => { S.indFora = 20; const y = scrollY; telaIndic().then(() => scrollTo(0, y)); };
+  const manter = f => { const y = scrollY; f(); telaIndic().then(() => scrollTo(0, y)); };
+  document.querySelectorAll('[data-dias]').forEach(b => b.onclick = () => { S.indDias = Number(b.dataset.dias); S.indAbc = 8; S.indDiv = 8; telaIndic(); });
+  const am = $('#abcmais'); if (am) am.onclick = () => manter(() => { S.indAbc = verAbc + 10; });
+  const amn = $('#abcmenos'); if (amn) amn.onclick = () => { S.indAbc = 8; telaIndic(); };
+  const fm = $('#foramais'); if (fm) fm.onclick = () => manter(() => { S.indFora = 20; });
+  const dvm = $('#divmais'); if (dvm) dvm.onclick = () => manter(() => { S.indDiv = verDiv + 10; });
+  const dva = $('#divaprov'); if (dva) dva.onclick = () => ir('aprov');
+  const sEnd = $('#ixSemEnd'); if (sEnd) { const abre = () => abrirEnd('sem', { semBusca: '' }); sEnd.onclick = abre; sEnd.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abre(); } }; }
+  document.querySelectorAll('[data-guardar]').forEach(b => b.onclick = () => abrirEnd('sem', { semBusca: b.dataset.guardar }));
+  const sg = $('#seguardar'); if (sg) sg.onclick = () => abrirEnd('sem', { semBusca: '' });
   if (S.indFoco === 'uso') { S.indFoco = null; const b = $('#ixUso'); if (b) b.scrollIntoView({ block: 'start' }); }
   document.querySelectorAll('[data-abc]').forEach(b => b.onclick = () => {
     const x = r.abc[+b.dataset.abc], pos = r.abc.indexOf(x) + 1;
-    confirmar({ titulo: esc(nomeCurto(x.nome)), ok: 'Fechar', corpo: `<dl class="resumo"><dt>Nome</dt><dd>${esc(x.nome)}</dd><dt>SKU</dt><dd><span class="sku">${esc(x.codigo)}</span></dd>
-      <dt>Classe</dt><dd><span class="cls ${x.classe}">${x.classe}</span> · ${pos}º que mais sai</dd><dt>Separado</dt><dd><b>${n(x.qtd)}</b> un nos últimos ${r.dias} dias</dd>
-      <dt>Endereço</dt><dd>${x.endereco ? `<span class="end">${esc(x.endereco)}</span>` : '<span class="pend">sem endereço</span>'}</dd></dl>
-      ${longe(x) ? `<div class="atencao">${ic('alerta')}<span>Sai muito e está longe (depois da P2 ou acima do nível 2). Vale trazer para perto da entrada.</span></div>` : ''}` });
+    confirmar({ titulo: esc(nomeCurto(x.nome)), ok: 'Fechar', corpo: `<p class="u-frase" style="margin:0 0 10px"><b class="u-pct">${pos}º</b><span>que mais sai<small>${fmtPct(fat(x))} de tudo o que foi separado</small></span></p>
+      <dl class="resumo"><dt>Nome</dt><dd>${esc(x.nome)}</dd><dt>SKU</dt><dd><span class="sku">${esc(x.codigo)}</span></dd>
+      <dt>Classe</dt><dd><span class="cls ${x.classe}">${x.classe}</span> ${({ A: 'faz parte dos 80% do volume', B: 'faz parte dos 15% seguintes', C: 'sai pouco' })[x.classe]}</dd>
+      <dt>Separado</dt><dd><b>${n(x.qtd)}</b> ${unA(x)} em ${plural(x.pedidos, 'pedido', 'pedidos')} (últimos ${r.dias} dias)</dd>
+      <dt>Endereço</dt><dd>${x.endereco ? `<span class="end">${esc(x.endereco)}</span>` : '<span class="err">sem endereço</span>'}</dd></dl>
+      ${longe(x) ? `<div class="atencao">${ic('alerta')}<span>Sai muito e está longe (depois da P2 ou acima do nível 2). Vale trazer para perto da entrada.</span></div>` : ''}
+      ${x.classe === 'A' && !x.endereco ? `<div class="atencao erro">${ic('alerta')}<span>Sai muito e não tem endereço: a separação confirma à mão. Guarde numa prateleira perto da entrada (Endereços › Sem endereço).</span></div>` : ''}` });
     setTimeout(() => { const c = $('#cnao'); if (c) c.remove(); }, 0);
   });
 }
