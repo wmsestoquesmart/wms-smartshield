@@ -992,8 +992,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { ok: true, codigo: p.codigo, diferenca: dif, saldo: novo };
   }
   const ultimosEstoque = async (u, d = {}) => semSaldoNaLista(u, await q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, resolvido_por from movimentos
-                                  where tipo = any($1::text[]) and ($3::boolean or usuario=$4) order by id desc limit $2`,
-                                  [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(50, Math.max(1, Number(d.limite) || 10)), !!u.admin, u.nome]));
+                                  where tipo = any($1::text[]) and ($3::boolean or usuario=$4)
+                                    and ($5::text = '' or data >= case when $5 = 'hoje' then date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
+                                                                      else now() - make_interval(days => $5::int) end)
+                                  order by id desc limit $2`,
+                                  [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(100, Math.max(1, Number(d.limite) || 10)), !!u.admin, u.nome,
+                                   d.periodo === 'hoje' ? 'hoje' : [7, 30, 90].includes(Number(d.periodo)) ? String(Number(d.periodo)) : '']));
 
   // Histórico de saídas (saída rápida e brinde do Checkout). Admin vê as de todos; operador, só as suas.
   const minhasSaidas = async (u, d = {}) => semSaldoNaLista(u, await q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, pedido, resolvido_por from movimentos

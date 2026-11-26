@@ -2294,6 +2294,8 @@ function linhaMov(m, semDia) {
 // ---- Botão "Filtros": mostra o filtro escolhido no próprio botão e abre um painel (no celular sobe de baixo).
 // grupos: [{ id, titulo, multi, opcoes: [[valor, rótulo, contagem]], valor, padrao }]. aoMudar(estado) roda a cada toque.
 // Multi: o valor '' é "todas" (limpa as outras).
+// períodos do filtro dos históricos (saídas e entradas)
+const PER_HIST = [['', 'Todas'], ['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
 function filtroBtn(id, resumo, ativo) {
   return `<button type="button" class="btn-filtro${ativo ? ' on' : ''}" id="${id}" aria-haspopup="dialog" aria-label="Filtros${resumo ? ': ' + esc(resumo) : ''}">${ic('filtro')}<span class="fb-rot">Filtros</span>${resumo ? `<span class="fb-val">${esc(resumo)}</span>` : ''}${ativo ? '<i class="fb-pto" aria-hidden="true"></i>' : ''}</button>`;
 }
@@ -2499,7 +2501,7 @@ function saldoHtml(saldo, erro, pack) {
 const MOTIVOS_ENTRADA = ['Compra / chegada de fornecedor', 'Devolução de cliente', 'Produção / montagem', 'Outro'];
 function telaEstoque() {
   const adm = pode('direto'), verSaldoE = pode('saldo'); if (!(adm && verSaldoE)) $('#ttl').textContent = 'Entrada rápida';
-  let prod = null, resultados = [], modo = adm ? (store.get('wms_estoque_modo') || 'entrada') : 'entrada', qtd = 1, motivo = '', saldo = null, saldoErro = '', deCaixa = null;
+  let limHist = 15, perHist = store.get('wms_ent_per') || '', prod = null, resultados = [], modo = adm ? (store.get('wms_estoque_modo') || 'entrada') : 'entrada', qtd = 1, motivo = '', saldo = null, saldoErro = '', deCaixa = null;
   const leitura = campoLeitura(buscar, null, p => escolher(p));
   // Caixa de película é estoque virtual: o estoque físico são os filmes. Escolheu a caixa, o lançamento vai para o filme dela.
   async function escolher(p, daCaixa) {
@@ -2562,7 +2564,7 @@ function telaEstoque() {
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')
         || '<div class="note">Bipe ou procure o produto que chegou ou que está com o saldo errado no Bling.</div>'}</div></div>
     <div id="frm" style="display:contents"></div>
-    <div class="card"><h3 role="heading" aria-level="2">${adm ? 'Últimas entradas e acertos' : 'Minhas entradas'}</h3><div class="list" id="hist"><div class="note">carregando…</div></div></div>`;
+    <div class="card"><div class="hs-cab"><h3 role="heading" aria-level="2">${adm ? 'Últimas entradas e acertos' : 'Minhas entradas'}</h3><span id="histfil"></span></div><div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
     leitura.bind();
     document.querySelectorAll('[data-i]').forEach(el => el.onclick = async () => { const r = resultados[+el.dataset.i];
       if (!r.comp) return escolher(r); try { escolher(await call('produtoResumo', { id: r.id })); } catch (e) { toast(e.message, 'bad'); } });
@@ -2625,8 +2627,12 @@ function telaEstoque() {
   }
   async function historico() {
     try {
-      const h = await call('ultimosEstoque'); const el = $('#hist'); if (!el) return;
-      el.innerHTML = h.length ? h.map(linhaEntrada).join('') : '<div class="note">Nenhuma ainda.</div>';
+      const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', (PER_HIST.find(x => x[0] === perHist) || ['', ''])[1], !!perHist);
+        $('#histper').onclick = () => abrirFiltros([{ id: 'per', titulo: 'Período', opcoes: PER_HIST, valor: perHist, padrao: '' }],
+          e => { perHist = e.per; store.set('wms_ent_per', perHist); limHist = 15; historico(); }); }
+      const h = await call('ultimosEstoque', { limite: limHist, periodo: perHist }); const el = $('#hist'); if (!el) return;
+      el.innerHTML = h.length ? h.map(linhaEntrada).join('') : `<div class="note">${perHist ? 'Nenhuma entrada nesse período.' : 'Nenhuma ainda.'}</div>`;
+      const mais = $('#histmais'); if (mais) { mais.style.display = h.length < limHist || limHist >= 100 ? 'none' : ''; mais.onclick = () => { limHist = Math.min(100, limHist + 30); historico(); }; }
     } catch (e) {}
   }
   draw();
@@ -2933,7 +2939,7 @@ function telaSaida() {
   }
   async function historico() {
     try {
-      const PER = [['', 'Todas'], ['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
+      const PER = PER_HIST;
       const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', (PER.find(x => x[0] === perHist) || ['', ''])[1], !!perHist);
         $('#histper').onclick = () => abrirFiltros([{ id: 'per', titulo: 'Período', opcoes: PER, valor: perHist, padrao: '' }],
           e => { perHist = e.per; store.set('wms_sai_per', perHist); limHist = 15; historico(); }); }

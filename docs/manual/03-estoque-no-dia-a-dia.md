@@ -35,6 +35,8 @@ Mesma ideia da saída, ao contrário: soma no estoque e espera a aprovação de 
 
 Entrada e acerto não mexem na quantidade das prateleiras (essa fica em Endereços › Onde fica).
 
+O histórico de entradas (e acertos, para o admin) fica embaixo da tela. O botão **Filtros** dele escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha); **Ver mais** mostra as mais antigas.
+
 ## Produtos
 
 Lista dos produtos com a quantidade do Bling lida na hora, o endereço principal e busca. Filtros: todos do Bling ou só os ativos no WMS; Todos / Com estoque / Zerados. No computador a lista fica em grade.
