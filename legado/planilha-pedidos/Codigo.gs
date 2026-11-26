@@ -91,11 +91,16 @@ function norm_(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
-// Igual, ou a planilha tem o nome do Bling + " - complemento" (ex.: "RMX ACESSORIOS LTDA - RONALDO")
+// Igual, ou a planilha tem o nome do Bling + traço + complemento, com ou sem espaço e com qualquer traço
+// (- – —): "RMX ACESSORIOS LTDA - RONALDO", "RMX ACESSORIOS LTDA -RONALDO", "RMX ACESSORIOS LTDA–RONALDO".
+// Testa o nome até cada traço, então nome com hífen no meio ("AUTO-PECAS LTDA - JOAO") também bate.
 function bate_(nomePlanilha, doBlingNorm) {
   if (!doBlingNorm) return false;
   const p = String(nomePlanilha || '');
-  return norm_(p) === doBlingNorm || norm_(p.split(/\s+-\s+/)[0]) === doBlingNorm;
+  if (norm_(p) === doBlingNorm) return true;
+  const re = /[-‐‑‒–—―]/g; let m;
+  while ((m = re.exec(p))) { if (norm_(p.slice(0, m.index)) === doBlingNorm) return true; }
+  return false;
 }
 function semBrinde_(b) {
   const n = norm_(b);
