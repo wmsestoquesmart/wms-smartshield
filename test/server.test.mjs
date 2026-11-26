@@ -1394,6 +1394,17 @@ await t('revisão: janela da busca, erro de um pedido, item sem cadastro, guarda
   for (const id of [550, 551, 552, 553, 554, 555]) delete B.pedidos[id];
   await sql`delete from separacoes where pedido_id in ('550','551','552','553','554','555')`;
 });
+await t('histórico de contagens: período, de quem é e sem saldo para quem não vê', async () => {
+  const ha = ok(await api('historicoContagens', { limite: 100 }, adm.sessao));
+  assert.ok(ha.length > 0 && ha.every(x => x.saldoBling !== undefined), 'admin vê as contagens com o saldo do Bling');
+  assert.ok(!ha.some(x => x.status === 'SUBSTITUIDO'), 'substituída não aparece');
+  const ho = ok(await api('historicoContagens', { limite: 100 }, op.sessao));
+  assert.ok(ho.length > 0 && ho.every(x => x.usuario === ha.find(y => y.usuario === x.usuario).usuario && x.saldoBling === undefined && x.diferenca === undefined), 'operador sem "saldo": sem saldo nem diferença');
+  await sql`update contagens set data = now() - interval '40 days' where id in (select id from contagens order by data limit 1)`;
+  const h30 = ok(await api('historicoContagens', { limite: 100, periodo: '30' }, adm.sessao)), h90 = ok(await api('historicoContagens', { limite: 100, periodo: '90' }, adm.sessao));
+  assert.equal(h90.length - h30.length, 1, 'a de 40 dias fica fora dos 30 e dentro dos 90');
+  assert.ok(ok(await api('historicoContagens', { periodo: 'hoje', limite: 100 }, adm.sessao)).length <= h30.length);
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

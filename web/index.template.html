@@ -1871,7 +1871,7 @@ const UMA_VEZ = ['saida', 'entrada', 'registrarContagem', 'corrigirQuantidade', 
 const ENVIO_PEND = new Map();
 // leituras que desenham uma tela: se a pessoa já foi para outra tela, a resposta atrasada é ignorada
 const DA_TELA = new Set(['separacao', 'contagemDoDia', 'abrirSeparacao', 'abrirLote', 'vaiAcabar', 'listarProdutos', 'recebimentos', 'abrirRecebimento', 'pendentes', 'errosMov',
-  'indicadores', 'separados', 'minhasSaidas', 'ultimosEstoque', 'usuarios', 'produtosAdmin', 'semEndereco', 'etiquetas', 'historicoEndereco']);
+  'indicadores', 'separados', 'minhasSaidas', 'historicoContagens', 'ultimosEstoque', 'usuarios', 'produtosAdmin', 'semEndereco', 'etiquetas', 'historicoEndereco']);
 // tempo máximo de espera (ms); as que falam muito com o Bling esperam mais
 const LENTAS = { finalizarPedido: 90000, concluirRecebimento: 90000, sincronizar: 60000, listarProdutos: 60000, vaiAcabar: 60000, liberarSemSaldo: 60000,
   separacao: 45000, indicadores: 45000, separados: 45000, decidir: 45000, arquivoEtiqueta: 40000, testarNotificacao: 30000, saldoProduto: 30000,
@@ -2974,10 +2974,29 @@ async function telaContagem() {
       ${falta.length ? '<p class="note" style="padding:0 4px">Na ordem do caminho pelas ruas. Produto sem endereço fica no fim.</p>' : ''}</section>
     ${feitos.length ? `<section class="cont-bloco cont-feitos"><div class="feitos-cab"><h3 role="heading" aria-level="2">Contados hoje</h3><span class="qtd">${feitos.length}</span></div>
       <div class="card list cont-lista">${feitos.map(e => linha(e, true)).join('')}</div></section>` : ''}`
-    : '<div class="card vazio">Nenhum produto para contar hoje. Ligue os produtos em Produtos › Ajustes.</div>'}`;
+    : '<div class="card vazio">Nenhum produto para contar hoje. Ligue os produtos em Produtos › Ajustes.</div>'}
+    <div class="card"><div class="hs-cab"><h3 role="heading" aria-level="2">${pode('aprov') ? 'Histórico de contagens' : 'Minhas contagens'}</h3><span id="histfil"></span></div>${pode('aprov') ? '<div class="note">Contagens de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
   document.querySelectorAll('[data-c]').forEach(el => el.onclick = () => { const x = LISTA[+el.dataset.c];
     if (x.feito && x.status !== 'REJEITADO') return toast(x.status === 'PENDENTE' ? 'Essa contagem está em aprovação: espere o administrador decidir.' : 'Já contado hoje.', 'ok');
     ITEM = x; ir('contar'); });
+  histContagens();
+}
+// Histórico de contagens (com o filtro de período dos outros históricos). Sem a permissão "saldo", sem o saldo do Bling nem a diferença.
+let HC_LIM = 15;
+async function histContagens() {
+  const per = store.get('wms_cont_per') || '';
+  const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', (PER_HIST.find(x => x[0] === per) || ['', ''])[1], !!per);
+    $('#histper').onclick = () => abrirFiltros([{ id: 'per', titulo: 'Período', opcoes: PER_HIST, valor: per, padrao: '' }],
+      e => { store.set('wms_cont_per', e.per); HC_LIM = 15; histContagens(); }); }
+  let h; try { h = await call('historicoContagens', { limite: HC_LIM, periodo: per }); } catch (e) { return; }
+  const el = $('#hist'); if (!el) return;
+  const stH = x => x.status === 'OK' ? `<span class="st ok">${ic('check')} bateu</span>` : x.status === 'PENDENTE' ? `<span class="st and">${ic('clock')} em aprovação</span>`
+    : x.status === 'REJEITADO' ? `<span class="st bad">${ic('alerta')} recontar</span>` : x.status === 'APROVADO' ? `<span class="st ok">${ic('check')} ajustado</span>` : `<span class="st">${esc(String(x.status).toLowerCase())}</span>`;
+  const dif = x => x.diferenca === undefined || !x.diferenca ? '' : ` · <b class="${x.diferenca < 0 ? 'err' : 'pend'}">${x.diferenca < 0 ? 'faltou' : 'sobrou'} ${qtdCx(Math.abs(x.diferenca), x)}</b>`;
+  el.innerHTML = h.length ? h.map(x => `<div class="it"><span><b>${esc(x.codigo)}</b> <small class="note">${esc(x.nome || '')}</small><br>
+      <small class="note">contado ${qtdCx(x.contado, x)}${x.saldoBling !== undefined ? ` · Bling ${qtdCx(x.saldoBling, x)}` : ''}${dif(x)} · ${esc(x.usuario)} · ${fdata(x.data)}</small></span>${stH(x)}</div>`).join('')
+    : `<div class="note">${per ? 'Nenhuma contagem nesse período.' : 'Nenhuma ainda.'}</div>`;
+  const mais = $('#histmais'); if (mais) { mais.style.display = h.length < HC_LIM || HC_LIM >= 100 ? 'none' : ''; mais.onclick = () => { HC_LIM = Math.min(100, HC_LIM + 30); histContagens(); }; }
 }
 function telaContar() {
   const x = ITEM; if (!x) return ir('contagem', false);

@@ -997,6 +997,18 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                                   [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(100, Math.max(1, Number(d.limite) || 10)), !!u.admin, u.nome,
                                    d.periodo === 'hoje' ? 'hoje' : [7, 30, 90].includes(Number(d.periodo)) ? String(Number(d.periodo)) : '']));
 
+  // Histórico de contagens: admin (ou quem aprova) vê de todos; operador, só as suas. Sem a permissão "saldo", vai sem o saldo do Bling e sem a diferença (contagem cega).
+  async function historicoContagens(u, d = {}) {
+    const per = d.periodo === 'hoje' ? 'hoje' : [7, 30, 90].includes(Number(d.periodo)) ? String(Number(d.periodo)) : '';
+    const rs = await q(`select data, usuario, codigo, nome, saldo_bling, contado, diferenca, status, decidido_por, obs from contagens
+                        where status <> 'SUBSTITUIDO' and ($1::boolean or usuario=$2)
+                          and ($4::text = '' or data >= case when $4 = 'hoje' then date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
+                                                            else now() - make_interval(days => $4::int) end)
+                        order by data desc limit $3`, [pode(u, 'aprov'), u.nome, Math.min(100, Math.max(1, Number(d.limite) || 15)), per]);
+    const ver = pode(u, 'saldo');
+    return rs.map(r => ({ data: r.data, usuario: r.usuario, codigo: r.codigo, nome: r.nome, contado: Number(r.contado), status: r.status, decididoPor: r.decidido_por || '', obs: r.obs || '',
+      ...(ver ? { saldoBling: Number(r.saldo_bling), diferenca: Number(r.diferenca) } : {}) }));
+  }
   // Histórico de saídas (saída rápida e brinde do Checkout). Admin vê as de todos; operador, só as suas.
   const minhasSaidas = async (u, d = {}) => semSaldoNaLista(u, await q(`select data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, pedido, resolvido_por from movimentos
                                where tipo in ('SAIDA','BRINDE') and ($1::boolean or usuario=$2)
@@ -2573,7 +2585,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     recebimentos: ['receb'], novoRecebimento: ['receb'], abrirRecebimento: ['receb'], ligarItem: ['receb'], contarRecebimento: ['receb'], guardarRecebimento: ['receb'],
     vincularEndereco: ['end', 'receb', 'separar', 'contagem'], desvincularEndereco: ['end', 'separar', 'contagem'], metadeEndereco: ['end', 'separar'],
     quantidadeEndereco: ['end', 'separar', 'contagem'], historicoEndereco: ['end'], semEndereco: ['end'], etiquetas: ['end'],
-    listarProdutos: ['produtos'], corrigirQuantidade: ['produtos'],
+    listarProdutos: ['produtos'], corrigirQuantidade: ['produtos'], historicoContagens: ['contagem', 'aprov'],
     abrirSeparacao: ['separar'], separarLinha: ['separar'], concluirSeparacao: ['separar'], abrirLote: ['separar'], separarLote: ['separar'],
     finalizarPedido: ['separar'], brindeDoPedido: ['separar'], reimprimirEtiqueta: ['separar'],
     impressaoDoPedido: ['separar'], estadoBancadas: ['separar'], moverFila: ['separar'], refazerPendencia: ['separar'], resolverPendencia: ['separar'],
@@ -2595,6 +2607,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         ultimosEstoque: async d => comCaixa(await ultimosEstoque(u, d)),
         minhasSaidas: async d => comCaixa(await minhasSaidas(u, d)),
         contagemDoDia: () => contagemDoDia(),
+        historicoContagens: async d => comCaixa(await historicoContagens(u, d)),
         registrarContagem: d => (exige(u, 'contagem', 'contar'), registrarContagem(u, d)),
         enderecos: () => listarEnderecos(),
         conteudoEndereco: d => conteudoEndereco(d),
