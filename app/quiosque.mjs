@@ -208,6 +208,12 @@ public class QuiosquePlugin extends Plugin {
 `);
 
 let s = readFileSync(manifesto, 'utf8');
+// o WMS só na vertical (o celular deitado não gira a tela)
+if (!s.includes('android:screenOrientation')) {
+  s = s.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:screenOrientation="portrait"');
+  if (!s.includes('android:screenOrientation="portrait"')) { console.error('não achei a MainActivity no manifesto'); process.exit(1); }
+  writeFileSync(manifesto, s);
+}
 if (!s.includes('AdminReceiver')) {
   s = s.replace('</application>', [
     '    <receiver android:name=".AdminReceiver" android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true">',
