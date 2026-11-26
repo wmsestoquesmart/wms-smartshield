@@ -2236,9 +2236,29 @@ async function verificarAtualizacao() {
     await baixarAtualizacao(C, v.nome || v.versao);
   } catch (e) { console.warn('atualização', e); }
 }
+// ---- Modo quiosque (celular fixo no WMS): o app Android, quando é "dono do aparelho", trava o celular nele.
+// Só o admin vê o cartão em Configurações; ligar é feito uma vez pelo PC (docs/manual/08-administracao.md).
+async function cardQuiosque() {
+  const C = window.Capacitor && window.Capacitor.Plugins, Q = C && C.Quiosque, el = $('#cardquiosque');
+  if (!el || !Q || !S.usuario || !S.usuario.admin) return;
+  let st; try { st = await Q.status(); } catch (e) { return; }
+  const pausado = st.dono && Number(st.pausaAte) > Date.now();
+  el.innerHTML = `<div class="card"><h3>Celular fixo no WMS</h3>${!st.dono
+    ? '<div class="note">Este celular não está travado: ele funciona como um celular normal. Para travar só no WMS, siga o passo a passo "Celular fixo no WMS" do manual (Administração).</div>'
+    : `<div class="ok" style="font-weight:700">${ic('check')} ${pausado ? 'Liberado por alguns minutos' : 'Travado: só abre o WMS'}</div>
+      <div class="note" style="margin-top:6px">Para atualizar o app, libere por 10 minutos. A trava volta sozinha quando o app abrir de novo.</div>
+      <button class="btn sec" id="qpausa" style="margin-top:10px">Liberar por 10 minutos</button>
+      <button class="btn sec" id="qoff" style="margin-top:8px">Desativar o modo quiosque</button>`}</div>`;
+  const p = $('#qpausa'); if (p) p.onclick = async () => { await Q.pausar({ minutos: 10 }); toast('Liberado por 10 minutos. Use o botão Início para sair do WMS.', 'ok'); cardQuiosque(); };
+  const o = $('#qoff'); if (o) o.onclick = async () => {
+    if (!(await confirmar({ titulo: 'Desativar o quiosque', ok: 'Desativar', cancelar: 'Cancelar', corpo: '<p class="note" style="margin:0">O celular volta a ser um celular normal e o WMS deixa de ser dono dele. Para travar de novo, será preciso ligar ao PC outra vez.</p>' }))) return;
+    await Q.desativar(); toast('Quiosque desativado.', 'ok'); cardQuiosque();
+  };
+}
 async function baixarAtualizacao(C, versao) {
   const FS = C.Filesystem, FO = C.FileOpener, url = new URL('WMS-Smart-Shield.apk?v=' + Date.now(), location.href).href;
   if (!FS || !FO) { location.href = API + (API.includes('?') ? '&' : '?') + 'baixar=apk'; return; } // app antigo: baixa pelo Chrome
+  try { if (C.Quiosque && (await C.Quiosque.status()).travado) await C.Quiosque.pausar({ minutos: 5 }); } catch (e) {} // quiosque: o instalador do Android precisa abrir
   let d = $('#atualiz'); if (!d) { d = document.createElement('dialog'); d.id = 'atualiz'; document.body.appendChild(d); }
   const mb = b => (b / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' MB';
   d.setAttribute('aria-labelledby', 'att');
@@ -2651,6 +2671,7 @@ function telaConfig() {
         ${TOQUE ? '' : '<button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button>'}</div>
       <div class="card"><h3>App Android</h3><div class="note">Instale o WMS como app no celular (abre direto, com a câmera liberada). Na primeira vez o Android pede para permitir "instalar apps desconhecidos".</div>
         <a class="btn sec" id="baixaapp" href="${window.Capacitor ? API + (API.includes('?') ? '&' : '?') + 'baixar=apk' : 'WMS-Smart-Shield.apk'}" ${window.Capacitor ? '' : 'download'} style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ic('entrada')} Baixar o app (APK)</a></div>
+      <div id="cardquiosque"></div>
       <div class="card"><h3>Aviso de pedido atrasado</h3><div class="note">O aviso sempre aparece dentro do WMS. Para receber também como notificação do aparelho (com o WMS em segundo plano), permita aqui.</div>
         ${!('Notification' in window) ? '<div class="note" style="margin-top:8px">Este aparelho não aceita notificação de página: o aviso aparece só dentro do WMS.</div>'
           : Notification.permission === 'granted' ? `<div class="ok" style="margin-top:8px;font-weight:700">${ic('check')} Notificações permitidas neste aparelho</div>`
@@ -2663,6 +2684,7 @@ function telaConfig() {
     const ba = $('#baixaapp'), CP = window.Capacitor && window.Capacitor.Plugins;
     if (ba && CP && CP.Filesystem && CP.FileOpener) ba.onclick = e => { e.preventDefault(); baixarAtualizacao(CP); }; // no app: baixa e instala sem sair
     const nb = $('#notif'); if (nb) nb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} draw(); };
+    cardQuiosque();
   };
   draw();
 }

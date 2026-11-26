@@ -1,0 +1,208 @@
+// Modo quiosque (celular fixo no WMS). Roda depois do "npx cap add android" e escreve o código nativo que o Capacitor não traz:
+//  - AdminReceiver: permite o app virar "dono do aparelho" (device owner);
+//  - Quiosque: quando o app é dono, trava o celular nele (lock task): sem barra, sem sair, volta sozinho depois de reiniciar;
+//  - QuiosquePlugin: deixa a tela do WMS ver o estado e liberar/desativar (só admin vê os botões);
+//  - MainActivity: registra o plugin e aplica a trava sempre que o app abre.
+// Num celular comum (que não foi ligado ao PC com "dpm set-device-owner") nada disso faz efeito: o app funciona como sempre.
+// Uso: node quiosque.mjs android/app/src/main/AndroidManifest.xml android/app/src/main/java/br/com/smartshield/wms android/app/src/main/res
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+const [manifesto, javaDir, resDir] = process.argv.slice(2);
+mkdirSync(javaDir, { recursive: true });
+mkdirSync(join(resDir, 'xml'), { recursive: true });
+
+writeFileSync(join(resDir, 'xml', 'device_admin.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies />
+</device-admin>
+`);
+
+writeFileSync(join(javaDir, 'AdminReceiver.java'), `package br.com.smartshield.wms;
+
+import android.app.admin.DeviceAdminReceiver;
+
+public class AdminReceiver extends DeviceAdminReceiver {
+}
+`);
+
+writeFileSync(join(javaDir, 'MainActivity.java'), `package br.com.smartshield.wms;
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(QuiosquePlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        Quiosque.aplicar(this);
+    }
+}
+`);
+
+writeFileSync(join(javaDir, 'Quiosque.java'), `package br.com.smartshield.wms;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
+
+final class Quiosque {
+    static final String ALIAS = "br.com.smartshield.wms.KioskHome";
+
+    private Quiosque() {}
+
+    static DevicePolicyManager dpm(Context c) {
+        return (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
+    }
+
+    static ComponentName admin(Context c) {
+        return new ComponentName(c, AdminReceiver.class);
+    }
+
+    static boolean dono(Context c) {
+        return dpm(c).isDeviceOwnerApp(c.getPackageName());
+    }
+
+    static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("quiosque", Context.MODE_PRIVATE);
+    }
+
+    static long pausaAte(Context c) {
+        return prefs(c).getLong("pausaAte", 0L);
+    }
+
+    static boolean travado(Context c) {
+        ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        return am.getLockTaskModeState() != ActivityManager.LOCK_TASK_MODE_NONE;
+    }
+
+    // Liga a trava se o app é dono do aparelho e não está em pausa. Não faz nada em celular comum.
+    static void aplicar(Activity a) {
+        try {
+            if (!dono(a)) return;
+            DevicePolicyManager d = dpm(a);
+            ComponentName adm = admin(a);
+            String pkg = a.getPackageName();
+            d.setLockTaskPackages(adm, new String[] { pkg });
+            if (Build.VERSION.SDK_INT >= 28) {
+                d.setLockTaskFeatures(adm, DevicePolicyManager.LOCK_TASK_FEATURE_HOME | DevicePolicyManager.LOCK_TASK_FEATURE_NOTIFICATIONS);
+            }
+            // câmera e notificação já liberadas: o aviso do Android não pode abrir fora do app, com a trava ligada
+            d.setPermissionGrantState(adm, pkg, "android.permission.CAMERA", DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED);
+            if (Build.VERSION.SDK_INT >= 33) {
+                d.setPermissionGrantState(adm, pkg, "android.permission.POST_NOTIFICATIONS", DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED);
+            }
+            // o WMS vira a tela inicial: depois de reiniciar o celular, abre nele
+            ComponentName alias = new ComponentName(pkg, ALIAS);
+            a.getPackageManager().setComponentEnabledSetting(alias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+            IntentFilter f = new IntentFilter(Intent.ACTION_MAIN);
+            f.addCategory(Intent.CATEGORY_HOME);
+            f.addCategory(Intent.CATEGORY_DEFAULT);
+            d.addPersistentPreferredActivity(adm, f, alias);
+            if (System.currentTimeMillis() < pausaAte(a)) return;
+            if (!travado(a)) a.startLockTask();
+        } catch (Exception e) {
+            android.util.Log.w("Quiosque", "não consegui aplicar o quiosque", e);
+        }
+    }
+
+    // Solta a trava por alguns minutos (para atualizar o app pelo instalador do Android).
+    static void pausar(Activity a, int minutos) {
+        prefs(a).edit().putLong("pausaAte", System.currentTimeMillis() + minutos * 60000L).apply();
+        try { if (travado(a)) a.stopLockTask(); } catch (Exception e) { android.util.Log.w("Quiosque", "pausa", e); }
+    }
+
+    // Desfaz tudo: solta a trava e devolve o aparelho ao normal.
+    static void desativar(Activity a) {
+        try {
+            DevicePolicyManager d = dpm(a);
+            String pkg = a.getPackageName();
+            if (travado(a)) a.stopLockTask();
+            if (d.isDeviceOwnerApp(pkg)) {
+                d.clearPackagePersistentPreferredActivities(admin(a), pkg);
+                d.clearDeviceOwnerApp(pkg);
+            }
+            a.getPackageManager().setComponentEnabledSetting(new ComponentName(pkg, ALIAS), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            prefs(a).edit().remove("pausaAte").apply();
+        } catch (Exception e) {
+            android.util.Log.w("Quiosque", "desativar", e);
+        }
+    }
+}
+`);
+
+writeFileSync(join(javaDir, 'QuiosquePlugin.java'), `package br.com.smartshield.wms;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "Quiosque")
+public class QuiosquePlugin extends Plugin {
+    private JSObject estado() {
+        JSObject o = new JSObject();
+        boolean dono = Quiosque.dono(getContext());
+        o.put("dono", dono);
+        o.put("travado", dono && Quiosque.travado(getContext()));
+        o.put("pausaAte", dono ? Quiosque.pausaAte(getContext()) : 0);
+        return o;
+    }
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        call.resolve(estado());
+    }
+
+    @PluginMethod
+    public void pausar(PluginCall call) {
+        final int min = call.getInt("minutos", 5);
+        getActivity().runOnUiThread(() -> {
+            Quiosque.pausar(getActivity(), min);
+            call.resolve(estado());
+        });
+    }
+
+    @PluginMethod
+    public void desativar(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            Quiosque.desativar(getActivity());
+            call.resolve(estado());
+        });
+    }
+}
+`);
+
+let s = readFileSync(manifesto, 'utf8');
+if (!s.includes('AdminReceiver')) {
+  s = s.replace('</application>', [
+    '    <receiver android:name=".AdminReceiver" android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true">',
+    '            <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />',
+    '            <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /></intent-filter>',
+    '        </receiver>',
+    // tela inicial do quiosque: desligada por padrão, o app só liga quando é dono do aparelho (celular comum não pergunta "qual launcher?")
+    '        <activity-alias android:name=".KioskHome" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true">',
+    '            <intent-filter>',
+    '                <action android:name="android.intent.action.MAIN" />',
+    '                <category android:name="android.intent.category.HOME" />',
+    '                <category android:name="android.intent.category.DEFAULT" />',
+    '            </intent-filter>',
+    '        </activity-alias>',
+    '    </application>'].join('\n'));
+  writeFileSync(manifesto, s);
+}
+if (!s.includes('AdminReceiver')) { console.error('não achei </application> no manifesto'); process.exit(1); }
+console.log('modo quiosque escrito (AdminReceiver, Quiosque, QuiosquePlugin, MainActivity)');

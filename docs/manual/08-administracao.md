@@ -77,3 +77,27 @@ Medida (comprimento × largura × altura, em mm) e peso (g) de cada produto. É 
 
 - **Produtos contados por dia** (padrão 8). A tela mostra em quantos dias o ciclo completo passa por todos os produtos ligados.
 - "Como o WMS decide": resumo das regras da contagem.
+
+## Celular fixo no WMS (modo quiosque)
+
+Para um celular da equipe abrir **só o WMS** (sem barra, sem outros apps, sem sair), o app WMS vira "dono do aparelho". Faz-se **uma vez por celular**, com o celular ligado ao PC por cabo.
+
+**Antes de começar**
+- Instale a versão mais nova do app WMS no celular (Configurações › App Android).
+- O celular **não pode ter nenhuma conta** (Google, Mi Account, Samsung…). Tire todas em Configurações › Contas. Em Xiaomi, saia também da Mi Account.
+- Ligue as **Opções do desenvolvedor** (Configurações › Sobre o telefone › toque 7 vezes em "Versão do MIUI/HyperOS") e ative **Depuração USB**. Em Xiaomi, ative também **Depuração USB (configurações de segurança)** (pede Mi Account e chip: ligue a conta só para ativar essa opção, depois tire a conta e o comando abaixo funciona).
+- No PC, tenha o `adb` (Platform Tools do Android).
+
+**Ligar o quiosque** (no PC, com o celular conectado e a depuração autorizada):
+
+```powershell
+adb shell dpm set-device-owner br.com.smartshield.wms/.AdminReceiver
+```
+
+Se aparecer "Success", abra o app WMS: o celular trava nele. O botão Início volta para o WMS e as notificações de pedido novo continuam aparecendo.
+
+**Atualizar o app num celular travado:** Configurações › "Celular fixo no WMS" › **Liberar por 10 minutos** (só administrador vê). Quando o app pedir atualização, ela libera sozinha por 5 minutos para o instalador do Android abrir. A trava volta quando o WMS abre de novo.
+
+**Desfazer:** Configurações › "Celular fixo no WMS" › **Desativar o modo quiosque**.
+
+**Se der erro** ("Not allowed to set the device owner because there are already some accounts"): ainda há conta no celular; tire e repita. Se um dia precisar soltar o celular sem o app, a restauração de fábrica pelo modo de recuperação (botão de energia + volume) sempre funciona, mas apaga o celular.

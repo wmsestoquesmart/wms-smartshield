@@ -55,6 +55,10 @@ jobs:
           # notificação: ícone branco do escudo (ic_stat_wms, feito pelo icones.mjs) e cor laranja, em vez do quadrado
           node manifesto.mjs $M
           ls android/app/src/main/res/drawable-xxhdpi/ic_stat_wms.png
+          # modo quiosque (celular fixo no WMS): só vale em celular ligado ao PC como "dono do aparelho"; nos outros não muda nada
+          node quiosque.mjs $M android/app/src/main/java/br/com/smartshield/wms android/app/src/main/res
+          grep -q 'AdminReceiver' $M
+          ls android/app/src/main/java/br/com/smartshield/wms/Quiosque.java
           npx cap sync android
 
       - name: Versão
