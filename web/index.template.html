@@ -1467,14 +1467,6 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .pc.t-ml,.tp-l.t-ml{--faixa:#f5d000}.pc.t-loggi,.tp-l.t-loggi{--faixa:#00b6f0}.pc.t-shopee,.tp-l.t-shopee{--faixa:#ee4d2d}
 
 /* ===== Indicadores ===== */
-.ix-filtro{position:relative}
-.ix-fbt{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
-.ix-fbt svg{width:18px;height:18px;flex:none;color:var(--mute)}.ix-fbt b{font-weight:800}.ix-fbt[aria-expanded=true]{border-color:var(--acc-line)}.ix-fbt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.ix-fmenu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;min-width:200px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px}
-.ix-fmenu[hidden]{display:none}
-.ix-fmenu button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
-.ix-fmenu button svg{width:18px;height:18px;flex:none;opacity:0}.ix-fmenu button.on{font-weight:700}.ix-fmenu button.on svg{opacity:1;color:var(--acc-text,var(--acc))}
-.ix-fmenu button:hover,.ix-fmenu button:focus-visible{background:var(--card2);outline:none}
 .ix-per{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px}
 .ix-topo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:12px}.ix-topo .ix-per{margin:0}
 .ix-pertxt{margin:0;font-size:13.5px;color:var(--mute);min-width:0}.ix-pertxt b{color:var(--ink);font-weight:700}
@@ -5376,8 +5368,7 @@ async function telaIndic() {
         ${us.foraLista.length > (S.indFora || 6) ? `<button type="button" class="fx-link ix-mais" id="foramais">Ver mais ${us.foraLista.length - (S.indFora || 6)} ${ic('chevron-down')}</button>` : ''}`}</div></div>
       <p class="note ix-dica">Conta pelo dia em que o pedido entrou na separação (chegou numa situação "a separar" no Bling). Por fora: saiu dessa situação no Bling sem ser separado aqui, por exemplo conferido direto no Checkout. Cancelado não conta.</p>`;
   const perTxt = `${comecouS ? `Desde ${dm(comecouS)}, quando a separação pelo WMS começou` : `${dm(ds[0][0])} a ${dm(hojeSP)}`} · <b>${plural(uteis, 'dia de trabalho', 'dias de trabalho')}</b>`;
-  $('#app').innerHTML = `<div class="ix-topo"><div class="ix-filtro"><button type="button" class="ix-fbt" id="ixPer" aria-haspopup="true" aria-expanded="false">${ic('filtro')}<span>Últimos <b>${dias} dias</b></span>${ic('chevron-down')}</button>
-      <div class="ix-fmenu" id="ixPerMenu" role="radiogroup" aria-label="Período" hidden>${[7, 30, 90].map(d => `<button type="button" role="radio" aria-checked="${d === dias}" class="${d === dias ? 'on' : ''}" data-dias="${d}">${ic('check')}<span>Últimos ${d} dias</span></button>`).join('')}</div></div>
+  $('#app').innerHTML = `<div class="ix-topo">${filtroBtn('ixPer', `Últimos ${dias} dias`, dias !== 30)}
       <p class="ix-pertxt">${perTxt}</p></div>
     <div class="ix-kpis">${kpis}</div>
     ${cartao('Uso do WMS', us.total ? `<b>${n(us.total)}</b> ${us.total === 1 ? 'pedido' : 'pedidos'}` : '', usoCorpo, 'ix-larga', 'ixUso')}
@@ -5392,12 +5383,8 @@ async function telaIndic() {
       ${cartao('Contagens', ct.total ? `<b>${n(ct.total)}</b> ${ct.total === 1 ? 'contagem' : 'contagens'}` : '', divs)}
     </div></div>`;
   const manter = f => { const y = scrollY; f(); telaIndic().then(() => scrollTo(0, y)); };
-  document.querySelectorAll('[data-dias]').forEach(b => b.onclick = () => { S.indDias = Number(b.dataset.dias); S.indAbc = 8; S.indDiv = 8; telaIndic(); });
-  { const bt = $('#ixPer'), mn = $('#ixPerMenu');
-    const fechar = () => { mn.hidden = true; bt.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', fora, true); };
-    const fora = e => { if (!e.target.closest('.ix-filtro')) fechar(); };
-    bt.onclick = () => { if (!mn.hidden) return fechar(); mn.hidden = false; bt.setAttribute('aria-expanded', 'true'); document.addEventListener('click', fora, true); (mn.querySelector('.on') || mn.firstElementChild).focus(); };
-    mn.onkeydown = e => { if (e.key === 'Escape') { fechar(); bt.focus(); } }; }
+  $('#ixPer').onclick = () => abrirFiltros([{ id: 'dias', titulo: 'Período', opcoes: [['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']], valor: String(dias), padrao: '30' }],
+    e => { S.indDias = Number(e.dias); S.indAbc = 8; S.indDiv = 8; telaIndic(); });
   const am = $('#abcmais'); if (am) am.onclick = () => manter(() => { S.indAbc = verAbc + 10; });
   const amn = $('#abcmenos'); if (amn) amn.onclick = () => { S.indAbc = 8; telaIndic(); };
   const fm = $('#foramais'); if (fm) fm.onclick = () => manter(() => { S.indFora = 20; });
