@@ -1497,8 +1497,8 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .ix-media span{position:absolute;right:0;bottom:3px;font-size:11px;font-weight:700;color:var(--mute);background:var(--card);padding:0 4px;border-radius:4px}
 .ix-barras{position:relative;height:100%;display:flex;align-items:flex-end;gap:2px}
 .ix-b{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;position:relative;cursor:default}
-.ix-b i{display:block;width:100%;background:color-mix(in srgb,var(--ink) 55%,transparent);border-radius:4px 4px 0 0;transition:opacity .12s ease}
-.ix-b.hoje i{background:color-mix(in srgb,var(--ink) 78%,transparent)}
+.ix-b i{display:block;width:100%;background:color-mix(in srgb,var(--acc) 72%,transparent);border-radius:4px 4px 0 0;transition:opacity .12s ease}
+.ix-b.hoje i{background:var(--acc)}
 .ix-b.hoje i{opacity:1}.ix-b:hover i{opacity:1;filter:brightness(1.08)}
 .ix-b:hover::after{content:attr(data-t);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:var(--bg);font:600 12px var(--font);padding:5px 8px;border-radius:8px;z-index:3;pointer-events:none}
 .ix-b:hover::before{content:'';position:absolute;inset:0 0 0 0;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:4px;z-index:-1}
@@ -1559,7 +1559,7 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .u-bar{display:flex}.u-bar i{border-radius:0}.u-bar i:first-child{border-radius:4px 0 0 4px}
 .u-nota{margin:0 0 6px;font-size:13.5px}.u-vz{color:var(--mute);background:var(--card2);font-weight:700}
 /* demais blocos dos Indicadores: neutro (cinza), atenção (amarelo), ruim (vermelho) */
-.ix-neu{background:color-mix(in srgb,var(--ink) 55%,transparent)!important}
+.ix-neu{background:var(--acc)!important}
 .u-ne,.s-br{background:color-mix(in srgb,var(--ink) 35%,transparent)!important}
 .u-tm{background:color-mix(in srgb,var(--ink) 16%,transparent)!important}
 .u-am,.u-lg,.s-us{background:var(--warn)!important}.s-pe{background:var(--bad)!important}
@@ -1573,14 +1573,14 @@ button.ix-d.u-se{text-align:left;background:none;border:0;border-radius:10px;col
 button.ix-d.u-se:hover{background:var(--card2)}button.ix-d.u-se:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .ix-dn .u-nums{margin-top:2px}.ix-dn .u-nums span{min-width:0}
 /* pedidos por dia: barras neutras (o laranja da marca não tem sentido de bom/ruim e no escuro parece o amarelo de atenção) */
-.ix-sw-ped{background:color-mix(in srgb,var(--ink) 55%,transparent)}
-.ix-sw-hoje{background:color-mix(in srgb,var(--ink) 78%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 22%,transparent)}
-.ix-par.ix-par-b{position:relative;width:14px;height:12px}.ix-par.ix-par-b::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:65%;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--ink) 55%,transparent);opacity:.45}
+.ix-sw-ped{background:color-mix(in srgb,var(--acc) 72%,transparent)}
+.ix-sw-hoje{background:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 22%,transparent)}
+.ix-par.ix-par-b{position:relative;width:14px;height:12px}.ix-par.ix-par-b::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:65%;border-radius:2px 2px 0 0;background:color-mix(in srgb,var(--acc) 72%,transparent);opacity:.45}
 .ix-sw-media{display:inline-block;width:16px;height:0;border-top:2px dashed color-mix(in srgb,var(--ink) 45%,transparent)}
 .ix-leg .ix-par{margin:0}
 .ix-b.hoje i{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 25%,transparent)}
-.ix-card .cls.A{background:var(--ink);color:var(--bg)}
-.c-a{background:var(--ink)!important}.c-b{background:color-mix(in srgb,var(--ink) 45%,transparent)!important}.c-c{background:var(--line2)!important}
+.ix-card .cls.A{background:var(--acc);color:var(--acc-ink)}
+.c-a{background:var(--acc)!important}.c-b{background:color-mix(in srgb,var(--acc) 40%,transparent)!important}.c-c{background:var(--line2)!important}
 .u-sem{color:var(--bad);font-weight:700}
 .ix-abcq{display:flex;flex-direction:column;align-items:flex-end}.ix-abcq em{font-style:normal;font-size:12px;font-weight:600;color:var(--mute)}
 .ix-abcn .u-nums{font-size:12.5px;color:var(--mute)}
