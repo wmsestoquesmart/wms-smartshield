@@ -1527,6 +1527,19 @@ body.com-lateral #app[data-tela=indic]{display:block}
 /* Uso do WMS: pelo WMS (verde), por fora (vermelho), ainda na lista (cinza) */
 .u-wm{background:var(--sucesso)!important}.u-fo{background:var(--bad)!important}.u-ab{background:var(--line2)!important}
 #ixUso{scroll-margin-top:84px}
+.u-frase{display:flex;align-items:center;gap:12px;margin:-2px 0 12px;font-size:17px;font-weight:700;line-height:1.25}.u-frase>span{display:flex;flex-direction:column;gap:2px;min-width:0}.u-frase small{font-size:14px;font-weight:500;color:var(--mute)}
+.u-frase .u-pct{font-size:44px}.u-frase .u-pct i{font-size:20px}
+.u-prop{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;margin:0 0 12px;background:var(--card2)}.u-prop i{display:block;min-width:4px}
+.u-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 20px}
+.u-t{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:12px;background:var(--card2);min-width:0}
+.u-t b{font:800 28px/1.05 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.u-t span{font-size:14px;font-weight:700;line-height:1.25}.u-t small{font-size:12.5px;color:var(--mute);line-height:1.3}
+.u-t.tw b{color:var(--sucesso)}.u-t.tf b{color:var(--bad)}.u-t.ta b{color:var(--mute)}
+.u-cab2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;margin-bottom:8px}.u-cab2 .u-h4{margin:0}.u-cab2 .u-leg{margin:0}
+.u-nota2{margin:8px 0 0;font-size:13px}
+.u-tp{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}span.u-tp{font-size:13px;font-weight:500;color:var(--mute)}.u-tp.ix-bom{color:var(--sucesso)}.u-tp.ix-med{color:var(--warn)}.u-tp.ix-ruim{color:var(--bad)}
+.u-nums{display:flex;flex-wrap:wrap;gap:4px 12px}.u-nums span{display:inline-flex;align-items:center;gap:5px}.u-nums .u-sw{width:9px;height:9px;border-radius:50%}
+@media (max-width:560px){.u-tiles{grid-template-columns:1fr;gap:6px}.u-t{display:grid;grid-template-columns:56px 1fr;column-gap:10px;align-items:center;padding:10px 12px}
+  .u-t b{grid-row:1/3;font-size:26px;text-align:right}.u-frase .u-pct{font-size:38px}}
 .u-res{display:flex;align-items:center;gap:14px;margin:-2px 0 14px}.u-res>span{display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:600;min-width:0}.u-res small{font-size:13px;font-weight:400;color:var(--mute);line-height:1.35}
 .u-pct{font:800 34px/1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink);flex:none}.u-pct i{font-style:normal;font-size:17px;margin-left:2px;color:var(--mute)}
 .u-pct.ix-bom{color:var(--sucesso)}.u-pct.ix-med{color:var(--warn)}.u-pct.ix-ruim{color:var(--bad)}
@@ -5480,6 +5493,10 @@ async function telaIndic() {
   const usPct = (w, f) => w + f ? Math.round(w / (w + f) * 100) : null, usoP = usPct(us.wms, us.fora);
   const mapaU = Object.fromEntries(us.porDia.map(x => [x.dia, x])), dsU = [];
   for (let i = r.dias - 1; i >= 0; i--) { const d = diaSP(Date.now() - i * 864e5); dsU.push([d, mapaU[d] || { total: 0, wms: 0, fora: 0, aberto: 0 }]); }
+  // o indicador só começou a contar em 26/11/2026: o gráfico começa no 1º dia com pedido (no mínimo 7 dias), sem um mês vazio na frente
+  const ini = dsU.findIndex(([, x]) => x.total), cortou = ini > 0 && dsU.length - ini >= 7 ? ini : ini > 0 ? Math.max(0, dsU.length - 7) : 0;
+  const comecouU = cortou > 0 ? dsU[cortou][0] : null; dsU.splice(0, cortou);
+  const passoU = Math.max(1, Math.ceil(dsU.length / 8));
   const topoU = Math.max(2, Math.ceil(Math.max(1, ...dsU.map(([, x]) => x.total)) / 2) * 2), hojeSP = diaSP();
   const grafU = `<div class="ix-graf" role="img" aria-label="Pedidos que entraram na separação por dia: ${n(us.wms)} pelo WMS, ${n(us.fora)} por fora">
       <div class="ix-y" aria-hidden="true"><span>${topoU}</span><span>${topoU / 2}</span><span>0</span></div>
@@ -5487,22 +5504,30 @@ async function telaIndic() {
         <div class="ix-barras" style="gap:${dsU.length > 45 ? 1 : 2}px">${dsU.map(([d, x], ix) => { const ponta = ix < dsU.length * .15 ? ' esq' : ix > dsU.length * .85 ? ' dir' : '', p = usPct(x.wms, x.fora);
           return `<div class="ix-b${d === hojeSP ? ' hoje' : ''}${ponta}" data-t="${dm(d)} · ${x.total ? `${x.wms} pelo WMS, ${x.fora} por fora${x.aberto ? `, ${x.aberto} na lista` : ''}${p === null ? '' : ` (${p}%)`}` : 'nenhum pedido'}">
             <span class="u-col" style="height:${x.total ? Math.max(2, x.total / topoU * 100) : 0}%"><i class="u-ab" style="flex:${x.aberto}"></i><i class="u-fo" style="flex:${x.fora}"></i><i class="u-wm" style="flex:${x.wms}"></i></span></div>`; }).join('')}</div></div>
-        <div class="ix-x" aria-hidden="true" style="gap:${dsU.length > 45 ? 1 : 2}px">${dsU.map(([d], i) => `<span>${i % passo === 0 || i === dsU.length - 1 ? dm(d) : ''}</span>`).join('')}</div></div></div>`;
+        <div class="ix-x" aria-hidden="true" style="gap:${dsU.length > 45 ? 1 : 2}px">${dsU.map(([d], i) => `<span>${i % passoU === 0 || i === dsU.length - 1 ? dm(d) : ''}</span>`).join('')}</div></div></div>`;
   // por transportadora (Correios, Azul, Shopee, Mercado Livre…), a que mais teve pedidos primeiro
   const gU = {}; us.porTransp.forEach(x => { const g = grupoTransp(x.transportadora, ''), a = gU[g] = gU[g] || { g, total: 0, wms: 0, fora: 0, aberto: 0 }; ['total', 'wms', 'fora', 'aberto'].forEach(k => a[k] += x[k]); });
   const trU = Object.values(gU).sort((a, b) => b.total - a.total || a.g.localeCompare(b.g));
+  const corU = p => p >= 90 ? 'ix-bom' : p >= 70 ? 'ix-med' : 'ix-ruim';
+  const dezU = p => { const k = Math.round(p / 10); return k <= 0 ? 'Quase nenhum pedido' : k >= 10 ? 'Quase todos os pedidos' : `${k} de cada 10 pedidos`; };
   const fdt = x => x ? new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   const usoCorpo = !us.total ? vazio('Nenhum pedido entrou na separação no período.') : `
-      <div class="u-res"><b class="u-pct ${usoP === null ? '' : usoP >= 90 ? 'ix-bom' : usoP >= 70 ? 'ix-med' : 'ix-ruim'}">${usoP === null ? '—' : usoP + '<i>%</i>'}</b>
-        <span>${usoP === null ? 'Nenhum pedido saiu da lista ainda' : 'dos pedidos passaram pelo WMS'}<small>${plural(us.wms, 'separado', 'separados')} pelo WMS · ${n(us.fora)} ${us.fora === 1 ? 'saiu' : 'saíram'} por fora no Bling${us.aberto ? ` · ${n(us.aberto)} ainda na lista` : ''}</small></span></div>
+      <p class="u-frase">${usoP === null ? 'Nenhum pedido saiu da lista ainda: o % aparece quando o primeiro for conferido.'
+        : `<b class="u-pct ${corU(usoP)}">${usoP}<i>%</i></b><span>dos pedidos passaram pelo WMS<small>${usoP >= 100 ? 'Todos. Ótimo!' : `${dezU(usoP)}. O ideal é 100%.`}</small></span>`}</p>
+      <div class="u-prop" aria-hidden="true">${us.wms ? `<i class="u-wm" style="flex:${us.wms}"></i>` : ''}${us.fora ? `<i class="u-fo" style="flex:${us.fora}"></i>` : ''}${us.aberto ? `<i class="u-ab" style="flex:${us.aberto}"></i>` : ''}</div>
+      <div class="u-tiles">
+        <div class="u-t tw"><b>${n(us.wms)}</b><span>Separados pelo WMS</span><small>pegos na prateleira e conferidos aqui</small></div>
+        <div class="u-t tf"><b>${n(us.fora)}</b><span>Saíram por fora</span><small>conferidos direto no Bling, sem separar aqui</small></div>
+        <div class="u-t ta"><b>${n(us.aberto)}</b><span>Ainda na lista</span><small>esperando separação; não entram no %</small></div></div>
+      <div class="u-cab2"><h4 class="u-h4">Pedidos por dia</h4><div class="ix-leg u-leg"><span><i class="u-sw u-wm"></i>Pelo WMS</span><span><i class="u-sw u-fo"></i>Por fora</span><span><i class="u-sw u-ab"></i>Na lista</span></div></div>
       ${grafU}
-      <div class="ix-leg u-leg"><span><i class="u-sw u-wm"></i>Pelo WMS</span><span><i class="u-sw u-fo"></i>Saiu por fora</span><span><i class="u-sw u-ab"></i>Ainda na lista</span></div>
-      <div class="u-grade"><div><h4 class="u-h4">Por transportadora</h4><div class="ix-sai">${trU.map(x => { const p = usPct(x.wms, x.fora), f = x.wms + x.fora;
-        return `<div class="ix-s"><div class="ix-pt"><span>${esc(x.g)}</span><span>${f ? `<b>${n(x.wms)}</b> de ${n(f)} · ${p}%` : 'na lista'}</span></div>
-          <div class="ix-bar u-bar"><i class="u-wm" style="width:${x.total ? x.wms / x.total * 100 : 0}%"></i><i class="u-fo" style="width:${x.total ? x.fora / x.total * 100 : 0}%"></i></div>
-          <small>${[x.fora ? `${n(x.fora)} por fora` : '', x.aberto ? `${n(x.aberto)} na lista` : '', !x.fora && f ? 'todos pelo WMS' : ''].filter(Boolean).join(' · ')}</small></div>`; }).join('')}</div></div>
-      <div><h4 class="u-h4">Últimos que saíram por fora</h4>${!us.foraLista.length ? vazio(`${ic('check')} Nenhum pedido saiu por fora no período.`) : `<div class="ix-divs">${us.foraLista.slice(0, S.indFora || 6).map(x => `
-        <div class="ix-d"><div class="ix-dn"><b>#${esc(x.numero)} · ${esc(nomeCliente(x.cliente))}</b><small>${esc([transpCurta(x.transportadora, x.cliente), `entrou ${fdt(x.entrouEm)}`, `saiu ${fdt(x.saiuEm)}`].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>
+      ${comecouU ? `<p class="note u-nota2">Começou a contar em ${dm(comecouU)}. Antes disso o WMS não guardava os pedidos que saíam por fora.</p>` : ''}
+      <div class="u-grade"><div><h4 class="u-h4">Por transportadora</h4><div class="ix-sai">${trU.map(x => { const p = usPct(x.wms, x.fora);
+        return `<div class="ix-s u-tr"><div class="ix-pt"><span>${esc(x.g)}</span>${p === null ? '<span class="u-tp">só na lista</span>' : `<b class="u-tp ${corU(p)}">${p}%</b>`}</div>
+          <div class="ix-bar u-bar">${x.wms ? `<i class="u-wm" style="width:${x.wms / x.total * 100}%"></i>` : ''}${x.fora ? `<i class="u-fo" style="width:${x.fora / x.total * 100}%"></i>` : ''}</div>
+          <small class="u-nums"><span><i class="u-sw u-wm"></i>${n(x.wms)} pelo WMS</span>${x.fora ? `<span><i class="u-sw u-fo"></i>${n(x.fora)} por fora</span>` : ''}${x.aberto ? `<span><i class="u-sw u-ab"></i>${n(x.aberto)} na lista</span>` : ''}</small></div>`; }).join('')}</div></div>
+      <div><h4 class="u-h4">Últimos que saíram por fora</h4>${!us.foraLista.length ? vazio(`${ic('check')} Nenhum pedido saiu por fora no período.`) : `<p class="note u-nota2">Pedidos que foram conferidos e enviados sem passar pela separação do WMS.</p><div class="ix-divs">${us.foraLista.slice(0, S.indFora || 6).map(x => `
+        <div class="ix-d"><div class="ix-dn"><b>#${esc(x.numero)} · ${esc(nomeCliente(x.cliente))}</b><small>${esc([transpCurta(x.transportadora, x.cliente), `saiu ${fdt(x.saiuEm)}`].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>
         ${us.foraLista.length > (S.indFora || 6) ? `<button type="button" class="fx-link ix-mais" id="foramais">Ver mais ${us.foraLista.length - (S.indFora || 6)} ${ic('chevron-down')}</button>` : ''}`}</div></div>
       <p class="note ix-dica">Conta pelo dia em que o pedido entrou na separação (chegou numa situação "a separar" no Bling). Por fora: saiu dessa situação no Bling sem ser separado aqui, por exemplo conferido direto no Checkout. Cancelado não conta.</p>`;
   // ---- itens confirmados à mão porque o produto não tinha endereço
