@@ -466,6 +466,21 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .cont-cab p.note{margin:10px 0 0;line-height:1.45}
 .cont-bloco{margin-top:18px}.cont-bloco .feitos-cab h3{color:var(--mute)}.cont-bloco .feitos-cab .qtd{margin-left:auto;font:700 13px var(--font);color:var(--mute);background:var(--card2);border-radius:999px;padding:3px 10px}
 .cont-lista{padding-top:4px;padding-bottom:4px}
+/* Contar produto em vários endereços: um campo por endereço, o total soma sozinho */
+.ce-lista{display:flex;flex-direction:column;gap:10px;margin:12px 0 4px}
+.ce{border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px 10px;transition:border-color var(--m-out) ease}
+.ce.on{border-color:var(--acc-text);box-shadow:0 0 0 1px var(--acc-text)}
+.ce-end{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;background:none;border:0;padding:0 0 6px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ce-end .end{font-size:15px;padding:4px 10px}
+/* Sem endereço: sugestão de prateleira vazia com "Guardar aqui" */
+.se-it{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);min-height:56px}
+.se-it:last-child{border-bottom:0}
+.se-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px;justify-content:center}
+.se-c b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.se-c small{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.se-bt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.se-bt .btn{width:auto;margin:0;min-height:44px;padding:8px 14px;font-size:14px;white-space:nowrap}
+.se-falta{margin-left:auto;font:700 13px var(--font);color:var(--mute);background:var(--card2);border-radius:999px;padding:3px 10px}
+@media (max-width:420px){.se-it{flex-wrap:wrap}.se-bt{width:100%;flex-direction:row;justify-content:space-between;align-items:center}}
 .cont-it{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:64px}.cont-it:last-child{border-bottom:0}
 .cont-it .cont-c{flex:1}.cont-it .cont-c b{font-size:15.5px;font-weight:600;line-height:1.3}
 .cont-bt{flex:none;display:inline-flex;align-items:center;gap:2px;padding:8px 10px 8px 14px;border-radius:999px;border:1px solid var(--acc-line);color:var(--acc-text);background:var(--acc2);font-weight:700;font-size:15px}.cont-bt svg{width:17px;height:17px}
@@ -2902,27 +2917,47 @@ async function telaContagem() {
 }
 function telaContar() {
   const x = ITEM; if (!x) return ir('contagem', false);
-  const p = x.pack;
+  const p = x.pack, ends = x.enderecos || [], varios = ends.length > 1;
+  // produto em 2 ou mais endereços: um campo para cada um (bipa a etiqueta ou toca no endereço) e o total soma sozinho
+  const campo = (id, rot) => p ? `<div class="step"><button data-a="${id}" data-d="-1" aria-label="Menos (${rot})">${ic('minus')}</button><input id="${id}" type="text" inputmode="decimal" value="0" autocomplete="off" aria-label="Caixas em ${rot}"><button data-a="${id}" data-d="1" aria-label="Mais (${rot})">${ic('plus')}</button></div>`
+    : `<div class="step"><button data-a="${id}" data-d="-1" aria-label="Menos (${rot})">${ic('minus')}</button><input id="${id}" type="number" inputmode="numeric" value="0" aria-label="Unidades em ${rot}"><button data-a="${id}" data-d="1" aria-label="Mais (${rot})">${ic('plus')}</button></div>`;
+  const leitura = varios ? campoLeitura(lido, 'Bipe a etiqueta do endereço') : null;
   $('#app').innerHTML = `<div class="card"><b style="font-size:17px">${esc(x.nome)}</b><div class="sku note">${esc(x.codigo)}</div>
-    ${x.enderecos && x.enderecos.length ? `<div style="margin-top:8px">${endTxt(x.enderecos)}${x.enderecos.length > 1 ? '<div class="note">Conte o que está em <b>todos</b> esses endereços e some.</div>' : ''}</div>` : ''}</div>
-    <div class="card">${p ? `<label for="cx">Caixas contadas (pode usar vírgula: 12,6)</label><div class="step"><button data-a="cx" data-d="-1" aria-label="Menos">${ic('minus')}</button><input id="cx" type="text" inputmode="decimal" value="0" autocomplete="off"><button data-a="cx" data-d="1" aria-label="Mais">${ic('plus')}</button></div>
+    ${ends.length && !varios ? `<div style="margin-top:8px">${endTxt(ends)}</div>` : ''}</div>
+    <div class="card">${varios ? `<div class="note" style="margin:0 0 8px">Está em ${ends.length} endereços. Bipe a etiqueta (ou toque no endereço) e conte o que tem em cada um: o total soma sozinho.</div>
+      ${leitura.html}
+      <div class="ce-lista">${ends.map((e, i) => `<div class="ce" id="ce${i}"><button type="button" class="ce-end" data-ce="${i}"><span class="end${e.principal ? '' : ' res'}">${esc(e.completo || e.codigo)}</span><small class="note">${e.principal ? 'principal' : 'reserva'}</small></button>${campo('q' + i, e.completo || e.codigo)}</div>`).join('')}</div>
+      <div class="big" id="tot">0</div><div class="note" style="text-align:center">${p ? `filmes no total (caixa de ${p.qtd})` : 'total em unidades'}</div>`
+      : p ? `<label for="cx">Caixas contadas (pode usar vírgula: 12,6)</label>${campo('cx', 'caixas')}
       <div class="big" id="tot">0</div><div class="note" style="text-align:center">filmes (caixa de ${p.qtd})</div>`
-      : `<label for="un">Quantidade contada (unidades)</label>
-      <div class="step"><button data-a="un" data-d="-1" aria-label="Menos">${ic('minus')}</button><input id="un" type="number" inputmode="numeric" value="0"><button data-a="un" data-d="1" aria-label="Mais">${ic('plus')}</button></div>
+      : `<label for="un">Quantidade contada (unidades)</label>${campo('un', 'unidades')}
       <div class="big" id="tot">0</div><div class="note" style="text-align:center">total em unidades</div>`}
       <label for="obs">Observação (opcional)</label><input id="obs">
       <button class="btn" id="ok">Confirmar contagem</button></div><div id="resultado"></div>`;
-  const tot = () => p ? Math.round(Math.max(0, numBR($('#cx').value) || 0) * p.qtd) : (parseInt($('#un').value) || 0);
+  const ids = varios ? ends.map((e, i) => 'q' + i) : [p ? 'cx' : 'un'];
+  const de = id => p ? Math.round(Math.max(0, numBR($('#' + id).value) || 0) * p.qtd) : Math.max(0, parseInt($('#' + id).value) || 0);
+  const tot = () => ids.reduce((s, id) => s + de(id), 0);
   const upd = () => { $('#tot').textContent = tot().toLocaleString('pt-BR'); };
-  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.a), v = Math.max(0, (numBR(i.value) || 0) + +b.dataset.d); i.value = p && b.dataset.a === 'cx' ? fmtCx(v) : v; upd(); });
-  document.querySelectorAll('#cx,#un').forEach(i => i.oninput = upd);
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.a), v = Math.max(0, (numBR(i.value) || 0) + +b.dataset.d); i.value = p ? fmtCx(v) : v; upd(); });
+  ids.forEach(id => { $('#' + id).oninput = upd; });
+  // endereço escolhido (bipado ou tocado): destaca e põe o cursor no campo dele
+  const escolhe = i => { document.querySelectorAll('.ce').forEach((el, j) => el.classList.toggle('on', j === i)); const c = $('#q' + i); c.focus(); c.select(); };
+  function lido(t) {
+    if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço.', 'bad'); }
+    const i = ends.findIndex(e => e.codigo === lerEnd(t).base);
+    const cod = $('#cod'); if (cod) cod.value = '';
+    if (i < 0) { vibrate([200, 80, 200]); return toast(`${lerEnd(t).completo} não é endereço deste produto. Ele fica em ${ends.map(e => e.completo || e.codigo).join(', ')}.`, 'bad'); }
+    vibrate(60); escolhe(i);
+  }
+  if (varios) { leitura.bind(); document.querySelectorAll('[data-ce]').forEach(b => b.onclick = () => escolhe(+b.dataset.ce)); }
   const R = n => p ? cxTxt(Number(n), p.qtd) : n;
   $('#ok').onclick = async () => {
     if (tot() === 0 && !(await confirmar({ titulo: 'Contou zero?', ok: 'Sim, contei zero', cancelar: 'Voltar e contar',
       corpo: `<p class="note" style="margin:0">Você vai registrar que não há <b>nenhuma</b> ${p ? 'caixa' : 'unidade'} de ${esc(x.nome)}. Se o Bling tiver saldo, a diferença vai para aprovação.</p>` }))) return;
     const btn = $('#ok'); btn.disabled = true; btn.textContent = 'Conferindo com o Bling…';
     try {
-      const r = await call('registrarContagem', { codigo: x.codigo, contado: tot(), obs: $('#obs').value });
+      const r = await call('registrarContagem', { codigo: x.codigo, contado: tot(), obs: $('#obs').value,
+        ...(varios ? { porEndereco: ends.map((e, i) => ({ endereco: e.codigo, quantidade: de('q' + i) })) } : {}) });
       const d = r.diferenca;
       $('#resultado').innerHTML = `<div class="card ${d === 0 ? 'bom' : r.status === 'PENDENTE' ? 'alerta' : 'info'}">
         <h2 style="margin:0 0 6px">${d === 0 ? ic('check') + ' Bateu com o Bling' : r.status === 'PENDENTE' ? ic('clock') + ' Diferença enviada para aprovação' : ic('check') + ' Contagem registrada'}</h2>
@@ -2932,7 +2967,7 @@ function telaContar() {
       $('#volta').onclick = () => { S.hist.pop(); S.tela = 'contagem'; render(); };
     } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = 'Confirmar contagem'; }
   };
-  setTimeout(() => (p ? $('#cx') : $('#un')).select(), 50);
+  if (!varios) setTimeout(() => $('#' + ids[0]).select(), 50);
 }
 
 // ============================================================ código de barras (Code 128, conjunto B)
@@ -3414,7 +3449,7 @@ function telaPedido() {
   const leitura = campoLeitura(lido, 'Bipe a etiqueta da prateleira');
   const ondeAqui = L && L.enderecos.find(e => e.codigo === (lerEnd(SEP.endereco) || {}).base), meiaAqui = ondeAqui && ondeAqui.dividido && ondeAqui.metade;
   const msg = !L ? '' : SEP.passo === 'endereco' ? `<b>1.</b> Vá até ${L.enderecos.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.dividido ? e.completo : e.codigo)}</span>${qtdTxt(e.quantidade)}`).join(' ou ')} e bipe a etiqueta.`
-    : SEP.passo === 'semend' ? `${ic('alerta')} ${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e depois guarde numa prateleira.`
+    : SEP.passo === 'semend' ? `${ic('alerta')} ${esc(L.codigo)} ainda não tem endereço. Bipe a etiqueta da prateleira de onde você pegou.`
     : SEP.passo === 'mao' ? `${ic('alerta')} Este item não está no WMS (sem cadastro sincronizado). Confira à mão.`
     : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${un(L)}</b>${L.porCaixa ? ` (${filmes(L)})` : ''}${P.lote ? ` (${L.por.map(x => `${un(L, x.qtd)} do #${esc(x.numero)}`).join(', ')})` : ''}${meiaAqui ? ` da posição <b>${POSICAO[meiaAqui]}</b> (${POSICAO[meiaAqui] === 'A' ? '1ª' : '2ª'} metade do caminho, à ${ladoTxt(SEP.endereco, POSICAO[meiaAqui])})` : ''} e confirme.`;
   const cx = caixaDoPedido(P.vendidos);
@@ -3440,14 +3475,15 @@ function telaPedido() {
     <div class="sp-prod"><b>${esc(nomeCurto(L.nome || L.codigo))}</b><span>${esc(L.codigo)}${eAlvo && eAlvo.quantidade !== null && eAlvo.quantidade !== undefined ? ` · ${nf(eAlvo.quantidade)} nesta prateleira` : ''}</span></div>
     ${P.lote ? porTxt(L) : ''}`;
   const passoN = SEP.passo === 'qtd' ? 2 : 1;
-  const passoTit = SEP.passo === 'qtd' ? 'Pegue e confirme a quantidade' : SEP.passo === 'semend' ? 'Pegue onde ele estiver' : SEP.passo === 'mao' ? 'Confira à mão' : 'Vá até a prateleira e bipe a etiqueta';
+  const passoTit = SEP.passo === 'qtd' ? 'Pegue e confirme a quantidade' : SEP.passo === 'semend' ? 'Bipe a etiqueta de onde você pegou' :SEP.passo === 'mao' ? 'Confira à mão' : 'Vá até a prateleira e bipe a etiqueta';
   const alvo = !L ? '' : `<section class="sp-alvo" aria-labelledby="sppasso">
       <div class="sp-passo"><span>Passo ${passoN} de 2</span><b id="sppasso">${passoTit}</b><div class="sp-barra"><i class="f"></i><i class="${passoN === 2 ? 'f' : ''}"></i></div></div>
       ${placa}
       ${SEP.passo === 'endereco' ? `<div class="sp-acao">${leitura.html}</div>` : ''}
-      ${SEP.passo === 'semend' ? `<div class="sp-aviso">${ic('alerta')}<span>${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e depois guarde numa prateleira (Endereços).</span></div><button class="btn" id="spula">Peguei, confirmar a quantidade</button>` : ''}
+      ${SEP.passo === 'semend' ? `<div class="sp-aviso">${ic('alerta')}<span>${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e <b>bipe a etiqueta da prateleira de onde você pegou</b>: ele passa a ficar nela.</span></div>
+          <div class="sp-acao">${leitura.html}</div><button class="btn sec" id="spula">Não está em prateleira</button>` : ''}
       ${SEP.passo === 'mao' ? `<div class="sp-aviso">${ic('alerta')}<span>Este item não está no WMS (sem cadastro sincronizado). Confira à mão.</span></div><button class="btn" id="smao">Conferi ${un(L)} à mão</button>` : ''}
-      ${SEP.passo === 'qtd' ? `${SEP.endereco ? `<div class="sp-ok">${ic('check')}<span>Etiqueta <b>${esc(SEP.endereco)}</b> confirmada</span></div>` : ''}
+      ${SEP.passo === 'qtd' ? `${SEP.endereco ? `<div class="sp-ok">${ic('check')}<span>Etiqueta <b>${esc(SEP.endereco)}</b> ${semEnd ? `ok: ${esc(L.codigo)} passa a ficar nesta prateleira` : 'confirmada'}</span></div>` : ''}
           <label for="sqtd">Quantidade separada</label><div class="step"><button data-sq="-1" aria-label="Menos">${ic('minus')}</button><input id="sqtd" type="number" inputmode="numeric" value="${L.qtd}"><button data-sq="1" aria-label="Mais">${ic('plus')}</button></div>
           <button class="btn" id="sok">Separei ${L.porCaixa ? un(L) : nf(L.qtd) + ' un'}</button>
           ${SEP.endereco ? '<button type="button" class="sp-link" id="svolta">Bipar a etiqueta de novo</button>' : ''}` : ''}
@@ -3472,10 +3508,16 @@ function telaPedido() {
       return `<button type="button" class="sp-it${ok ? ' ok' : ''}${at ? ' atual' : ''}" data-lin="${esc(l.chave)}" ${feito ? 'disabled' : ''}><span class="ck">${ok ? ic('check') : ''}</span>
         <span class="sp-it-c"><b>${esc(nomeCurto(l.nome || l.codigo))}</b><small>${esc(l.codigo)}${e ? ` · ${esc(e.completo || e.codigo)}` : ' · sem endereço'}</small>${porTxt(l)}</span>
         <span class="sp-it-q"><b>${nf(l.qtd)}</b><small>${unC(l)}</small></span></button>`; }).join('')}</div>`;
-  if (L && !feito && SEP.passo === 'endereco') leitura.bind();
+  if (L && !feito && (SEP.passo === 'endereco' || SEP.passo === 'semend')) leitura.bind();
   if (SEP.mapa) desenharRota($('#rota'), P, L && !feito ? L.chave : null);
   const vm = $('#vermapa'); if (vm) vm.onclick = () => { SEP.mapa = !SEP.mapa; store.set('wms_mapa', SEP.mapa ? '1' : '0'); telaPedido(); };
   async function lido(t) {
+    if (SEP.passo === 'semend') { // sem endereço: a etiqueta de onde pegou vira o endereço dele (o servidor confere a prateleira)
+      if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira de onde você pegou.', 'bad'); }
+      SEP.endereco = lerEnd(t).completo; vibrate(60);
+      if (L.qtd === 1) return enviar(1);
+      SEP.passo = 'qtd'; return telaPedido();
+    }
     if (SEP.passo === 'endereco') {
       if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira.', 'bad'); }
       const lid = lerEnd(t), onde = L.enderecos.find(e => e.codigo === lid.base);
@@ -3489,9 +3531,10 @@ function telaPedido() {
   async function enviar(qtd, extra) {
     try {
       busy($('#app'), true);
-      const dados = { chave: L.chave, endereco: SEP.endereco, qtd, semEndereco: !SEP.endereco, ...extra };
+      // sem endereço e com etiqueta bipada: o servidor guarda o produto nessa prateleira antes de separar
+      const dados = { chave: L.chave, endereco: SEP.endereco, qtd, semEndereco: !SEP.endereco, guardar: !!(semEnd && SEP.endereco), ...extra };
       SEP.pedido = P.lote ? (SEP.lote = await call('separarLote', { pedidoIds: P.ids, ...dados })) : await call('separarLinha', { pedidoId: P.id, ...dados });
-      vibrate([60, 40, 60]); toast(SEP.pedido.liberado ? `${L.codigo} separado. ${SEP.pedido.liberado} acabou e ficou livre` : `${L.codigo} separado`, 'ok'); SEP.atual = null;
+      vibrate([60, 40, 60]); toast(SEP.pedido.liberado ? `${L.codigo} separado. ${SEP.pedido.liberado} acabou e ficou livre` : dados.guardar ? `${L.codigo} separado. Agora ele fica em ${SEP.endereco}` : `${L.codigo} separado`, 'ok'); SEP.atual = null;
     } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); if (/endereço|etiqueta/i.test(e.message)) SEP.passo = 'endereco'; }
     finally { busy($('#app'), false); }
     telaPedido();
@@ -4697,18 +4740,29 @@ async function endSem(box) {
   box.innerHTML = esqueleto();
   let l; try { l = await call('semEndereco'); } catch (e) { return mostrarErro(box, e, () => endSem(box)); }
   const sem = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-  const item = (p, i) => `<div class="it" data-s="${i}" style="cursor:pointer"><span><b>${esc(p.codigo || '(sem SKU)')}</b><br><small class="note">${esc(p.nome)}</small></span><b>${ic('chevron-right')}</b></div>`;
-  box.innerHTML = `<div class="card"><h3>${plural(l.length, 'produto ligado', 'produtos ligados')} sem endereço</h3><div class="note">Toque num produto para dar um endereço a ele. Ou abra uma prateleira em "Onde fica / Guardar" e bipe os produtos que estão nela.</div>
+  // cada produto com a prateleira vazia mais perto no caminho (uma diferente para cada um) e "Guardar aqui"
+  const item = (p, i) => `<div class="se-it"><button type="button" class="se-c" data-s="${i}" aria-label="Abrir ${esc(p.nome)} em Onde fica"><b>${esc(nomeCurto(p.nome))}</b>
+      <small><span class="note">${esc(p.codigo)}</span>${p.kit ? `<span class="note">· componente de ${esc(p.kit)}</span>` : ''}</small></button>
+      <span class="se-bt">${p.sugestao ? `<span class="end">${esc(p.sugestao)}</span><button type="button" class="btn" data-g="${i}">Guardar aqui</button>`
+        : '<small class="note">Nenhuma prateleira vazia</small>'}</span></div>`;
+  box.innerHTML = `<div class="card"><div class="feitos-cab"><h3>Produtos sem endereço</h3>${l.length ? `<span class="se-falta">faltam ${l.length}</span>` : ''}</div>
+    <div class="note">Os produtos que a separação procura numa prateleira. Ao lado, a prateleira vazia mais perto no caminho: leve o produto até ela e toque em <b>Guardar aqui</b>. Para outra prateleira, toque no produto.</div>
     ${l.length ? `<div class="busca">${ic('lupa')}<input id="sbusca" type="search" placeholder="Pesquisar por nome ou SKU" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar produto sem endereço" value="${esc(E.semBusca || '')}"><button type="button" id="slimpa" aria-label="Limpar pesquisa" hidden>${ic('x')}</button></div>` : ''}
-    <div class="list" id="slista" style="margin-top:8px"></div></div>`;
+    <div id="slista" style="margin-top:8px"></div></div>`;
   const filtra = () => {
     const termo = sem($('#sbusca') ? $('#sbusca').value : '').trim(), partes = termo.split(/\s+/).filter(Boolean);
     E.semBusca = $('#sbusca') ? $('#sbusca').value : '';
-    const achados = l.map((p, i) => [p, i]).filter(([p]) => partes.every(x => sem(p.codigo + ' ' + p.nome).includes(x)));
-    $('#slista').innerHTML = !l.length ? `<div class="note ok">${ic('check')} Todos os produtos ligados têm endereço.</div>`
+    const achados = l.map((p, i) => [p, i]).filter(([p]) => partes.every(x => sem(p.codigo + ' ' + p.nome + ' ' + (p.nomeFilme || '')).includes(x)));
+    $('#slista').innerHTML = !l.length ? `<div class="note ok">${ic('check')} Todos os produtos têm endereço.</div>`
       : achados.length ? achados.map(([p, i]) => item(p, i)).join('') : `<div class="note">Nenhum produto sem endereço com "${esc(E.semBusca)}".</div>`;
     if ($('#slimpa')) $('#slimpa').hidden = !termo;
     document.querySelectorAll('[data-s]').forEach(el => el.onclick = () => { const p = l[+el.dataset.s]; abrirEnd('onde', { endereco: null, conteudo: null, resultados: [], produto: { id: p.id, codigo: p.codigo, nome: p.nome, enderecos: [] } }); });
+    document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => acao(b, async () => {
+      const p = l[+b.dataset.g];
+      await call('vincularEndereco', { produtoId: p.id, endereco: p.sugestao });
+      toast(`${p.codigo} guardado em ${p.sugestao}`, 'ok'); vibrate([60, 40, 60]);
+      endSem(box);
+    }));
   };
   const bi = $('#sbusca'); if (bi) { bi.oninput = filtra; $('#slimpa').onclick = () => { bi.value = ''; filtra(); bi.focus(); }; }
   filtra();

@@ -1222,6 +1222,75 @@ await t('nada some depois do Concluir: pendências guardadas no pedido, tentar d
   await sql`update impressoes set status='IMPRESSA', impresso_em=now() where status='PENDENTE'`;
   delete B.pedidos[530]; delete B.pedidos[531]; delete B.pedidos[532];
 });
+await t('endereçar sem tarefa extra: regra "precisa de endereço", sugestão, guardar na separação e contagem por endereço', async () => {
+  const guardados = await sql`select * from produto_enderecos`;
+  await sql`delete from produto_enderecos`;
+  // cópia de anúncio da caixa (desligada) e um kit de acessórios ligado (2 plaquinhas)
+  await sql`insert into produtos(id,codigo,nome,formato,tipo_estoque,componentes,situacao,visivel) values
+    ('9101','CXCELHD50-V1','CAIXA DE PELÍCULA HD 50UN (anúncio)','E','V','[{"id":"2","q":50}]','A',false),
+    ('9102','KIT-2-PLQ','KIT 2 PLAQUINHAS','E','V','[{"id":"4","q":2}]','A',true),
+    ('9103','TAPETE-01','TAPETE DE CORTE','S','','[]','A',true) on conflict (id) do nothing`;
+  await sql`update produtos set visivel = codigo in ('CXCELHD50','CB-1-CC','TAPETE-01','KIT-2-PLQ') or id='6'`;
+  const sem = async () => ok(await api('semEndereco', {}, op.sessao));
+  let l = await sem();
+  // filme desligado da caixa ligada entra (e aparece como a caixa); kits, cópia de anúncio e produto sem SKU não
+  assert.deepEqual(l.map(p => p.codigo), ['CB-1-CC', 'FPRCEL-HD', 'PLAQUINHA', 'TAPETE-01']);
+  assert.equal(l.find(p => p.codigo === 'FPRCEL-HD').nome, 'CAIXA DE PELÍCULA PARA CELULAR TRANSPARENTE 50UN', 'filme aparece como a caixa');
+  assert.equal(l.find(p => p.codigo === 'PLAQUINHA').kit, 'KIT-2-PLQ', 'componente desligado: diz de qual kit');
+  // a sugestão é a prateleira vazia mais perto no caminho, uma diferente para cada produto
+  const vazios = (await sql`select e.codigo from enderecos e order by e.rua, e.prof, e.lado, e.nivel limit 4`).map(x => x.codigo);
+  assert.deepEqual(l.map(p => p.sugestao), vazios);
+  // o Início e os Indicadores contam com a mesma regra
+  assert.equal(ok(await api('indicadores', { dias: 7 }, adm.sessao)).enderecos.produtosSemEndereco, 4);
+  // caixa principal guardada inteira cobre o filme
+  const cx = await pid('CXCELHD50');
+  ok(await api('vincularEndereco', { produtoId: cx, endereco: 'R1-LB-P2-3' }, op.sessao));
+  assert.equal((await sem()).some(p => p.codigo === 'FPRCEL-HD'), false);
+  ok(await api('desvincularEndereco', { produtoId: cx, endereco: 'R1-LB-P2-3' }, op.sessao));
+  // "Guardar aqui": guarda na sugestão e sai da lista
+  const cb = l.find(p => p.codigo === 'CB-1-CC'), X = cb.sugestao;
+  ok(await api('vincularEndereco', { produtoId: cb.id, endereco: X }, op.sessao));
+  l = await sem(); assert.equal(l.length, 3); assert.ok(!l.some(p => p.sugestao === X), 'a prateleira ocupada não é mais sugerida');
+
+  // separação: produto sem endereço vira endereçado bipando a etiqueta de onde foi pego
+  B.pedidos[540] = { id: 540, numero: 1040, numeroLoja: '', data: '2026-11-26', contato: { nome: 'Sem endereço' }, situacao: { id: 6 },
+    itens: [{ codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }, { codigo: 'TAPETE-01', descricao: 'LIMPA', quantidade: 2, produto: { id: 9103 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const p = ok(await api('abrirSeparacao', { pedidoId: '540' }, op.sessao));
+  const plq = p.linhas.find(x => x.codigo === 'PLAQUINHA'), lmp = p.linhas.find(x => x.codigo === 'TAPETE-01');
+  assert.equal(plq.enderecos.length, 0);
+  const sep = (ln, d) => api('separarLinha', { pedidoId: '540', chave: ln.chave, qtd: ln.qtd, guardar: true, ...d }, op.sessao);
+  assert.match((await sep(plq, { endereco: 'R9-LA-P1-1' })).erro, /não está cadastrado/);
+  assert.match((await sep(plq, { endereco: X })).erro, new RegExp(`já tem outro produto: bipe a etiqueta ${X}A ou ${X}B`), 'prateleira com outro produto: precisa da metade');
+  let r = ok(await sep(plq, { endereco: X + 'B' }));
+  assert.equal(r.linhas.find(x => x.codigo === 'PLAQUINHA').separado, 1, 'a linha segue normalmente');
+  assert.deepEqual(r.linhas.find(x => x.codigo === 'PLAQUINHA').enderecos.map(e => [e.completo, e.principal]), [[X + 'B', true]], 'guardou na posição B, como principal');
+  assert.equal(ok(await api('conteudoEndereco', { endereco: X }, op.sessao)).produtos.find(x => x.codigo === 'CB-1-CC').metade, 'E', 'o outro produto foi para a posição A');
+  assert.equal(JSON.stringify((await sql`select sem_endereco from separacoes where pedido_id='540'`)[0].sem_endereco), '{}', 'não conta como confirmado sem endereço');
+  const h = ok(await api('historicoEndereco', { endereco: X }, op.sessao));
+  assert.ok(h.some(x => x.acao === 'GUARDOU' && x.codigo === 'PLAQUINHA' && /na separação \(pedido 1040\)/.test(x.obs)), 'o histórico diz que foi na separação');
+  r = ok(await sep(lmp, { endereco: l.find(x => x.codigo === 'TAPETE-01').sugestao }));
+  assert.equal(r.linhas.find(x => x.codigo === 'TAPETE-01').separado, 2);
+  assert.equal(r.linhas.find(x => x.codigo === 'TAPETE-01').enderecos.length, 1, 'prateleira vazia: guarda direto');
+  assert.equal((await sem()).length, 1, 'só falta o filme');
+  delete B.pedidos[540];
+
+  // contagem de produto em 2 endereços: a quantidade de cada um, o total vai para a contagem
+  const Y = (await sem())[0].sugestao;
+  ok(await api('vincularEndereco', { produtoId: cb.id, endereco: Y }, op.sessao));
+  await sql`delete from config where chave like 'CONTAGEM_%'`; await sql`update contagens set status='OK' where codigo='CB-1-CC' and status='PENDENTE'`;
+  const it = ok(await api('contagemDoDia', {}, op.sessao)).find(x => x.codigo === 'CB-1-CC');
+  assert.equal(it.enderecos.length, 2); assert.ok(it.enderecos.every(e => e.completo && e.quantidade === undefined), 'contagem cega: sem quantidade');
+  assert.match((await api('registrarContagem', { codigo: 'CB-1-CC', contado: 8, porEndereco: [{ endereco: X, quantidade: 3 }, { endereco: Y, quantidade: 4 }] }, op.sessao)).erro, /soma dos endereços/);
+  const c = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: 7, porEndereco: [{ endereco: X, quantidade: 3 }, { endereco: Y, quantidade: 4 }] }, op.sessao));
+  assert.equal(c.contado, 7);
+  const q2 = Object.fromEntries((await sql`select endereco, quantidade from produto_enderecos where produto_id=${cb.id}`).map(x => [x.endereco, Number(x.quantidade)]));
+  assert.deepEqual(q2, { [X]: 3, [Y]: 4 }, 'cada endereço fica com o que foi contado nele');
+  // limpa
+  await sql`update contagens set status='OK' where codigo='CB-1-CC' and status='PENDENTE'`;
+  await sql`delete from produto_enderecos`; await sql`delete from produtos where id in ('9101','9102','9103')`;
+  for (const g of guardados) await sql`insert into produto_enderecos ${sql(g)}`;
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

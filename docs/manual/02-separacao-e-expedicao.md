@@ -34,7 +34,7 @@ Para separar cada item:
 
 1. **Passo 1:** vá até a prateleira e **bipe a etiqueta do endereço** (não o produto).
    - Prateleira com dois produtos exige a etiqueta exata (A ou B). Com um produto só, vale qualquer etiqueta daquela prateleira.
-   - **Produto sem endereço:** a placa fica amarela ("Sem endereço"). Pegue onde ele estiver, toque "Peguei, confirmar a quantidade" e depois guarde numa prateleira em Endereços.
+   - **Produto sem endereço:** a placa fica amarela ("Sem endereço"). Pegue onde ele estiver e **bipe a etiqueta da prateleira de onde você pegou**: o produto passa a ficar nela (vira o endereço principal) e a linha segue como as outras. Se a prateleira já tem outro produto, bipe a etiqueta da metade (`…A` ou `…B`); com dois produtos, use outra prateleira. Se ele não estava em prateleira nenhuma, toque **Não está em prateleira** e confirme a quantidade à mão (conta em "Confirmados sem endereço" nos Indicadores).
 2. **Passo 2:** a tela confirma a etiqueta ("Etiqueta R1-LA-P1-2 confirmada"). Confira a quantidade (− e +) e toque **"Separei 2 un"**. Se bipou a prateleira errada, use "Bipar a etiqueta de novo". Item com 1 unidade já é confirmado no bipe.
 3. **Caixa de película** aparece sempre como caixa ("1 cx · 50 filmes"). Se ela não tem endereço próprio, a tela manda pegar no endereço do filme.
 4. A quantidade pega é descontada do endereço. Chegou a 0, o produto sai daquele endereço.

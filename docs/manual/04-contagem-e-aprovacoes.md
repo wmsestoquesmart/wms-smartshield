@@ -14,6 +14,7 @@ Como contar:
 2. Digite a quantidade. A contagem é **cega**: o saldo do Bling só aparece **depois** de confirmar, para não influenciar.
 3. Se bater, pronto. Se der diferença (qualquer uma, pequena ou grande), ela vai para **Aprovações**.
 
+- **Produto em 2 ou mais endereços:** aparece um campo para cada endereço. Bipe a etiqueta (ou toque no endereço), conte o que tem ali e digite; o total soma sozinho e é ele que vai para a contagem (continua cega). A quantidade de cada endereço também é atualizada em Endereços (endereço com 0 não é tirado: isso se faz em Endereços).
 - **Película:** o filme de uma caixa ligada entra na contagem com o nome da caixa. Conte **em caixas** (pode usar vírgula: 12,6 = 12 caixas e 30 filmes de uma caixa de 50); o WMS converte para filmes e compara com o Bling.
 
 ## Aprovações (admin)
