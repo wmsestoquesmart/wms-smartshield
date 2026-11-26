@@ -23,10 +23,9 @@ document.documentElement.setAttribute('data-theme',t==='claro'?'light':'dark');
 var c=null;try{c=localStorage.getItem('wms_cor')}catch(e){}if(!c)c='laranja';if(c!=='verde')document.documentElement.setAttribute('data-cor',c);
 var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='claro'?'#f4f4f0':'#0f0f0f';
 var ja=null;try{ja=sessionStorage.getItem('wms_abertura');sessionStorage.setItem('wms_abertura','1')}catch(e){}
-// app Android até o 14: o app fica abaixo da barra do Android, mas o WebView novo (140+) ainda informa a altura dela em
-// safe-area-inset e o topo ficava com o espaço em dobro (Xiaomi Android 10, 26/11/2026). Do Android 15 em diante o app é
-// desenhado por baixo da barra (edge-to-edge) e o espaço é necessário: lá vale o safe-area normal.
-var and=function(){var m=/Android (\d+)/.exec(navigator.userAgent),v=m?+m[1]:99;if(v<15&&(/; wv\)/.test(navigator.userAgent)||(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android')))document.documentElement.classList.add('app-android')};and();document.addEventListener('DOMContentLoaded',and);window.addEventListener('load',and);
+// app Android: sem o espaço da barra do Android no topo, em todos os celulares (o app 1.9+ esconde a barra; no Xiaomi
+// Android 10 o WebView novo informava a altura dela mesmo com a tela abaixo, e o espaço ficava em dobro). Pedido do Eduardo, 26/11/2026.
+var and=function(){if((/; wv\)/.test(navigator.userAgent)||(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android')))document.documentElement.classList.add('app-android')};and();document.addEventListener('DOMContentLoaded',and);window.addEventListener('load',and);
 if(ja||location.hash==='#bancada'||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('sem-abertura')})();
 </script>
 <style>
