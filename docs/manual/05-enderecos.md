@@ -20,7 +20,7 @@ O WMS também entende `r1 la p2 3`, `R1LAP23` e `R1.LA.P2.3`.
   - **Bipou um produto:** mostra **onde fica** (cada prateleira com principal/reserva e quantidade; tocar abre a prateleira), **tornar principal**, **tirar** e **Guardar em mais uma prateleira**. Produto sem endereço já abre o formulário de guardar.
 - **Sem endereço:** os produtos que a separação procura numa prateleira e que ainda não têm lugar, com o contador **"faltam N"**. Entram os produtos ligados com SKU e também o **filme** de uma caixa ligada (mesmo desligado, aparece com o nome da caixa) e o componente de um kit ligado ("componente de KIT-…"). **Não** entram a caixa de película (é pega no endereço do filme; se a caixa tiver endereço próprio, o filme sai da lista), os outros kits (são pegos nos componentes), as cópias de anúncio da Shopee nem produto sem SKU. O número do Início e dos Indicadores é o mesmo desta lista.
   - Cada produto é uma linha com a **prateleira livre mais perto no caminho** em destaque (uma diferente para cada um). Leve o produto até ela e toque em **Já guardei**: a linha sai da lista na hora e o contador "faltam N" diminui. Guardou em outro lugar? Toque em **usar outra**. Se não há prateleira vazia, a linha avisa e o botão **Escolher prateleira** abre a prateleira em Prateleiras.
-- **Etiquetas** (admin): imprime as etiquetas.
+- **Etiquetas** (admin): imprime as etiquetas. A etiqueta é do **lugar**: leva só o endereço (código de barras, rua, lado, prateleira, nível e a metade A/B), **nunca o nome do produto**, porque o produto pode mudar e a etiqueta fica na viga (27/11/2026).
 
 ## Principal e reserva
 

@@ -490,7 +490,7 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .ce-end .end{font-size:15px;padding:4px 10px}
 /* Prateleiras: começa pelo bipe; a prateleira aparece desenhada como se vê de frente (metades A e B no lado certo) */
 .pt-h{font-size:18px;margin:0 0 12px;letter-spacing:-.01em}
-.pt-ini .scan input{min-height:56px;font-size:17px}.pt-ini .scan button{width:60px}
+.pt-ini .scan>input{min-height:56px;font-size:17px}.pt-ini .scan>button{width:60px}
 .pt-ini>.note{margin:10px 0 0}
 .pt-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 4px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:0}
 .pt-row:last-child{border-bottom:0}.pt-row:hover{background:var(--hover-bg)}
@@ -3244,7 +3244,8 @@ const ladoTxt = (codigo, pos) => metFisica(codigo, pos) === 'E' ? 'esquerda' : '
 // Caixinha com a metade pintada (esquerda ou direita): desenho próprio, sai igual em qualquer impressora.
 const metIc = m => `<svg class="meti" viewBox="0 0 14 10" aria-hidden="true"><rect x="1" y="1" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="${m === 'E' ? 1 : 7}" y="1" width="6" height="8" fill="currentColor"/></svg>`;
 // Uma etiqueta de 150 x 20 mm. A seta aponta para cima: a etiqueta fica na viga da frente, logo abaixo dos produtos.
-// Prateleira dividida vira duas etiquetas: R3-LA-P2-2A (1ª metade do caminho) e R3-LA-P2-2B (2ª), cada uma com o seu produto.
+// Prateleira dividida vira duas etiquetas: R3-LA-P2-2A (1ª metade do caminho) e R3-LA-P2-2B (2ª). A etiqueta é do LUGAR:
+// nunca leva o nome do produto (o produto muda, a etiqueta fica na viga).
 // Com "A e B em todas" (padrão), toda localização sai com as duas: com 1 produto, qualquer uma serve na separação.
 function etiquetasDe(lista, todasAB = E.etqAB !== false) {
   const out = [];
@@ -3258,7 +3259,7 @@ function etiquetasDe(lista, todasAB = E.etqAB !== false) {
 function etiquetaHtml(e) {
   const m = String(e.codigo).match(END_RE), [rua, lado, prof, nivel] = m ? ['R' + +m[1], 'L' + m[2].toUpperCase(), 'P' + +m[3], m[4]] : ['', '', '', ''];
   const completo = e.codigo + (e.pos || '');
-  const desc = e.pos ? `<b>${metIc(metFisica(e.codigo, e.pos))} ${e.pos} · ${ladoTxt(e.codigo, e.pos).toUpperCase()}</b>${e.produto ? ' · ' + esc(e.produto.nome) : ''}`
+  const desc = e.pos ? `<b>${metIc(metFisica(e.codigo, e.pos))} ${e.pos} · ${ladoTxt(e.codigo, e.pos).toUpperCase()}</b>`
     : `Rua ${+m[1]} · ${lado === 'LA' ? 'lado esquerdo' : 'lado direito'} · prateleira ${+m[3]} · nível ${nivel}`;
   return `<div class="etq"><div class="etq-id"><b>${rua}</b><b>${lado}</b><b>${prof}</b></div><div class="etq-bar">${code128(completo)}<span>${esc(completo)}</span><span class="etq-desc">${desc}</span></div>
     <div class="etq-niv"><svg viewBox="0 0 12 9"><path d="M6 0 12 9H0z" fill="#000"/></svg><b>${nivel}${e.pos || ''}</b></div></div>`;
