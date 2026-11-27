@@ -488,6 +488,60 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .ce.on{border-color:var(--acc-text);box-shadow:0 0 0 1px var(--acc-text)}
 .ce-end{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;background:none;border:0;padding:0 0 6px;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ce-end .end{font-size:15px;padding:4px 10px}
+/* Prateleiras: começa pelo bipe; a prateleira aparece desenhada como se vê de frente (metades A e B no lado certo) */
+.pt-h{font-size:18px;margin:0 0 12px;letter-spacing:-.01em}
+.pt-ini .scan input{min-height:56px;font-size:17px}.pt-ini .scan button{width:60px}
+.pt-ini>.note{margin:10px 0 0}
+.pt-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 4px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:0}
+.pt-row:last-child{border-bottom:0}.pt-row:hover{background:var(--hover-bg)}
+.pt-row>.i{width:20px;height:20px;flex:none;color:var(--mute)}.pt-row>.i:last-child{width:16px;height:16px}
+.pt-row>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pt-row b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pt-row b.mono{font-family:var(--mono);letter-spacing:.02em}
+.pt-row small{font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-res{margin-top:8px}
+.pt-rec-cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}.pt-rec-cab h3{margin:0}
+.pt-rec-cab button{background:none;border:0;color:var(--mute);font:600 13px var(--font);padding:10px 4px;cursor:pointer}
+.pt-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.pt-cod{margin:0;font:700 28px/1.05 var(--mono);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.pt-nome{margin:0;font-size:19px;line-height:1.25;text-wrap:balance}
+.pt-top .note{margin-top:4px}
+.pt-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:50%;background:var(--card);color:var(--ink);cursor:pointer}
+.pt-x .i{width:18px;height:18px}
+.pt-desenho{display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid var(--line2);border-bottom:8px solid var(--line2);border-radius:10px 10px 4px 4px;background:var(--card2);overflow:hidden}
+.pt-desenho.um{grid-template-columns:1fr}
+.pt-slot{position:relative;display:flex;flex-direction:column;gap:8px;padding:30px 10px 12px;min-height:150px}
+.pt-slot+.pt-slot{border-left:2px dashed var(--line2)}
+.pt-lb{position:absolute;top:8px;left:10px;font:700 12px var(--font);color:var(--mute)}
+.pt-tile{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border:1.5px solid var(--line2);border-radius:var(--r-md);background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.pt-tile b{font-size:14.5px;line-height:1.25}.pt-tile .pt-q{font:700 20px/1.1 var(--font);font-variant-numeric:tabular-nums;margin-top:4px}.pt-tile small{font-size:12px;color:var(--mute)}
+.pt-tile .pt-q.vazio{font:500 13px var(--font);color:var(--mute)}
+.pt-tile.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.pt-livre{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;border:1.5px dashed var(--line2);border-radius:var(--r-md);background:transparent;color:var(--mute);font:600 14px var(--font);cursor:pointer}
+.pt-livre .i{width:20px;height:20px}.pt-livre span{display:flex;flex-direction:column;align-items:center}.pt-livre small{font-weight:500;font-size:12px}
+.pt-livre:hover{border-color:var(--acc);color:var(--acc-text)}
+.pt-sem{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}.pt-sem .pt-tile{flex:0 1 auto}
+.pt-frente{margin:8px 0 0;font-size:12.5px;color:var(--mute);text-align:center}
+.pt-det{margin-top:14px;padding:14px;border-radius:var(--r-md);background:var(--card2)}
+.pt-det-top{display:flex;flex-direction:column;gap:3px}.pt-det-top b{font-size:15.5px;line-height:1.3}.pt-det-top small{font-size:12.5px;color:var(--mute)}
+.pt-det .qtdend{display:flex;justify-content:space-between;margin-top:12px}
+.pt-campo{display:flex;flex-direction:column;gap:2px;margin-top:12px}.pt-campo .metades{margin-top:4px;align-self:flex-start}
+.pt-cl{font:600 13px var(--font);color:var(--mute)}
+.pt-tira{display:inline-flex;align-items:center;gap:6px;margin-top:14px;min-height:44px;padding:0 14px;border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);border-radius:999px;background:transparent;color:var(--bad);font:600 14px var(--font);cursor:pointer}
+.pt-tira .i{width:16px;height:16px}
+.pt-guardar{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.pt-guardar h3{margin:0 0 10px}
+.pt-ops{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.pt-chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;font-size:14px;color:var(--ink);cursor:pointer}.pt-chk input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+.pt-mais{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.pt-mais button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:999px;background:var(--card);color:var(--ink);font:600 13.5px var(--font);cursor:pointer}
+.pt-mais button .i{width:16px;height:16px}.pt-mais button.ruim{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.pt-sub{margin:4px 0 8px}
+.pt-ends{display:flex;flex-direction:column}
+.pt-end{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.pt-end:last-child{border-bottom:0}
+.pt-end-a{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pt-end-a .end{font-size:17px;padding:7px 11px}.pt-end-a .i{width:16px;height:16px;color:var(--mute);margin-left:auto}
+.pt-end-t{display:flex;flex-direction:column;gap:1px}.pt-end-t b{font-size:14px}.pt-end-t small{font-size:12.5px;color:var(--mute)}
+.pt-end-b{display:flex;gap:8px;flex-wrap:wrap;padding-left:2px}.pt-end-b .chip{min-height:36px;padding:0 12px;font-size:13px}
+body.com-lateral #app[data-tela=end] .pt-card,body.com-lateral #app[data-tela=end] .pt-busca,body.com-lateral #app[data-tela=end] .pt-rec{max-width:760px}
 /* Sem endereço: lista plana (uma linha de trabalho por produto): o produto, a prateleira em destaque e UMA ação */
 .se-it{display:grid;gap:12px;padding:18px 0;border-bottom:1px solid var(--line);transition:opacity .24s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1)}
 .se-it:last-child{border-bottom:0}
@@ -4317,7 +4371,7 @@ async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { to
 
 function telaEnd() {
   // Etiquetas (imprimir) só para o admin
-  const abas = { mapa: 'Mapa', onde: 'Onde fica / Guardar', sem: 'Sem endereço', ...(pode('enderecos') ? { etq: 'Etiquetas' } : {}) };
+  const abas = { mapa: 'Mapa', onde: 'Prateleiras', sem: 'Sem endereço', ...(pode('enderecos') ? { etq: 'Etiquetas' } : {}) };
   if (!abas[E.aba]) E.aba = 'mapa';
   guardaAbas(() => { $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === E.aba ? 'on' : ''}" data-ea="${k}">${v}</button>`).join('')}</div><div id="eb"></div>`; });
   document.querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { E.aba = b.dataset.ea; telaEnd(); });
@@ -4365,10 +4419,16 @@ function ligarGuardar(produtoId, depois) {
   qt.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } };
   setTimeout(() => focoAuto(en), 60);
 }
+// ============================================================ Prateleiras (antes "Onde fica / Guardar")
+// Últimas prateleiras e produtos abertos nesta aba (guardado só neste aparelho)
+const pratRec = () => { try { return JSON.parse(store.get('wms_prat_rec') || '[]'); } catch (e) { return []; } };
+const lembrarPrat = it => store.set('wms_prat_rec', JSON.stringify([it, ...pratRec().filter(x => x.k !== it.k)].slice(0, 6)));
+const ptQtd = q => q === null || q === undefined ? 'sem quantidade' : `${fmtN(q)} un`;
 async function endOnde(box) {
+  const recShelf = c => lembrarPrat({ k: 'e:' + c.endereco, t: 'e', cod: c.endereco, sub: c.produtos.length ? c.produtos.map(p => nomeCurto(p.nome)).join(' · ') : 'vazia' });
   async function lido(t) {
     await acao(box, async () => {
-      if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.posicao = lerEnd(t).pos; E.produto = null; E.resultados = []; vibrate(60); return; }
+      if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.posicao = lerEnd(t).pos; E.produto = null; E.resultados = []; E.sel = null; recShelf(E.conteudo); vibrate(60); return; }
       const rs = await call('buscarProduto', { termo: t, caixas: true });
       if (!rs.length) { E.resultados = []; return toast('Nada encontrado para "' + t + '"', 'bad'); }
       if (rs.length > 1) { E.resultados = rs; return; }
@@ -4378,50 +4438,80 @@ async function endOnde(box) {
   }
   async function escolher(p) {
     E.resultados = []; lembrarProduto(p);
-    if (!E.endereco) { E.produto = p; return; }
+    if (!E.endereco) { E.produto = p; lembrarPrat({ k: 'p:' + p.id, t: 'p', id: p.id, codigo: p.codigo || '', nome: p.nome || '' }); return; }
     await call('vincularEndereco', { produtoId: p.id, endereco: E.endereco + (E.posicao || ''), principal: E.principal });
-    E.focoQtd = p.id; // já pede a quantidade guardada
+    E.focoQtd = p.id; E.sel = p.id; // abre o produto guardado já pedindo a quantidade
     toast(`${p.codigo} guardado em ${E.endereco}`, 'ok'); vibrate([60, 40, 60]);
-    E.conteudo = await call('conteudoEndereco', { endereco: E.endereco });
+    E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); recShelf(E.conteudo);
+  }
+  const resultados = () => E.resultados.length ? `<div class="pt-res" role="list">${E.resultados.map((r, i) => `<button type="button" class="pt-row" data-r="${i}" role="listitem">${ic('caixa')}<span><b>${esc(nomeLegivel(r.nome))}</b><small>${esc(r.codigo || '(sem SKU)')}</small></span>${ic('seta-dir')}</button>`).join('')}</div>` : '';
+  // a prateleira desenhada como se vê de frente: inteira, ou as metades A e B no lado físico certo
+  function desenho(c) {
+    const ps = c.produtos, metades = ps.length > 1 || ps.some(p => p.metade);
+    const tile = p => `<button type="button" class="pt-tile${E.sel === p.id ? ' on' : ''}" data-sel="${esc(p.id)}" aria-pressed="${E.sel === p.id}">
+        <b>${esc(nomeCurto(p.nome))}</b><span class="pt-q${p.quantidade === null || p.quantidade === undefined ? ' vazio' : ''}">${ptQtd(p.quantidade)}</span><small>${p.principal ? 'principal' : 'reserva'}</small></button>`;
+    const livre = pos => `<button type="button" class="pt-livre" data-slot="${pos}">${ic('plus')}<span>Livre<small>guardar aqui</small></span></button>`;
+    if (!metades) return `<div class="pt-desenho um"><div class="pt-slot"><span class="pt-lb">Inteira</span>${ps.length ? tile(ps[0]) : livre('')}</div></div>`;
+    const ordem = ['A', 'B'].sort((a, b) => (metFisica(c.endereco, a) === 'E' ? -1 : 1) - (metFisica(c.endereco, b) === 'E' ? -1 : 1));
+    const sem = ps.filter(p => !p.metade);
+    const slot = pos => { const nela = ps.filter(p => POSICAO[p.metade] === pos);
+      return `<div class="pt-slot"><span class="pt-lb">${pos} · ${pos === 'A' ? '1ª' : '2ª'} metade</span>${nela.map(tile).join('') || livre(pos)}</div>`; };
+    return `<div class="pt-desenho">${ordem.map(slot).join('')}</div>${sem.length ? `<div class="pt-sem"><span>Sem metade marcada:</span>${sem.map(tile).join('')}</div>` : ''}`;
+  }
+  function detalhe(c) {
+    const p = c.produtos.find(x => x.id === E.sel); if (!p) return '';
+    return `<div class="pt-det" aria-live="polite"><div class="pt-det-top"><b>${esc(nomeLegivel(p.nome))}</b><small>${esc(p.codigo)} · ${p.principal ? 'endereço principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small></div>
+      <label class="qtdend">Quantidade nesta prateleira <input type="number" inputmode="numeric" min="0" data-qtd="${esc(p.id)}" value="${p.quantidade === null || p.quantidade === undefined ? '' : p.quantidade}" placeholder="—"></label>
+      <div class="pt-campo"><span class="pt-cl">Lugar na prateleira</span><span class="metades" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ['E', `A (${ladoTxt(c.endereco, 'A')})`], ['D', `B (${ladoTxt(c.endereco, 'B')})`]].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}">${v ? metIc(metFisica(c.endereco, POSICAO[v])) + ' ' : ''}${t}</button>`).join('')}</span></div>
+      <button type="button" class="pt-tira" data-tira="${esc(p.id)}">${ic('x')} Tirar desta prateleira</button></div>`;
   }
   function draw() {
-    const leitura = campoLeitura(lido, E.endereco ? 'Produto (nome ou SKU)' : 'Endereço ou produto',
+    const naPrat = !!(E.endereco && E.conteudo);
+    const leitura = campoLeitura(lido, naPrat ? 'Bipe o produto para guardar aqui' : 'Bipe a etiqueta ou o produto',
       p => acao(box, async () => { await escolher(p); draw(); }), { endereco: true });
-    let h = `<div class="card">${leitura.html}
-      ${E.endereco ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:400;font-size:14px;color:var(--ink)"><input type="checkbox" id="pp" style="width:22px;height:22px;flex:none" ${E.principal ? 'checked' : ''}><span>Guardar aqui como endereço <b>principal</b> (onde se pega no dia a dia)</span></label>
-        <div style="margin-top:10px"><div class="note">Guardar na prateleira:</div>${escolhaPos(E.endereco, E.posicao || '', 'data-gpos')}</div>` : ''}
-      <div class="note" style="margin-top:8px">${E.endereco ? 'Cada produto bipado fica guardado neste endereço. Bipe outro endereço para trocar de prateleira.'
-        : 'Bipe ou digite um endereço (ex.: R1-LA-P2-3) para ver e guardar produtos nele. Bipe um produto para ver onde ele fica.'}</div>
-      ${E.resultados.length ? `<div style="margin-top:8px">${E.resultados.map((r, i) => `<div class="prod" data-r="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div>` : ''}</div>`;
-    if (E.endereco && E.conteudo) {
-      const c = E.conteudo;
-      h += `<div class="card endbox"><div class="row"><div><h2 style="margin:0;font-family:ui-monospace,Consolas,monospace">${esc(c.endereco)}${E.posicao ? `<span style="color:var(--acc-text)">${E.posicao}</span>` : ''}</h2><div class="note">${descEnd(c.endereco)}${E.posicao ? ` · guardando na posição <b>${E.posicao}</b> (${E.posicao === 'A' ? '1ª metade do caminho' : '2ª metade do caminho'}, à ${ladoTxt(c.endereco, E.posicao)})` : ''}</div></div>
-          <button class="btn sec" id="fecha" style="flex:none;width:auto;margin:0;padding:10px 14px">Fechar</button></div>
-        <div class="list" style="margin-top:8px">${c.produtos.map(p => `<div class="it"><span><b>${esc(p.nome)}</b>${meia(p.metade, c.endereco)}<br><small class="note">${esc(p.codigo)} · ${p.principal ? 'principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small>
-          <br><label class="qtdend">Quantidade aqui <input type="number" inputmode="numeric" min="0" data-qtd="${esc(p.id)}" value="${p.quantidade === null || p.quantidade === undefined ? '' : p.quantidade}" placeholder="—"></label>
-          <br><span class="metades" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ['E', `A · 1ª (${ladoTxt(c.endereco, 'A')})`], ['D', `B · 2ª (${ladoTxt(c.endereco, 'B')})`]].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}">${v ? metIc(metFisica(c.endereco, POSICAO[v])) + ' ' : ''}${t}</button>`).join('')}</span></span>
-          <button class="chip" data-tira="${esc(p.id)}" style="flex:none">tirar</button></div>`).join('') || '<div class="note">Endereço vazio.</div>'}</div>
-        ${c.produtos.length > 1 ? `<div class="note" style="margin-top:8px">Dois produtos aqui? Marque A (a 1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha) ou B (a 2ª, à ${ladoTxt(c.endereco, 'B')}) em um deles: o outro vai sozinho para a outra posição. Depois imprima as etiquetas A e B.</div>` : ''}
-        ${c.produtos.length ? '<div class="note" style="margin-top:6px">A quantidade é descontada a cada separação. Chegou a 0, o produto sai deste endereço.</div>' : ''}
-        <button class="btn sec" id="hist1">Histórico deste endereço</button><div id="histbox"></div>
-        ${pode('enderecos') ? '<button class="btn sec" id="etq1">Imprimir a etiqueta deste endereço</button>' : ''}
-        ${pode('enderecos') && !c.produtos.length ? '<button class="btn sec" id="exc">Excluir este endereço</button>' : ''}</div>`;
+    let h = '';
+    if (naPrat) {
+      const c = E.conteudo; if (c.produtos.length === 1 && !E.sel) E.sel = c.produtos[0].id;
+      h = `<div class="card pt-card"><div class="pt-top"><div><h2 class="pt-cod">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}</div></div>
+          <button type="button" class="pt-x" id="fecha" aria-label="Fechar a prateleira">${ic('x')}</button></div>
+        ${desenho(c)}<p class="pt-frente">Como você vê de frente${c.produtos.length > 1 ? '. Toque num produto para mudar a quantidade ou o lugar' : ''}.</p>
+        ${detalhe(c)}
+        <div class="pt-guardar"><h3>Guardar produto aqui</h3>${leitura.html}${resultados()}
+          <div class="pt-ops"><label class="pt-chk"><input type="checkbox" id="pp" ${E.principal ? 'checked' : ''}><span>Como endereço <b>principal</b> (onde se pega no dia a dia)</span></label>
+          ${c.produtos.length ? `<div class="pt-campo"><span class="pt-cl">Em que parte</span>${escolhaPos(c.endereco, E.posicao || '', 'data-gpos')}</div>` : ''}</div></div>
+        <div class="pt-mais"><button type="button" id="hist1">${ic('clock')} Histórico</button>${pode('enderecos') ? `<button type="button" id="etq1">${ic('nota')} Imprimir etiqueta</button>` : ''}${pode('enderecos') && !c.produtos.length ? `<button type="button" id="exc" class="ruim">${ic('apagar')} Excluir endereço</button>` : ''}</div><div id="histbox"></div></div>`;
     } else if (E.produto) {
       const p = E.produto, l = p.enderecos || [];
-      h += `<div class="card"><b style="font-size:17px">${esc(p.nome)}</b><div class="sku note">${esc(p.codigo)}</div><div id="ritp"></div>
-        <div class="list" style="margin-top:8px">${l.map(e => `<div class="it"><span><span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span> <small class="note">${e.principal ? 'principal' : 'reserva'}</small></span>
-          <span class="chips" style="flex:none">${e.principal ? '' : `<button class="chip" data-pri="${esc(e.codigo)}">tornar principal</button>`}<button class="chip" data-tirap="${esc(e.codigo)}">tirar</button></span></div>`).join('')}</div>
-        ${l.length ? `<label for="novo">Adicionar endereço</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Adicionar</button></div>` : formGuardar()}
-        <button class="btn sec" id="histp">Histórico deste produto nos endereços</button><div id="histboxp"></div></div>`;
+      h = `<div class="card pt-busca">${leitura.html}${resultados()}</div>
+        <div class="card pt-card"><div class="pt-top"><div><h2 class="pt-nome">${esc(nomeLegivel(p.nome))}</h2><div class="note">${esc(p.codigo || '(sem SKU)')}</div><div id="ritp"></div></div>
+          <button type="button" class="pt-x" id="fechap" aria-label="Fechar o produto">${ic('x')}</button></div>
+        ${l.length ? `<h3 class="pt-sub">Onde fica</h3><div class="pt-ends">${l.map(e => `<div class="pt-end"><button type="button" class="pt-end-a" data-abre="${esc(e.codigo)}" aria-label="Abrir a prateleira ${esc(e.completo || e.codigo)}">
+            <span class="end${e.principal ? '' : ' res'}">${esc(e.completo || e.codigo)}</span><span class="pt-end-t"><b>${e.principal ? 'Principal' : 'Reserva'}</b><small>${ptQtd(e.quantidade)}</small></span>${ic('seta-dir')}</button>
+            <span class="pt-end-b">${e.principal ? '' : `<button type="button" class="chip" data-pri="${esc(e.codigo)}">tornar principal</button>`}<button type="button" class="chip" data-tirap="${esc(e.codigo)}">tirar</button></span></div>`).join('')}</div>
+          <label for="novo" class="pt-cl" style="display:block;margin-top:14px">Guardar em mais uma prateleira</label><div class="row"><input id="novo" placeholder="R1-LA-P2-3" autocapitalize="characters" autocomplete="off"><button class="btn" id="add" style="flex:none;width:auto;margin:0;padding:11px 16px">Guardar</button></div>` : formGuardar()}
+        <div class="pt-mais"><button type="button" id="histp">${ic('clock')} Histórico deste produto</button></div><div id="histboxp"></div></div>`;
+    } else {
+      const rec = pratRec();
+      h = `<div class="card pt-busca pt-ini"><h2 class="pt-h">Bipe uma etiqueta ou um produto</h2>${leitura.html}${resultados()}
+          <p class="note">A etiqueta abre a prateleira e o que tem nela. O produto mostra em que prateleira ele fica.</p></div>
+        ${rec.length ? `<div class="card pt-rec"><div class="pt-rec-cab"><h3>Abertos há pouco</h3><button type="button" id="reclimpa">Limpar</button></div><div role="list">${rec.map((x, i) => `<button type="button" class="pt-row" data-rec="${i}" role="listitem">${ic(x.t === 'e' ? 'map-pin' : 'caixa')}<span>${x.t === 'e' ? `<b class="mono">${esc(x.cod)}</b><small>${esc(x.sub)}</small>` : `<b>${esc(nomeLegivel(x.nome))}</b><small>${esc(x.codigo || '(sem SKU)')}</small>`}</span>${ic('seta-dir')}</button>`).join('')}</div></div>` : ''}`;
     }
     box.innerHTML = h; leitura.bind();
     if ($('#ritp')) call('ritmoProduto', { produtoId: E.produto.id }).then(r => { const el = $('#ritp'); if (el && r) el.innerHTML = ritmoTxt(r, 0); }).catch(() => {});
     document.querySelectorAll('[data-r]').forEach(el => el.onclick = async () => { await acao(box, () => escolher(E.resultados[+el.dataset.r])); draw(); });
+    document.querySelectorAll('[data-rec]').forEach(el => el.onclick = async () => { const x = pratRec()[+el.dataset.rec]; if (!x) return;
+      if (x.t === 'e') return lido(x.cod);
+      await acao(box, async () => { const p = await call('produtoResumo', { id: x.id }); E.endereco = null; E.conteudo = null; await escolher(p); }); draw(); });
+    const rl = $('#reclimpa'); if (rl) rl.onclick = () => { store.set('wms_prat_rec', null); draw(); };
+    document.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { E.sel = E.sel === b.dataset.sel ? null : b.dataset.sel; draw(); });
+    document.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { E.posicao = b.dataset.slot; draw(); const i = $('#cod'); if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+    document.querySelectorAll('[data-abre]').forEach(b => b.onclick = () => { E.produto = null; lido(b.dataset.abre); });
     const pp = $('#pp'); if (pp) pp.onchange = () => { E.principal = pp.checked; };
     document.querySelectorAll('[data-gpos]').forEach(b => b.onclick = () => { E.posicao = b.dataset.gpos; draw(); });
-    const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; E.posicao = ''; draw(); };
+    const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; E.posicao = ''; E.sel = null; draw(); };
+    const fechap = $('#fechap'); if (fechap) fechap.onclick = () => { E.produto = null; draw(); };
     document.querySelectorAll('[data-tira]').forEach(b => b.onclick = async () => {
-      await acao(box, async () => { await call('desvincularEndereco', { produtoId: b.dataset.tira, endereco: E.endereco }); E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); toast('Tirado de ' + E.endereco, 'ok'); }); draw();
+      await acao(box, async () => { await call('desvincularEndereco', { produtoId: b.dataset.tira, endereco: E.endereco }); E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); E.sel = null; recShelf(E.conteudo); toast('Tirado de ' + E.endereco, 'ok'); }); draw();
     });
     document.querySelectorAll('[data-met]').forEach(b => b.onclick = async () => {
       await acao(box, async () => { E.conteudo = await call('metadeEndereco', { produtoId: b.dataset.met, endereco: E.endereco, metade: b.dataset.v }); toast('Lugar na prateleira salvo', 'ok'); }); draw();
@@ -4429,25 +4519,26 @@ async function endOnde(box) {
     document.querySelectorAll('[data-qtd]').forEach(i => {
       const salva = () => { const v = i.value.trim(); if (v === String(i.defaultValue)) return;
         acao(box, async () => { E.conteudo = await call('quantidadeEndereco', { produtoId: i.dataset.qtd, endereco: E.endereco, quantidade: v === '' ? null : Number(v) });
-          toast(v === '0' ? 'Zerou: o produto saiu deste endereço' : 'Quantidade salva', 'ok'); draw(); }); };
+          toast(v === '0' ? 'Zerou: o produto saiu desta prateleira' : 'Quantidade salva', 'ok'); draw(); }); };
       i.onchange = salva; i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); i.blur(); } };
       if (E.focoQtd === i.dataset.qtd) { E.focoQtd = null; setTimeout(() => i.focus(), 60); }
     });
-    if (E.endereco) ligarHist($('#hist1'), $('#histbox'), { endereco: E.endereco });
-    if (E.produto) ligarHist($('#histp'), $('#histboxp'), { produtoId: E.produto.id }, true);
+    if (naPrat) ligarHist($('#hist1'), $('#histbox'), { endereco: E.endereco });
+    if (E.produto && !naPrat) ligarHist($('#histp'), $('#histboxp'), { produtoId: E.produto.id }, true);
     const e1 = $('#etq1'); if (e1) e1.onclick = () => acao(box, async () => { const l = await call('etiquetas', { rua: +E.endereco.match(/^R(\d+)/)[1] }); imprimirEtiquetas(l.filter(x => x.codigo === E.endereco)); });
-    const exc = $('#exc'); if (exc) exc.onclick = async () => { await acao(box, async () => { await call('excluirEndereco', { endereco: E.endereco }); toast(E.endereco + ' excluído', 'ok'); E.endereco = null; E.conteudo = null; }); draw(); };
+    const exc = $('#exc'); if (exc) exc.onclick = async () => { if (!await confirmar({ titulo: `Excluir ${E.endereco}?`, perigo: true, ok: 'Excluir', corpo: '<p>A prateleira some do mapa e a etiqueta impressa dela deixa de valer.</p>' })) return;
+      await acao(box, async () => { await call('excluirEndereco', { endereco: E.endereco }); toast(E.endereco + ' excluído', 'ok'); store.set('wms_prat_rec', JSON.stringify(pratRec().filter(x => x.k !== 'e:' + E.endereco))); E.endereco = null; E.conteudo = null; }); draw(); };
     const muda = async (fn, msg) => { await acao(box, async () => { const r = await fn(); E.produto.enderecos = r.enderecos; toast(msg, 'ok'); }); draw(); };
     document.querySelectorAll('[data-pri]').forEach(b => b.onclick = () => muda(() => call('vincularEndereco', { produtoId: E.produto.id, endereco: b.dataset.pri, principal: true }), b.dataset.pri + ' agora é o principal'));
     document.querySelectorAll('[data-tirap]').forEach(b => b.onclick = () => muda(() => call('desvincularEndereco', { produtoId: E.produto.id, endereco: b.dataset.tirap }), 'Tirado de ' + b.dataset.tirap));
-    if (E.produto && !(E.produto.enderecos || []).length) ligarGuardar(E.produto.id, r => { E.produto.enderecos = r.enderecos; draw(); });
+    if (E.produto && !naPrat && !(E.produto.enderecos || []).length) ligarGuardar(E.produto.id, r => { E.produto.enderecos = r.enderecos; draw(); });
     const add = $('#add');
     if (add) {
-      const ok = () => { const v = $('#novo').value.trim(); if (!v) return; muda(() => call('vincularEndereco', { produtoId: E.produto.id, endereco: v }), 'Endereço adicionado'); };
+      const ok = () => { const v = $('#novo').value.trim(); if (!v) return; muda(() => call('vincularEndereco', { produtoId: E.produto.id, endereco: v }), 'Guardado em ' + v); };
       add.onclick = ok; $('#novo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
     }
   }
-  if (E.endereco) { try { E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); } catch (e) { E.endereco = null; E.conteudo = null; toast(e.message, 'bad'); } }
+  if (E.endereco) { try { E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); recShelf(E.conteudo); } catch (e) { E.endereco = null; E.conteudo = null; toast(e.message, 'bad'); } }
   draw();
 }
 
@@ -5388,12 +5479,12 @@ async function telaIndic() {
     ${totMov ? `<div class="u-cab2"><h4 class="u-h4">Divisão do trabalho</h4><div class="ix-leg u-leg"><span><i class="u-sw u-wm"></i>Guardados</span><span><i class="u-sw u-ne"></i>Separação</span><span><i class="u-sw u-am"></i>Acertos</span><span><i class="u-sw u-tm"></i>Tirados à mão</span></div></div>
     <div class="u-prop" aria-hidden="true">${[[guard, 'u-wm'], [sepN, 'u-ne'], [acertos, 'u-am'], [tirados, 'u-tm']].filter(([v]) => v).map(([v, c]) => `<i class="${c}" style="flex:${v}"></i>`).join('')}</div>` : ''}
     <div class="u-tiles u-t4">
-      <div class="u-t tw"><b>${n(guard)}</b><span>Guardados</span><small>colocados numa prateleira (recebimento, Onde fica ou bipando na separação)</small></div>
+      <div class="u-t tw"><b>${n(guard)}</b><span>Guardados</span><small>colocados numa prateleira (recebimento, Prateleiras ou bipando na separação)</small></div>
       <div class="u-t tn"><b>${n(sepN)}</b><span>Pegos na separação</span><small>baixas na prateleira ao separar${zerouSep ? `; ${n(zerouSep)} ${zerouSep === 1 ? 'delas zerou' : 'delas zeraram'} a prateleira` : ''}</small></div>
       <div class="u-t tq"><b>${n(acertos)}</b><span>Acertos</span><small>quantidade corrigida, posição A/B ou endereço principal trocado</small></div>
       <div class="u-t tn"><b>${n(tirados)}</b><span>Tirados à mão</span><small>${limpos ? `alguém tirou da prateleira (ex.: mudou de lugar); mais ${n(limpos)} ${limpos === 1 ? 'tirado' : 'tirados'} pelo sistema (saldo zerou no Bling ou separação desfeita)` : 'alguém tirou o produto da prateleira (ex.: mudou de lugar)'}</small></div></div>
     ${criou || excluiu ? `<p class="note u-nota2">Mapa: ${plural(criou, 'endereço criado', 'endereços criados')}${excluiu ? `, ${plural(excluiu, 'excluído', 'excluídos')}` : ''} no período (não entra nos números acima).</p>` : ''}
-    <p class="note ix-dica">Cada número é uma mudança registrada no histórico da prateleira (não a soma das unidades). O histórico completo fica em Endereços › Onde fica.</p>`;
+    <p class="note ix-dica">Cada número é uma mudança registrada no histórico da prateleira (não a soma das unidades). O histórico completo fica em Endereços › Prateleiras.</p>`;
   // ---- curva ABC: poucos produtos fazem quase tudo o que sai
   const ar = r.abcResumo || null, totAbc = ar ? ar.total : r.abc.reduce((a, x) => a + x.qtd, 0);
   const nA = ar ? ar.A.produtos : r.abc.filter(x => x.classe === 'A').length;

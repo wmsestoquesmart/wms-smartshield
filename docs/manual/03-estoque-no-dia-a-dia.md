@@ -33,7 +33,7 @@ Mesma ideia da saída, ao contrário: soma no estoque e espera a aprovação de 
 - **Entrada:** soma no Bling com motivo (compra, devolução, produção ou outro com observação). Caixa de película entra nos filmes.
 - **Acertar saldo:** você informa o **total certo** e o WMS lança **só a diferença**. Se o saldo do Bling mudou desde que a tela mostrou (uma venda no meio), ele recusa e pede para conferir de novo. Caixa de película não tem acerto: acerte o filme.
 
-Entrada e acerto não mexem na quantidade das prateleiras (essa fica em Endereços › Onde fica).
+Entrada e acerto não mexem na quantidade das prateleiras (essa fica em Endereços › Prateleiras).
 
 O histórico de entradas (e acertos, para o admin) fica embaixo da tela. O botão **Filtros** dele escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha); **Ver mais** mostra as mais antigas.
 

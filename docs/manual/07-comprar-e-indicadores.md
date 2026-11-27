@@ -39,7 +39,7 @@ No celular continua com os cards, a situação do estoque e os próximos pedidos
 
 **Baixar Excel** gera uma planilha (.xlsx) com a mesma lista do Copiar (os marcados ou, sem marcados, os vermelhos e amarelos), só com duas colunas: **nome do produto** e **quantidade de filmes** (outro produto, em unidades). No computador o arquivo vai para Downloads; no app do celular ele abre direto (dali dá para compartilhar). Precisa de internet.
 
-O Início do admin mostra "N produtos para comprar agora". Em Endereços › Onde fica aparece "Acaba em ~N meses".
+O Início do admin mostra "N produtos para comprar agora". Em Endereços › Prateleiras aparece "Acaba em ~N meses".
 
 ## Indicadores
 
