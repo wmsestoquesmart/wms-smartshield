@@ -27,6 +27,19 @@ jobs:
             echo "::error::Falta o segredo SUPABASE_DB_URL (Settings › Secrets and variables › Actions)."
             exit 1
           fi
+          # confere o formato sem mostrar a senha
+          U="$SUPABASE_DB_URL"; ok=1
+          case "$U" in postgresql://*|postgres://*) ;; *) echo "::error::O endereço tem que começar com postgresql:// (sem aspas nem espaço antes)."; ok=0;; esac
+          case "$U" in *' '*) echo "::error::Há espaço no endereço (no começo, no fim ou na senha)."; ok=0;; esac
+          case "$U" in *'"'*|*"'"*) echo "::error::Há aspas no endereço: cole sem aspas."; ok=0;; esac
+          case "$U" in *'['*|*']'*) echo "::error::Ficaram colchetes [ ] no endereço: troque [YOUR-PASSWORD] pela senha, sem os colchetes."; ok=0;; esac
+          RESTO="${U#*://}"; USUARIO="${RESTO%%:*}"; DEPOIS="${RESTO##*@}"; SENHA="${RESTO#*:}"; SENHA="${SENHA%@*}"
+          echo "Usuário: $USUARIO"; echo "Servidor: $DEPOIS"; echo "Senha: ${#SENHA} caracteres"
+          [ "$(printf %s "$RESTO" | tr -cd @ | wc -c)" -gt 1 ] && { echo "::error::A senha tem @: troque cada @ da senha por %40."; ok=0; }
+          case "$USUARIO" in postgres.*) ;; *) echo "::error::O usuário tem que ser postgres.<id do projeto> (copie do Session pooler)."; ok=0;; esac
+          case "$DEPOIS" in *pooler.supabase.com:5432/postgres*) ;; *) echo "::error::O servidor tem que ser o Session pooler (…pooler.supabase.com:5432/postgres)."; ok=0;; esac
+          [ "$ok" = 1 ] || exit 1
+          echo "Formato certo. Se o próximo passo disser 'password authentication failed', a senha não é a do banco (ou acabou de ser trocada: espere 5 min)."
 
       - name: Copiar o banco (pg_dump 17, igual ao Supabase)
         env:
