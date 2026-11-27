@@ -12,7 +12,11 @@ O WMS também entende `r1 la p2 3`, `R1LAP23` e `R1.LA.P2.3`.
 
 ## Abas
 
-- **Mapa** (abre primeiro): as ruas e prateleiras, com vista 3D. Tocar num endereço destaca ele e mostra o que tem lá; tocar **de novo no mesmo endereço** ou **num lugar vazio** (chão, fora das estantes) solta a seleção e todas as caixas voltam a aparecer. O painel ao lado mostra o endereço, as metades A e B (na ordem em que se vê de frente), cada produto com o nome por extenso, o SKU, se é o endereço principal e a quantidade guardada ali; o **X** fecha e volta ao mapa todo. Procurando um produto, aparecem os endereços dele (tocar abre o endereço). O admin cria endereços aqui. Há também o botão que **tira dos endereços os produtos com saldo zero no Bling**.
+- **Mapa** (abre primeiro, refeito em 27/11/2026): a **planta do armazém vista de cima**, leve em qualquer celular. Cada rua é um corredor com o lado **LA** à esquerda e o **LB** à direita; cada bloco é uma prateleira (o número é a P), com a **P1 embaixo, perto da entrada** e das bancadas B1 e B2. A cor diz a ocupação: **laranja cheio** = todos os níveis com produto, **laranja claro** = alguns, **branco** = vazia. Em cima, "N de M lugares com produto".
+  - **Tocar numa prateleira** abre o painel (no celular embaixo da planta, no computador ao lado) com a prateleira **de frente**: os níveis empilhados (o mais alto em cima), cada um com o produto e a quantidade, e as metades **A** e **B** no lado em que se vê. Tocar num nível abre ele em **Prateleiras** para guardar, tirar ou mudar a quantidade. O **X** fecha.
+  - **Achar produto ou endereço:** bipe ou digite. Produto: as prateleiras dele ficam com **borda azul** e o painel lista onde fica (tocar abre a prateleira). Endereço: abre a prateleira com o nível destacado.
+  - **Ver em 3D** abre o mapa 3D de antes (girar, aproximar, tela cheia); **Voltar para a planta** fecha.
+  - **Criar endereços** e **Liberar endereços sem estoque** saíram do Mapa: ficam na engrenagem **Ajustes** ao lado do título Endereços (só administrador).
 - **Prateleiras** (antes "Onde fica / Guardar", 27/11/2026): começa com um campo grande **"Bipe a etiqueta ou o produto"** e, embaixo, os **abertos há pouco** neste celular (toque para voltar a eles; "Limpar" apaga a lista).
   - **Bipou uma etiqueta:** a prateleira aparece **desenhada como você vê de frente**: inteira, ou as metades **A** e **B** cada uma no seu lado (no lado esquerdo da rua a A fica à esquerda; no direito, à direita). Cada produto mostra a quantidade e se é principal ou reserva. Toque num produto para mudar a **quantidade**, o **lugar** (Inteira, A ou B) ou **tirar desta prateleira**. Metade livre mostra **Livre · guardar aqui**: tocar já escolhe aquela metade e vai para o campo de bipar.
   - **Guardar produto aqui:** bipe o produto (ou busque pelo nome). Dá para marcar como endereço **principal** e escolher em que parte (bipar a etiqueta `…2A`/`…2B` já escolhe sozinho). Depois de guardar, a tela já pede a quantidade.
@@ -32,7 +36,7 @@ O WMS também entende `r1 la p2 3`, `R1LAP23` e `R1.LA.P2.3`.
 - Só o admin **cria e exclui** endereços, e só dá para excluir endereço **vazio**.
 - Qualquer usuário guarda e tira produtos.
 - A separação desconta a quantidade do endereço; chegou a 0, o produto sai dele.
-- Produto com saldo **zero no Bling** sai de todos os endereços (caixa de película: pelo saldo dos filmes). Isso roda ao atualizar a separação e no botão do Mapa.
+- Produto com saldo **zero no Bling** sai de todos os endereços (caixa de película: pelo saldo dos filmes). Isso roda ao atualizar a separação e no botão de Endereços › Ajustes.
 - Tudo fica no **histórico do endereço**: guardar, tirar, quantidade, posição, principal, separação (com o pedido), saldo zerado, criar e excluir.
 
 ## Etiquetas

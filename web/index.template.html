@@ -488,6 +488,40 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .ce.on{border-color:var(--acc-text);box-shadow:0 0 0 1px var(--acc-text)}
 .ce-end{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;background:none;border:0;padding:0 0 6px;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ce-end .end{font-size:15px;padding:4px 10px}
+/* Mapa: planta de cima */
+.pl-tela{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.pl-tela>.card{margin:0}
+@media (min-width:1024px){body.com-lateral .pl-tela{grid-template-columns:minmax(0,1fr) 360px;align-items:start}body.com-lateral .pl-painel{position:sticky;top:96px}}
+.pl-resumo{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0 6px;font-size:14px;color:var(--mute)}.pl-resumo b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pl-rolar{overflow-x:auto;margin:0 -4px;padding:4px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.pl-svg{display:block;width:100%;height:auto;margin:0 auto;font-family:var(--font);user-select:none;-webkit-user-select:none}
+.pl-corr{fill:color-mix(in srgb,var(--line) 55%,transparent)}
+.pl-rua{font:700 11px var(--font);fill:var(--mute);letter-spacing:.06em}.pl-lado{font:700 10px var(--mono);fill:var(--mute)}
+.pl-b{cursor:pointer;outline:none}
+.pl-b rect{fill:var(--card);stroke:var(--line2);stroke-width:1.5;transition:fill .15s ease,stroke .15s ease}
+.pl-b text{font:700 11px var(--mono);fill:var(--mute);pointer-events:none}
+.pl-b.parte rect{fill:color-mix(in srgb,var(--acc) 30%,var(--card));stroke:color-mix(in srgb,var(--acc) 55%,var(--line2))}.pl-b.parte text{fill:var(--acc-text)}
+.pl-b.cheia rect{fill:var(--acc);stroke:var(--acc)}.pl-b.cheia text{fill:var(--acc-ink)}
+.pl-b.achado rect{stroke:var(--m3-achado,#1d6fe0);stroke-width:3.5}
+.pl-b.on rect{stroke:var(--ink);stroke-width:3.5}
+.pl-b:hover rect,.pl-b:focus-visible rect{stroke:var(--ink)}
+.pl-banc rect{fill:var(--card2);stroke:var(--line2)}.pl-banc text{font:700 10px var(--font);fill:var(--mute)}
+.pl-ent{font:600 11px var(--font);fill:var(--mute)}
+.pl-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--mute)}
+.pl-leg span{display:inline-flex;align-items:center;gap:6px}.pl-leg i{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--line2);background:var(--card)}
+.pl-leg i.parte{background:color-mix(in srgb,var(--acc) 30%,var(--card));border-color:color-mix(in srgb,var(--acc) 55%,var(--line2))}.pl-leg i.cheia{background:var(--acc);border-color:var(--acc)}.pl-leg i.achado{border:3px solid var(--m3-achado,#1d6fe0)}
+.pl-dica{display:flex;gap:10px;align-items:flex-start;color:var(--mute);font-size:14px;line-height:1.4}.pl-dica p{margin:0}.pl-dica .i{flex:none;width:20px;height:20px;color:var(--acc-text);margin-top:1px}
+.pl-frente{display:flex;flex-direction:column;border:2px solid var(--line2);border-bottom-width:8px;border-radius:10px 10px 4px 4px;overflow:hidden;background:var(--card2)}
+.pl-niv{display:flex;align-items:stretch;gap:10px;min-height:62px;padding:8px 10px;border:0;border-bottom:2px solid var(--line2);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pl-niv:last-child{border-bottom:0}.pl-niv:hover{background:var(--hover-bg)}.pl-niv.foco{background:color-mix(in srgb,var(--m3-achado,#1d6fe0) 12%,transparent)}
+.pl-niv>.i{align-self:center;width:16px;height:16px;color:var(--mute);flex:none}
+.pl-n{align-self:center;flex:none;width:30px;font:700 13px var(--mono);color:var(--mute)}
+.pl-cont{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pl-cont.div{display:grid;grid-template-columns:1fr 1fr}
+.pl-um,.pl-meia{display:flex;flex-direction:column;gap:1px;min-width:0;padding:6px 8px;border-radius:var(--r-sm);background:var(--card);border:1px solid var(--line)}
+.pl-um b,.pl-meia b{font-size:13.5px;line-height:1.2}.pl-um small,.pl-meia small{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.pl-meia em{font:700 11px var(--mono);font-style:normal;color:var(--mute)}
+.pl-vz{font-size:13px;color:var(--mute)}.pl-niv.vaz .pl-cont{opacity:.85}
+.pl-sem{grid-column:1/-1;font-size:12px;color:var(--warn)}
 /* Etiquetas: grade de cada lado da rua (prateleiras em colunas, níveis em linhas) */
 .eg-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}.eg-topo h3{margin:0}
 .eg-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:11.5px;font-variant-numeric:tabular-nums}
@@ -511,7 +545,7 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .eg-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12.5px;color:var(--mute)}
 .eg-leg>span{display:inline-flex;align-items:center;gap:6px}.eg-leg .eg-cel{width:22px;min-height:22px;height:22px;cursor:default}.eg-leg .eg-cel .i{width:13px;height:13px}.eg-leg .eg-cel>i{width:6px;height:6px}
 .etq-tela:has(.etq-flut){padding-bottom:84px}
-body.com-lateral .etq-tela{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}body.com-lateral .etq-tela>.card{margin:0}body.com-lateral .etq-tela>.card:nth-child(2){position:sticky;top:96px}
+@media (min-width:1024px){body.com-lateral .etq-tela{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}body.com-lateral .etq-tela>.card{margin:0}body.com-lateral .etq-tela>.card:nth-child(2){position:sticky;top:96px}}
 @media (max-width:767px){body:has(#barra:not([hidden])) .etq-tela:has(.etq-flut){padding-bottom:164px}}
 /* Prateleiras: começa pelo bipe; a prateleira aparece desenhada como se vê de frente (metades A e B no lado certo) */
 .pt-h{font-size:18px;margin:0 0 12px;letter-spacing:-.01em}
@@ -2161,8 +2195,9 @@ const GRUPOS_CFG = {
   contagem: { titulo: 'Ajustes da Contagem', abas: ['regras'] },
   produtos: { titulo: 'Ajustes dos Produtos', abas: ['prods', 'medidas'] },
   ritmo: { titulo: 'Ajustes do Comprar', abas: ['compra'] },
+  end: { titulo: 'Ajustes dos Endereços', abas: ['ends'] },
 };
-const CFG_DA_TELA = { separar: 'separar', contagem: 'contagem', produtos: 'produtos', ritmo: 'ritmo' };
+const CFG_DA_TELA = { separar: 'separar', contagem: 'contagem', produtos: 'produtos', ritmo: 'ritmo', end: 'end' };
 const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', ritmo: 'Comprar', produtos: 'Produtos', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
 function render() {
   S.ver = (S.ver || 0) + 1; // resposta atrasada de outra tela não desenha por cima desta
@@ -4391,7 +4426,7 @@ function descEnd(c) { const m = String(c).match(END_RE); return m ? `Rua ${+m[1]
 const meia = (m, cod) => m ? `<span class="meia">${metIc(metFisica(cod, POSICAO[m]))} posição ${POSICAO[m]}</span>` : '';
 const qtdTxt = q => q === null || q === undefined ? '' : ` <small class="note">· ${Number(q).toLocaleString('pt-BR')} aqui</small>`;
 const endTxt = l => ic('map-pin') + ' ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.completo || e.codigo)}</span>${qtdTxt(e.quantidade)}`).join(' ') + (l.length > 1 ? ' <small class="note">(destacado = principal)</small>' : '');
-const E = { aba: 'mapa', vista: '3d', endereco: null, conteudo: null, produto: null, resultados: [], principal: false };
+const E = { aba: 'mapa', vista: 'planta', endereco: null, conteudo: null, produto: null, resultados: [], principal: false };
 function abrirEnd(aba, patch) { Object.assign(E, { aba }, patch || {}); if (S.tela !== 'end') ir('end'); else telaEnd(); }
 async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { toast(e.message, 'bad'); } finally { busy(el, false); } }
 
@@ -4568,56 +4603,124 @@ async function endOnde(box) {
   draw();
 }
 
+// Mapa: abre na PLANTA DE CIMA (leve em qualquer celular). Cada prateleira (rua · lado · P) é um bloco colorido pela
+// ocupação dos níveis; a entrada e as bancadas ficam embaixo, como na rota da separação. Tocar abre o painel com a
+// prateleira de frente (níveis empilhados, metades A/B no lado certo). "Ver em 3D" abre o 3D de antes.
+// Criar endereços e liberar sem estoque ficam em Ajustes (engrenagem), só admin.
+const PL = { W: 34, H: 40, CORR: 26, GAP: 22, PAD: 16 }; // medidas do desenho (px), não do armazém
 async function endMapa(box) {
-  if (E.vista !== 'lista') carregar3d().catch(() => {}); // o 3D baixa junto com a lista, sem um esperar o outro
-  // A última lista abre o mapa na hora; a nova chega por trás e só redesenha se mudou (e ninguém está com um endereço aberto).
+  if (E.vista === '3d') carregar3d().catch(() => {});
   let l = E.lista;
   if (!l) { box.innerHTML = esqueleto('mapa'); try { l = E.lista = await call('enderecos'); } catch (e) { return mostrarErro(box, e, () => endMapa(box)); } }
   else call('enderecos').then(n => { if (JSON.stringify(n) === JSON.stringify(E.lista)) return; E.lista = n;
-    if (box.isConnected && E.aba === 'mapa' && !document.querySelector('#m3info .mp, .m3wrap.cheia')) endMapa(box); }).catch(() => {});
-  const ruas = [...new Set(l.map(e => e.rua))];
-  const gen = pode('enderecos') ? `<div class="endgen"><div class="card"><h3>Produtos sem estoque</h3><div class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</div><button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></div>
-    <div class="card"><h3>Criar endereços</h3><div class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</div>
-    <div class="trio"><div><label for="gr">Rua</label><input id="gr" type="number" inputmode="numeric" value="${Math.max(0, ...ruas) + 1}"></div>
-      <div><label for="gp">Prateleiras</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
-      <div><label for="gn">Níveis</label><input id="gn" type="number" inputmode="numeric" value="3"></div></div>
-    <div class="note" style="margin-top:6px">Prateleiras em cada lado da rua (da frente para o fundo) e níveis de altura em cada uma.</div>
-    <label>Lados</label><div class="chips"><button class="chip on" data-lado="LA">LA · esquerdo</button><button class="chip on" data-lado="LB">LB · direito</button></div>
-    <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn" id="gok">Criar endereços</button></div></div>` : '';
-  const vista = l.length ? `<div class="chips" style="margin:0 0 12px"><button class="chip ${E.vista !== 'lista' ? 'on' : ''}" data-vista="3d">Vista 3D</button><button class="chip ${E.vista === 'lista' ? 'on' : ''}" data-vista="lista">Lista</button></div>` : '';
-  const lista = ruas.map(r => {
-    const er = l.filter(e => e.rua === r);
-    return `<div class="card"><h3>Rua ${r} · ${er.length} endereços · ${er.filter(e => e.produtos).length} ocupados</h3>${['LA', 'LB'].filter(ld => er.some(e => e.lado === ld)).map(ld =>
-      `<div class="note" style="margin:8px 0 4px">${ld === 'LA' ? 'LA · lado esquerdo' : 'LB · lado direito'} <small>(P = prateleira, depois o nível)</small></div>
-       <div class="endmap">${er.filter(e => e.lado === ld).map(e => `<button class="${e.produtos ? 'tem' : ''}" data-e="${esc(e.codigo)}">P${e.prof}-${e.nivel}${e.produtos ? ' · ' + e.produtos : ''}</button>`).join('')}</div>`).join('')}</div>`;
-  }).join('');
-  const tres = `<div class="card"><div class="scan"><input id="m3q" placeholder="Achar produto (nome ou SKU) ou endereço" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button id="m3cam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
+    if (box.isConnected && E.aba === 'mapa' && !E.pl && !document.querySelector('.m3wrap.cheia, #m3info .mp')) endMapa(box); }).catch(() => {});
+  if (!l.length) { box.innerHTML = `<div class="card vazio-ok" style="display:flex">${ic('map-pin')} Nenhum endereço criado ainda.${S.usuario.admin ? ' Crie as ruas em Ajustes (engrenagem ao lado do título).' : ' Peça para um administrador criar.'}</div>`; return; }
+  if (E.vista === '3d') return mapa3dVista(box, l);
+  const ruas = [...new Set(l.map(e => e.rua))].sort((a, b) => a - b);
+  // baias: rua + lado + prateleira, com os níveis dela
+  const baias = {}; l.forEach(e => { const k = `R${e.rua}-${e.lado}-P${e.prof}`; (baias[k] = baias[k] || { k, rua: e.rua, lado: e.lado, prof: e.prof, niveis: [] }).niveis.push(e); });
+  Object.values(baias).forEach(b => { b.niveis.sort((a, c) => c.nivel - a.nivel); b.ocup = b.niveis.filter(n => n.produtos).length; });
+  const maxP = Math.max(...l.map(e => e.prof)), passo = 2 * PL.W + PL.CORR + PL.GAP;
+  const xR = r => PL.PAD + ruas.indexOf(r) * passo, xL = (r, ld) => xR(r) + (ld === 'LA' ? 0 : PL.W + PL.CORR);
+  const yP = p => PL.PAD + 18 + (maxP - p) * PL.H; // P1 embaixo, perto da entrada
+  const base = PL.PAD + 18 + maxP * PL.H, larg = PL.PAD * 2 + ruas.length * passo - PL.GAP, alt = base + 74;
+  const rb = ruas.includes(RT.RUA_BANC) ? RT.RUA_BANC : ruas[Math.min(ruas.length - 1, 2)];
+  const achados = new Set(E.plAchados || []), sel = E.pl;
+  const cor = b => b.ocup === 0 ? 'vazia' : b.ocup === b.niveis.length ? 'cheia' : 'parte';
+  let svg = `<svg class="pl-svg" viewBox="0 0 ${larg} ${alt}" style="min-width:${Math.round(larg * .7)}px;max-width:${Math.round(larg * 1.25)}px" role="group" aria-label="Planta do armazém vista de cima">`;
+  ruas.forEach(r => { const cx = xR(r) + PL.W + PL.CORR / 2;
+    svg += `<rect x="${xR(r) + PL.W + 3}" y="${PL.PAD + 18}" width="${PL.CORR - 6}" height="${maxP * PL.H}" rx="4" class="pl-corr"/>`;
+    svg += `<text x="${cx}" y="${PL.PAD + 8}" class="pl-rua" text-anchor="middle">RUA ${r}</text>`;
+    ['LA', 'LB'].forEach(ld => { if (!Object.values(baias).some(b => b.rua === r && b.lado === ld)) return;
+      svg += `<text x="${xL(r, ld) + PL.W / 2}" y="${base + 14}" class="pl-lado" text-anchor="middle">${ld}</text>`; }); });
+  Object.values(baias).forEach(b => { const x = xL(b.rua, b.lado), y = yP(b.prof), on = sel === b.k, ach = achados.has(b.k);
+    svg += `<g class="pl-b ${cor(b)}${on ? ' on' : ''}${ach ? ' achado' : ''}" data-baia="${b.k}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${b.k}: ${b.ocup} de ${b.niveis.length} níveis com produto${ach ? ', tem o produto procurado' : ''}">
+      <rect x="${x + 2}" y="${y + 2}" width="${PL.W - 4}" height="${PL.H - 4}" rx="5"/><text x="${x + PL.W / 2}" y="${y + PL.H / 2 + 4}" text-anchor="middle">${b.prof}</text></g>`; });
+  // entrada e bancadas (embaixo, na rua das bancadas)
+  const xb = xR(rb) + PL.W + PL.CORR / 2;
+  svg += `<g class="pl-banc"><rect x="${xb - 52}" y="${base + 26}" width="44" height="22" rx="5"/><text x="${xb - 30}" y="${base + 41}" text-anchor="middle">B1</text>
+    <rect x="${xb + 8}" y="${base + 26}" width="44" height="22" rx="5"/><text x="${xb + 30}" y="${base + 41}" text-anchor="middle">B2</text></g>
+    <text x="${PL.PAD}" y="${alt - 8}" class="pl-ent">${'↑'} entrada · P1 é a prateleira da frente</text></svg>`;
+  const ocup = l.filter(e => e.produtos).length;
+  box.innerHTML = `<div class="pl-tela"><div class="card pl-card">
+      <div class="pl-busca"></div>
+      <div class="pl-resumo"><span><b>${ocup}</b> de ${l.length} lugares com produto</span><button type="button" class="link" id="pl3d">${ic('caixa')} Ver em 3D</button></div>
+      <div class="pl-rolar">${svg}</div>
+      <div class="pl-leg"><span><i class="cheia"></i>todos os níveis com produto</span><span><i class="parte"></i>alguns</span><span><i class="vazia"></i>vazia</span>${achados.size ? '<span><i class="achado"></i>tem o produto procurado</span>' : ''}</div></div>
+    <div class="pl-painel" id="plp" aria-live="polite"></div></div>`;
+  const painel = $('#plp');
+  // no celular o painel fica embaixo da planta: rola até ele (no computador ele já está ao lado)
+  const rolarPainel = () => { if (!matchMedia('(min-width:1024px)').matches || !document.body.classList.contains('com-lateral')) painel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  const dica = () => { painel.innerHTML = `<div class="card pl-dica">${ic('map-pin')}<p>Toque numa prateleira da planta para ver o que tem em cada nível, ou procure um produto para ver onde ele fica.</p></div>`; };
+  // painel da prateleira tocada: os níveis de cima para baixo, cada um com o que tem (metades A/B no lado em que se vê)
+  async function abrirBaia(k, nivelFoco) {
+    const b = baias[k]; if (!b) return;
+    E.pl = k; box.querySelectorAll('.pl-b').forEach(g => { const on = g.dataset.baia === k; g.classList.toggle('on', on); g.setAttribute('aria-pressed', on); });
+    const cab = `<div class="pt-top"><div><h2 class="pt-cod">${k}</h2><div class="note">Rua ${b.rua} · ${b.lado === 'LA' ? 'lado esquerdo' : 'lado direito'} · prateleira ${b.prof} · ${plural(b.niveis.length, 'nível', 'níveis')}</div></div>
+      <button type="button" class="pt-x" id="plx" aria-label="Fechar a prateleira">${ic('x')}</button></div>`;
+    painel.innerHTML = `<div class="card">${cab}<p class="note">Carregando o que tem em cada nível…</p></div>`;
+    const ligaX = () => { $('#plx').onclick = () => { E.pl = null; box.querySelectorAll('.pl-b.on').forEach(g => { g.classList.remove('on'); g.setAttribute('aria-pressed', 'false'); }); dica(); }; };
+    ligaX();
+    let cs; try { cs = await Promise.all(b.niveis.map(n => n.produtos ? call('conteudoEndereco', { endereco: n.codigo }) : Promise.resolve({ endereco: n.codigo, produtos: [] }))); }
+    catch (e) { painel.innerHTML = `<div class="card">${cab}<p class="err">${esc(e.message)}</p></div>`; ligaX(); return; }
+    if (E.pl !== k) return; // tocou em outra enquanto carregava
+    const nome = p => `<b>${esc(nomeCurto(p.nome))}</b>${p.quantidade !== null && p.quantidade !== undefined ? `<small>${fmtN(p.quantidade)} un</small>` : ''}`;
+    const nivel = (n, c) => { const ps = c.produtos, div = ps.length > 1 || ps.some(p => p.metade);
+      const ordem = ['A', 'B'].sort((a, x) => (metFisica(c.endereco, a) === 'E' ? -1 : 1) - (metFisica(c.endereco, x) === 'E' ? -1 : 1));
+      const meio = !ps.length ? '<span class="pl-vz">vazia</span>' : !div ? `<span class="pl-um">${nome(ps[0])}</span>`
+        : ordem.map(pos => { const p = ps.find(x => POSICAO[x.metade] === pos); return `<span class="pl-meia"><em>${pos}</em>${p ? nome(p) : '<span class="pl-vz">livre</span>'}</span>`; }).join('')
+          + (ps.some(p => !p.metade) ? `<span class="pl-sem">sem metade: ${ps.filter(p => !p.metade).map(p => esc(p.codigo)).join(', ')}</span>` : '');
+      return `<button type="button" class="pl-niv${nivelFoco === n.nivel ? ' foco' : ''}${ps.length ? '' : ' vaz'}" data-pln="${esc(n.codigo)}" aria-label="Nível ${n.nivel}, ${n.codigo}: abrir em Prateleiras">
+        <span class="pl-n">N${n.nivel}</span><span class="pl-cont${div ? ' div' : ''}">${meio}</span>${ic('seta-dir')}</button>`; };
+    painel.innerHTML = `<div class="card">${cab}<div class="pl-frente">${b.niveis.map((n, i) => nivel(n, cs[i])).join('')}</div>
+      <p class="pt-frente">Como você vê de frente. Toque num nível para guardar, tirar ou mudar a quantidade em Prateleiras.</p></div>`;
+    ligaX(); rolarPainel();
+    painel.querySelectorAll('[data-pln]').forEach(x => x.onclick = () => abrirEnd('onde', { endereco: x.dataset.pln, conteudo: null, produto: null, resultados: [], sel: null }));
+  }
+  function mostrarProduto(p) {
+    lembrarProduto(p); const ends = p.enderecos || [];
+    E.plAchados = [...new Set(ends.map(x => { const m = String(x.codigo).match(END_RE); return m ? `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}` : ''; }).filter(Boolean))];
+    box.querySelectorAll('.pl-b').forEach(g => g.classList.toggle('achado', E.plAchados.includes(g.dataset.baia)));
+    const leg = box.querySelector('.pl-leg'); if (leg && !leg.querySelector('.achado')) leg.insertAdjacentHTML('beforeend', '<span><i class="achado"></i>tem o produto procurado</span>');
+    painel.innerHTML = `<div class="card"><div class="pt-top"><div><h2 class="pt-nome">${esc(nomeLegivel(p.nome))}</h2><div class="note">${esc(p.codigo || '(sem SKU)')}</div></div>
+        <button type="button" class="pt-x" id="plpx" aria-label="Fechar o produto">${ic('x')}</button></div>
+      ${ends.length ? `<h3 class="pt-sub">Onde fica</h3><div class="pt-ends">${ends.map(e => `<div class="pt-end"><button type="button" class="pt-end-a" data-plir="${esc(e.codigo)}"><span class="end${e.principal ? '' : ' res'}">${esc(e.completo || e.codigo)}</span><span class="pt-end-t"><b>${e.principal ? 'Principal' : 'Reserva'}</b><small>${e.quantidade === null || e.quantidade === undefined ? 'sem quantidade' : fmtN(e.quantidade) + ' un'}</small></span>${ic('seta-dir')}</button></div>`).join('')}</div>`
+        : `<p class="note">Este produto ainda não tem endereço. Guarde em <b>Prateleiras</b> ou veja a lista em <b>Sem endereço</b>.</p>`}</div>`;
+    $('#plpx').onclick = () => { E.plAchados = []; box.querySelectorAll('.pl-b.achado').forEach(g => g.classList.remove('achado')); const a = box.querySelector('.pl-leg .achado'); if (a) a.parentElement.remove(); dica(); };
+    painel.querySelectorAll('[data-plir]').forEach(x => x.onclick = () => { const m = x.dataset.plir.match(END_RE); abrirBaia(`R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}`, +m[4]); });
+    rolarPainel();
+    if (ends[0]) { const g = box.querySelector(`.pl-b[data-baia="${E.plAchados[0]}"]`); if (g) g.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
+  }
+  async function buscar(t) {
+    t = String(t || '').trim(); if (!t) return;
+    if (ehEndereco(t)) { const m = t.match(END_RE); const k = `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}`; if (!baias[k]) return toast(`${k}-${m[4]} não existe no mapa`, 'bad'); vibrate(40); return abrirBaia(k, +m[4]); }
+    await acao(box, async () => {
+      const rs = await call('buscarProduto', { termo: t, caixas: true });
+      if (!rs.length) return toast('Nada encontrado para "' + t + '"', 'bad');
+      if (rs.length === 1) return mostrarProduto(rs[0]);
+      painel.innerHTML = `<div class="card"><h3>Qual produto?</h3><div class="pt-res">${rs.map((r, i) => `<button type="button" class="pt-row" data-plr="${i}">${ic('caixa')}<span><b>${esc(nomeLegivel(r.nome))}</b><small>${esc(r.codigo || '(sem SKU)')}</small></span>${ic('seta-dir')}</button>`).join('')}</div></div>`;
+      painel.querySelectorAll('[data-plr]').forEach(x => x.onclick = () => mostrarProduto(rs[+x.dataset.plr]));
+    });
+  }
+  // campo de busca (bipe, digitado ou sugestão)
+  const leitura = campoLeitura(c => { $('#cod').value = ''; $('#cod').blur(); buscar(c); }, 'Achar produto ou endereço', p => mostrarProduto(p), { endereco: true });
+  box.querySelector('.pl-busca').innerHTML = leitura.html; leitura.bind();
+  box.querySelectorAll('.pl-b').forEach(g => { g.onclick = () => abrirBaia(g.dataset.baia); g.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirBaia(g.dataset.baia); } }; });
+  $('#pl3d').onclick = () => { E.vista = '3d'; endMapa(box); };
+  if (E.m3foco) { const f = E.m3foco; E.m3foco = null; buscar(f); }
+  else if (sel && baias[sel]) abrirBaia(sel); else dica();
+}
+// a vista 3D de antes (botão "Ver em 3D"); "Voltar para a planta" fecha
+function mapa3dVista(box, l) {
+  box.innerHTML = `<div class="card"><div class="pl-resumo" style="margin:0 0 10px"><span>Vista 3D</span><button type="button" class="link" id="plvolta">${ic('chevron-left')} Voltar para a planta</button></div>
+    <div class="scan"><input id="m3q" placeholder="Achar produto (nome ou SKU) ou endereço" autocomplete="off" autocapitalize="characters" enterkeyhint="search"><button id="m3cam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>
     <div class="m3wrap"><div class="m3d" id="m3d"><div class="sk m3-car" aria-hidden="true"></div><div class="ctl"><button id="m3f" title="Tela cheia" aria-label="Abrir em tela cheia" aria-pressed="false">${ic('tela-cheia')}</button><button id="m3c" title="Ver tudo" aria-label="Ver tudo">Tudo</button><button id="m3t" title="Ver de cima" aria-label="Ver de cima">Cima</button></div>
       <div class="teclas" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> andar · <kbd>Shift</kbd>+setas girar · <kbd>+</kbd><kbd>−</kbd> aproximar · <kbd>Esc</kbd> sair</div>
       <div class="leg"><span><i style="background:var(--m3-ocup)"></i>com produto</span><span><i style="background:var(--m3-achado)"></i>achado</span><span>prateleira sem caixa = vazia</span></div></div>
     <div id="m3info" class="m3info">${DICA}</div></div>
-    <div class="note" style="margin-top:8px">Arraste para girar, use dois dedos (ou a rodinha do mouse) para aproximar e mover. No computador, clique no mapa e use as setas do teclado para andar (Shift + setas gira; + e − aproximam).</div></div>`;
-  const corpo = !l.length ? `<div class="card note">Nenhum endereço criado ainda.${pode('enderecos') ? '' : ' Peça para um administrador criar.'}</div>` : E.vista === 'lista' ? lista : tres;
-  box.innerHTML = vista + corpo + gen; // a troca 3D/Lista fica sempre em cima
-  document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => { E.vista = b.dataset.vista; endMapa(box); });
-  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => abrirEnd('onde', { endereco: b.dataset.e, conteudo: null, produto: null, resultados: [] }));
-  if (l.length && E.vista !== 'lista') montar3d(l);
-  if (!pode('enderecos')) return;
-  const lados = () => [...document.querySelectorAll('[data-lado].on')].map(b => b.dataset.lado);
-  const prev = () => {
-    const r = +$('#gr').value, p = +$('#gp').value, n = +$('#gn').value, ls = lados();
-    $('#gprev').innerHTML = r > 0 && p > 0 && n > 0 && ls.length ? `Vai criar ${ls.length * p * n} endereços: <span class="end">R${r}-${ls[0]}-P1-1</span> até <span class="end">R${r}-${ls[ls.length - 1]}-P${p}-${n}</span>.` : 'Preencha rua, prateleiras, níveis e pelo menos um lado.';
-  };
-  document.querySelectorAll('[data-lado]').forEach(b => b.onclick = () => { b.classList.toggle('on'); prev(); });
-  ['#gr', '#gp', '#gn'].forEach(s => $(s).oninput = prev); prev();
-  $('#lsaldo').onclick = () => acao(box, async () => {
-    const r = await call('liberarSemSaldo');
-    toast(r.liberados.length ? `Liberados: ${r.liberados.map(x => x.codigo + ' (' + x.enderecos.join(', ') + ')').join('; ')}` : 'Nenhum produto sem estoque nos endereços', 'ok'); E.lista = null; endMapa(box);
-  });
-  $('#gok').onclick = () => acao(box, async () => {
-    const r = await call('gerarEnderecos', { rua: $('#gr').value, profundidades: $('#gp').value, niveis: $('#gn').value, lados: lados() });
-    toast(r.criados ? `${r.criados} endereços criados` : 'Esses endereços já existiam', 'ok'); E.lista = null; endMapa(box);
-  });
+    <div class="note" style="margin-top:8px">Arraste para girar; dois dedos (ou a rodinha do mouse) aproximam e movem.</div></div>`;
+  $('#plvolta').onclick = () => { E.vista = 'planta'; endMapa(box); };
+  montar3d(l);
 }
 
 // Mapa 3D: cada rua é um corredor; LA à esquerda e LB à direita de quem entra pela P1.
@@ -5746,7 +5849,7 @@ async function telaAdmin(aba) {
   // Administração: só o geral (Integrações e Usuários). As outras abas abrem pela engrenagem da tela de cada função.
   const grupo = S.tela === 'ajustes' ? GRUPOS_CFG[S.cfgGrupo] : null;
   if (S.tela === 'ajustes' && !grupo) return ir('home', false);
-  const nomes = { bling: 'Integrações', users: 'Usuários', prods: 'Produtos no WMS', brindes: 'Brindes', sep: 'Pedidos e bancada', medidas: 'Medidas', regras: 'Contagem', compra: 'Prazos da compra' };
+  const nomes = { bling: 'Integrações', users: 'Usuários', prods: 'Produtos no WMS', brindes: 'Brindes', sep: 'Pedidos e bancada', medidas: 'Medidas', regras: 'Contagem', compra: 'Prazos da compra', ends: 'Criar e liberar' };
   const abas = Object.fromEntries((grupo ? grupo.abas : ['bling', 'users']).map(k => [k, nomes[k]]));
   if (aba === 'ext') aba = 'bling'; // a Extensão do Checkout fica em Integrações
   if (!abas[aba]) aba = grupo ? (abas[S.cfgAba] ? S.cfgAba : grupo.abas[0]) : (abas[store.get('wms_admin_aba')] ? store.get('wms_admin_aba') : 'bling');
@@ -5756,6 +5859,27 @@ async function telaAdmin(aba) {
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => telaAdmin(b.dataset.t));
   const box = () => $('#ad');
   try {
+    if (aba === 'ends') { // Endereços: criar ruas e liberar os produtos sem estoque (antes no fim do Mapa)
+      const l = await call('enderecos'), ruas = [...new Set(l.map(e => e.rua))];
+      box().innerHTML = `<section class="adsec"><h3>Criar endereços</h3><p class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</p>
+          <div class="trio"><div><label for="gr">Rua</label><input id="gr" type="number" inputmode="numeric" value="${Math.max(0, ...ruas) + 1}"></div>
+            <div><label for="gp">Prateleiras</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
+            <div><label for="gn">Níveis</label><input id="gn" type="number" inputmode="numeric" value="3"></div></div>
+          <p class="note" style="margin-top:6px">Prateleiras em cada lado da rua (da frente para o fundo) e níveis de altura em cada uma.</p>
+          <label>Lados</label><div class="chips"><button class="chip on" data-lado="LA">LA · esquerdo</button><button class="chip on" data-lado="LB">LB · direito</button></div>
+          <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn" id="gok">Criar endereços</button></section>
+        <section class="adsec"><h3>Produtos sem estoque</h3><p class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</p>
+          <button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></section>`;
+      const lados = () => [...document.querySelectorAll('[data-lado].on')].map(b => b.dataset.lado);
+      const prev = () => { const r = +$('#gr').value, p = +$('#gp').value, n = +$('#gn').value, ls = lados();
+        $('#gprev').innerHTML = r > 0 && p > 0 && n > 0 && ls.length ? `Vai criar ${ls.length * p * n} endereços: <span class="end">R${r}-${ls[0]}-P1-1</span> até <span class="end">R${r}-${ls[ls.length - 1]}-P${p}-${n}</span>.` : 'Preencha rua, prateleiras, níveis e pelo menos um lado.'; };
+      document.querySelectorAll('[data-lado]').forEach(b => b.onclick = () => { b.classList.toggle('on'); prev(); });
+      ['#gr', '#gp', '#gn'].forEach(s => $(s).oninput = prev); prev();
+      $('#lsaldo').onclick = () => acao($('#lsaldo'), async () => { const r = await call('liberarSemSaldo');
+        toast(r.liberados.length ? `Liberados: ${r.liberados.map(x => x.codigo + ' (' + x.enderecos.join(', ') + ')').join('; ')}` : 'Nenhum produto sem estoque nos endereços', 'ok'); E.lista = null; ENDS_ROTA = null; });
+      $('#gok').onclick = () => acao($('#gok'), async () => { const r = await call('gerarEnderecos', { rua: $('#gr').value, profundidades: $('#gp').value, niveis: $('#gn').value, lados: lados() });
+        toast(r.criados ? `${r.criados} endereços criados` : 'Esses endereços já existiam', 'ok'); E.lista = null; ENDS_ROTA = null; telaAdmin('ends'); });
+    } else
     if (aba === 'sep') {
       // Três blocos com divisória: quais pedidos entram, conferência na bancada e avisos.
       // O que se configura uma vez (planilha, Firebase) mostra só a situação e fica recolhido em "Trocar…".

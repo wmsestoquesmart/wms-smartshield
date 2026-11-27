@@ -120,7 +120,10 @@ async def main():
         await expect(pg.locator('.guardar')).to_contain_text('ainda não tem endereço'); await shot(pg, '09_guardar_sem_endereco')
         await pg.fill('#gEnd', 'r1 la p1 1'); await pg.fill('#gQtd', '5'); await pg.click('#gOk')
         await expect(pg.locator('#eb .end').first).to_have_text('R1-LA-P1-1'); await expect(pg.locator('.guardar')).to_have_count(0)
-        await pg.click('[data-ea=mapa]'); await pg.click('[data-vista=lista]'); await expect(pg.locator('[data-e="R1-LA-P1-1"]')).to_contain_text('1')
+        # Mapa (planta de cima): a prateleira R1-LA-P1 tem 1 de 2 níveis com produto; tocar abre o painel com os níveis
+        await pg.click('[data-ea=mapa]'); await expect(pg.locator('.pl-b[data-baia="R1-LA-P1"]')).to_have_class(re.compile('parte'))
+        await pg.click('.pl-b[data-baia="R1-LA-P1"]'); await expect(pg.locator('#plp .pl-niv')).to_have_count(2)
+        await expect(pg.locator('#plp')).to_contain_text('5 un'); await shot(pg, '09b_mapa_planta')
         # recarregar a página mantém a sessão
         await menu(pg, 'config'); await pg.click('[data-cx=azul]'); await pg.click('[data-cx=laranja]')
         await pg.click('#ttl'); assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'tocar fora não desfaz a cor'
