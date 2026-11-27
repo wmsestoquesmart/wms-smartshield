@@ -511,14 +511,16 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pl-leg i.parte{background:color-mix(in srgb,var(--acc) 30%,var(--card));border-color:color-mix(in srgb,var(--acc) 55%,var(--line2))}.pl-leg i.cheia{background:var(--acc);border-color:var(--acc)}.pl-leg i.achado{border:3px solid var(--m3-achado,#1d6fe0)}
 .pl-dica{display:flex;gap:10px;align-items:flex-start;color:var(--mute);font-size:14px;line-height:1.4}.pl-dica p{margin:0}.pl-dica .i{flex:none;width:20px;height:20px;color:var(--acc-text);margin-top:1px}
 .pl-frente{display:flex;flex-direction:column;border:2px solid var(--line2);border-bottom-width:8px;border-radius:10px 10px 4px 4px;overflow:hidden;background:var(--card2)}
-.pl-niv{display:flex;align-items:stretch;gap:10px;min-height:62px;padding:8px 10px;border:0;border-bottom:2px solid var(--line2);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pl-niv{display:flex;align-items:stretch;gap:10px;min-height:84px;padding:8px 10px;border:0;border-bottom:2px solid var(--line2);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .pl-niv:last-child{border-bottom:0}.pl-niv:hover{background:var(--hover-bg)}.pl-niv.foco{background:color-mix(in srgb,var(--m3-achado,#1d6fe0) 12%,transparent)}
 .pl-niv>.i{align-self:center;width:16px;height:16px;color:var(--mute);flex:none}
 .pl-n{align-self:center;flex:none;width:30px;font:700 13px var(--mono);color:var(--mute)}
 .pl-cont{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.pl-cont.div{display:grid;grid-template-columns:1fr 1fr}
-.pl-um,.pl-meia{display:flex;flex-direction:column;gap:1px;min-width:0;padding:6px 8px;border-radius:var(--r-sm);background:var(--card);border:1px solid var(--line)}
-.pl-um b,.pl-meia b{font-size:13.5px;line-height:1.2}.pl-um small,.pl-meia small{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.pl-cont.div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.pl-um,.pl-meia{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;height:70px;box-sizing:border-box;overflow:hidden;padding:6px 8px;border-radius:var(--r-sm);background:var(--card);border:1px solid var(--line)}
+.pl-um b,.pl-meia b{font-size:13.5px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+.pl-cont:not(.div)>.pl-um{flex:1}
+.pl-cont{align-self:stretch}.pl-um small,.pl-meia small{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .pl-meia em{font:700 11px var(--mono);font-style:normal;color:var(--mute)}
 .pl-vz{font-size:13px;color:var(--mute)}.pl-niv.vaz .pl-cont{opacity:.85}
 .pl-sem{grid-column:1/-1;font-size:12px;color:var(--warn)}
@@ -5008,7 +5010,7 @@ async function endMapa(box) {
     let cs; try { cs = await Promise.all(b.niveis.map(n => n.produtos ? call('conteudoEndereco', { endereco: n.codigo }) : Promise.resolve({ endereco: n.codigo, produtos: [] }))); }
     catch (e) { painel.innerHTML = `<div class="card">${cab}<p class="err">${esc(e.message)}</p></div>`; ligaX(); return; }
     if (E.pl !== k) return; // tocou em outra enquanto carregava
-    const nome = p => `<b>${esc(nomeCurto(p.nome))}</b>${p.quantidade !== null && p.quantidade !== undefined ? `<small>${fmtN(p.quantidade)} un</small>` : ''}`;
+    const nome = p => `<b title="${esc(nomeLegivel(p.nome))}">${esc(nomeCurto(p.nome))}</b>${p.quantidade !== null && p.quantidade !== undefined ? `<small>${fmtN(p.quantidade)} un</small>` : ''}`;
     const nivel = (n, c) => { const ps = c.produtos, div = ps.length > 1 || ps.some(p => p.metade);
       const ordem = ['A', 'B'].sort((a, x) => (metFisica(c.endereco, a) === 'E' ? -1 : 1) - (metFisica(c.endereco, x) === 'E' ? -1 : 1));
       const meio = !ps.length ? '<span class="pl-vz">vazia</span>' : !div ? `<span class="pl-um">${nome(ps[0])}</span>`
