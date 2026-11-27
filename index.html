@@ -488,6 +488,31 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .ce.on{border-color:var(--acc-text);box-shadow:0 0 0 1px var(--acc-text)}
 .ce-end{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;background:none;border:0;padding:0 0 6px;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ce-end .end{font-size:15px;padding:4px 10px}
+/* Etiquetas: grade de cada lado da rua (prateleiras em colunas, níveis em linhas) */
+.eg-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}.eg-topo h3{margin:0}
+.eg-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:11.5px;font-variant-numeric:tabular-nums}
+.chip.on .eg-n{background:var(--card);color:var(--ink)}
+.eg-rua{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:18px 0 4px}.eg-rua .eg-tit{margin:0;font-size:17px;text-transform:none;letter-spacing:-.01em;color:var(--ink)}
+.eg-lado{margin-top:14px}
+.eg-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.eg-cab h4{margin:0;font:600 14px var(--font);color:var(--ink)}.eg-cab h4 span{font:600 12px var(--mono);color:var(--mute);margin-left:4px}
+.eg-rolar{overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.eg-grade{display:grid;grid-template-columns:30px repeat(var(--cols),minmax(40px,64px));gap:5px;min-width:min-content}
+.eg-canto{display:block}
+.eg-col{min-height:34px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--mute);font:700 12.5px var(--mono);cursor:pointer}
+.eg-col:hover{background:var(--hover-bg);color:var(--ink)}
+.eg-niv{display:grid;place-items:center;font:700 12.5px var(--mono);color:var(--mute)}
+.eg-cel{position:relative;display:grid;place-items:center;min-height:46px;border:1.5px solid var(--line2);border-radius:var(--r-sm);background:var(--card);color:var(--acc-ink);cursor:pointer;transition:background .12s ease,border-color .12s ease}
+.eg-cel>i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.eg-cel .i{width:18px;height:18px}
+.eg-cel:hover{border-color:var(--acc)}
+.eg-cel.on{background:var(--acc);border-color:var(--acc)}
+.eg-nada{display:block;min-height:46px;border-radius:var(--r-sm);background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--line) 70%,transparent) 5px 6px)}
+.eg-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12.5px;color:var(--mute)}
+.eg-leg>span{display:inline-flex;align-items:center;gap:6px}.eg-leg .eg-cel{width:22px;min-height:22px;height:22px;cursor:default}.eg-leg .eg-cel .i{width:13px;height:13px}.eg-leg .eg-cel>i{width:6px;height:6px}
+.etq-tela:has(.etq-flut){padding-bottom:84px}
+body.com-lateral .etq-tela{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}body.com-lateral .etq-tela>.card{margin:0}body.com-lateral .etq-tela>.card:nth-child(2){position:sticky;top:96px}
+@media (max-width:767px){body:has(#barra:not([hidden])) .etq-tela:has(.etq-flut){padding-bottom:164px}}
 /* Prateleiras: começa pelo bipe; a prateleira aparece desenhada como se vê de frente (metades A e B no lado certo) */
 .pt-h{font-size:18px;margin:0 0 12px;letter-spacing:-.01em}
 .pt-ini .scan>input{min-height:56px;font-size:17px}.pt-ini .scan>button{width:60px}
@@ -5324,37 +5349,54 @@ async function mapa3d(el, lista, aoTocar) {
   };
 }
 
+// Etiquetas: cada rua como os dois lados de frente (prateleiras em colunas, níveis em linhas, o mais alto em cima).
+// Toque marca o lugar; os atalhos marcam a prateleira (coluna), o lado ou a rua. A barra fixa embaixo resume e imprime.
 async function endEtq(box) {
   box.innerHTML = esqueleto();
   let todos; try { todos = await call('etiquetas', {}); } catch (e) { return mostrarErro(box, e, () => endEtq(box)); }
   if (!todos.length) { box.innerHTML = `<div class="card note">Nenhum endereço criado ainda. Crie as ruas em Endereços › Mapa.</div>`; return; }
-  const ruas = [...new Set(todos.map(e => e.rua))];
-  let rua = E.etqRua || '', soCheios = !!E.etqCheios;
-  E.etqSel = E.etqSel || new Set(); const modo = () => E.etqModo || 'rua';
+  const pe = c => { const m = String(c).match(END_RE); return m ? { rua: +m[1], lado: m[2].toUpperCase(), prof: +m[3], nivel: +m[4] } : null; };
+  const lugares = todos.map(e => ({ ...e, ...pe(e.codigo) })).filter(e => e.rua);
+  const ruas = [...new Set(lugares.map(e => e.rua))].sort((a, b) => a - b);
+  E.etqSel = E.etqSel || new Set();
+  if (!ruas.includes(+E.etqRua)) E.etqRua = ruas[0];
+  const sel = E.etqSel, marcado = l => l.length && l.every(e => sel.has(e.codigo));
+  const troca = l => { const on = !marcado(l); l.forEach(e => on ? sel.add(e.codigo) : sel.delete(e.codigo)); };
   const draw = () => {
-    const vis = todos.filter(e => (!rua || e.rua === +rua) && (!soCheios || e.produtos.length));
-    const l = modo() === 'escolher' ? todos.filter(e => E.etqSel.has(e.codigo)) : vis, etqs = etiquetasDe(l);
-    const folhas = Math.ceil(etqs.length / 7);
-    box.innerHTML = `<div class="card"><h3>Etiquetas dos endereços</h3>
-      <div class="note">Folha de 100 × 150 mm (em pé) com 7 etiquetas. Corte nas linhas tracejadas e cole na viga da frente, logo abaixo dos produtos: a seta aponta para a prateleira.</div>
-      <label>Quais etiquetas</label><div class="chips"><button class="chip ${modo() === 'rua' ? 'on' : ''}" data-emodo="rua">Por rua</button><button class="chip ${modo() === 'escolher' ? 'on' : ''}" data-emodo="escolher">${ic('check')} Escolher (personalizado)</button></div>
-      <label>Rua</label><div class="chips"><button class="chip ${!rua ? 'on' : ''}" data-er="">Todas</button>${ruas.map(r => `<button class="chip ${+rua === r ? 'on' : ''}" data-er="${r}">Rua ${r}</button>`).join('')}</div>
-      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="echeio" style="width:22px;height:22px;flex:none" ${soCheios ? 'checked' : ''}><span>Só endereços que já têm produto</span></label>
-      <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:6px"><input type="checkbox" id="eab" style="width:22px;height:22px;flex:none" ${E.etqAB !== false ? 'checked' : ''}><span>Imprimir A e B em todas (com um produto só, qualquer uma serve na separação)</span></label>
-      ${modo() === 'escolher' ? `<div class="esel-cab"><span class="note"><b>${E.etqSel.size}</b> ${E.etqSel.size === 1 ? 'endereço escolhido' : 'endereços escolhidos'}</span><span><button class="link" id="esmarca">Marcar os ${vis.length}</button> · <button class="link" id="eslimpa">Limpar</button></span></div>
-        <div class="esel">${vis.map(e => `<label class="esel-it"><input type="checkbox" data-esel="${esc(e.codigo)}" ${E.etqSel.has(e.codigo) ? 'checked' : ''}><span class="end">${esc(e.codigo)}</span><small class="note">${e.produtos.length ? esc(e.produtos.map(p => p.codigo || p).join(', ')) : 'vazio'}</small></label>`).join('') || '<div class="note">Nenhum endereço com esse filtro.</div>'}</div>` : ''}
-      <div class="note" style="margin-top:10px"><b>${etqs.length}</b> ${etqs.length === 1 ? 'etiqueta' : 'etiquetas'} em <b>${folhas}</b> ${folhas === 1 ? 'folha' : 'folhas'}.${E.etqAB !== false ? ' Duas por localização: A (1ª metade do caminho) e B (2ª). No LA a A fica à esquerda; no LB, à direita.' : ' Prateleira dividida sai com duas: A e B.'}</div>
-      <button class="btn" id="eimp" ${l.length ? '' : 'disabled'}>Imprimir ${plural(folhas, 'folha', 'folhas')}</button>
-      <div class="note so-pc" style="margin-top:8px">Na janela de impressão: escolha a impressora térmica, tamanho 100 × 150 mm (retrato), margens "Nenhuma" e escala 100%.</div>
-      ${etqs.length ? `<label>Prévia da primeira folha</label><div class="previa" id="eprev">${folhasHtml(etqs.slice(0, 7))}</div>` : ''}</div>`;
-    document.querySelectorAll('[data-er]').forEach(b => b.onclick = () => { rua = E.etqRua = b.dataset.er; draw(); });
-    document.querySelectorAll('[data-emodo]').forEach(b => b.onclick = () => { E.etqModo = b.dataset.emodo; draw(); });
-    document.querySelectorAll('[data-esel]').forEach(c => c.onchange = () => { c.checked ? E.etqSel.add(c.dataset.esel) : E.etqSel.delete(c.dataset.esel); const y = scrollY, sc = $('.esel') ? $('.esel').scrollTop : 0; draw(); scrollTo(0, y); if ($('.esel')) $('.esel').scrollTop = sc; });
-    const em = $('#esmarca'); if (em) em.onclick = () => { vis.forEach(e => E.etqSel.add(e.codigo)); draw(); };
-    const el = $('#eslimpa'); if (el) el.onclick = () => { E.etqSel.clear(); draw(); };
-    $('#echeio').onchange = e => { soCheios = E.etqCheios = e.target.checked; draw(); };
-    $('#eab').onchange = e => { E.etqAB = e.target.checked; draw(); };
-    $('#eimp').onclick = () => imprimirEtiquetas(l);
+    const rua = +E.etqRua, daRua = lugares.filter(e => e.rua === rua);
+    const lado = ld => { const l = daRua.filter(e => e.lado === ld); if (!l.length) return '';
+      const profs = [...new Set(l.map(e => e.prof))].sort((a, b) => a - b), niveis = [...new Set(l.map(e => e.nivel))].sort((a, b) => b - a);
+      const cel = (p, n) => { const e = l.find(x => x.prof === p && x.nivel === n); if (!e) return '<span class="eg-nada" aria-hidden="true"></span>';
+        const on = sel.has(e.codigo), cheio = e.produtos.length > 0;
+        return `<button type="button" class="eg-cel${on ? ' on' : ''}${cheio ? ' cheio' : ''}" data-ec="${esc(e.codigo)}" aria-pressed="${on}" aria-label="${esc(e.codigo)}${cheio ? ', com produto' : ', vazia'}" title="${esc(e.codigo)}">${on ? ic('check') : cheio ? '<i></i>' : ''}</button>`; };
+      return `<section class="eg-lado"><div class="eg-cab"><h4>${ld === 'A' ? 'Lado esquerdo' : 'Lado direito'} <span>L${ld}</span></h4><button type="button" class="link" data-elado="${ld}">${marcado(l) ? 'Desmarcar o lado' : 'Marcar o lado'}</button></div>
+        <div class="eg-rolar"><div class="eg-grade" style="--cols:${profs.length}"><span class="eg-canto" aria-hidden="true"></span>
+          ${profs.map(p => `<button type="button" class="eg-col" data-eprof="${ld}-${p}" aria-label="Marcar a prateleira ${p} inteira (todos os níveis)">P${p}</button>`).join('')}
+          ${niveis.map(n => `<span class="eg-niv">N${n}</span>${profs.map(p => cel(p, n)).join('')}`).join('')}</div></div></section>`; };
+    const etqs = etiquetasDe(lugares.filter(e => sel.has(e.codigo))), folhas = Math.ceil(etqs.length / 7);
+    const cheiosRua = daRua.filter(e => e.produtos.length);
+    box.innerHTML = `<div class="etq-tela"><div class="card"><div class="eg-topo"><h3>Etiquetas</h3>${sel.size ? '<button type="button" class="link" id="eslimpa">Limpar tudo</button>' : ''}</div>
+        <p class="note" style="margin:4px 0 12px">Toque nos lugares para marcar. As etiquetas saem em folhas de 7 (100 × 150 mm) para colar na viga da frente, abaixo dos produtos.</p>
+        <div class="chips" role="group" aria-label="Rua">${ruas.map(r => { const n = lugares.filter(e => e.rua === r && sel.has(e.codigo)).length;
+          return `<button class="chip ${rua === r ? 'on' : ''}" data-er="${r}">Rua ${r}${n ? ` <b class="eg-n">${n}</b>` : ''}</button>`; }).join('')}</div>
+        <div class="eg-rua"><h3 class="eg-tit">Rua ${rua}</h3><span><button type="button" class="link" id="erua">${marcado(daRua) ? 'Desmarcar a rua' : 'Marcar a rua toda'}</button>${cheiosRua.length ? ` · <button type="button" class="link" id="echeios">Só as com produto</button>` : ''}</span></div>
+        ${lado('A')}${lado('B')}
+        <div class="eg-leg"><span><i class="eg-cel on">${ic('check')}</i> marcada</span><span><i class="eg-cel cheio"><i></i></i> com produto</span><span><i class="eg-cel"></i> vazia</span></div>
+        <label class="pt-chk" style="margin-top:6px"><input type="checkbox" id="eab" ${E.etqAB !== false ? 'checked' : ''}><span>Etiquetas <b>A e B</b> em todos os lugares (com um produto só, qualquer uma serve na separação)</span></label></div>
+      ${etqs.length ? `<div class="card"><h3>Prévia da primeira folha</h3><div class="previa" id="eprev">${folhasHtml(etqs.slice(0, 7))}</div>
+        <p class="note so-pc" style="margin-top:10px;text-align:center">Na janela de impressão: impressora térmica, 100 × 150 mm (retrato), margens "Nenhuma", escala 100%.</p></div>` : ''}
+      <div class="lote-flut etq-flut" role="region" aria-label="Etiquetas marcadas"><div class="lf-n" aria-live="polite"><b>${etqs.length || 'Nenhuma'}</b><span>${etqs.length ? `${etqs.length === 1 ? 'etiqueta' : 'etiquetas'} · ${plural(sel.size, 'lugar', 'lugares')}` : 'etiqueta marcada'}</span></div>
+        <button class="btn" id="eimp" ${etqs.length ? '' : 'disabled'}>Imprimir ${folhas ? plural(folhas, 'folha', 'folhas') : ''}</button></div></div>`;
+    const re = () => { const y = scrollY, rs = [...box.querySelectorAll('.eg-rolar')].map(x => x.scrollLeft); draw(); scrollTo(0, y); box.querySelectorAll('.eg-rolar').forEach((x, i) => x.scrollLeft = rs[i] || 0); };
+    box.querySelectorAll('[data-er]').forEach(b => b.onclick = () => { E.etqRua = +b.dataset.er; draw(); });
+    box.querySelectorAll('[data-ec]').forEach(b => b.onclick = () => { const c = b.dataset.ec; sel.has(c) ? sel.delete(c) : sel.add(c); vibrate(15); re(); });
+    box.querySelectorAll('[data-eprof]').forEach(b => b.onclick = () => { const [ld, p] = b.dataset.eprof.split('-'); troca(daRua.filter(e => e.lado === ld && e.prof === +p)); re(); });
+    box.querySelectorAll('[data-elado]').forEach(b => b.onclick = () => { troca(daRua.filter(e => e.lado === b.dataset.elado)); re(); });
+    const er = $('#erua'); if (er) er.onclick = () => { troca(daRua); re(); };
+    const ec = $('#echeios'); if (ec) ec.onclick = () => { daRua.forEach(e => sel.delete(e.codigo)); cheiosRua.forEach(e => sel.add(e.codigo)); re(); };
+    const el = $('#eslimpa'); if (el) el.onclick = () => { sel.clear(); re(); };
+    $('#eab').onchange = e => { E.etqAB = e.target.checked; re(); };
+    $('#eimp').onclick = () => imprimirEtiquetas(lugares.filter(e => sel.has(e.codigo)));
     const pv = $('#eprev'); if (pv) { const f = pv.querySelector('.folha'); f.style.transform = `scale(${pv.clientWidth / f.offsetWidth})`; }
   };
   draw();
