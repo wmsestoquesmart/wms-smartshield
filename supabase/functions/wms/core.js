@@ -898,7 +898,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const vu = await valorDe(p);
     const mov = { usuario: u.nome, tipo: 'SAIDA', motivo: d.motivo, codigo: p.codigo, nome: p.nome, quantidade: qtd, valorUnit: vu, valorTotal: r2(vu * qtd), obs: d.obs || '', produtoId: p.id };
     await conferirLivre(u, p, qtd); // o Bling recusaria (saldo reservado para pedidos de venda): avisa já, antes de ir para Aprovações
-    if (!pode(u, 'direto')) return movPendente(u, mov);
+    if (!u.admin) return movPendente(u, mov); // saída de operador vai SEMPRE para Aprovações, mesmo com "Lançar direto" (decisão 0017)
     try { mov.blingIds = await lancar(p, qtd, 'S', obs); mov.status = 'OK'; }
     catch (e) { mov.status = 'ERRO'; mov.erro = await explicarSaldo(p, qtd, String(e.message || e)); }
     await inserirMov(mov);

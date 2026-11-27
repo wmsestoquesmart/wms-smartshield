@@ -708,10 +708,14 @@ await t('permissões por usuário: telas e ações que o admin liga e desliga (o
   assert.match((await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, op.sessao)).erro, /permissão para dar saída/);
   assert.ok(Array.isArray(ok(await api('pendentes', {}, op.sessao))), 'com Aprovações, vê as pendências');
   assert.match((await api('salvarConfig', { porDia: 3 }, op.sessao)).erro, /administradores/, 'o resto do admin continua fechado');
-  // com Saída + direto: a baixa vai direto, sem aprovação
-  ok(await api('salvarUsuario', { id: opId, permissoes: ['saida', 'direto'] }, adm.sessao));
+  // com Saída + direto: a saída do operador vai mesmo assim para Aprovações (decisão 0017); a entrada vai direto
+  ok(await api('salvarUsuario', { id: opId, permissoes: ['saida', 'estoque', 'direto'] }, adm.sessao));
   const antes = B.saldo[3], r = ok(await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, op.sessao));
-  assert.ok(!r.pendente); assert.equal(B.saldo[3], antes - 1, 'lançou direto no Bling');
+  assert.ok(r.pendente, 'saída do operador sempre pendente'); assert.equal(B.saldo[3], antes, 'não mexeu no Bling antes da aprovação');
+  await sql`delete from movimentos where id = (select max(id) from movimentos where tipo='SAIDA' and status='PENDENTE')`; // não atrapalha os testes de Aprovações
+  const re = ok(await api('entrada', { produtoId: id, quantidade: 1, motivo: 'Compra / chegada de fornecedor' }, op.sessao));
+  assert.ok(!re.pendente); assert.equal(B.saldo[3], antes + 1, 'entrada com "direto" lança no Bling');
+  ok(await api('saida', { produtoId: id, quantidade: 2, motivo: 'Uso interno' }, adm.sessao)); assert.equal(B.saldo[3], antes - 1, 'admin dá baixa direto');
   // volta ao padrão
   eu = ok(await api('salvarUsuario', { id: opId, permissoes: null }, adm.sessao)).find(x => x.id === opId);
   assert.ok(eu.padrao && !eu.perms.includes('direto'));

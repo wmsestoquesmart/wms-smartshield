@@ -2006,7 +2006,7 @@ function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch
 // ============================================================ menu lateral
 // Permissões do usuário (admin pode tudo). O servidor confere de novo; aqui só esconde o que a pessoa não usa.
 const PERM_TELAS = { separar: 'Separação', receb: 'Recebimento', saida: 'Saída rápida', estoque: 'Entrada', contagem: 'Contagem do dia', end: 'Endereços', produtos: 'Produtos', ritmo: 'Comprar', indic: 'Indicadores', aprov: 'Aprovações' };
-const PERM_ACOES = { direto: ['Lançar direto no Bling', 'Saída e entrada vão direto, sem esperar aprovação; também acerta saldo e dá entrada do recebimento.'],
+const PERM_ACOES = { direto: ['Lançar direto no Bling', 'Entrada vai direto, sem esperar aprovação; também acerta saldo e dá entrada do recebimento. A saída rápida de operador sempre passa por Aprovações.'],
   saldo: ['Ver o saldo do Bling', 'Na saída e na entrada (a contagem continua cega).'], enderecos: ['Criar e excluir endereços', 'Também imprime as etiquetas e tira do endereço os produtos sem estoque.'] };
 const PERM_PADRAO = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'];
 const pode = k => !!(S.usuario && (S.usuario.admin || (S.usuario.perms || PERM_PADRAO).includes(k)));
@@ -2958,10 +2958,10 @@ function telaSaida() {
         ${verSaldo ? `<div class="saldobox" id="saldobox">${saldoHtml(saldo, saldoErro, prod.pack)}</div>` : ''}${prod.pack ? `<div class="tag">Caixa de ${prod.pack.qtd} filmes · a baixa sai em filmes (${esc(prod.codigo)})</div>` : ''}
         ${prod.enderecos && prod.enderecos.length ? `<div class="note" style="margin-top:6px">${endTxt(prod.enderecos)}</div>` : ''}</div>`
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div></div>
-    ${prod ? `<div class="card"><h3>Quantidade${deCaixa ? ' (filmes)' : ''}</h3>${(SAI_Q = campoQtd('qtd', deCaixa ? null : prod.pack, qtd, 1, n => { qtd = n; const b = $('#dar'); if (b) b.textContent = pode('direto') ? `Dar baixa de ${SAI_Q.rot(n)} no Bling` : `Enviar saída de ${SAI_Q.rot(n)} para aprovação`; })).html()}${deCaixa ? `<div class="note" id="eqcx" style="margin-top:6px">${eqCaixasTxt(qtd, deCaixa.q)}</div>` : ''}
+    ${prod ? `<div class="card"><h3>Quantidade${deCaixa ? ' (filmes)' : ''}</h3>${(SAI_Q = campoQtd('qtd', deCaixa ? null : prod.pack, qtd, 1, n => { qtd = n; const b = $('#dar'); if (b) b.textContent = S.usuario.admin ? `Dar baixa de ${SAI_Q.rot(n)} no Bling` : `Enviar saída de ${SAI_Q.rot(n)} para aprovação`; })).html()}${deCaixa ? `<div class="note" id="eqcx" style="margin-top:6px">${eqCaixasTxt(qtd, deCaixa.q)}</div>` : ''}
       <h3 style="margin-top:14px">Motivo</h3><div class="chips">${MOTIVOS.map(m => `<button class="chip${m === motivo ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: demonstração para cliente X">
-      <button class="btn bad" id="dar">${pode('direto') ? `Dar baixa de ${SAI_Q.rot(qtd)} no Bling` : `Enviar saída de ${SAI_Q.rot(qtd)} para aprovação`}</button>
+      <button class="btn bad" id="dar">${S.usuario.admin ? `Dar baixa de ${SAI_Q.rot(qtd)} no Bling` : `Enviar saída de ${SAI_Q.rot(qtd)} para aprovação`}</button>
 </div>` : ''}
     <div class="card"><div class="hs-cab"><h3 role="heading" aria-level="2">${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3><span id="histfil"></span></div>${S.usuario.admin ? '<div class="note">Saída rápida e brinde do Checkout, de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
     leitura.bind();
@@ -2976,7 +2976,7 @@ function telaSaida() {
         const obs = $('#obs').value.trim();
         if (!motivo) return toast('Escolha o motivo', 'bad');
         if (motivo === 'Outro' && !obs) { toast('Explique o motivo em "Observação"', 'bad'); return $('#obs').focus(); }
-        const adm = pode('direto');
+        const adm = !!S.usuario.admin; // saída de operador sempre vai para Aprovações (decisão 0017)
         if (adm && saldo && !saldo.kit && saldo.livre !== undefined && qtd > saldo.livre)
           return toast(`O Bling só deixa tirar ${prod.pack && prod.pack.qtd > 1 ? cxTxt(saldo.livre, prod.pack.qtd) : saldo.livre}: o resto está reservado para pedidos de venda em aberto.`, 'bad');
         const sim = await confirmar({ titulo: adm ? 'Dar baixa no Bling?' : 'Enviar a saída para aprovação?', perigo: adm, ok: adm ? `Dar baixa de ${SQ.rot(qtd)}` : 'Enviar',
@@ -2991,7 +2991,7 @@ function telaSaida() {
           const r = await call('saida', { produtoId: prod.id, quantidade: qtd, motivo, obs });
           toast(r.pendente ? `Saída de ${SQ.rot(qtd)} de ${prod.codigo} enviada para aprovação` : `Baixa de ${SQ.rot(qtd)} de ${prod.codigo}`, 'ok'); vibrate([60, 40, 60]);
           prod = null; resultados = []; draw();
-        } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = pode('direto') ? `Dar baixa de ${SQ.rot(qtd)} no Bling` : `Enviar saída de ${SQ.rot(qtd)} para aprovação`; }
+        } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = S.usuario.admin ? `Dar baixa de ${SQ.rot(qtd)} no Bling` : `Enviar saída de ${SQ.rot(qtd)} para aprovação`; }
       };
     }
     historico();

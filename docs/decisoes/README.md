@@ -22,3 +22,4 @@ Os registros 0001 a 0012 foram escritos em 23/11/2026, **depois** das decisões,
 | [0014](0014-filme-sempre-em-caixa.md) | Filme aparece sempre como caixa; a baixa continua em filmes | Aceita |
 | [0015](0015-protecoes-contra-lancamento-em-dobro.md) | Proteções contra lançamento em dobro e saldo só com permissão | Aceita |
 | [0016](0016-celular-fixo-no-wms.md) | Celular fixo no WMS: o app vira dono do aparelho (modo quiosque) | Aceita |
+| [0017](0017-saida-de-operador-sempre-aprovada.md) | Saída rápida de operador sempre passa por Aprovações | Aceita |
