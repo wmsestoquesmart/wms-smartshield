@@ -57,9 +57,9 @@ O botão só abre a caixa: não abre o pedido. Precisa de internet para carregar
 - Filme avulso (ex.: 30 folhas de UV privacidade lisa) entra como as caixas de película dele (30 folhas = 2 caixas de 25), como na extensão.
 ## Vários pedidos numa viagem só (lote)
 
-Em Separação, **"Pegar os produtos de vários pedidos numa viagem só"**:
+Em Separação, toque em **"Separar vários pedidos juntos"**:
 
-1. Escolha os pedidos. O lote já parte dos pedidos do filtro de transportadora; há também **"Só de uma transportadora"**.
+1. Escolha os pedidos tocando neles. O lote já começa com os pedidos do filtro de transportadora. Enquanto você escolhe, um painel fica fixo embaixo da tela, acima da barra de menu, mostrando quantos pedidos estão marcados e os botões **Cancelar** e **Separar juntos**. Assim não é preciso rolar até o fim da lista.
 2. O mesmo produto vira uma linha só com a soma, mostrando quanto é de cada pedido. A rota passa uma vez em cada prateleira.
 3. Ao confirmar uma linha, a quantidade é dividida na ordem dos pedidos e o endereço é descontado uma vez.
 4. Cada pedido que fica completo já vira SEPARADO.

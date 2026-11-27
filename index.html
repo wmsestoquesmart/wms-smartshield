@@ -202,7 +202,17 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .transp{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:13px;font-weight:600;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
 .transp svg{width:15px;height:15px;flex:none}
 .ped .sel svg.i{width:16px;height:16px;display:block;margin:0;position:static;top:auto;vertical-align:0}
-.lote-bar{position:sticky;bottom:calc(10px + var(--sa-bottom));z-index:5;margin-top:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+/* lote: painel flutuante com os marcados e o botão (fica sempre à vista, acima da barra de baixo) */
+.lote-flut{position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sa-bottom));z-index:7;max-width:620px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line2);box-shadow:0 10px 32px rgba(0,0,0,.28);animation:lfSobe .18s ease-out}
+.lote-flut .lf-n{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.lote-flut .lf-n b{font-size:20px;line-height:1.1}.lote-flut .lf-n span{font-size:12px;color:var(--mute)}
+.lote-flut .btn{width:auto;flex:none;margin:0;min-height:46px;padding:0 14px;white-space:nowrap}
+@keyframes lfSobe{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.lote-flut{animation:none}}
+.sep-dir:has(.lote-flut){padding-bottom:90px}
+@media (max-width:767px){body:has(#barra:not([hidden])) .lote-flut{bottom:calc(90px + var(--sa-bottom))}body:has(#barra:not([hidden])) .sep-dir:has(.lote-flut){padding-bottom:170px}}
+body.com-lateral #app[data-tela=separar].sep-largo .lote-flut{position:sticky;bottom:0;left:auto;right:auto;max-width:none;margin-top:12px}
+body.com-lateral #app[data-tela=separar].sep-largo .sep-dir:has(.lote-flut){padding-bottom:12px}
 .por{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.por span{font-size:13px;padding:3px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
 .por span.f{background:var(--acc);color:var(--acc-ink);border-color:transparent}
 .monta{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.monta:last-child{border-bottom:0}
@@ -3872,7 +3882,8 @@ async function telaSeparar(atualizar) {
       : `<button class="btn btn-trac" id="lote">${ic('caixa')} Separar vários pedidos juntos</button>`) : ''}${blocoTransp}${largo ? blocoFeitos : ''}</div>
     <div class="sep-dir"><div class="sec-cab"><h3 role="heading" aria-level="2">A separar</h3><span class="qtd">${abertos.length}</span></div>
     <div class="pc-lista">${abertos.map(card).join('') || `<div class="card vazio-ok">${ic('check')} Nenhum pedido esperando separação${filtroAtivo.length ? ' nessas transportadoras' : ''}.</div>`}</div>
-    ${SEP.escolher ? `<button class="btn lote-bar" id="lfaz" ${SEP.sel.size ? '' : 'disabled'}>${SEP.sel.size ? `Separar ${plural(SEP.sel.size, 'pedido', 'pedidos')} juntos` : 'Escolha os pedidos'}</button>` : ''}
+    ${SEP.escolher ? `<div class="lote-flut" role="region" aria-label="Pedidos marcados para o lote"><div class="lf-n" aria-live="polite"><b>${SEP.sel.size || 'Nenhum'}</b><span>${SEP.sel.size === 1 ? 'marcado' : 'marcados'}</span></div>
+      <button class="btn sec" id="lsair2">Cancelar</button><button class="btn" id="lfaz" ${SEP.sel.size ? '' : 'disabled'}>${ic('caixa')} Separar${SEP.sel.size > 1 ? ' juntos' : ''}</button></div>` : ''}
     ${largo ? '' : blocoFeitos}</div>`;
   $('#app').classList.toggle('sep-largo', largo); alturaSeparar();
   if (!alturaSeparar.on) { alturaSeparar.on = true; addEventListener('resize', () => { clearTimeout(alturaSeparar.t); alturaSeparar.t = setTimeout(alturaSeparar, 120); }); }
@@ -3926,6 +3937,7 @@ async function telaSeparar(atualizar) {
   const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
   on('lote', () => { SEP.escolher = true; SEP.sel = null; telaSeparar('cache'); });
   on('lsair', () => { SEP.escolher = false; SEP.sel = null; telaSeparar('cache'); });
+  on('lsair2', () => { SEP.escolher = false; SEP.sel = null; telaSeparar('cache'); });
   on('ltodos', () => { abertos.forEach(p => SEP.sel.add(p.id)); telaSeparar('cache'); });
   on('lnenhum', () => { SEP.sel.clear(); telaSeparar('cache'); });
   on('sepfil', () => abrirFiltros([{ id: 'tr', titulo: 'Transportadora', multi: true, opcoes: [['', 'Todas', todosAbertos.length], ...grupos.map(([g, n]) => [g, g, n])], valor: [...SEP.filtro], padrao: [] }],
