@@ -51,7 +51,8 @@ jobs:
             sh -c 'pg_dump "$PGURL" --schema=public --no-owner --no-privileges --quote-all-identifiers' \
             | gzip -9 > "$ARQ"
           # confere que veio a tabela principal e que o arquivo não está vazio
-          zcat "$ARQ" | grep -q 'CREATE TABLE "public"."produtos"' || { echo "::error::Backup sem a tabela produtos"; exit 1; }
+          # (grep sem -q: lê o arquivo todo; com -q ele para no 1º achado, o zcat quebra e o pipefail acusa erro falso)
+          zcat "$ARQ" | grep 'CREATE TABLE "public"."produtos"' > /dev/null || { echo "::error::Backup sem a tabela produtos"; exit 1; }
           echo "ARQ=$ARQ" >> "$GITHUB_ENV"
           ls -lh "$ARQ"
 
