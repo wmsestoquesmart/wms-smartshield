@@ -2104,15 +2104,17 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { movidas: r.length, para, bancadas: await estadoBancadas() };
   }
   async function arquivoEtiqueta(d) {
-    const r = (await q('select link, tipo, dados from impressoes where id=$1', [Number(d.id)]))[0]; if (!r) erro('Etiqueta não encontrada.');
+    const r = (await q(`select i.link, i.tipo, i.dados, s.transportadora, s.numero_loja from impressoes i left join separacoes s on s.pedido_id=i.pedido_id where i.id=$1`, [Number(d.id)]))[0]; if (!r) erro('Etiqueta não encontrada.');
     if (r.tipo === 'DANFE') return { tipo: 'danfe', dados: r.dados };
+    // Mercado Livre e Shopee: o PDF do Bling traz junto a DANFE e a declaração de conteúdo; a bancada imprime só a etiqueta de envio
+    const soEtiqueta = semDanfe({ transportadora: transpMarket(r.transportadora, r.numero_loja) });
     let link = r.link;
     if (link.startsWith('melhorenvio:')) { // o link do PDF do Melhor Envio vence: pede um novo a cada impressão
       // a resposta pode ser o próprio PDF ou um link para ele
       const rr = await fetch(ME_URL + '/api/v2/me/imprimir/pdf/' + encodeURIComponent(link.slice(12)), { headers: { Authorization: 'Bearer ' + (await meToken()), Accept: 'application/json', 'User-Agent': await meAgente() } });
       if (rr.status >= 300) { const t = await rr.text(); let m = t; try { m = JSON.parse(t).message || t; } catch (e) { /* texto */ } erro('Melhor Envio não devolveu a etiqueta (' + rr.status + '): ' + String(m).slice(0, 200)); }
       const ct = rr.headers.get('content-type') || '';
-      if (/pdf|octet-stream/i.test(ct)) { const b = new Uint8Array(await rr.arrayBuffer()); let s2 = ''; for (let i = 0; i < b.length; i += 32768) s2 += String.fromCharCode(...b.subarray(i, i + 32768)); return { tipo: 'application/pdf', base64: btoa(s2) }; }
+      if (/pdf|octet-stream/i.test(ct)) { const b = new Uint8Array(await rr.arrayBuffer()); let s2 = ''; for (let i = 0; i < b.length; i += 32768) s2 += String.fromCharCode(...b.subarray(i, i + 32768)); return { tipo: 'application/pdf', base64: btoa(s2), soEtiqueta }; }
       let x = await rr.text(); try { x = JSON.parse(x); } catch (e) { /* texto puro */ }
       const m = (typeof x === 'string' ? x : JSON.stringify(x)).replace(/\\\//g, '/').match(/https?:\/\/[^"\s}]+/);
       link = m ? m[0] : '';
@@ -2120,7 +2122,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
     const f = await fetch(link); if (!f.ok) erro('Não foi possível baixar a etiqueta (' + f.status + '). O link do Bling pode ter vencido: confira o pedido de novo.');
     const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
-    return { tipo: f.headers.get('content-type') || 'application/pdf', base64: btoa(s) };
+    return { tipo: f.headers.get('content-type') || 'application/pdf', base64: btoa(s), soEtiqueta };
   }
   // manda a etiqueta do pedido (a última) para a bancada escolhida e imprime de novo
   async function reimprimirEtiqueta(d) {

@@ -4173,11 +4173,24 @@ async function etiquetaZplImgs(base64) {
   return imgs;
 }
 const ehZpl = a => /zip|zpl|text\/plain|octet/i.test(a.tipo || '') || /^(UEsDB|fkRH|XlhB|fkRHUj)/.test(a.base64 || ''); // PK.. (zip), ~DG, ^XA
-async function etiquetaPdfImgs(base64) {
+// Página do PDF que não é etiqueta de envio: DANFE ou declaração de conteúdo (o Bling manda junto no Mercado Livre)
+const PAG_DANFE = t => /DOCUMENTO\s+AUXILIAR|\bDANFE\b/i.test(t);
+const PAG_DECL = t => /DECLARA\S{1,4}O\s+DE\s+CONTE\S{1,3}DO/i.test(t);
+async function paginasDaEtiqueta(pdf, soEtiqueta) {
+  const todas = Array.from({ length: Math.min(pdf.numPages, 6) }, (_, i) => i + 1);
+  if (!soEtiqueta || pdf.numPages < 2) return todas;
+  const fica = [];
+  for (const n of todas) { // Mercado Livre/Shopee: só a etiqueta de envio
+    let t = ''; try { t = (await (await pdf.getPage(n)).getTextContent()).items.map(i => i.str).join(' '); } catch (e) { /* sem texto: fica */ }
+    if (!PAG_DANFE(t) && !PAG_DECL(t)) fica.push(n);
+  }
+  return fica.length ? fica : [1];
+}
+async function etiquetaPdfImgs(base64, soEtiqueta) {
   await carregarScript(PDFJS + 'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
   const bin = atob(base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const pdf = await window.pdfjsLib.getDocument({ data: u8 }).promise, imgs = [];
-  for (let n = 1; n <= Math.min(pdf.numPages, 6); n++) {
+  for (const n of await paginasDaEtiqueta(pdf, soEtiqueta)) {
     const pg = await pdf.getPage(n), v1 = pg.getViewport({ scale: 1 });
     const cmW = v1.width / 72 * 2.54, cmH = v1.height / 72 * 2.54, grande = Math.max(cmW, cmH) > 16.5 || Math.min(cmW, cmH) > 11.5;
     const esc = Math.min(4, 2400 / Math.max(v1.width, v1.height) * (grande ? 2 : 1)), vp = pg.getViewport({ scale: esc });
@@ -4265,7 +4278,7 @@ function telaBancada() {
             if (a.tipo === 'danfe') danfes.push(danfePagina(a.dados));
             else {
               if (ehZpl(a) && !/^JVBER/.test(a.base64)) { imgs.push(...await comPrazo(etiquetaZplImgs(a.base64), 30000, 'a etiqueta ZPL demorou')); ok.push(x); continue; } // Shopee: ZPL vira imagem
-              let im = null; try { im = await comPrazo(etiquetaPdfImgs(a.base64), 45000, 'PDF demorou'); } catch (e) { im = null; }
+              let im = null; try { im = await comPrazo(etiquetaPdfImgs(a.base64, a.soEtiqueta), 45000, 'PDF demorou'); } catch (e) { im = null; }
               if (im) imgs.push(...im);
               else { // não deu para abrir o PDF aqui: manda o PDF como veio, num trabalho separado, e espera a impressora
                 await comPrazo(imprimirPdf(a.base64, a.tipo), 20000, 'a impressão travou'); await call('marcarImpressa', { id: x.id }); x.status = 'IMPRESSA'; x.erro = '';
