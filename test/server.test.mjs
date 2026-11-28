@@ -708,6 +708,15 @@ await t('permissões por usuário: telas e ações que o admin liga e desliga (o
   assert.match((await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, op.sessao)).erro, /permissão para dar saída/);
   assert.ok(Array.isArray(ok(await api('pendentes', {}, op.sessao))), 'com Aprovações, vê as pendências');
   assert.match((await api('salvarConfig', { porDia: 3 }, op.sessao)).erro, /administradores/, 'o resto do admin continua fechado');
+  // "Criar endereços" é separado de "Excluir endereços e imprimir etiquetas"
+  const rCria = { rua: 97, profundidades: 1, niveis: 1, lados: ['LA'] };
+  ok(await api('salvarUsuario', { id: opId, permissoes: ['end', 'enderecos'] }, adm.sessao));
+  assert.match((await api('gerarEnderecos', rCria, op.sessao)).erro, /permissão/, 'só "enderecos" não cria');
+  ok(await api('salvarUsuario', { id: opId, permissoes: ['end', 'criarEnd'] }, adm.sessao));
+  assert.equal(ok(await api('gerarEnderecos', rCria, op.sessao)).criados, 1, 'com "criarEnd" cria');
+  assert.match((await api('excluirEndereco', { endereco: 'R97-LA-P1-1' }, op.sessao)).erro, /permissão/, '"criarEnd" não exclui');
+  assert.match((await api('liberarSemSaldo', {}, op.sessao)).erro, /permissão/, '"criarEnd" não libera');
+  ok(await api('excluirEndereco', { endereco: 'R97-LA-P1-1' }, adm.sessao));
   // com Saída + direto: a saída do operador vai mesmo assim para Aprovações (decisão 0017); a entrada vai direto
   ok(await api('salvarUsuario', { id: opId, permissoes: ['saida', 'estoque', 'direto'] }, adm.sessao));
   const antes = B.saldo[3], r = ok(await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, op.sessao));

@@ -79,7 +79,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // ---- Permissões (admin pode tudo; para o operador, o admin liga e desliga em Administração › Usuários)
   // telas do menu e ações sensíveis. Sem escolha salva (null), vale o padrão do operador.
   const PERM_TELAS = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos', 'ritmo', 'indic', 'aprov'];
-  const PERM_ACOES = ['direto', 'saldo', 'enderecos'];
+  const PERM_ACOES = ['direto', 'saldo', 'enderecos', 'criarEnd'];
   const PERM_PADRAO = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'];
   const transpDe = r => Array.isArray(r.transportadoras) && r.transportadoras.length ? r.transportadoras.map(String) : null;
   const permsDe = r => r.admin ? [...PERM_TELAS, ...PERM_ACOES]
@@ -2696,7 +2696,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         refazerPendencia: async d => { const r = await refazerPendencia(u, d); return { ...r, pendencias: soDoUsuario(u, r.pendencias || []) }; },
         resolverPendencia: async d => { const r = await resolverPendencia(u, d); return { ...r, pendencias: soDoUsuario(u, r.pendencias || []) }; },
       };
-      const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', errosMov: 'aprov', tentarDeNovo: 'aprov', resolverErro: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'enderecos', excluirEndereco: 'enderecos',
+      const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', errosMov: 'aprov', tentarDeNovo: 'aprov', resolverErro: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'criarEnd', excluirEndereco: 'enderecos',
         saldoProduto: 'saldo', acertarSaldo: 'direto', concluirRecebimento: 'direto', liberarSemSaldo: 'enderecos' };
       const admin = {
         pendentes: async () => comCaixa(await pendentes()),

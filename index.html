@@ -2134,7 +2134,8 @@ function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch
 // Permissões do usuário (admin pode tudo). O servidor confere de novo; aqui só esconde o que a pessoa não usa.
 const PERM_TELAS = { separar: 'Separação', receb: 'Recebimento', saida: 'Saída rápida', estoque: 'Entrada', contagem: 'Contagem do dia', end: 'Endereços', produtos: 'Produtos', ritmo: 'Comprar', indic: 'Indicadores', aprov: 'Aprovações' };
 const PERM_ACOES = { direto: ['Lançar direto no Bling', 'Entrada vai direto, sem esperar aprovação; também acerta saldo e dá entrada do recebimento. A saída rápida de operador sempre passa por Aprovações.'],
-  saldo: ['Ver o saldo do Bling', 'Na saída e na entrada (a contagem continua cega).'], enderecos: ['Criar e excluir endereços', 'Também imprime as etiquetas e tira do endereço os produtos sem estoque.'] };
+  saldo: ['Ver o saldo do Bling', 'Na saída e na entrada (a contagem continua cega).'], enderecos: ['Excluir endereços e imprimir etiquetas', 'Também tira dos endereços os produtos sem estoque (em Endereços › Ajustes).'],
+  criarEnd: ['Criar endereços', 'Cria as ruas de endereços (prateleiras e níveis) em Endereços › Ajustes.'] };
 const PERM_PADRAO = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'];
 const pode = k => !!(S.usuario && (S.usuario.admin || (S.usuario.perms || PERM_PADRAO).includes(k)));
 function itensMenu() {
@@ -2199,6 +2200,8 @@ const GRUPOS_CFG = {
   ritmo: { titulo: 'Ajustes do Comprar', abas: ['compra'] },
   end: { titulo: 'Ajustes dos Endereços', abas: ['ends'] },
 };
+// operador com "Criar endereços" ou "Excluir endereços e imprimir etiquetas" abre os Ajustes dos Endereços (só o que a permissão libera)
+const ajustesEnd = () => pode('criarEnd') || pode('enderecos');
 const CFG_DA_TELA = { separar: 'separar', contagem: 'contagem', produtos: 'produtos', ritmo: 'ritmo', end: 'end' };
 const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', ritmo: 'Comprar', produtos: 'Produtos', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
 function render() {
@@ -2206,14 +2209,14 @@ function render() {
   if ($('#cam').classList.contains('on')) $('#camclose').click(); // trocou de tela com a câmera aberta: fecha
   $('#app').classList.remove('loading', 'sep-largo'); $('#app').style.removeProperty('--sep-h'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
   $('#ttl').textContent = S.tela === 'ajustes' ? (GRUPOS_CFG[S.cfgGrupo] || {}).titulo || 'Ajustes' : TITULOS[S.tela] || 'WMS';
-  { const g = CFG_DA_TELA[S.tela], b = $('#titcfg'); b.hidden = !(g && S.usuario && S.usuario.admin);
+  { const g = CFG_DA_TELA[S.tela], b = $('#titcfg'); b.hidden = !(g && S.usuario && (S.usuario.admin || (g === 'end' && ajustesEnd())));
     if (!b.hidden) { b.innerHTML = `${ic('engrenagem')}<span>Ajustes</span>`; b.setAttribute('aria-label', GRUPOS_CFG[g].titulo); b.onclick = () => { S.cfgGrupo = g; S.cfgAba = null; ir('ajustes'); }; } }
   $('#tit').hidden = ['home', 'login', 'setup'].includes(S.tela);
   $('#back').style.display = S.hist.length && !['home', 'login', 'setup'].includes(S.tela) ? '' : 'none';
   pintarMenu();
   CX3D.length = 0;
   { const dona = { pedido: 'separar', conferir: 'separar', contar: 'contagem' }[S.tela] || S.tela;
-    if (S.usuario && ((PERM_TELAS[dona] && !pode(dona)) || (['admin', 'ajustes'].includes(S.tela) && !S.usuario.admin))) { toast('Você não tem acesso a essa tela. Peça a um administrador.', 'bad'); S.tela = 'home'; $('#app').dataset.tela = 'home'; $('#ttl').textContent = TITULOS.home; } }
+    if (S.usuario && ((PERM_TELAS[dona] && !pode(dona)) || (S.tela === 'admin' && !S.usuario.admin) || (S.tela === 'ajustes' && !S.usuario.admin && !(S.cfgGrupo === 'end' && ajustesEnd())))) { toast('Você não tem acesso a essa tela. Peça a um administrador.', 'bad'); S.tela = 'home'; $('#app').dataset.tela = 'home'; $('#ttl').textContent = TITULOS.home; } }
   const telas = { login: telaLogin, setup: telaSetup, home: telaHome, saida: telaSaida, estoque: telaEstoque, contagem: telaContagem, contar: telaContar, aprov: telaAprov, admin: telaAdmin, ajustes: () => telaAdmin(S.cfgAba), indic: telaIndic, ritmo: telaRitmo, produtos: telaProdutos, end: () => telaEnd(), config: telaConfig, separar: telaSeparar, receb: telaReceb, pedido: telaPedido, conferir: telaConferir, bancada: telaBancada };
   (telas[S.tela] || telaHome)();
 }
@@ -4952,7 +4955,7 @@ async function endOnde(box) {
 // Mapa: abre na PLANTA DE CIMA (leve em qualquer celular). Cada prateleira (rua · lado · P) é um bloco colorido pela
 // ocupação dos níveis; a entrada e as bancadas ficam embaixo, como na rota da separação. Tocar abre o painel com a
 // prateleira de frente (níveis empilhados, metades A/B no lado certo). "Ver em 3D" abre o 3D de antes.
-// Criar endereços e liberar sem estoque ficam em Ajustes (engrenagem), só admin.
+// Criar endereços e liberar sem estoque ficam em Ajustes (engrenagem): admin ou quem tem criarEnd/enderecos.
 const PL = { W: 34, H: 40, CORR: 26, GAP: 22, PAD: 16 }; // medidas do desenho (px), não do armazém
 async function endMapa(box) {
   if (E.vista === '3d') carregar3d().catch(() => {});
@@ -4960,7 +4963,7 @@ async function endMapa(box) {
   if (!l) { box.innerHTML = esqueleto('mapa'); try { l = E.lista = await call('enderecos'); } catch (e) { return mostrarErro(box, e, () => endMapa(box)); } }
   else call('enderecos').then(n => { if (JSON.stringify(n) === JSON.stringify(E.lista)) return; E.lista = n;
     if (box.isConnected && E.aba === 'mapa' && !E.pl && !document.querySelector('.m3wrap.cheia, #m3info .mp')) endMapa(box); }).catch(() => {});
-  if (!l.length) { box.innerHTML = `<div class="card vazio-ok" style="display:flex">${ic('map-pin')} Nenhum endereço criado ainda.${S.usuario.admin ? ' Crie as ruas em Ajustes (engrenagem ao lado do título).' : ' Peça para um administrador criar.'}</div>`; return; }
+  if (!l.length) { box.innerHTML = `<div class="card vazio-ok" style="display:flex">${ic('map-pin')} Nenhum endereço criado ainda.${pode('criarEnd') ? ' Crie as ruas em Ajustes (engrenagem ao lado do título).' : ' Peça para um administrador criar.'}</div>`; return; }
   if (E.vista === '3d') return mapa3dVista(box, l);
   const ruas = [...new Set(l.map(e => e.rua))].sort((a, b) => a - b);
   // baias: rua + lado + prateleira, com os níveis dela
@@ -6207,23 +6210,24 @@ async function telaAdmin(aba) {
   try {
     if (aba === 'ends') { // Endereços: criar ruas e liberar os produtos sem estoque (antes no fim do Mapa)
       const l = await call('enderecos'), ruas = [...new Set(l.map(e => e.rua))];
-      box().innerHTML = `<section class="adsec"><h3>Criar endereços</h3><p class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</p>
+      const cria = pode('criarEnd'), libera = pode('enderecos');
+      box().innerHTML = `${cria ? `<section class="adsec"><h3>Criar endereços</h3><p class="note">Cria todos os endereços de uma rua de uma vez. Se algum já existir, ele não é duplicado.</p>
           <div class="trio"><div><label for="gr">Rua</label><input id="gr" type="number" inputmode="numeric" value="${Math.max(0, ...ruas) + 1}"></div>
             <div><label for="gp">Prateleiras</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
             <div><label for="gn">Níveis</label><input id="gn" type="number" inputmode="numeric" value="3"></div></div>
           <p class="note" style="margin-top:6px">Prateleiras em cada lado da rua (da frente para o fundo) e níveis de altura em cada uma.</p>
           <label>Lados</label><div class="chips"><button class="chip on" data-lado="LA">LA · esquerdo</button><button class="chip on" data-lado="LB">LB · direito</button></div>
-          <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn" id="gok">Criar endereços</button></section>
-        <section class="adsec"><h3>Produtos sem estoque</h3><p class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</p>
-          <button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></section>`;
+          <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn" id="gok">Criar endereços</button></section>` : ''}
+        ${libera ? `<section class="adsec"><h3>Produtos sem estoque</h3><p class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</p>
+          <button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></section>` : ''}`;
       const lados = () => [...document.querySelectorAll('[data-lado].on')].map(b => b.dataset.lado);
       const prev = () => { const r = +$('#gr').value, p = +$('#gp').value, n = +$('#gn').value, ls = lados();
         $('#gprev').innerHTML = r > 0 && p > 0 && n > 0 && ls.length ? `Vai criar ${ls.length * p * n} endereços: <span class="end">R${r}-${ls[0]}-P1-1</span> até <span class="end">R${r}-${ls[ls.length - 1]}-P${p}-${n}</span>.` : 'Preencha rua, prateleiras, níveis e pelo menos um lado.'; };
-      document.querySelectorAll('[data-lado]').forEach(b => b.onclick = () => { b.classList.toggle('on'); prev(); });
-      ['#gr', '#gp', '#gn'].forEach(s => $(s).oninput = prev); prev();
-      $('#lsaldo').onclick = () => acao($('#lsaldo'), async () => { const r = await call('liberarSemSaldo');
+      if (cria) { document.querySelectorAll('[data-lado]').forEach(b => b.onclick = () => { b.classList.toggle('on'); prev(); });
+        ['#gr', '#gp', '#gn'].forEach(s => $(s).oninput = prev); prev(); }
+      if (libera) $('#lsaldo').onclick = () => acao($('#lsaldo'), async () => { const r = await call('liberarSemSaldo');
         toast(r.liberados.length ? `Liberados: ${r.liberados.map(x => x.codigo + ' (' + x.enderecos.join(', ') + ')').join('; ')}` : 'Nenhum produto sem estoque nos endereços', 'ok'); E.lista = null; ENDS_ROTA = null; });
-      $('#gok').onclick = () => acao($('#gok'), async () => { const r = await call('gerarEnderecos', { rua: $('#gr').value, profundidades: $('#gp').value, niveis: $('#gn').value, lados: lados() });
+      if (cria) $('#gok').onclick = () => acao($('#gok'), async () => { const r = await call('gerarEnderecos', { rua: $('#gr').value, profundidades: $('#gp').value, niveis: $('#gn').value, lados: lados() });
         toast(r.criados ? `${r.criados} endereços criados` : 'Esses endereços já existiam', 'ok'); E.lista = null; ENDS_ROTA = null; telaAdmin('ends'); });
     } else
     if (aba === 'sep') {

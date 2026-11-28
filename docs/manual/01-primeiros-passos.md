@@ -24,7 +24,7 @@ Quem cria usuários e troca PIN é o admin, em **Administração › Usuários**
 | Saída rápida e entrada rápida | sim, mas **vai para aprovação** | lança direto no Bling |
 | Aprovar contagens, saídas e entradas | não | sim |
 | Entrada e acerto de saldo, Comprar, Indicadores, Administração | não | sim |
-| Criar e excluir endereços, imprimir etiquetas de endereço | não | sim |
+| Criar endereços; excluir endereços e imprimir etiquetas | não (o admin pode liberar cada um em Usuários) | sim |
 | Dar entrada no Bling de um recebimento | não | sim |
 
 ## Menu
