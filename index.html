@@ -2441,7 +2441,7 @@ async function vigiarVersaoTela() {
       if (!v) return; if (VER_TELA === null) { VER_TELA = v; return; } if (v !== VER_TELA) TELA_NOVA = true; } catch (e) { return; }
   }
   if (!TELA_NOVA) return;
-  const livre = ['home', 'separar', 'login'].includes(S.tela) && !document.querySelector('dialog[open]') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !SEP.escolher;
+  const livre = (['home', 'separar', 'login'].includes(S.tela) || (S.tela === 'bancada' && !BANC_RODANDO)) && !document.querySelector('dialog[open]') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !SEP.escolher;
   if (livre) location.reload();
 }
 function entrou(r) { setTimeout(vigiarVersaoTela, 5000); setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }
