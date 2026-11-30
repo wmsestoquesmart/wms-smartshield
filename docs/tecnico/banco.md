@@ -63,18 +63,19 @@ O WMS **não guarda saldo oficial**: as quantidades por endereço são auxiliare
 
 O plano gratuito do Supabase não tem backup diário para baixar. Por isso o GitHub faz uma cópia toda **segunda-feira às 3h** (`.github/workflows/backup.yml`):
 
-- a cópia tem todas as tabelas do WMS (esquema `public`), em `wms-backup-AAAA-MM-DD.sql.gz`;
-- fica guardada por **90 dias** na execução do GitHub Actions (aba **Actions** › "Backup do banco" › a execução › *Artifacts*). O repositório é privado;
+- a cópia tem todas as tabelas do WMS (esquema `public`), em `wms-backup-AAAA-MM-DD.sql.gz.gpg`, **criptografada com senha** (AES-256; 30/11/2026, quando o repositório ficou público);
+- fica guardada por **90 dias** na execução do GitHub Actions (aba **Actions** › "Backup do banco" › a execução › *Artifacts*). O repositório é **público**: qualquer conta do GitHub baixa o arquivo, mas sem a senha ele não abre. Sem o segredo `BACKUP_SENHA` o backup **não é feito** (nunca sai sem senha);
 - para fazer na hora: Actions › "Backup do banco" › **Run workflow**.
 
 **Ligar (uma vez, feito pelo admin):**
 1. Supabase › botão **Connect** › **Session pooler** › copie a **URI** e troque `[YOUR-PASSWORD]` pela senha do banco. Se não souber a senha: Project Settings › Database › *Reset database password*.
 2. GitHub › repositório › **Settings › Secrets and variables › Actions › New repository secret**. Nome: `SUPABASE_DB_URL`; valor: a URI do passo 1.
-3. Actions › "Backup do banco" › **Run workflow** e confira se terminou com ✓.
+3. Outro segredo, nome `BACKUP_SENHA`: uma senha longa (12+ caracteres) que só vocês sabem. **Guarde num lugar seguro** (gerenciador de senhas): sem ela, nenhum backup abre.
+4. Actions › "Backup do banco" › **Run workflow** e confira se terminou com ✓.
 
 Se faltar o segredo, a execução falha com o aviso "Falta o segredo SUPABASE_DB_URL" e o GitHub manda e-mail.
 
-**Restaurar** (num banco vazio, ou para olhar os dados): baixe o `.sql.gz`, descompacte e rode `psql "<URI do banco de destino>" -f wms-backup-AAAA-MM-DD.sql`. **Nunca restaure por cima do banco em produção sem conversar antes**: a restauração recria as tabelas.
+**Restaurar** (num banco vazio, ou para olhar os dados): baixe o `.zip` do artifact, abra o `.gpg` com `gpg --decrypt wms-backup-AAAA-MM-DD.sql.gz.gpg > wms-backup.sql.gz` (pede a `BACKUP_SENHA`; no Windows, o Git Bash já tem o `gpg`), descompacte e rode `psql "<URI do banco de destino>" -f wms-backup-AAAA-MM-DD.sql`. **Nunca restaure por cima do banco em produção sem conversar antes**: a restauração recria as tabelas.
 
 O que o backup **não** precisa guardar: o estoque, que é do Bling.
 

@@ -40,9 +40,9 @@ O `build.sh` (via `scripts/colar.mjs`) também cola na tela o cálculo de caixa 
   - A tela chama `.../functions/v1/wms?forceFunctionRegion=us-east-1`. Isso faz a função rodar ao lado do banco: cerca de 0,5 s por chamada em vez de 3 s.
   - Todas as tabelas têm **RLS ligado e nenhuma política**: a API pública fica bloqueada e só a função (conexão direta) lê e grava.
   - O plano Free **pausa o projeto depois de 7 dias sem uso**.
-  - **Backup:** o Free não tem backup para baixar. O GitHub Actions (`.github/workflows/backup.yml`) faz `pg_dump` do esquema `public` toda segunda às 3h e guarda como artifact por 90 dias; precisa do segredo `SUPABASE_DB_URL` (URI do Session pooler, colada pelo admin). Detalhes e limites do Free em `docs/tecnico/banco.md`.
+  - **Backup:** o Free não tem backup para baixar. O GitHub Actions (`.github/workflows/backup.yml`) faz `pg_dump` do esquema `public` toda segunda às 3h e guarda como artifact por 90 dias; precisa dos segredos `SUPABASE_DB_URL` (URI do Session pooler) e `BACKUP_SENHA` (o arquivo sai criptografado com gpg AES-256; sem a senha o backup não roda), colados pelo admin. O repositório é **público** desde 30/11/2026: nada de segredo em código, artifact ou log. Detalhes e limites do Free em `docs/tecnico/banco.md`.
 - **Vercel:** projeto `wms-smartshield`, time "WMS" (Hobby). O `.vercelignore` publica só a tela.
-- **GitHub:** `wmsestoquesmart/wms-smartshield` (privado).
+- **GitHub:** `wmsestoquesmart/wms-smartshield` (público desde 30/11/2026).
 - **Bling:** app privado "WMS Smart Shield" (Área do Integrador).
   - Escopos: Produtos (leitura), Controle de Estoque + Inserção, Depósitos. A separação precisa também de **Pedidos de Venda (leitura)**.
   - Link de redirecionamento: `https://xxfingldqplbralrrvtt.supabase.co/functions/v1/wms`.
