@@ -3400,7 +3400,7 @@ function transpCurta(t, cliente) {
   if (!ps.length) return '';
   // Melhor Envio: o Bling manda "MELHOR ENVIO · <serviço>"; o serviço diz a transportadora (éFácil = Latam; PAC/SEDEX = Correios; e-commerce/Amanhã = Azul; .Package/.Com = Jadlog)
   if (/melhor ?envio/i.test(ps[0]) && ps.length > 1) { const rest = ps.slice(1).join(' · ');
-    if (/latam|[eé]\s*f[aá]cil/i.test(rest)) return 'Latam · ' + (rest.replace(/latam( cargo)?/i, '').trim() || 'éFácil');
+    if (/latam|[eé]\s*f[aá]cil/i.test(rest)) return 'Latam'; // só o nome (éFácil é o serviço, não interessa na tela)
     if (/correios|\bpac\b|sedex|mini ?envios?/i.test(rest)) return transpCurta('Correios · ' + rest);
     if (/azul|amanh[aã]|e-?commerce/i.test(rest)) return transpCurta('Azul · ' + rest.replace(/azul( cargo)?( express)?/i, '').trim());
     if (/jadlog|package|\.com\b/i.test(rest)) return 'Jadlog · ' + rest.replace(/jadlog/i, '').trim();
