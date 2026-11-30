@@ -31,7 +31,7 @@ Quem cria usuários e troca PIN é o admin, em **Administração › Usuários**
 
 No celular a barra de baixo tem **Início, Separar, Contagem, Endereços** e **Mais** (o resto). No computador o menu fica fixo à esquerda.
 
-- **Início:** pedidos para separar, aprovações pendentes (admin), os números dos **últimos 7 dias** (pedidos separados por dia, tempo médio por pedido, contagens certas e endereços ocupados; aparece para quem tem acesso aos Indicadores) e últimas movimentações. O admin vê também a linha **"Ontem: 62 de 98 pedidos passaram pelo WMS (63%)"** (amarela abaixo de 80%); tocar abre o bloco Uso do WMS dos Indicadores. A contagem do dia fica no menu **Contagem**.
+- **Início:** pedidos para separar, aprovações pendentes (admin), os números dos **últimos 7 dias** (pedidos separados por dia, tempo médio por pedido, contagens certas e endereços ocupados; aparece para quem tem acesso aos Indicadores) e últimas movimentações (em **Ver todas**, o botão **Filtros** mostra só as de **Hoje** e separa saídas de entradas). O admin vê também a linha **"Ontem: 62 de 98 pedidos passaram pelo WMS (63%)"** (amarela abaixo de 80%); tocar abre o bloco Uso do WMS dos Indicadores. A contagem do dia fica no menu **Contagem**.
 - **Separação**, **Recebimento**, **Saída rápida**, **Entrada rápida** (operador) ou **Entrada e saldo** (admin), **Contagem do dia**, **Endereços**, **Produtos**.
 - Só admin: **Comprar**, **Indicadores**, **Aprovações**, **Administração**.
 - **Configurações** e **Sair** ficam no fim do menu.

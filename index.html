@@ -2512,7 +2512,7 @@ function abrirFiltros(grupos, aoMudar) {
 // "Ver todas": janela (no celular sobe de baixo) com as movimentações separadas por dia, filtro e "Carregar mais"
 async function verMovimentos() {
   let d = $('#movs'); if (!d) { d = document.createElement('dialog'); d.id = 'movs'; d.setAttribute('aria-labelledby', 'movst'); document.body.appendChild(d); }
-  let n = 30, filtro = 'todas', l = [];
+  let n = 30, filtro = 'todas', per = store.get('wms_movs_per') === 'hoje' ? 'hoje' : '', l = [];
   d.innerHTML = `<div class="mv-cab"><h2 id="movst">Movimentações</h2><button type="button" class="mv-x" id="mvfecha" aria-label="Fechar">${ic('x')}</button></div>
     <div class="fl-barra" id="mvfbar"></div>
     <div class="mv-lista" id="mvlista">${esqLinhas(4)}</div>`;
@@ -2522,16 +2522,18 @@ async function verMovimentos() {
   const diaDe = x => { const t = new Date(x).toDateString(), h = new Date(), o = new Date(Date.now() - 864e5);
     return t === h.toDateString() ? 'Hoje' : t === o.toDateString() ? 'Ontem' : new Date(x).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }); };
   const draw = () => {
-    const v = l.filter(m => filtro === 'todas' || (filtro === 'sai') === (m.sinal < 0));
+    const hoje = new Date().toDateString(), v = l.filter(m => (filtro === 'todas' || (filtro === 'sai') === (m.sinal < 0)) && (per !== 'hoje' || new Date(m.data).toDateString() === hoje));
     let dia = '', h = '';
     v.forEach(m => { const dd = diaDe(m.data); if (dd !== dia) { dia = dd; h += `<div class="mv-dia">${esc(dd.charAt(0).toUpperCase() + dd.slice(1))}</div>`; } h += linhaMov(m, true); });
-    $('#mvlista').innerHTML = (h || '<div class="vazio">Nenhuma movimentação aqui.</div>') + (l.length >= n && n < 100 ? '<button type="button" class="btn sec mv-mais" id="mvmais">Carregar mais</button>' : '');
+    $('#mvlista').innerHTML = (h || `<div class="vazio">${per === 'hoje' ? 'Nenhuma movimentação hoje.' : 'Nenhuma movimentação aqui.'}</div>`) + (per !== 'hoje' && l.length >= n && n < 100 ? '<button type="button" class="btn sec mv-mais" id="mvmais">Carregar mais</button>' : '');
     const mm = $('#mvmais'); if (mm) mm.onclick = () => { n = Math.min(100, n + 30); carregar(); };
   };
   const carregar = async () => { try { l = await buscarMovs(n); draw(); } catch (e) { mostrarErro($('#mvlista'), e, carregar); } };
   const nomes = { todas: 'Todas', sai: 'Saídas', ent: 'Entradas' };
-  const barra = () => { $('#mvfbar').innerHTML = filtroBtn('mvfil', filtro === 'todas' ? '' : nomes[filtro], filtro !== 'todas');
-    $('#mvfil').onclick = () => abrirFiltros([{ id: 'tipo', titulo: 'Tipo de movimentação', opcoes: Object.entries(nomes), valor: filtro, padrao: 'todas' }], e => { filtro = e.tipo; barra(); draw(); }); };
+  const barra = () => { $('#mvfbar').innerHTML = filtroBtn('mvfil', [per === 'hoje' ? 'Hoje' : '', filtro === 'todas' ? '' : nomes[filtro]].filter(Boolean).join(' · '), filtro !== 'todas' || per === 'hoje');
+    $('#mvfil').onclick = () => abrirFiltros([{ id: 'per', titulo: 'Período', opcoes: [['', 'Todas'], ['hoje', 'Hoje']], valor: per, padrao: '' },
+      { id: 'tipo', titulo: 'Tipo de movimentação', opcoes: Object.entries(nomes), valor: filtro, padrao: 'todas' }],
+      e => { filtro = e.tipo; per = e.per; store.set('wms_movs_per', per || null); barra(); draw(); }); };
   barra();
   d.showModal(); $('#mvfecha').focus();
   carregar();
