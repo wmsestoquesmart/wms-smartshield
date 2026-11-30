@@ -1038,6 +1038,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     let ps = String(t || '').split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
     if (cliente) ps = ps.filter(x => n(x) !== n(cliente));
     if (!ps.length) return '';
+    // Melhor Envio: o Bling manda "MELHOR ENVIO · <serviço>"; o serviço diz a transportadora (éFácil = Latam; PAC/SEDEX = Correios; e-commerce/Amanhã = Azul; .Package/.Com = Jadlog)
+    if (/melhor ?envio/i.test(ps[0]) && ps.length > 1) { const rest = ps.slice(1).join(' · ');
+      if (/latam|[eé]\s*f[aá]cil/i.test(rest)) return 'Latam · ' + (rest.replace(/latam( cargo)?/i, '').trim() || 'éFácil');
+      if (/correios|\bpac\b|sedex|mini ?envios?/i.test(rest)) return transpCurta('Correios · ' + rest);
+      if (/azul|amanh[aã]|e-?commerce/i.test(rest)) return transpCurta('Azul · ' + rest.replace(/azul( cargo)?( express)?/i, '').trim());
+      if (/jadlog|package|\.com\b/i.test(rest)) return 'Jadlog · ' + rest.replace(/jadlog/i, '').trim();
+      if (/loggi/i.test(rest)) return 'Loggi';
+      ps = ['Melhor Envio', ...ps.slice(1)]; }
     const tudo = ps.join(' ');
     const servCorreios = s => /sedex\s*10/i.test(s) ? 'SEDEX 10' : /sedex\s*12/i.test(s) ? 'SEDEX 12' : /sedex/i.test(s) ? 'SEDEX' : /mini\s*envio/i.test(s) ? 'Mini Envios' : /\bpac\b/i.test(s) ? 'PAC' : '';
     // só o serviço dos Correios, sem o nome (ex.: "SEDEX CONTRATO AG", "PAC CONTRATO AG"): também é Correios
