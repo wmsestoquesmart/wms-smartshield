@@ -3535,7 +3535,7 @@ function linhaSeparado(p) {
 // todos os pedidos separados (últimos 90 dias; mais antigos pela busca, até 18 meses): busca, filtro e separados por dia; tocar abre o pedido
 async function verSeparados() {
   let d = $('#seps'); if (!d) { d = document.createElement('dialog'); d.id = 'seps'; d.setAttribute('aria-labelledby', 'sepst'); document.body.appendChild(d); }
-  let l = null, filtro = 'todos', transp = [], termo = '', ver = 120, antigos = null, per = ['hoje', '7', '30', '90'].includes(store.get('wms_seps_per')) ? store.get('wms_seps_per') : '90'; // antigos = { termo, lista } da busca no histórico
+  let l = null, filtro = 'todos', transp = (() => { try { const v = JSON.parse(store.get('wms_seps_transp') || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } })(), termo = '', ver = 120, antigos = null, per = ['hoje', '7', '30', '90'].includes(store.get('wms_seps_per')) ? store.get('wms_seps_per') : '90'; // antigos = { termo, lista } da busca no histórico
   d.innerHTML = `<div class="mv-cab"><div><h2 id="sepst">Pedidos separados</h2><div class="note" id="sepsper"></div></div><button type="button" class="mv-x" id="sepsx" aria-label="Fechar">${ic('x')}</button></div>
     <div class="seps-busca"><label class="sr" for="sepsq">Procurar pedido</label><div class="busca" style="margin:0">${ic('lupa')}<input id="sepsq" type="search" placeholder="Pedido ou cliente" autocomplete="off"></div><span id="sepsfb"></span></div>
     <div class="mv-lista" id="sepsl">${esqLinhas(4)}</div>`;
@@ -3557,7 +3557,7 @@ async function verSeparados() {
       { id: 'st', titulo: 'Conferência', opcoes: () => { const dl = l ? l.filter(noPer) : null; return Object.entries(nomes).map(([k, t]) => [k, t, !dl ? null : k === 'todos' ? dl.length : dl.filter(p => !!p.conferidoEm === (k === 'conf')).length]); }, valor: filtro, padrao: 'todos' },
       { id: 'tr', titulo: 'Transportadora', multi: true, opcoes: () => { const dl = l ? l.filter(noPer) : [], c = {}; dl.forEach(p => { const g = gp(p); c[g] = (c[g] || 0) + 1; });
           const nomesT = [...new Set([...Object.keys(c), ...transp])].sort((a, b) => (c[b] || 0) - (c[a] || 0) || a.localeCompare(b)); return [['', 'Todas', l ? dl.length : null], ...nomesT.map(g => [g, g, l ? c[g] || 0 : null])]; }, valor: transp, padrao: [] }],
-      e => { const mudou = e.per !== per; per = e.per; filtro = e.st; transp = e.tr;  store.set('wms_seps_per', per); if (mudou) ver = 120; barra(); draw(); }); };
+      e => { const mudou = e.per !== per; per = e.per; filtro = e.st; transp = e.tr; store.set('wms_seps_transp', transp.length ? JSON.stringify(transp) : null);  store.set('wms_seps_per', per); if (mudou) ver = 120; barra(); draw(); }); };
   const draw = () => {
     if (!l) return;
     const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), t = n(termo.trim().replace(/^#/, ''));
