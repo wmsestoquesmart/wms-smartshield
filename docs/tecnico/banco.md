@@ -2,7 +2,7 @@
 
 Fonte: [`sql/schema.sql`](../../sql/schema.sql). O script é idempotente (`create table if not exists`, `add column if not exists`) e pode ser rodado de novo. Todas as tabelas têm RLS ligado e nenhuma política.
 
-O WMS **não guarda saldo oficial**: as quantidades por endereço são auxiliares e o saldo vem sempre do Bling.
+O WMS não guarda saldo oficial. As quantidades por endereço são auxiliares e o saldo vem sempre do Bling.
 
 ## Acesso
 
@@ -36,7 +36,7 @@ O WMS **não guarda saldo oficial**: as quantidades por endereço são auxiliare
 
 | Tabela | Guarda |
 |---|---|
-| `separacoes` | um pedido de venda do Bling: `itens` (o que separar), `vendidos` (como vendido), `lidos` (quanto já foi separado por produto), `status` (ABERTO, SEPARANDO, SEPARADO), quem e quando separou/conferiu, `transportadora`, `fora_da_lista` (saiu das situações depois de separado), `avisado` (já gerou notificação), `saiu_sem_wms`/`saiu_em`/`saiu_situacao` (saiu das situações sem ser separado pelo WMS; cancelado é apagado), `sem_endereco` (linhas confirmadas à mão sem endereço). Separados e saídos ficam **18 meses** (548 dias) |
+| `separacoes` | um pedido de venda do Bling: `itens` (o que separar), `vendidos` (como vendido), `lidos` (quanto já foi separado por produto), `status` (ABERTO, SEPARANDO, SEPARADO), quem e quando separou/conferiu, `transportadora`, `fora_da_lista` (saiu das situações depois de separado), `avisado` (já gerou notificação), `saiu_sem_wms`/`saiu_em`/`saiu_situacao` (saiu das situações sem ser separado pelo WMS; cancelado é apagado), `sem_endereco` (linhas confirmadas à mão sem endereço). Separados e saídos ficam 18 meses (548 dias) |
 | `impressoes` | fila da bancada: `bancada`, `link` (etiqueta do Bling ou `melhorenvio:<id>`), `tipo` (ETIQUETA ou DANFE, com `dados`), `status` (PENDENTE, IMPRESSA), erro e tentativas |
 
 ## Recebimento
@@ -56,43 +56,33 @@ O WMS **não guarda saldo oficial**: as quantidades por endereço são auxiliare
 ## Mudar o banco
 
 1. Escreva a mudança em `sql/schema.sql` sempre com `if not exists` (nunca `drop` sem perguntar).
-2. Cole **só o trecho novo** no SQL Editor do Supabase.
+2. Cole só o trecho novo no SQL Editor do Supabase.
 3. Tabela nova: ligue o RLS (`alter table ... enable row level security`) e não crie políticas.
 
 ## Backup
 
-O plano gratuito do Supabase não tem backup diário para baixar. Por isso o GitHub faz uma cópia toda **segunda-feira às 3h** (`.github/workflows/backup.yml`):
+O plano gratuito do Supabase não tem backup diário para baixar. Por isso o GitHub faz uma cópia toda segunda-feira às 3h (`.github/workflows/backup.yml`).
 
-- a cópia tem todas as tabelas do WMS (esquema `public`), em `wms-backup-AAAA-MM-DD.sql.gz.gpg`, **criptografada com senha** (AES-256; 30/11/2026, quando o repositório ficou público);
-- fica guardada por **90 dias** na execução do GitHub Actions (aba **Actions** › "Backup do banco" › a execução › *Artifacts*). O repositório é **público**: qualquer conta do GitHub baixa o arquivo, mas sem a senha ele não abre. Sem o segredo `BACKUP_SENHA` o backup **não é feito** (nunca sai sem senha);
-- para fazer na hora: Actions › "Backup do banco" › **Run workflow**.
+A cópia tem todas as tabelas do WMS (esquema `public`) e sai em `wms-backup-AAAA-MM-DD.sql.gz.gpg`, criptografada com senha (AES-256; desde 30/11/2026, quando o repositório ficou público). Ela fica guardada por 90 dias na execução do GitHub Actions (aba **Actions** › "Backup do banco" › a execução › *Artifacts*). Como o repositório é público, qualquer conta do GitHub baixa o arquivo, mas sem a senha ele não abre. Sem o segredo `BACKUP_SENHA` o backup **não é feito**: ele nunca sai sem senha.
+
+Para fazer na hora: Actions › "Backup do banco" › **Run workflow**.
 
 **Ligar (uma vez, feito pelo admin):**
 1. Supabase › botão **Connect** › **Session pooler** › copie a **URI** e troque `[YOUR-PASSWORD]` pela senha do banco. Se não souber a senha: Project Settings › Database › *Reset database password*.
 2. GitHub › repositório › **Settings › Secrets and variables › Actions › New repository secret**. Nome: `SUPABASE_DB_URL`; valor: a URI do passo 1.
-3. Outro segredo, nome `BACKUP_SENHA`: uma senha longa (12+ caracteres) que só vocês sabem. **Guarde num lugar seguro** (gerenciador de senhas): sem ela, nenhum backup abre.
+3. Outro segredo, nome `BACKUP_SENHA`: uma senha longa (12+ caracteres) que só vocês sabem. **Guarde num lugar seguro**, como um gerenciador de senhas. Sem ela nenhum backup abre.
 4. Actions › "Backup do banco" › **Run workflow** e confira se terminou com ✓.
 
 Se faltar o segredo, a execução falha com o aviso "Falta o segredo SUPABASE_DB_URL" e o GitHub manda e-mail.
 
 **Restaurar** (num banco vazio, ou para olhar os dados): baixe o `.zip` do artifact, abra o `.gpg` com `gpg --decrypt wms-backup-AAAA-MM-DD.sql.gz.gpg > wms-backup.sql.gz` (pede a `BACKUP_SENHA`; no Windows, o Git Bash já tem o `gpg`), descompacte e rode `psql "<URI do banco de destino>" -f wms-backup-AAAA-MM-DD.sql`. **Nunca restaure por cima do banco em produção sem conversar antes**: a restauração recria as tabelas.
 
-O que o backup **não** precisa guardar: o estoque, que é do Bling.
+O backup não precisa guardar o estoque, que é do Bling.
 
 ## Limites do plano gratuito
 
-- **Banco:** 500 MB. Uso em 24/11/2026: 17 MB. A `limpezaDiaria` do cron apaga:
-  - impressões de mais de 60 dias;
-  - envios repetidos de mais de 7 dias;
-  - sessões vencidas;
-  - vendas de mais de 400 dias;
-  - pedidos da separação (separados ou que saíram sem passar pelo WMS) de mais de 18 meses. Com ~100 pedidos por dia são até ~55 mil linhas, umas dezenas de MB.
-- **Chamadas à função:** 500 mil por mês.
-  - **Cron:** ~22 mil por mês.
-  - **Bancada:**
-    - a cada 3 s enquanto imprime;
-    - a cada 8 s no expediente;
-    - a cada 1 min fora dele (antes das 8h, depois das 19h, sábado depois das 13h e domingo);
-    - a cada 30 s com a janela escondida.
-- **Tráfego de saída:** 5 GB por mês.
-- **Conferir:** organização WMS › **Usage**, uma vez por mês. Acima de 70%, rever.
+- Banco: 500 MB. Uso em 24/11/2026: 17 MB. A `limpezaDiaria` do cron apaga impressões de mais de 60 dias, envios repetidos de mais de 7 dias, sessões vencidas, vendas de mais de 400 dias e pedidos da separação (separados ou que saíram sem passar pelo WMS) de mais de 18 meses. Com ~100 pedidos por dia são até ~55 mil linhas, umas dezenas de MB.
+- Chamadas à função: 500 mil por mês. O cron gasta ~22 mil por mês. A Bancada chama a cada 3 s enquanto imprime, a cada 8 s no expediente, a cada 1 min fora dele (antes das 8h, depois das 19h, sábado depois das 13h e domingo) e a cada 30 s com a janela escondida.
+- Tráfego de saída: 5 GB por mês.
+
+Uma vez por mês, confira em organização WMS › **Usage**. Acima de 70%, reveja.

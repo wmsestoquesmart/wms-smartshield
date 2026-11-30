@@ -1,54 +1,54 @@
 # Estoque no dia a dia
 
-Regra de ouro: **o saldo oficial é o do Bling.** Tudo o que muda quantidade no Bling passa pelas telas abaixo, e o que um operador lança espera um admin aprovar.
+O saldo oficial é o do Bling. Tudo o que muda quantidade no Bling passa pelas telas abaixo, e o que um operador lança espera um admin aprovar.
 
 ## Película (filme) é sempre em caixas
 
-O filme para recorte (SKU que começa com FPR) aparece **sempre como a caixa dele**, com o nome da caixa (ex.: "CAIXA DE PELÍCULA PARA CELULAR BÁSIC - FOSCO 50UN") e a quantidade em caixas com vírgula: **1,2 cx (30 filmes)**. Procurar pela caixa ou pelo filme acha o mesmo item. Ao digitar a quantidade, escolha **Caixas** (pode usar vírgula: 0,2) ou **Filmes**. No Bling, a baixa e a entrada são sempre em filmes.
+O filme para recorte (SKU que começa com FPR) aparece sempre como a caixa dele, com o nome da caixa (ex.: "CAIXA DE PELÍCULA PARA CELULAR BÁSIC - FOSCO 50UN") e a quantidade em caixas com vírgula: 1,2 cx (30 filmes). Procurar pela caixa ou pelo filme acha o mesmo item. Ao digitar a quantidade, escolha **Caixas** (pode usar vírgula: 0,2) ou **Filmes**. No Bling, a baixa e a entrada são sempre em filmes.
 
 ## Saída rápida
 
-Para o que sai do estoque **sem documento no Bling**: uso interno, perda, demonstração, brinde avulso ou outro.
+Serve para o que sai do estoque sem documento no Bling: uso interno, perda, demonstração, brinde avulso ou outro.
 
-> **Nunca** use para itens que já estão numa nota fiscal ou pedido de venda. O Bling já baixa esses; lançar aqui baixa em dobro.
+> **Nunca** use para itens que já estão numa nota fiscal ou pedido de venda. O Bling já baixa esses, e lançar aqui baixa em dobro.
 
 1. Busque o produto (nome, SKU ou código de barras).
-2. Quantidade e motivo. O motivo **"Outro" exige observação**.
+2. Quantidade e motivo. O motivo "Outro" exige observação.
 3. Confirmar.
-   - **Admin:** vai direto para o Bling.
-   - **Operador:** fica **pendente** em Aprovações e só vai para o Bling quando um admin aprovar. Se recusada, aparece como recusada.
-   - Quem vê o saldo do Bling também vê quanto está **livre**. O que está reservado para pedidos de venda em aberto o Bling não deixa tirar.
-   - **Antes de aceitar a saída** (de admin ou de operador), o WMS confere no Bling se a quantidade cabe no saldo livre (caixa: nos filmes). Se não cabe, a saída é recusada na hora e nada fica pendente. Quem não vê o saldo recebe só "O Bling não deixa tirar agora: há pedidos de venda reservando este produto." (sem números, por causa da contagem cega); quem vê o saldo recebe quantos estão livres.
+   - Do admin, vai direto para o Bling.
+   - Do operador, fica pendente em Aprovações e só vai para o Bling quando um admin aprovar. Se for recusada, aparece como recusada.
+   - Quem vê o saldo do Bling também vê quanto está livre. O que está reservado para pedidos de venda em aberto o Bling não deixa tirar.
+   - Antes de aceitar a saída (de admin ou de operador), o WMS confere no Bling se a quantidade cabe no saldo livre (caixa: nos filmes). Se não cabe, a saída é recusada na hora e nada fica pendente. Quem não vê o saldo recebe só "O Bling não deixa tirar agora: há pedidos de venda reservando este produto." (sem números, por causa da contagem cega); quem vê o saldo recebe quantos estão livres.
 
-O histórico de saídas fica na própria tela (o admin vê de todos, com quem fez). O botão **Filtros** do histórico escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha). Erro do Bling aparece como um **X**; toque nele para ver o motivo (sem números para quem não vê o saldo) e o que fazer: o admin pode **tentar de novo** em Aprovações › Erros para resolver. Erro resolvido por fora aparece como "resolvido".
+O histórico de saídas fica na própria tela (o admin vê o de todos, com quem fez). O botão **Filtros** do histórico escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha). Erro do Bling aparece como um X. Toque nele para ver o motivo (sem números para quem não vê o saldo) e o que fazer: o admin pode tentar de novo em Aprovações › Erros para resolver. Erro resolvido por fora aparece como "resolvido".
 
-Caixa de película: a baixa cai nos filmes (caixas × filmes por caixa), porque a caixa é um kit virtual no Bling.
+Na caixa de película, a baixa cai nos filmes (caixas × filmes por caixa), porque a caixa é um kit virtual no Bling.
 
 ## Entrada rápida (operador)
 
-Mesma ideia da saída, ao contrário: soma no estoque e espera a aprovação de um admin.
+É a saída ao contrário: soma no estoque e espera a aprovação de um admin.
 
 ## Entrada e saldo (admin)
 
 - **Entrada:** soma no Bling com motivo (compra, devolução, produção ou outro com observação). Caixa de película entra nos filmes.
-- **Acertar saldo:** você informa o **total certo** e o WMS lança **só a diferença**. Se o saldo do Bling mudou desde que a tela mostrou (uma venda no meio), ele recusa e pede para conferir de novo. Caixa de película não tem acerto: acerte o filme.
+- **Acertar saldo:** você informa o total certo e o WMS lança só a diferença. Se o saldo do Bling mudou desde que a tela mostrou (uma venda no meio), ele recusa e pede para conferir de novo. Caixa de película não tem acerto: acerte o filme.
 
 Entrada e acerto não mexem na quantidade das prateleiras (essa fica em Endereços › Prateleiras).
 
-O histórico de entradas (e acertos, para o admin) fica embaixo da tela. O botão **Filtros** dele escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha); **Ver mais** mostra as mais antigas.
+O histórico de entradas (e de acertos, para o admin) fica embaixo da tela. O botão **Filtros** escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha). **Ver mais** mostra as mais antigas.
 
 ## Produtos
 
 Lista dos produtos com a quantidade do Bling lida na hora, o endereço principal e busca. Filtros: todos do Bling ou só os ativos no WMS; Todos / Com estoque / Zerados. No computador a lista fica em grade.
 
-A quantidade só aparece para quem tem a permissão **Ver o saldo do Bling** (admin sempre tem). Para os outros, a lista mostra nome e endereço, e a correção vai para aprovação sem mostrar o número do Bling: assim a contagem continua cega.
+A quantidade só aparece para quem tem a permissão **Ver o saldo do Bling** (admin sempre tem). Para os outros, a lista mostra nome e endereço, e a correção vai para aprovação sem mostrar o número do Bling, para a contagem continuar cega.
 
-- Caixa de película mostra quantas caixas dá para montar com os filmes. O filme aparece também em caixas.
-- Tocar no produto abre o detalhe:
-  - **Corrigir quantidade:** você informa o que contou. Vira uma contagem e vai para **Aprovações**; o Bling só muda quando o admin aprova.
-  - **Dar saída:** abre a Saída rápida já com o produto (caixa cai no filme).
-  - Kit não tem correção: há um botão para abrir o componente.
+A caixa de película mostra quantas caixas dá para montar com os filmes, e o filme aparece também em caixas. Tocar no produto abre o detalhe:
+
+- **Corrigir quantidade:** você informa o que contou. Vira uma contagem e vai para Aprovações; o Bling só muda quando o admin aprova.
+- **Dar saída:** abre a Saída rápida já com o produto (caixa cai no filme).
+- Kit não tem correção: há um botão para abrir o componente.
 
 ## Valores em reais
 
-O WMS mostra o valor do produto (custo do fornecedor no Bling; sem custo, o preço de venda) só nas telas dele. **Todo lançamento no Bling vai com valor zero**, para não mexer no custo médio. Veja [decisão 0006](../decisoes/0006-lancamentos-com-valor-zero.md).
+O WMS mostra o valor do produto (custo do fornecedor no Bling; sem custo, o preço de venda) só nas telas dele. Todo lançamento no Bling vai com valor zero, para não mexer no custo médio. Veja [decisão 0006](../decisoes/0006-lancamentos-com-valor-zero.md).

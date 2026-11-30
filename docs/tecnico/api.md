@@ -1,10 +1,10 @@
 # API do servidor
 
-Uma URL só: `https://xxfingldqplbralrrvtt.supabase.co/functions/v1/wms` (a tela acrescenta `?forceFunctionRegion=us-east-1`). O roteamento está no fim de [`core.js`](../../supabase/functions/wms/core.js) (`api`, `apiExterna`, `tratar`).
+Tudo passa por uma URL só, `https://xxfingldqplbralrrvtt.supabase.co/functions/v1/wms` (a tela acrescenta `?forceFunctionRegion=us-east-1`). O roteamento está no fim de [`core.js`](../../supabase/functions/wms/core.js) (`api`, `apiExterna`, `tratar`).
 
 ## Tela: `POST {acao, dados, sessao}`
 
-Resposta: `{ok: true, r}` ou `{ok: false, erro}`. `erro: 'SESSAO'` = sessão vencida.
+A resposta é `{ok: true, r}` ou `{ok: false, erro}`. `erro: 'SESSAO'` quer dizer sessão vencida.
 
 **Públicas (sem sessão):** `estado` (situação geral: Bling conectado, números de produtos, configurações públicas), `primeiroAdmin` (só funciona sem nenhum usuário), `login`.
 

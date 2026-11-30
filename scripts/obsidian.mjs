@@ -74,7 +74,9 @@ fs.rmSync(DEST, { recursive: true, force: true }); fs.mkdirSync(DEST, { recursiv
 for (const [de, para] of [['docs/manual', 'Manual'], ['docs/tecnico', 'Técnico'], ['docs/decisoes', 'Decisões']]) {
   for (const f of fs.readdirSync(path.join(RAIZ, de)).filter(x => x.endsWith('.md'))) arq(path.join(para, f), fs.readFileSync(path.join(RAIZ, de, f), 'utf8'));
 }
-arq('Regras do projeto (CLAUDE.md).md', fs.readFileSync(path.join(RAIZ, 'CLAUDE.md'), 'utf8'));
+// as regras completas ficam num arquivo local (fora do repositório); entram no cofre só se existir
+const REGRAS = path.join(RAIZ, 'CLAUDE.md'), temRegras = fs.existsSync(REGRAS);
+if (temRegras) arq('Regras do projeto.md', fs.readFileSync(REGRAS, 'utf8'));
 const MAN = Object.fromEntries(fs.readdirSync(path.join(RAIZ, 'docs/manual')).filter(x => x.endsWith('.md')).map(f => [decNome(f), titulo(path.join(RAIZ, 'docs/manual', f))]));
 const DEC = Object.fromEntries(fs.readdirSync(path.join(RAIZ, 'docs/decisoes')).filter(x => /^\d{4}/.test(x)).map(f => [decNome(f), titulo(path.join(RAIZ, 'docs/decisoes', f))]));
 
@@ -100,7 +102,7 @@ arq('Mapa do WMS.md', `---\ntags: [wms]\n---\n# Mapa do WMS Smart Shield\n\nGera
   + `\n## Banco\n${Object.keys(TABELAS).map(L).join(' · ')}\n`
   + `\n## Manual da equipe\n${Object.entries(MAN).map(([f, t]) => `- [[${f}|${t}]]`).join('\n')}\n`
   + `\n## Decisões\n${Object.entries(DEC).map(([f, t]) => `- [[${f}|${t}]]`).join('\n')}\n`
-  + `\n## Técnico\n- [[arquitetura|Arquitetura]] · [[api|API]] · [[banco|Banco]] · [[integracoes|Integrações]] · [[publicar-e-testar|Publicar e testar]]\n- [[Regras do projeto (CLAUDE.md)]]\n`);
+  + `\n## Técnico\n- [[arquitetura|Arquitetura]] · [[api|API]] · [[banco|Banco]] · [[integracoes|Integrações]] · [[publicar-e-testar|Publicar e testar]]${temRegras ? '\n- [[Regras do projeto]]' : ''}\n`);
 
 // ------------------------------------------------------------------ mapa visual (Canvas)
 const nodes = [], edges = [], W = 260, H = 70, GAP = 18;

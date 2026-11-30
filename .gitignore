@@ -3,3 +3,10 @@ test/shots/
 extensao/dist/
 *.zip
 .env
+
+# arquivos de trabalho locais (só no PC do Eduardo)
+CLAUDE.md
+HANDOFF.md
+.claude/
+.trail/
+docs/superpowers/

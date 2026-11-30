@@ -10,15 +10,15 @@ Aceita
 No navegador do celular, a câmera precisava ser liberada a cada vez, o botão voltar saía do WMS e não havia notificação com o app fechado.
 
 ## Decisão
-- App Android com **Capacitor 7** (`app/`) que abre https://wms-smartshield.vercel.app. A tela continua uma só para computador e celular.
+- App Android com Capacitor 7 (`app/`) que abre https://wms-smartshield.vercel.app. A tela continua uma só para computador e celular.
 - O GitHub Actions monta, assina e publica o APK a cada push em `app/`, também na raiz do site (o Releases do repositório privado exige login).
-- Notificações por **Firebase Cloud Messaging**.
+- Notificações pelo Firebase Cloud Messaging.
 - Atualização dentro do app: compara o `versionCode` com `versao-app.json` do site e oferece baixar e instalar.
 
 ## Alternativas
-- **App nativo separado:** descartada; duplicaria toda a tela.
-- **Só o site (PWA):** era o que existia; não resolvia notificação com o app em segundo plano nem a câmera.
+- App nativo separado: descartado, duplicaria toda a tela.
+- Só o site (PWA): era o que existia. Não resolvia a notificação com o app em segundo plano nem a câmera.
 
 ## Consequências
-- Mudanças de tela chegam ao app sem APK novo; só mudanças em `app/` exigem nova versão.
+- Mudança de tela chega ao app sem APK novo. Só mudança em `app/` exige versão nova.
 - Na primeira instalação o Android pede para permitir "instalar apps desconhecidos".

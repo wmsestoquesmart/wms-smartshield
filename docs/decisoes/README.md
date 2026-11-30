@@ -1,8 +1,8 @@
 # Decisões
 
-Cada arquivo registra uma decisão: o contexto, o que foi decidido, o que foi descartado e as consequências. Não apague registros antigos: quando uma decisão mudar, escreva um novo e marque o antigo como "Substituída por NNNN".
+Cada arquivo registra uma decisão: o contexto, o que foi decidido, o que ficou de fora e as consequências. Registro antigo não se apaga. Quando uma decisão mudar, escreva um novo e marque o antigo como "Substituída por NNNN".
 
-Os registros 0001 a 0012 foram escritos em 23/11/2026, **depois** das decisões, a partir do histórico do git, do `CLAUDE.md` e das conversas registradas. A data de cada um é a do commit que implementou a decisão. Onde as alternativas não ficaram registradas na época, o texto diz isso.
+Os registros 0001 a 0012 foram escritos em 23/11/2026, depois das decisões, a partir do histórico do git, das anotações do projeto e das conversas registradas. A data de cada um é a do commit que implementou a decisão. Quando as alternativas não foram anotadas na época, o texto avisa.
 
 | Nº | Decisão | Situação |
 |---|---|---|

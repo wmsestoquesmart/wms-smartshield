@@ -1,13 +1,13 @@
 # Documentação do WMS Smart Shield
 
-O WMS cuida do que acontece **dentro do estoque**: onde cada produto fica, a separação e a conferência dos pedidos, as contagens, as saídas sem nota e a chegada de mercadoria. O **Bling continua sendo o estoque oficial**: o WMS lê o saldo de lá e lança as entradas e saídas lá. Ele nunca guarda um saldo próprio.
+O WMS cuida do que acontece dentro do estoque: onde cada produto fica, a separação e a conferência dos pedidos, as contagens, as saídas sem nota e a chegada de mercadoria. O estoque oficial continua sendo o do **Bling**. O WMS lê o saldo de lá e lança lá as entradas e saídas, sem guardar saldo próprio.
 
-- Tela: https://wms-smartshield.vercel.app (no computador, no navegador; no celular, pelo app WMS)
+- Tela: https://wms-smartshield.vercel.app (no computador, pelo navegador; no celular, pelo app WMS)
 - Aplicativo Android: https://wms-smartshield.vercel.app/WMS-Smart-Shield.apk
 
 ## Manual da equipe (como usar)
 
-Tudo num arquivo só para imprimir ou mandar: [Manual-do-WMS.pdf](Manual-do-WMS.pdf). Depois de mudar o manual, gere de novo com `python scripts/manual-pdf.py . docs/Manual-do-WMS.pdf`.
+O manual inteiro num arquivo só, para imprimir ou mandar: [Manual-do-WMS.pdf](Manual-do-WMS.pdf). Depois de mudar o manual, gere o PDF de novo com `python scripts/manual-pdf.py . docs/Manual-do-WMS.pdf`.
 
 | Página | Para quem |
 |---|---|
@@ -34,19 +34,18 @@ Tudo num arquivo só para imprimir ou mandar: [Manual-do-WMS.pdf](Manual-do-WMS.
 
 ## Decisões (por que é assim)
 
-Os registros de decisão ficam em [decisoes/](decisoes/README.md). Cada um explica o que foi decidido, por quê e o que foi descartado. Antes de mudar uma regra de negócio, leia o registro dela.
+Os registros de decisão ficam em [decisoes/](decisoes/README.md). Cada um conta o que foi decidido, por que e o que ficou de fora. Leia o registro de uma regra de negócio antes de mudá-la.
 
 ## Outras fontes
 
-- [`CLAUDE.md`](../CLAUDE.md): resumo completo das regras de negócio e da infraestrutura, usado pelo Claude Code. Quando o manual e o `CLAUDE.md` discordarem, o código decide; corrija o que estiver errado.
-- [`docs/superpowers/specs/`](superpowers/specs/): desenhos detalhados de Comprar e Produtos.
+Quando o manual e o código discordarem, vale o código; corrija o manual.
 
 ## Como manter
 
 - Mudou o jeito de usar uma tela: atualize a página do manual dela no mesmo commit.
-- Mudou uma regra de negócio: atualize o `CLAUDE.md` e, se for uma decisão nova ou que substitui outra, escreva um registro em `docs/decisoes/` (não apague o antigo: marque como substituído).
+- Mudou uma regra de negócio: atualize o manual e a documentação técnica. Se for uma decisão nova, ou que substitui outra, escreva um registro em `docs/decisoes/` e marque o antigo como substituído, sem apagar.
 - Para saber se uma página está desatualizada, compare a data do último commit dela com a do código que ela descreve (`git log -1 --format=%ad -- <arquivo>`).
 
 ## Mapa no Obsidian
 
-`node scripts/obsidian.mjs` monta (ou atualiza) a pasta **WMS Smart Shield** no cofre do Obsidian deste computador: nota índice *Mapa do WMS*, mapa visual (*Mapa do WMS.canvas*), uma nota por tela, integração e tabela, ligadas entre si, e cópias do manual, do técnico e das decisões. A pasta é refeita a cada vez: anotações pessoais ficam fora dela. Rode de novo depois de mudar a documentação.
+`node scripts/obsidian.mjs` monta ou atualiza a pasta **WMS Smart Shield** no cofre do Obsidian deste computador. Ela tem a nota índice *Mapa do WMS*, o mapa visual (*Mapa do WMS.canvas*), uma nota por tela, integração e tabela, ligadas entre si, e cópias do manual, do técnico e das decisões. A pasta é refeita a cada vez, então guarde anotações pessoais fora dela. Rode de novo depois de mudar a documentação.
