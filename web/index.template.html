@@ -5683,7 +5683,7 @@ async function telaIndic() {
       <div class="ix-abcs">${r.abc.slice(0, verAbc).map(abcLinha).join('')}</div>
       ${r.abc.length > verAbc ? `<button type="button" class="fx-link ix-mais" id="abcmais">Ver mais ${Math.min(10, r.abc.length - verAbc)} de ${r.abc.length} ${ic('chevron-down')}</button>`
         : r.abc.length > 8 ? `<button type="button" class="fx-link ix-mais" id="abcmenos">Ver menos</button>` : ''}
-      <p class="note ix-dica">Conta as unidades e caixas separadas pelo WMS nos últimos ${r.dias} dias; pedido que saiu por fora não entra. A = os produtos que mais saem, até somar cerca de 80% do volume: ficam melhor até a P2 e no nível 1 ou 2.${r.totalProdutos > r.abc.length ? ` A lista mostra os ${r.abc.length} que mais saem.` : ''} Toque num produto para ver os detalhes.</p>`;
+      <p class="note ix-dica">Conta as unidades e caixas separadas pelo WMS ${r.dias === 1 ? 'hoje' : `nos últimos ${r.dias} dias`}; pedido que saiu por fora não entra. A = os produtos que mais saem, até somar cerca de 80% do volume: ficam melhor até a P2 e no nível 1 ou 2.${r.totalProdutos > r.abc.length ? ` A lista mostra os ${r.abc.length} que mais saem.` : ''} Toque num produto para ver os detalhes.</p>`;
   // ---- contagens: quanto bateu e onde errou (filme em caixas)
   const verDiv = S.indDiv || 8, nDiv = ct.produtosComDiferenca ?? ct.divergentes.length;
   const totPend = ct.divergentes.reduce((a, x) => a + (x.pendentes || 0), 0);
@@ -5751,7 +5751,7 @@ async function telaIndic() {
         ${us.foraLista.length > (S.indFora || 6) ? `<button type="button" class="fx-link ix-mais" id="foramais">Ver mais ${us.foraLista.length - (S.indFora || 6)} ${ic('chevron-down')}</button>` : ''}`}</div></div>
       <p class="note ix-dica">Conta pelo dia em que o pedido entrou na separação (chegou numa situação "a separar" no Bling). Por fora: saiu dessa situação no Bling sem ser separado aqui, por exemplo conferido direto no Checkout. Cancelado não conta.</p>`;
   const perTxt = `${comecouS ? `Desde ${dm(comecouS)}, quando a separação pelo WMS começou` : `${dm(ds[0][0])} a ${dm(hojeSP)}`} · <b>${plural(uteis, 'dia de trabalho', 'dias de trabalho')}</b>`;
-  $('#app').innerHTML = `<div class="ix-topo">${filtroBtn('ixPer', `Últimos ${dias} dias`, dias !== 30)}
+  $('#app').innerHTML = `<div class="ix-topo">${filtroBtn('ixPer', dias === 1 ? 'Hoje' : `Últimos ${dias} dias`, dias !== 30)}
       <p class="ix-pertxt">${perTxt}</p></div>
     <div class="ix-kpis">${kpis}</div>
     ${cartao('Uso do WMS', us.total ? `<b>${n(us.total)}</b> ${us.total === 1 ? 'pedido' : 'pedidos'}` : '', usoCorpo, 'ix-larga', 'ixUso')}
@@ -5766,7 +5766,7 @@ async function telaIndic() {
       ${cartao('Contagens', ct.total ? `<b>${n(ct.total)}</b> ${ct.total === 1 ? 'contagem' : 'contagens'}` : '', divs)}
     </div></div>`;
   const manter = f => { const y = scrollY; f(); telaIndic().then(() => scrollTo(0, y)); };
-  $('#ixPer').onclick = () => abrirFiltros([{ id: 'dias', titulo: 'Período', opcoes: [['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']], valor: String(dias), padrao: '30' }],
+  $('#ixPer').onclick = () => abrirFiltros([{ id: 'dias', titulo: 'Período', opcoes: [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']], valor: String(dias), padrao: '30' }],
     e => { S.indDias = Number(e.dias); S.indAbc = 8; S.indDiv = 8; telaIndic(); });
   const am = $('#abcmais'); if (am) am.onclick = () => manter(() => { S.indAbc = verAbc + 10; });
   const amn = $('#abcmenos'); if (amn) amn.onclick = () => { S.indAbc = 8; telaIndic(); };
@@ -5782,7 +5782,7 @@ async function telaIndic() {
     confirmar({ titulo: esc(nomeCurto(x.nome)), ok: 'Fechar', corpo: `<p class="u-frase" style="margin:0 0 10px"><b class="u-pct">${pos}º</b><span>que mais sai<small>${fmtPct(fat(x))} de tudo o que foi separado</small></span></p>
       <dl class="resumo"><dt>Nome</dt><dd>${esc(x.nome)}</dd><dt>SKU</dt><dd><span class="sku">${esc(x.codigo)}</span></dd>
       <dt>Classe</dt><dd><span class="cls ${x.classe}">${x.classe}</span> ${({ A: 'faz parte dos 80% do volume', B: 'faz parte dos 15% seguintes', C: 'sai pouco' })[x.classe]}</dd>
-      <dt>Separado</dt><dd><b>${n(x.qtd)}</b> ${unA(x)} em ${plural(x.pedidos, 'pedido', 'pedidos')} (últimos ${r.dias} dias)</dd>
+      <dt>Separado</dt><dd><b>${n(x.qtd)}</b> ${unA(x)} em ${plural(x.pedidos, 'pedido', 'pedidos')} (${r.dias === 1 ? 'hoje' : `últimos ${r.dias} dias`})</dd>
       <dt>Endereço</dt><dd>${x.endereco ? `<span class="end">${esc(x.endereco)}</span>` : '<span class="err">sem endereço</span>'}</dd></dl>
       ${longe(x) ? `<div class="atencao">${ic('alerta')}<span>Sai muito e está longe (depois da P2 ou acima do nível 2). Vale trazer para perto da entrada.</span></div>` : ''}
       ${x.classe === 'A' && !x.endereco ? `<div class="atencao erro">${ic('alerta')}<span>Sai muito e não tem endereço: a separação confirma à mão. Guarde numa prateleira perto da entrada (Endereços › Sem endereço).</span></div>` : ''}` });

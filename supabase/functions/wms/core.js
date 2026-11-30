@@ -571,7 +571,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // ---- indicadores (admin): separação, acurácia das contagens, curva ABC, saídas e ocupação dos endereços
   async function indicadores(d) {
-    const dias = [7, 30, 90].includes(Number(d && d.dias)) ? Number(d.dias) : 30;
+    const dias = [1, 7, 30, 90].includes(Number(d && d.dias)) ? Number(d.dias) : 30;
     // janela em dias inteiros de Brasília (de 00:00 de hoje − (dias−1) até agora): é o mesmo período que o gráfico mostra
     const desde = `((date_trunc('day', now() at time zone 'America/Sao_Paulo') - interval '${dias - 1} days') at time zone 'America/Sao_Paulo')`;
     const seps = await q(`select pedido_id, numero, usuario, itens, lidos, sem_endereco, iniciado_em, separado_em from separacoes where status='SEPARADO' and separado_em >= ${desde}`);

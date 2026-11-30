@@ -43,7 +43,7 @@ O Início do admin mostra "N produtos para comprar agora". Em Endereços › Pra
 
 ## Indicadores
 
-Escolha o período no botão **Filtros** do topo, igual ao das outras telas (toque e escolha os últimos 7, 30 ou 90 dias; o botão mostra o período escolhido). Embaixo aparece o que entra no período: as datas (ex.: "28/10 a 26/11") e quantos dias de trabalho isso dá. Se a separação pelo WMS começou no meio do período, diz desde quando conta.
+Escolha o período no botão **Filtros** do topo, igual ao das outras telas (toque e escolha Hoje ou os últimos 7, 30 ou 90 dias; o botão mostra o período escolhido). Embaixo aparece o que entra no período: as datas (ex.: "28/10 a 26/11") e quantos dias de trabalho isso dá. Se a separação pelo WMS começou no meio do período, diz desde quando conta.
 
 Em todos os blocos a ordem é a mesma: primeiro a resposta em frase, com o número em destaque; depois os números explicados; por último a lista ou o gráfico, com a legenda das cores junto do título. As cores têm sempre o mesmo sentido: **verde** bom, **amarelo** atenção, **vermelho** ruim, **cinza** neutro. Quando é um %, verde a partir de 90%, amarelo de 70% a 90% e vermelho abaixo.
 
