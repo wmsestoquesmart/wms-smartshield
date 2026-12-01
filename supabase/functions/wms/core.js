@@ -511,11 +511,13 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // ------------------------------------------------------------- endereçamento (Fase 2)
   // Endereço = Rua, Lado (LA esquerda / LB direita), Profundidade, Nível. Forma oficial: R1-LA-P2-3.
   // O WMS guarda só ONDE o produto fica. A quantidade continua sendo a do Bling.
-  // Prateleira dividida: posição A (1ª metade do caminho, mais perto da P1) ou B (a 2ª) logo depois do nível: R3-LA-P2-2A.
-  // No banco: metade 'E' = A e 'D' = B (de frente: no LA a A fica à esquerda; no LB, à direita).
-  const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)\s*([AB])?$/i;
-  const POS = { E: 'A', D: 'B' }, METADE = { A: 'E', B: 'D' };
-  const comPosicao = (codigo, metade) => codigo + (POS[metade] || '');
+  // Prateleira dividida: posição A (1ª no caminho, mais perto da P1), B, C… logo depois do nível: R3-LA-P2-2A.
+  // Padrão: 2 posições (A e B); o admin pode dar até 8 (A a H) a um endereço (enderecos.posicoes).
+  // No banco (produto_enderecos.metade): a letra da posição ('' = a prateleira toda). Antes de 01/12/2026 era 'E' = A e 'D' = B.
+  const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)\s*([A-H])?$/i;
+  const LETRAS = 'ABCDEFGH';
+  const letrasAte = n => LETRAS.slice(0, Math.min(8, Math.max(2, Number(n) || 2))).split('');
+  const comPosicao = (codigo, metade) => codigo + (metade || '');
   function lerEndereco(t) {
     const m = String(t || '').trim().match(END_RE); if (!m) return null;
     const rua = Number(m[1]), lado = 'L' + m[2].toUpperCase(), prof = Number(m[3]), nivel = Number(m[4]), posicao = (m[5] || '').toUpperCase();
@@ -525,16 +527,16 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const ORDEM_END = 'e.rua, e.prof, e.lado, e.nivel'; // caminho: rua por rua, os dois lados em cada profundidade, de baixo para cima
   async function enderecosDe(ids) {
     const out = {}; if (!ids.length) return out;
-    const rs = await q(`select pe.produto_id, pe.endereco as codigo, pe.principal, pe.metade, pe.quantidade, e.rua, e.prof, e.lado, e.nivel,
+    const rs = await q(`select pe.produto_id, pe.endereco as codigo, pe.principal, pe.metade, pe.quantidade, e.rua, e.prof, e.lado, e.nivel, e.posicoes,
                                (select count(*)::int from produto_enderecos x where x.endereco = pe.endereco) as no_endereco
                         from produto_enderecos pe join enderecos e on e.codigo = pe.endereco
                         where pe.produto_id = any($1::text[]) order by pe.principal desc, ${ORDEM_END}`, [ids.map(String)]);
     rs.forEach(r => (out[r.produto_id] = out[r.produto_id] || []).push({ codigo: r.codigo, completo: comPosicao(r.codigo, r.metade), principal: r.principal, metade: r.metade || '', dividido: Number(r.no_endereco) > 1,
-      quantidade: r.quantidade === null || r.quantidade === undefined ? null : Number(r.quantidade), rua: r.rua, prof: r.prof, lado: r.lado, nivel: r.nivel }));
+      quantidade: r.quantidade === null || r.quantidade === undefined ? null : Number(r.quantidade), rua: r.rua, prof: r.prof, lado: r.lado, nivel: r.nivel, posicoes: Number(r.posicoes) || 2 }));
     return out;
   }
-  // metades: as posições marcadas no endereço ('E' = A, 'D' = B), ex.: 'DE'; o mapa 3D divide a prateleira por elas
-  const listarEnderecos = () => q(`select e.codigo, e.rua, e.lado, e.prof, e.nivel, count(pe.produto_id)::int as produtos,
+  // metades: as posições marcadas no endereço (as letras, ex.: 'AB'); posicoes: quantas o endereço tem. O mapa divide a prateleira por elas.
+  const listarEnderecos = () => q(`select e.codigo, e.rua, e.lado, e.prof, e.nivel, e.posicoes, count(pe.produto_id)::int as produtos,
                                           coalesce(string_agg(nullif(pe.metade, ''), '' order by pe.metade), '') as metades
                                    from enderecos e left join produto_enderecos pe on pe.endereco = e.codigo
                                    group by e.codigo order by ${ORDEM_END}`);
@@ -686,7 +688,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const e = await enderecoExiste(d.endereco);
     const ps = await produtos(`where id in (select produto_id from produto_enderecos where endereco=$1) order by codigo`, [e.codigo]);
     const ends = await enderecosDe(ps.map(p => p.id));
-    return { endereco: e.codigo, produtos: ps.map(p => ({ id: p.id, codigo: p.codigo, nome: p.nome,
+    const posicoes = Number(((await q('select posicoes from enderecos where codigo=$1', [e.codigo]))[0] || {}).posicoes) || 2;
+    return { endereco: e.codigo, posicoes, produtos: ps.map(p => ({ id: p.id, codigo: p.codigo, nome: p.nome,
       principal: (ends[p.id] || []).some(x => x.codigo === e.codigo && x.principal),
       metade: ((ends[p.id] || []).find(x => x.codigo === e.codigo) || {}).metade || '',
       quantidade: ((ends[p.id] || []).find(x => x.codigo === e.codigo) || { quantidade: null }).quantidade,
@@ -712,7 +715,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         if (!(antes && antes.principal) && (d.principal || !novo)) await logEnd(qq, u, 'PRINCIPAL', e.codigo, p, { obs: 'virou o endereço principal' });
       }
     });
-    if (e.posicao) await metadeEndereco(u, { endereco: e.codigo, produtoId: p.id, metade: METADE[e.posicao] }); // bipou a etiqueta 2A/2B
+    if (e.posicao) await metadeEndereco(u, { endereco: e.codigo, produtoId: p.id, posicao: e.posicao }); // bipou a etiqueta 2A, 2B…
     return { codigo: p.codigo, enderecos: (await enderecosDe([p.id]))[p.id] || [] };
   }
   async function quantidadeEndereco(u, d) {
@@ -766,30 +769,49 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     });
     return { enderecos: (await enderecosDe([pid]))[pid] || [] };
   }
-  // Metade da prateleira: '' (inteira), 'E' (esquerda) ou 'D' (direita). Com 2 produtos no endereço,
-  // escolher a metade de um coloca o outro na metade oposta, para nunca ficarem os dois do mesmo lado.
+  // Posição na prateleira: '' (inteira) ou a letra (A, B… até o número de posições do endereço).
+  // Com 2 posições e 2 produtos, escolher a de um coloca o outro na oposta (nunca os dois do mesmo lado).
+  // Com mais posições, a posição de um produto é só dele: quem estava nela troca com a posição antiga de quem chegou.
+  // Aceita d.posicao (letra) ou d.metade da tela antiga ('E' = A, 'D' = B).
   async function metadeEndereco(u, d) {
-    const e = await enderecoExiste(d.endereco), pid = String(d.produtoId), m = String(d.metade || '').toUpperCase();
-    if (!['', 'E', 'D'].includes(m)) erro('Metade inválida.');
+    const e = await enderecoExiste(d.endereco), pid = String(d.produtoId);
+    const m = d.posicao !== undefined ? String(d.posicao || '').toUpperCase() : ({ '': '', E: 'A', D: 'B' })[String(d.metade || '').toUpperCase()];
+    const posicoes = Number(((await q('select posicoes from enderecos where codigo=$1', [e.codigo]))[0] || {}).posicoes) || 2, letras = letrasAte(posicoes);
+    if (m === undefined || (m && !letras.includes(m))) erro(`Posição inválida: ${e.codigo} tem as posições ${letras.join(', ')}.`);
     await tx(async qq => {
       await travar(qq, 501);
-      const no = await qq('select produto_id from produto_enderecos where endereco=$1', [e.codigo]);
+      const no = await qq('select produto_id, metade from produto_enderecos where endereco=$1', [e.codigo]);
       if (!no.some(r => r.produto_id === pid)) erro('Esse produto não está guardado em ' + e.codigo + '.');
-      const ant = (await qq('select metade from produto_enderecos where produto_id=$1 and endereco=$2', [pid, e.codigo]))[0].metade;
+      const ant = no.find(r => r.produto_id === pid).metade || '';
       await qq('update produto_enderecos set metade=$3 where produto_id=$1 and endereco=$2', [pid, e.codigo, m]);
-      const POSN = { '': 'inteira', E: 'posição A', D: 'posição B' };
-      if (ant !== m) await logEnd(qq, u, 'POSICAO', e.codigo, await prodMin(qq, pid), { obs: `de ${POSN[ant]} para ${POSN[m]}` });
+      const POSN = x => x ? 'posição ' + x : 'inteira';
+      if (ant !== m) await logEnd(qq, u, 'POSICAO', e.codigo, await prodMin(qq, pid), { obs: `de ${POSN(ant)} para ${POSN(m)}` });
       const outros = no.filter(r => r.produto_id !== pid);
-      if (m && outros.length === 1) await qq('update produto_enderecos set metade=$3 where produto_id=$1 and endereco=$2', [outros[0].produto_id, e.codigo, m === 'E' ? 'D' : 'E']);
-      if (!m && outros.length === 1) await qq('update produto_enderecos set metade=$2 where endereco=$1', [e.codigo, '']);
+      if (posicoes === 2 && outros.length === 1) {
+        if (m) await qq('update produto_enderecos set metade=$3 where produto_id=$1 and endereco=$2', [outros[0].produto_id, e.codigo, m === 'A' ? 'B' : 'A']);
+        else await qq('update produto_enderecos set metade=$2 where endereco=$1', [e.codigo, '']);
+      } else if (m) {
+        for (const o of outros.filter(o => o.metade === m)) await qq('update produto_enderecos set metade=$3 where produto_id=$1 and endereco=$2', [o.produto_id, e.codigo, ant]);
+      }
     });
+    return conteudoEndereco({ endereco: e.codigo });
+  }
+  // Quantas posições o endereço tem (2 a 8). Não deixa tirar uma posição que tem produto.
+  async function posicoesEndereco(u, d) {
+    const e = await enderecoExiste(d.endereco), n = Math.round(Number(d.posicoes));
+    if (!(n >= 2 && n <= 8)) erro('O endereço pode ter de 2 a 8 posições (A a H).');
+    const fora = (await q(`select p.codigo, pe.metade from produto_enderecos pe join produtos p on p.id = pe.produto_id where pe.endereco=$1 and pe.metade <> '' and pe.metade > $2`, [e.codigo, LETRAS[n - 1]]));
+    if (fora.length) erro(`Tire antes da posição: ${fora.map(x => `${x.codigo} (${x.metade})`).join(', ')}.`);
+    const ant = Number(((await q('select posicoes from enderecos where codigo=$1', [e.codigo]))[0] || {}).posicoes) || 2;
+    await q('update enderecos set posicoes=$2 where codigo=$1', [e.codigo, n]);
+    if (ant !== n) await logEnd(q, u, 'POSICAO', e.codigo, null, { obs: `posições: de ${letrasAte(ant).join('')} para ${letrasAte(n).join('')}` });
     return conteudoEndereco({ endereco: e.codigo });
   }
   // Etiquetas: endereços (de uma rua ou todos) com os produtos e metades, na ordem do caminho.
   async function etiquetas(d) {
     const rua = d && d.rua ? Math.round(Number(d.rua)) : null;
-    const rs = await q(`select e.codigo, e.rua, e.lado, e.prof, e.nivel,
-                          coalesce(json_agg(json_build_object('codigo', p.codigo, 'nome', p.nome, 'metade', pe.metade) order by (pe.metade = 'D'), pe.metade, p.codigo)
+    const rs = await q(`select e.codigo, e.rua, e.lado, e.prof, e.nivel, e.posicoes,
+                          coalesce(json_agg(json_build_object('codigo', p.codigo, 'nome', p.nome, 'metade', pe.metade) order by (pe.metade = ''), pe.metade, p.codigo)
                                    filter (where p.id is not null), '[]') as produtos
                         from enderecos e left join produto_enderecos pe on pe.endereco = e.codigo left join produtos p on p.id = pe.produto_id
                         where ($1::int is null or e.rua = $1) group by e.codigo order by ${ORDEM_END}`, [rua]);
@@ -2207,10 +2229,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         if (!e) erro('Bipe a etiqueta do endereço da prateleira.');
         onde = ends.find(x => x.codigo === e.codigo);
         if (!onde) erro(`${e.completo} não é o endereço de ${l.codigo}. Ele fica em ${ends.map(x => x.completo).join(', ')}.`);
-        // Prateleira com 2 produtos: tem que ser a etiqueta exata da posição. Com 1 produto só, vale qualquer
-        // etiqueta da prateleira (sem letra, A ou B): as etiquetas A e B podem ficar coladas em todo lugar.
-        if (onde.dividido && (POS[onde.metade] || '') !== e.posicao)
-          erro(onde.metade ? `Essa prateleira é dividida: bipe a etiqueta ${onde.completo} (posição ${POS[onde.metade]}).` : `Essa prateleira tem dois produtos: marque a posição A ou B de ${l.codigo} em Endereços.`);
+        // Prateleira com 2 ou mais produtos: tem que ser a etiqueta exata da posição. Com 1 produto só, vale qualquer
+        // etiqueta da prateleira (sem letra, A, B…): as etiquetas das posições podem ficar coladas em todo lugar.
+        if (onde.dividido && (onde.metade || '') !== e.posicao)
+          erro(onde.metade ? `Essa prateleira é dividida: bipe a etiqueta ${onde.completo} (posição ${onde.metade}).` : `Essa prateleira tem mais de um produto: marque a posição de ${l.codigo} em Endereços.`);
       } else if (l.produtoId && !d.semEndereco) erro(`${l.codigo} ainda não tem endereço. Guarde ele numa prateleira em Endereços.`);
       // A separação confere a ETIQUETA do endereço. Se alguém bipar também o produto, ele é conferido.
       const t = String(d.produto || '').trim();
@@ -2258,9 +2280,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const e = await enderecoExiste(d.endereco);
     const qtd = Number(d.qtd); if (!(qtd >= 0 && qtd <= l.qtd + 1e-9)) erro(`Quantidade precisa ser de 0 a ${l.qtd}.`);
     const no = await q('select produto_id, metade from produto_enderecos where endereco=$1', [e.codigo]);
-    if (no.length >= 2) erro(`${e.codigo} já tem dois produtos. Bipe a etiqueta de outra prateleira ou toque em "Não está em prateleira".`);
-    if (no.length === 1 && !e.posicao) erro(`${e.codigo} já tem outro produto: bipe a etiqueta ${e.codigo}A ou ${e.codigo}B da metade de onde você pegou.`);
-    if (no.length === 1 && no[0].metade && no[0].metade === METADE[e.posicao]) erro(`A posição ${e.posicao} de ${e.codigo} já é de outro produto. Bipe a etiqueta ${e.codigo}${e.posicao === 'A' ? 'B' : 'A'}.`);
+    const letras = letrasAte(((await q('select posicoes from enderecos where codigo=$1', [e.codigo]))[0] || {}).posicoes);
+    if (no.length >= letras.length) erro(`${e.codigo} já está cheia (${no.length} produtos). Bipe a etiqueta de outra prateleira ou toque em "Não está em prateleira".`);
+    if (no.length >= 1 && !e.posicao) erro(`${e.codigo} já tem outro produto: bipe a etiqueta da posição de onde você pegou (${letras.map(x => e.codigo + x).join(', ')}).`);
+    if (e.posicao && !letras.includes(e.posicao)) erro(`${e.codigo} não tem a posição ${e.posicao}.`);
+    const livres = letras.filter(x => !no.some(o => o.metade === x));
+    if (no.some(o => o.metade && o.metade === e.posicao)) erro(`A posição ${e.posicao} de ${e.codigo} já é de outro produto.${livres.length ? ` Livre: ${livres.map(x => e.codigo + x).join(', ')}.` : ''}`);
     // confere o produto bipado antes de guardar: bipe errado não deixa o produto morando na prateleira
     await validarLinha(l, { ...d, endereco: '', semEndereco: true });
     await vincularEndereco(u, { produtoId: dono, endereco: e.completo, obs: 'na separação (' + ped + ')' });
@@ -2716,7 +2741,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         refazerPendencia: async d => { const r = await refazerPendencia(u, d); return { ...r, pendencias: soDoUsuario(u, r.pendencias || []) }; },
         resolverPendencia: async d => { const r = await resolverPendencia(u, d); return { ...r, pendencias: soDoUsuario(u, r.pendencias || []) }; },
       };
-      const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', errosMov: 'aprov', tentarDeNovo: 'aprov', resolverErro: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'criarEnd', excluirEndereco: 'enderecos',
+      const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', errosMov: 'aprov', tentarDeNovo: 'aprov', resolverErro: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'criarEnd', posicoesEndereco: 'criarEnd', excluirEndereco: 'enderecos',
         saldoProduto: 'saldo', acertarSaldo: 'direto', concluirRecebimento: 'direto', liberarSemSaldo: 'enderecos' };
       const admin = {
         pendentes: async () => comCaixa(await pendentes()),
@@ -2739,6 +2764,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         urlMe: d => urlAutorizacaoMe(d),
         sincronizar: d => sincronizar(d),
         gerarEnderecos: d => gerarEnderecos(u, d),
+        posicoesEndereco: d => posicoesEndereco(u, d),
         excluirEndereco: d => excluirEndereco(u, d),
         situacoesVenda: () => situacoesVenda(),
         salvarSituacoes: d => salvarSituacoes(d),

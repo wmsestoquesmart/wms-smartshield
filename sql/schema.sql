@@ -117,7 +117,20 @@ create table if not exists produto_enderecos (
   primary key (produto_id, endereco)
 );
 -- Dois produtos na mesma prateleira (ex.: tablets metade/metade): '' = ocupa tudo, 'E' = metade esquerda, 'D' = metade direita.
-alter table produto_enderecos add column if not exists metade text not null default '' check (metade in ('', 'E', 'D'));
+alter table produto_enderecos add column if not exists metade text not null default '';
+-- Posições (01/12/2026): a coluna guarda a LETRA da posição, de A até H ('' = ocupa a prateleira toda).
+-- Antes era 'E' = A e 'D' = B; a conversão abaixo roda uma vez (só existe 'E'/'D' antiga enquanto o check velho existir).
+do $$ begin
+  if exists (select 1 from pg_constraint where conname = 'produto_enderecos_metade_check' and pg_get_constraintdef(oid) like '%''E''%' and pg_get_constraintdef(oid) not like '%''H''%') then
+    alter table produto_enderecos drop constraint produto_enderecos_metade_check;
+    update produto_enderecos set metade = case metade when 'E' then 'A' when 'D' then 'B' else metade end where metade in ('E', 'D');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'produto_enderecos_metade_check') then
+    alter table produto_enderecos add constraint produto_enderecos_metade_check check (metade in ('', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'));
+  end if;
+end $$;
+-- Quantas posições o endereço tem (2 = A e B, o padrão; até 8 = A a H, ex.: R3-LB-P1-2 com 7 acessórios). Só o admin muda.
+alter table enderecos add column if not exists posicoes int not null default 2 check (posicoes between 2 and 8);
 -- Quanto tem do produto NAQUELE endereço (ex.: 175 caixas). Auxiliar: o saldo oficial é o do Bling.
 -- null = não informado. A separação desconta; chegou a 0, o produto sai do endereço.
 alter table produto_enderecos add column if not exists quantidade numeric;

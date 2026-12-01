@@ -517,6 +517,7 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pl-n{align-self:center;flex:none;width:30px;font:700 13px var(--mono);color:var(--mute)}
 .pl-cont{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pl-cont.div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.pl-cont.div.muitas{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 .pl-um,.pl-meia{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;height:70px;box-sizing:border-box;overflow:hidden;padding:6px 8px;border-radius:var(--r-sm);background:var(--card);border:1px solid var(--line)}
 .pl-um b,.pl-meia b{font-size:13.5px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
 .pl-cont:not(.div)>.pl-um{flex:1}
@@ -570,6 +571,14 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pt-x .i{width:18px;height:18px}
 .pt-desenho{display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid var(--line2);border-bottom:8px solid var(--line2);border-radius:10px 10px 4px 4px;background:var(--card2);overflow:hidden}
 .pt-desenho.um{grid-template-columns:1fr}
+/* prateleira com mais de 2 posições (até 8): 4 por linha no celular, todas numa linha no computador */
+.pt-desenho.muitas{grid-template-columns:repeat(4,minmax(0,1fr))}.pt-desenho.muitas .pt-slot{min-width:0;min-height:110px;padding:24px 4px 6px;border-top:2px dashed var(--line2);margin-top:-2px}
+.pt-desenho.muitas .pt-lb{font-size:11px;left:6px;top:6px}
+.pt-desenho.muitas .pt-tile,.pt-desenho.muitas .pt-livre{min-width:0;padding:6px 5px;font-size:12px;overflow-wrap:anywhere}
+.pt-desenho.muitas .pt-tile b{font-size:12px;line-height:1.2}.pt-desenho.muitas .pt-q{font-size:11px;padding:4px 3px;overflow-wrap:normal}.pt-desenho.muitas .pt-livre small{display:none}
+.pt-desenho.muitas .pt-slot:nth-child(4n+1){border-left:0}
+@media (min-width:900px){.pt-desenho.muitas{grid-template-columns:repeat(var(--npos,8),1fr)}.pt-desenho.muitas .pt-slot:nth-child(4n+1){border-left:2px dashed var(--line2)}.pt-desenho.muitas .pt-slot:first-child{border-left:0}}
+.metades.muitas{flex-wrap:wrap;border-radius:12px}.metades.muitas button{padding:8px 10px}
 .pt-slot{position:relative;display:flex;flex-direction:column;gap:8px;padding:30px 10px 12px;min-height:150px}
 .pt-slot+.pt-slot{border-left:2px dashed var(--line2)}
 .pt-lb{position:absolute;top:8px;left:10px;font:700 12px var(--font);color:var(--mute)}
@@ -874,6 +883,7 @@ body.m3-cheia{overflow:hidden}
 .mp-l{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;font:500 15px/1 var(--mono);background:var(--card);border:1px solid var(--line2);color:var(--ink);transition:background-color var(--m-in) ease,color var(--m-in) ease,border-color var(--m-in) ease}
 .mp-l.on{background:var(--m3-achado,#1d6fe0);border-color:transparent;color:#fff}
 .mp-esq{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:16px;padding:4px;border-radius:var(--r-md);background:var(--card2);border:1px solid var(--line)}
+.mp-esq.muitas{grid-template-columns:repeat(4,minmax(0,1fr))}
 .mp-meia{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;min-width:0;min-height:48px;padding:6px 8px;border-radius:9px;transition:background-color var(--m-in) ease,box-shadow var(--m-in) ease}
 .mp-meia:hover{background:var(--hover-bg,var(--card))}
 .mp-meia.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 12px -6px rgba(0,0,0,.25)}
@@ -2044,7 +2054,7 @@ function esqueleto(tipo) {
     : `<div class="card">${skLinha(34)}${esqLinhas(4)}</div><div class="card">${skLinha(26)}${esqLinhas(2)}</div>`;
   return `<div class="esq" role="status" aria-busy="true"><span class="sr">Carregando…</span>${corpo}</div>`;
 }
-const MUDA_END = /^(gerarEnderecos|excluirEndereco|vincularEndereco|desvincularEndereco|metadeEndereco|quantidadeEndereco|liberarSemSaldo)$/;
+const MUDA_END = /^(gerarEnderecos|posicoesEndereco|excluirEndereco|vincularEndereco|desvincularEndereco|metadeEndereco|quantidadeEndereco|liberarSemSaldo)$/;
 async function call(acao, dados) {
   dados = dados || {};
   const ver = S.ver;
@@ -2070,7 +2080,7 @@ async function call(acao, dados) {
   if (assin && !(r && /ainda está sendo processado/.test(r.erro || ''))) ENVIO_PEND.delete(assin); // o servidor respondeu: a próxima vez é outra confirmação
   if (r && r.erro === 'SESSAO') { if (!SAINDO) sair(); throw new Error('Sua sessão expirou. Entre de novo.'); }
   if (DA_TELA.has(acao) && ver !== S.ver) { const e = new Error(''); e.mudou = true; throw e; } // já está em outra tela
-  if (r && r.ok) { if (MUDA_END.test(acao)) E.lista = null; return r.r; } // mexeu em endereço: o Mapa busca a lista de novo
+  if (r && r.ok) { if (MUDA_END.test(acao)) E.lista = null; try { aprendePos(r.r); } catch (e) { /* só desenho */ } return r.r; } // mexeu em endereço: o Mapa busca a lista de novo
   throw new Error((r && r.erro) || 'Erro desconhecido');
 }
 // Janela de confirmação. Devolve true se a pessoa confirmar. O foco começa em "Cancelar"
@@ -3307,9 +3317,29 @@ const danfeHtml = n => folhas10x15([], [danfePagina(n)]);
 // no LA a A fica à esquerda; no LB a A fica à direita. metFisica devolve 'E'/'D' = lado de quem olha.
 const ehLB = c => { const m = String(c || '').toUpperCase().match(/^R\d+\W*L([AB])/); return !!m && m[1] === 'B'; };
 const metFisica = (codigo, pos) => ((pos === 'A') !== ehLB(codigo)) ? 'E' : 'D';
-const ladoTxt = (codigo, pos) => metFisica(codigo, pos) === 'E' ? 'esquerda' : 'direita';
+// Endereço com mais de 2 posições (até 8, A a H; 01/12/2026): A é a 1ª no caminho. De frente: no LA as posições
+// vão da esquerda para a direita; no LB, da direita para a esquerda. NPOS guarda quantas posições cada endereço tem
+// (vem do servidor junto com os endereços); sem saber, vale 2 (A e B).
+const LETRAS_POS = 'ABCDEFGH', NPOS = {};
+const posIdx = p => LETRAS_POS.indexOf(String(p || '').toUpperCase());
+const posN = c => Math.max(2, NPOS[(String(c || '').match(/^R\d+-L[AB]-P\d+-\d/) || [''])[0]] || 2);
+const letrasDe = c => LETRAS_POS.slice(0, posN(c)).split('');
+const muitas = (c, p) => Math.max(posN(c), posIdx(p) + 1) > 2;
+const ladoTxt = (codigo, pos) => muitas(codigo, pos) ? `${posIdx(pos) + 1}ª contando da ${ehLB(codigo) ? 'direita' : 'esquerda'}` : metFisica(codigo, pos) === 'E' ? 'esquerda' : 'direita';
+// texto da posição: "1ª metade do caminho, à esquerda" (A/B) ou "3ª de 8, contando da esquerda"
+const posTxt = (c, p) => muitas(c, p) ? `${posIdx(p) + 1}ª de ${Math.max(posN(c), posIdx(p) + 1)}, contando da ${ehLB(c) ? 'direita' : 'esquerda'}` : `${p === 'A' ? '1ª' : '2ª'} metade do caminho, à ${ladoTxt(c, p)}`;
+function aprendePos(v, fundo = 0) { // anota as posições de cada endereço que o servidor mandou
+  if (!v || typeof v !== 'object' || fundo > 3) return;
+  if (Array.isArray(v)) { for (const x of v.slice(0, 2000)) aprendePos(x, fundo + 1); return; }
+  const c = v.endereco && typeof v.endereco === 'string' ? v.endereco : v.codigo;
+  if (v.posicoes && typeof c === 'string' && /^R\d+-L[AB]-P\d+-\d$/.test(c)) NPOS[c] = Number(v.posicoes);
+  for (const k of ['enderecos', 'linhas', 'produtos']) if (Array.isArray(v[k])) aprendePos(v[k], fundo + 1);
+}
 // Caixinha com a metade pintada (esquerda ou direita): desenho próprio, sai igual em qualquer impressora.
 const metIc = m => `<svg class="meti" viewBox="0 0 14 10" aria-hidden="true"><rect x="1" y="1" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="${m === 'E' ? 1 : 7}" y="1" width="6" height="8" fill="currentColor"/></svg>`;
+// a posição pintada no lado em que se vê: metade (A/B) ou uma faixa de N (endereço com mais posições)
+const posIc = (c, p) => { if (!muitas(c, p)) return metIc(metFisica(c, p)); const n = Math.max(posN(c), posIdx(p) + 1), i = ehLB(c) ? n - 1 - posIdx(p) : posIdx(p), w = 12 / n;
+  return `<svg class="meti" viewBox="0 0 14 10" aria-hidden="true"><rect x="1" y="1" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="${(1 + i * w).toFixed(2)}" y="1" width="${w.toFixed(2)}" height="8" fill="currentColor"/></svg>`; };
 // Uma etiqueta de 150 x 20 mm. A seta aponta para cima: a etiqueta fica na viga da frente, logo abaixo dos produtos.
 // Prateleira dividida vira duas etiquetas: R3-LA-P2-2A (1ª metade do caminho) e R3-LA-P2-2B (2ª). A etiqueta é do LUGAR:
 // nunca leva o nome do produto (o produto muda, a etiqueta fica na viga).
@@ -3317,16 +3347,17 @@ const metIc = m => `<svg class="meti" viewBox="0 0 14 10" aria-hidden="true"><re
 function etiquetasDe(lista, todasAB = E.etqAB !== false) {
   const out = [];
   for (const e of lista) {
-    const ps = e.produtos || [], dividida = ps.length > 1;
+    if (e.posicoes) NPOS[e.codigo] = Number(e.posicoes);
+    const ps = e.produtos || [], dividida = ps.length > 1 || posN(e.codigo) > 2; // com mais de 2 posições, sai uma etiqueta por posição
     if (!todasAB && !dividida) { out.push({ codigo: e.codigo, pos: '', produto: null }); continue; }
-    for (const m of ['E', 'D']) out.push({ codigo: e.codigo, pos: POSICAO[m], produto: dividida ? ps.find(p => p.metade === m) || null : null });
+    for (const m of letrasDe(e.codigo)) out.push({ codigo: e.codigo, pos: m, produto: dividida ? ps.find(p => p.metade === m) || null : null });
   }
   return out;
 }
 function etiquetaHtml(e) {
   const m = String(e.codigo).match(END_RE), [rua, lado, prof, nivel] = m ? ['R' + +m[1], 'L' + m[2].toUpperCase(), 'P' + +m[3], m[4]] : ['', '', '', ''];
   const completo = e.codigo + (e.pos || '');
-  const desc = e.pos ? `<b>${metIc(metFisica(e.codigo, e.pos))} ${e.pos} · ${ladoTxt(e.codigo, e.pos).toUpperCase()}</b>`
+  const desc = e.pos ? `<b>${posIc(e.codigo, e.pos)} ${e.pos} · ${ladoTxt(e.codigo, e.pos).toUpperCase()}</b>`
     : `Rua ${+m[1]} · ${lado === 'LA' ? 'lado esquerdo' : 'lado direito'} · prateleira ${+m[3]} · nível ${nivel}`;
   return `<div class="etq"><div class="etq-id"><b>${rua}</b><b>${lado}</b><b>${prof}</b></div><div class="etq-bar">${code128(completo)}<span>${esc(completo)}</span><span class="etq-desc">${desc}</span></div>
     <div class="etq-niv"><svg viewBox="0 0 12 9"><path d="M6 0 12 9H0z" fill="#000"/></svg><b>${nivel}${e.pos || ''}</b></div></div>`;
@@ -4115,7 +4146,7 @@ function telaPedido() {
   const msg = !L ? '' : SEP.passo === 'endereco' ? `<b>1.</b> Vá até ${L.enderecos.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.dividido ? e.completo : e.codigo)}</span>${qtdTxt(e.quantidade)}`).join(' ou ')} e bipe a etiqueta.`
     : SEP.passo === 'semend' ? `${ic('alerta')} ${esc(L.codigo)} ainda não tem endereço. Bipe a etiqueta da prateleira de onde você pegou.`
     : SEP.passo === 'mao' ? `${ic('alerta')} Este item não está no WMS (sem cadastro sincronizado). Confira à mão.`
-    : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${un(L)}</b>${L.porCaixa ? ` (${filmes(L)})` : ''}${P.lote ? ` (${L.por.map(x => `${un(L, x.qtd)} do #${esc(x.numero)}`).join(', ')})` : ''}${meiaAqui ? ` da posição <b>${POSICAO[meiaAqui]}</b> (${POSICAO[meiaAqui] === 'A' ? '1ª' : '2ª'} metade do caminho, à ${ladoTxt(SEP.endereco, POSICAO[meiaAqui])})` : ''} e confirme.`;
+    : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${un(L)}</b>${L.porCaixa ? ` (${filmes(L)})` : ''}${P.lote ? ` (${L.por.map(x => `${un(L, x.qtd)} do #${esc(x.numero)}`).join(', ')})` : ''}${meiaAqui ? ` da posição <b>${meiaAqui}</b> (${posTxt(SEP.endereco, meiaAqui)})` : ''} e confirme.`;
   const cx = caixaDoPedido(P.vendidos);
   const porTxt = l => P.lote ? `<div class="por">${l.por.map(x => `<span class="${x.separado >= x.qtd ? 'f' : ''}">#${esc(x.numero)} × ${un(l, x.qtd)}</span>`).join('')}</div>` : '';
   const montar = P.lote ? P.pedidos.map(x => { const sv = servicoEnvio(x.transportadora, x.cliente), tr = transpCurta(x.transportadora, x.cliente);
@@ -4131,7 +4162,7 @@ function telaPedido() {
   const unC = (l, n = l.qtd) => l.porCaixa ? (n === 1 ? 'cx' : 'cx') : 'un';
   // endereço onde pegar (o principal primeiro); prateleira dividida mostra a posição A/B
   const eAlvo = L && L.enderecos.length ? L.enderecos[0] : null, eOutros = L ? L.enderecos.slice(1) : [];
-  const metaTxt = e => e && e.dividido && e.metade ? `Posição ${POSICAO[e.metade]} · ${POSICAO[e.metade] === 'A' ? '1ª' : '2ª'} metade, à ${ladoTxt(e.codigo, POSICAO[e.metade])}` : '';
+  const metaTxt = e => e && e.dividido && e.metade ? `Posição ${e.metade} · ${posTxt(e.codigo, e.metade)}` : '';
   const placa = !L ? '' : `<div class="sp-placa">
       <div class="sp-end${eAlvo ? '' : ' semend'}">${eAlvo ? `<small>Endereço</small><b>${esc(eAlvo.dividido ? eAlvo.completo : eAlvo.codigo)}</b>${metaTxt(eAlvo) ? `<em>${esc(metaTxt(eAlvo))}</em>` : ''}${eOutros.length ? `<span class="sp-ou">ou ${eOutros.map(e => esc(e.completo || e.codigo)).join(', ')}</span>` : ''}`
         : `<small>Endereço</small><b class="sem">${foraWms ? 'Fora do WMS' : 'Sem endereço'}</b>`}</div>
@@ -4187,7 +4218,7 @@ function telaPedido() {
       if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira.', 'bad'); }
       const lid = lerEnd(t), onde = L.enderecos.find(e => e.codigo === lid.base);
       if (!onde) { vibrate([200, 80, 200]); return toast(`${lid.completo} não é o endereço de ${L.codigo}. Vá até ${L.enderecos.map(e => e.completo || e.codigo).join(' ou ')}.`, 'bad'); }
-      if (onde.dividido && (POSICAO[onde.metade] || '') !== lid.pos) { vibrate([200, 80, 200]); return toast(onde.metade ? `Essa prateleira é dividida: bipe a etiqueta ${onde.completo} (posição ${POSICAO[onde.metade]}).` : `Essa prateleira tem dois produtos: marque a posição A ou B de ${L.codigo} em Endereços.`, 'bad'); }
+      if (onde.dividido && (POSICAO[onde.metade] || '') !== lid.pos) { vibrate([200, 80, 200]); return toast(onde.metade ? `Essa prateleira é dividida: bipe a etiqueta ${onde.completo} (posição ${POSICAO[onde.metade]}).` : `Essa prateleira tem mais de um produto: marque a posição de ${L.codigo} em Endereços.`, 'bad'); }
       SEP.endereco = lid.completo; vibrate(60);
       if (L.qtd === 1) return enviar(1);
       SEP.passo = 'qtd'; return telaPedido();
@@ -4795,13 +4826,13 @@ async function ligarItemRecebimento(i, salvar) {
 
 // ============================================================ endereços (Fase 2)
 // Endereço = Rua, Lado (LA esquerda / LB direita), Profundidade, Nível. Ex.: R1-LA-P2-3
-const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)\s*([AB])?$/i;
+const END_RE = /^R\s*(\d{1,2})\s*[-.\s/]*\s*L\s*([AB])\s*[-.\s/]*\s*P\s*(\d{1,2}?)\s*[-.\s/]*\s*(\d)\s*([A-H])?$/i;
 // "r3 la p2 2a" -> { base: 'R3-LA-P2-2', pos: 'A', completo: 'R3-LA-P2-2A' }
 const lerEnd = t => { const m = String(t || '').trim().match(END_RE); if (!m) return null; const base = `R${+m[1]}-L${m[2].toUpperCase()}-P${+m[3]}-${m[4]}`, pos = (m[5] || '').toUpperCase(); return { base, pos, completo: base + pos }; };
-const POSICAO = { E: 'A', D: 'B' };
+const POSICAO = { A: 'A', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F', G: 'G', H: 'H' }; // a posição gravada é a própria letra (antes: E = A, D = B)
 const ehEndereco = t => END_RE.test(String(t || '').trim());
 function descEnd(c) { const m = String(c).match(END_RE); return m ? `Rua ${+m[1]} · ${m[2].toUpperCase() === 'A' ? 'lado esquerdo' : 'lado direito'} · prateleira ${+m[3]} · nível ${m[4]}` : ''; }
-const meia = (m, cod) => m ? `<span class="meia">${metIc(metFisica(cod, POSICAO[m]))} posição ${POSICAO[m]}</span>` : '';
+const meia = (m, cod) => m ? `<span class="meia">${posIc(cod, m)} posição ${m}</span>` : '';
 const qtdTxt = q => q === null || q === undefined ? '' : ` <small class="note">· ${Number(q).toLocaleString('pt-BR')} aqui</small>`;
 const endTxt = l => ic('map-pin') + ' ' + l.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.completo || e.codigo)}</span>${qtdTxt(e.quantidade)}`).join(' ') + (l.length > 1 ? ' <small class="note">(destacado = principal)</small>' : '');
 const E = { aba: 'mapa', vista: 'planta', endereco: null, conteudo: null, produto: null, resultados: [], principal: false };
@@ -4831,8 +4862,10 @@ function nomeLegivel(n) {
 }
 const DICA = `<div class="m3dica mp-dica">${ic('map-pin')}<p>Toque numa prateleira do mapa ou procure um produto para ver o que tem nela.</p></div>`;
 // Onde guardar na prateleira: inteira, posição A (1ª metade do caminho) ou B (2ª). cod = endereço (para o ícone da metade), se já se sabe.
-const escolhaPos = (cod, atual, attr) => `<span class="metades" role="group" aria-label="Onde guardar na prateleira">${[['', 'Inteira'], ['A', 'A · 1ª metade'], ['B', 'B · 2ª metade']]
-  .map(([v, t]) => `<button type="button" ${attr}="${v}" class="${atual === v ? 'on' : ''}" aria-pressed="${atual === v}">${v && cod ? metIc(metFisica(cod, v)) + ' ' : ''}${t}${v && cod ? ` (${ladoTxt(cod, v)})` : ''}</button>`).join('')}</span>`;
+const escolhaPos = (cod, atual, attr) => { const n = cod ? posN(cod) : 2;
+  const ops = n > 2 ? [['', 'Inteira'], ...letrasDe(cod).map(x => [x, x])] : [['', 'Inteira'], ['A', 'A · 1ª metade'], ['B', 'B · 2ª metade']];
+  return `<span class="metades${n > 2 ? ' muitas' : ''}" role="group" aria-label="Onde guardar na prateleira">${ops
+  .map(([v, t]) => `<button type="button" ${attr}="${v}" class="${atual === v ? 'on' : ''}" aria-pressed="${atual === v}"${v && cod && n > 2 ? ` title="${ladoTxt(cod, v)}"` : ''}>${v && cod ? posIc(cod, v) + ' ' : ''}${t}${v && cod && n <= 2 ? ` (${ladoTxt(cod, v)})` : ''}</button>`).join('')}</span>`; };
 // Produto sem endereço: guardar ali mesmo (Onde fica e busca do Mapa), sem ir para "Sem endereço"
 const formGuardar = () => `<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Este produto ainda não tem endereço.</b><br>Bipe a etiqueta da prateleira ou digite o endereço para guardar.</span></div>
   <div style="margin:4px 0 8px"><div class="note">Guardar na prateleira:</div>${escolhaPos('', '', 'data-gp')}</div>
@@ -4886,22 +4919,24 @@ async function endOnde(box) {
   const resultados = () => E.resultados.length ? `<div class="pt-res" role="list">${E.resultados.map((r, i) => `<button type="button" class="pt-row" data-r="${i}" role="listitem">${ic('caixa')}<span><b>${esc(nomeLegivel(r.nome))}</b><small>${esc(r.codigo || '(sem SKU)')}</small></span>${ic('seta-dir')}</button>`).join('')}</div>` : '';
   // a prateleira desenhada como se vê de frente: inteira, ou as metades A e B no lado físico certo
   function desenho(c) {
-    const ps = c.produtos, metades = ps.length > 1 || ps.some(p => p.metade);
+    const ps = c.produtos, n = posN(c.endereco), metades = n > 2 || ps.length > 1 || ps.some(p => p.metade);
     const tile = p => `<button type="button" class="pt-tile${E.sel === p.id ? ' on' : ''}" data-sel="${esc(p.id)}" aria-pressed="${E.sel === p.id}">
         <b>${esc(nomeCurto(p.nome))}</b><span class="pt-q${p.quantidade === null || p.quantidade === undefined ? ' vazio' : ''}">${ptQtd(p.quantidade)}</span><small>${p.principal ? 'principal' : 'reserva'}</small></button>`;
     const livre = pos => `<button type="button" class="pt-livre" data-slot="${pos}">${ic('plus')}<span>Livre<small>guardar aqui</small></span></button>`;
     if (!metades) return `<div class="pt-desenho um"><div class="pt-slot"><span class="pt-lb">Inteira</span>${ps.length ? tile(ps[0]) : livre('')}</div></div>`;
-    const ordem = ['A', 'B'].sort((a, b) => (metFisica(c.endereco, a) === 'E' ? -1 : 1) - (metFisica(c.endereco, b) === 'E' ? -1 : 1));
+    // de frente: no LA a A fica à esquerda; no LB, à direita (as posições seguem o caminho)
+    const ordem = n > 2 ? (ehLB(c.endereco) ? letrasDe(c.endereco).reverse() : letrasDe(c.endereco))
+      : ['A', 'B'].sort((a, b) => (metFisica(c.endereco, a) === 'E' ? -1 : 1) - (metFisica(c.endereco, b) === 'E' ? -1 : 1));
     const sem = ps.filter(p => !p.metade);
     const slot = pos => { const nela = ps.filter(p => POSICAO[p.metade] === pos);
-      return `<div class="pt-slot"><span class="pt-lb">${pos} · ${pos === 'A' ? '1ª' : '2ª'} metade</span>${nela.map(tile).join('') || livre(pos)}</div>`; };
-    return `<div class="pt-desenho">${ordem.map(slot).join('')}</div>${sem.length ? `<div class="pt-sem"><span>Sem metade marcada:</span>${sem.map(tile).join('')}</div>` : ''}`;
+      return `<div class="pt-slot"><span class="pt-lb">${n > 2 ? `Posição ${pos}` : `${pos} · ${pos === 'A' ? '1ª' : '2ª'} metade`}</span>${nela.map(tile).join('') || livre(pos)}</div>`; };
+    return `<div class="pt-desenho${n > 2 ? ' muitas' : ''}" style="--npos:${n}">${ordem.map(slot).join('')}</div>${sem.length ? `<div class="pt-sem"><span>Sem posição marcada:</span>${sem.map(tile).join('')}</div>` : ''}`;
   }
   function detalhe(c) {
     const p = c.produtos.find(x => x.id === E.sel); if (!p) return '';
     return `<div class="pt-det" aria-live="polite"><div class="pt-det-top"><b>${esc(nomeLegivel(p.nome))}</b><small>${esc(p.codigo)} · ${p.principal ? 'endereço principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small></div>
       <label class="qtdend">Quantidade nesta prateleira <input type="number" inputmode="numeric" min="0" data-qtd="${esc(p.id)}" value="${p.quantidade === null || p.quantidade === undefined ? '' : p.quantidade}" placeholder="—"></label>
-      <div class="pt-campo"><span class="pt-cl">Lugar na prateleira</span><span class="metades" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ['E', `A (${ladoTxt(c.endereco, 'A')})`], ['D', `B (${ladoTxt(c.endereco, 'B')})`]].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}">${v ? metIc(metFisica(c.endereco, POSICAO[v])) + ' ' : ''}${t}</button>`).join('')}</span></div>
+      <div class="pt-campo"><span class="pt-cl">Lugar na prateleira</span><span class="metades${posN(c.endereco) > 2 ? ' muitas' : ''}" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ...(posN(c.endereco) > 2 ? letrasDe(c.endereco).map(x => [x, x]) : [['A', `A (${ladoTxt(c.endereco, 'A')})`], ['B', `B (${ladoTxt(c.endereco, 'B')})`]])].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}"${v && posN(c.endereco) > 2 ? ` title="${ladoTxt(c.endereco, v)}"` : ''}>${v ? posIc(c.endereco, v) + ' ' : ''}${t}</button>`).join('')}</span></div>
       <button type="button" class="pt-tira" data-tira="${esc(p.id)}">${ic('x')} Tirar desta prateleira</button></div>`;
   }
   function draw() {
@@ -4918,6 +4953,8 @@ async function endOnde(box) {
         <div class="pt-guardar"><h3>Guardar produto aqui</h3>${leitura.html}${resultados()}
           <div class="pt-ops"><label class="pt-chk"><input type="checkbox" id="pp" ${E.principal ? 'checked' : ''}><span>Como endereço <b>principal</b> (onde se pega no dia a dia)</span></label>
           ${c.produtos.length ? `<div class="pt-campo"><span class="pt-cl">Em que parte</span>${escolhaPos(c.endereco, E.posicao || '', 'data-gpos')}</div>` : ''}</div></div>
+        ${pode('criarEnd') ? `<div class="pt-campo"><label class="pt-cl" for="npos">Posições nesta prateleira</label><select id="npos" style="align-self:flex-start;width:auto">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${posN(c.endereco) === n ? ' selected' : ''}>${n === 2 ? '2 (A e B), o padrão' : `${n} (A a ${LETRAS_POS[n - 1]})`}</option>`).join('')}</select>
+          <span class="note">Para muitos produtos no mesmo nível: cada um ganha a sua posição e a sua etiqueta.</span></div>` : ''}
         <div class="pt-mais"><button type="button" id="hist1">${ic('clock')} Histórico</button>${pode('enderecos') ? `<button type="button" id="etq1">${ic('nota')} Imprimir etiqueta</button>` : ''}${pode('enderecos') && !c.produtos.length ? `<button type="button" id="exc" class="ruim">${ic('apagar')} Excluir endereço</button>` : ''}</div><div id="histbox"></div></div>`;
     } else if (E.produto) {
       const p = E.produto, l = p.enderecos || [];
@@ -4952,8 +4989,11 @@ async function endOnde(box) {
     document.querySelectorAll('[data-tira]').forEach(b => b.onclick = async () => {
       await acao(box, async () => { await call('desvincularEndereco', { produtoId: b.dataset.tira, endereco: E.endereco }); E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); E.sel = null; recShelf(E.conteudo); toast('Tirado de ' + E.endereco, 'ok'); }); draw();
     });
+    const np = $('#npos'); if (np) np.onchange = async () => {
+      await acao(box, async () => { E.conteudo = await call('posicoesEndereco', { endereco: E.endereco, posicoes: +np.value }); NPOS[E.endereco] = E.conteudo.posicoes; toast(`${E.endereco} agora tem ${E.conteudo.posicoes} posições`, 'ok'); }); draw();
+    };
     document.querySelectorAll('[data-met]').forEach(b => b.onclick = async () => {
-      await acao(box, async () => { E.conteudo = await call('metadeEndereco', { produtoId: b.dataset.met, endereco: E.endereco, metade: b.dataset.v }); toast('Lugar na prateleira salvo', 'ok'); }); draw();
+      await acao(box, async () => { E.conteudo = await call('metadeEndereco', { produtoId: b.dataset.met, endereco: E.endereco, posicao: b.dataset.v }); toast('Lugar na prateleira salvo', 'ok'); }); draw();
     });
     document.querySelectorAll('[data-qtd]').forEach(i => {
       const salva = () => { const v = i.value.trim(); if (v === String(i.defaultValue)) return;
@@ -5043,13 +5083,15 @@ async function endMapa(box) {
     catch (e) { painel.innerHTML = `<div class="card">${cab}<p class="err">${esc(e.message)}</p></div>`; ligaX(); return; }
     if (E.pl !== k) return; // tocou em outra enquanto carregava
     const nome = p => `<b title="${esc(nomeLegivel(p.nome))}">${esc(nomeCurto(p.nome))}</b>${p.quantidade !== null && p.quantidade !== undefined ? `<small>${fmtN(p.quantidade)} un</small>` : ''}`;
-    const nivel = (n, c) => { const ps = c.produtos, div = ps.length > 1 || ps.some(p => p.metade);
-      const ordem = ['A', 'B'].sort((a, x) => (metFisica(c.endereco, a) === 'E' ? -1 : 1) - (metFisica(c.endereco, x) === 'E' ? -1 : 1));
+    const nivel = (n, c) => { const ps = c.produtos, np = posN(c.endereco), div = ps.length > 1 || ps.some(p => p.metade);
+      // com mais de 2 posições: só as ocupadas, na ordem em que se vê de frente
+      const ordem = np > 2 ? (ehLB(c.endereco) ? letrasDe(c.endereco).reverse() : letrasDe(c.endereco)).filter(x => ps.some(p => p.metade === x))
+        : ['A', 'B'].sort((a, x) => (metFisica(c.endereco, a) === 'E' ? -1 : 1) - (metFisica(c.endereco, x) === 'E' ? -1 : 1));
       const meio = !ps.length ? '<span class="pl-vz">vazia</span>' : !div ? `<span class="pl-um">${nome(ps[0])}</span>`
         : ordem.map(pos => { const p = ps.find(x => POSICAO[x.metade] === pos); return `<span class="pl-meia"><em>${pos}</em>${p ? nome(p) : '<span class="pl-vz">livre</span>'}</span>`; }).join('')
           + (ps.some(p => !p.metade) ? `<span class="pl-sem">sem metade: ${ps.filter(p => !p.metade).map(p => esc(p.codigo)).join(', ')}</span>` : '');
       return `<button type="button" class="pl-niv${nivelFoco === n.nivel ? ' foco' : ''}${ps.length ? '' : ' vaz'}" data-pln="${esc(n.codigo)}" aria-label="Nível ${n.nivel}, ${n.codigo}: abrir em Prateleiras">
-        <span class="pl-n">N${n.nivel}</span><span class="pl-cont${div ? ' div' : ''}">${meio}</span>${ic('seta-dir')}</button>`; };
+        <span class="pl-n">N${n.nivel}</span><span class="pl-cont${div ? ' div' : ''}${np > 2 && div ? ' muitas' : ''}">${meio}</span>${ic('seta-dir')}</button>`; };
     painel.innerHTML = `<div class="card">${cab}<div class="pl-frente">${b.niveis.map((n, i) => nivel(n, cs[i])).join('')}</div>
       <p class="pt-frente">Como você vê de frente. Toque num nível para guardar, tirar ou mudar a quantidade em Prateleiras.</p></div>`;
     ligaX(); rolarPainel();
@@ -5119,11 +5161,12 @@ async function montar3d(l) {
   const listaProd = (ps, foco) => ps.length ? `<ul class="mp-lista">${ps.map(p => linhaProd(p, foco)).join('')}</ul>` : '<p class="mp-vazio">Prateleira vazia.</p>';
   // Prateleira dividida: as duas metades como quem está de frente para ela (esquerda | direita). Cada metade é um botão.
   const prateleira2 = (c, foco) => {
-    const ordem = metFisica(c.endereco, 'A') === 'E' ? ['A', 'B'] : ['B', 'A'];
+    const np = posN(c.endereco); // mais de 2 posições: todas, na ordem em que se vê de frente
+    const ordem = np > 2 ? (ehLB(c.endereco) ? letrasDe(c.endereco).reverse() : letrasDe(c.endereco)) : metFisica(c.endereco, 'A') === 'E' ? ['A', 'B'] : ['B', 'A'];
     const ps = [...c.produtos].sort((a, b) => (POSICAO[a.metade] || 'Z').localeCompare(POSICAO[b.metade] || 'Z'));
-    return `<div class="mp-esq" role="group" aria-label="Metades da prateleira, de frente para ela">${ordem.map(pos => {
+    return `<div class="mp-esq${np > 2 ? ' muitas' : ''}" role="group" aria-label="Posições da prateleira, de frente para ela">${ordem.map(pos => {
       const tem = c.produtos.some(p => POSICAO[p.metade] === pos);
-      return `<button type="button" class="mp-meia${foco === pos ? ' on' : ''}" data-pos="${pos}" aria-pressed="${foco === pos}">${letra(pos, foco === pos)}<span class="mp-lado">${pos === 'A' ? '1ª' : '2ª'} metade · ${ladoTxt(c.endereco, pos)}${tem ? '' : ' · vazia'}</span></button>`; }).join('')}</div>
+      return `<button type="button" class="mp-meia${foco === pos ? ' on' : ''}" data-pos="${pos}" aria-pressed="${foco === pos}">${letra(pos, foco === pos)}<span class="mp-lado">${np > 2 ? (tem ? '' : 'vazia') : `${pos === 'A' ? '1ª' : '2ª'} metade · ${ladoTxt(c.endereco, pos)}${tem ? '' : ' · vazia'}`}</span></button>`; }).join('')}</div>
       ${listaProd(ps, foco)}`;
   };
   const cabeca = (titulo, sub) => `<div class="mp-cab"><div class="mp-tit">${titulo}<p class="mp-desc">${sub}</p></div>
@@ -5131,7 +5174,7 @@ async function montar3d(l) {
   const fechar = () => { mapa.limpar(); aberto = null; info.innerHTML = DICA; };
   const dividido = c => c.produtos.length > 1 || c.produtos.some(p => p.metade);
   // Dois produtos sem A/B: pergunta qual fica na posição A (o outro vai sozinho para a B)
-  const perguntaAB = c => c.produtos.length === 2 && c.produtos.some(p => !p.metade) ? `<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Dois produtos sem posição.</b><br>Qual fica na <b>posição A</b> (1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha)? O outro vai para a B.</span></div>
+  const perguntaAB = c => posN(c.endereco) === 2 && c.produtos.length === 2 && c.produtos.some(p => !p.metade) ?`<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Dois produtos sem posição.</b><br>Qual fica na <b>posição A</b> (1ª metade do caminho, à ${ladoTxt(c.endereco, 'A')} de quem olha)? O outro vai para a B.</span></div>
     <div style="display:grid;gap:8px;margin-top:10px">${c.produtos.map(p => `<button class="btn sec" data-ab="${esc(p.id)}" style="margin:0">${metIc(metFisica(c.endereco, 'A'))} A: ${esc(p.codigo)}</button>`).join('')}</div></div>` : '';
   // Painel do endereço tocado. Trocar de metade (A/B) na mesma prateleira não busca de novo: só muda a seleção.
   let aberto = null; // { codigo, c }
@@ -5150,7 +5193,7 @@ async function montar3d(l) {
       const nb = info.querySelector(`[data-pos="${b.dataset.pos}"]`); if (nb) nb.focus({ preventScroll: true });
     });
     info.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => acao(info, async () => {
-      await call('metadeEndereco', { produtoId: b.dataset.ab, endereco: c.endereco, metade: 'E' });
+      await call('metadeEndereco', { produtoId: b.dataset.ab, endereco: c.endereco, posicao: 'A' });
       toast('Posições A e B salvas. Imprima as etiquetas A e B deste endereço.', 'ok'); aberto = null; tocar({ codigo: c.endereco, pos });
     }));
     $('#m3abre').onclick = () => abrirEnd('onde', { endereco: c.endereco, posicao: pos || '', conteudo: null, produto: null, resultados: [] });
@@ -5184,7 +5227,7 @@ async function montar3d(l) {
     t = String(t || '').trim(); if (!t) return;
     const c = ehEndereco(t) ? canon(t) : null;
     if (c) { const e = l.find(x => x.codigo === c); if (!e) return toast(c + ' não existe no mapa', 'bad');
-      const pos = (e.produtos > 1 || e.metades) ? lerEnd(t).pos || '' : ''; // etiqueta A/B bipada: vai direto para a metade
+      const pos = (e.produtos > 1 || e.metades || e.posicoes > 2) ? lerEnd(t).pos || '' : ''; // etiqueta com letra bipada: vai direto para a posição
       mapa.marcar([c + pos], true); return tocar(pos ? { ...e, pos } : e); }
     await acao(el, async () => {
       const rs = await call('buscarProduto', { termo: t, caixas: true });
@@ -5293,19 +5336,24 @@ async function mapa3d(el, lista, aoTocar) {
   const ALT = NIVEL * .68, LARG = FUNDO * .8;
   const cxG = new THREE.BoxGeometry(LARG, ALT, BAIA * .88), meiaG = new THREE.BoxGeometry(LARG, ALT, BAIA * .42);
   const arestas = { inteira: new THREE.EdgesGeometry(cxG), meia: new THREE.EdgesGeometry(meiaG) };
-  const cxs = [], letras = [];
+  const cxs = [], letras = [], posG = {}, posAr = {};
   const caixa = (geo, ar, x, y, z, dados) => {
     const m = new THREE.Mesh(geo, M.vazio); m.position.set(x, y, z); m.userData = dados; cena.add(m); cxs.push(m);
     const l = new THREE.LineSegments(ar, M.aresta); l.visible = false; m.add(l); m.userData.linha = l; return m;
   };
   lista.forEach(e => {
     const base = (e.nivel - 1) * NIVEL + .028, y = base + ALT / 2, x = xLado(e.rua, e.lado), z0 = -(e.prof - 1) * BAIA, met = e.metades || '', n = Number(e.produtos) || 0;
-    if (!(n > 1 || met)) return caixa(cxG, arestas.inteira, x, y, z0 - BAIA / 2, { ...e, tem: n > 0, chaves: [e.codigo] });
-    [['A', 'E', .26], ['B', 'D', .74]].forEach(([pos, m1, k]) => {
-      const marcada = met.includes(m1), tem = marcada || (n > met.length && n > 1); // sem A/B marcado, as duas acendem
-      caixa(meiaG, arestas.meia, x, y, z0 - BAIA * k, { ...e, pos, tem, chaves: [e.codigo + pos] });
+    const np = Math.max(2, Number(e.posicoes) || 2);
+    if (!(n > 1 || met || np > 2)) return caixa(cxG, arestas.inteira, x, y, z0 - BAIA / 2, { ...e, tem: n > 0, chaves: [e.codigo] });
+    // A/B: duas meias caixas; com mais posições (até 8), uma fatia para cada uma, na ordem do caminho
+    const fatias = np === 2 ? [['A', .26], ['B', .74]] : LETRAS_POS.slice(0, np).split('').map((p, i) => [p, .06 + (i + .5) * .88 / np]);
+    const geo = np === 2 ? meiaG : (posG[np] = posG[np] || new THREE.BoxGeometry(LARG, ALT, BAIA * .88 / np * .92));
+    const ar = np === 2 ? arestas.meia : (posAr[np] = posAr[np] || new THREE.EdgesGeometry(geo)), tl = np === 2 ? .34 : Math.min(.34, .8 / np);
+    fatias.forEach(([pos, k]) => {
+      const marcada = met.includes(pos), tem = marcada || (n > met.length && n > 1 && np === 2); // sem A/B marcado, as duas acendem
+      caixa(geo, ar, x, y, z0 - BAIA * k, { ...e, pos, tem, chaves: [e.codigo + pos] });
       const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(.34, .34), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(tl, tl), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
       pl.position.set(x, tem ? base + ALT + .004 : base + .004, z0 - BAIA * k); pl.rotation.x = -Math.PI / 2; pl.renderOrder = 2;
       pl.userData = { cv, pos, tem, fraca: !marcada }; cena.add(pl); letras.push(pl);
     });

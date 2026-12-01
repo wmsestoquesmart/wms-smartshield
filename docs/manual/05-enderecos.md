@@ -10,6 +10,8 @@ O WMS também entende `r1 la p2 3`, `R1LAP23` e `R1.LA.P2.3`.
 
 Quando há dois produtos na mesma prateleira, cada um fica numa posição, A ou B, e o código ganha a letra no fim: `R3-LA-P2-2A`. A é a metade mais perto da P1: de frente para a prateleira, no LA a A fica à esquerda; no LB, à direita.
 
+**Mais de dois produtos no mesmo nível** (01/12/2026): o admin (ou quem pode criar endereços) abre a prateleira em Prateleiras e escolhe em **Posições nesta prateleira** de 2 a 8 (A a H). Ex.: a `R3-LB-P1-2` tem 8, uma para cada acessório. Cada posição tem a sua etiqueta (`R3-LB-P1-2A` … `2H`), que vai colada embaixo do produto daquela posição. As posições seguem o caminho: no LA, contando da esquerda; no LB, contando da direita. Na separação, com 2 ou mais produtos no nível, só a etiqueta da posição certa é aceita. Bipar a etiqueta de uma posição ao guardar já põe o produto nela; uma posição é de um produto só (marcar outro nela tira o anterior, que fica "sem posição marcada"). Para voltar a menos posições, tire antes os produtos das posições que vão sumir.
+
 ## Abas
 
 - **Mapa** (abre primeiro, refeito em 27/11/2026): a planta do armazém vista de cima, leve em qualquer celular. Cada rua é um corredor com o lado LA à esquerda e o LB à direita. Cada bloco é uma prateleira (o número é a P), com a P1 embaixo, perto da entrada e das bancadas B1 e B2. A cor mostra a ocupação: laranja cheio = todos os níveis com produto, laranja claro = alguns, branco = vazia. Em cima aparece "N de M lugares com produto".
