@@ -975,6 +975,18 @@ await t('aba Produtos: quantidade do Bling (kit pelo componente) e correção va
   assert.match((await api('corrigirQuantidade', { produtoId: '1', quantidade: 3 }, op.sessao)).erro, /Kit/);
   await sql`delete from contagens where id=${c.id}`;
 });
+await t('nome no WMS: admin troca, a sincronização não desfaz, vazio volta ao nome do Bling', async () => {
+  const cabo = ok(await api('listarProdutos', {}, adm.sessao)).produtos.find(x => x.codigo === 'CB-1-CC'), doBling = cabo.nome;
+  assert.match((await api('nomeWms', { produtoId: cabo.id, nome: 'Cabo X' }, op.sessao)).erro, /administrador/);
+  const r = ok(await api('nomeWms', { produtoId: cabo.id, nome: '  Cabo   - Curto ' }, adm.sessao));
+  assert.equal(r.nome, 'Cabo - Curto'); assert.equal(r.nomeBling, doBling);
+  let s = ok(await api('sincronizar', {}, adm.sessao)); while (!s.fim) s = ok(await api('sincronizar', { etapa: 'lote' }, adm.sessao));
+  let p = ok(await api('listarProdutos', {}, adm.sessao)).produtos.find(x => x.id === cabo.id);
+  assert.equal(p.nome, 'Cabo - Curto', 'sincronizar mantém o nome do WMS'); assert.equal(p.nomeWms, 'Cabo - Curto'); assert.equal(p.nomeBling, doBling);
+  ok(await api('nomeWms', { produtoId: cabo.id, nome: '' }, adm.sessao));
+  p = ok(await api('listarProdutos', {}, adm.sessao)).produtos.find(x => x.id === cabo.id);
+  assert.equal(p.nome, doBling); assert.equal(p.nomeWms, '');
+});
 await t('filme desligado de uma caixa ligada aparece na busca (a baixa da caixa cai nele)', async () => {
   const antes = await sql`select id, visivel from produtos where id in ('1','2','3')`;
   await sql`update produtos set visivel=false where id in ('2','3')`; await sql`update produtos set visivel=true where id='1'`;

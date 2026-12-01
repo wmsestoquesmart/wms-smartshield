@@ -46,6 +46,7 @@ A quantidade só aparece para quem tem a permissão **Ver o saldo do Bling** (ad
 A caixa de película mostra quantas caixas dá para montar com os filmes, e o filme aparece também em caixas. Tocar no produto abre o detalhe:
 
 - **Corrigir quantidade:** você informa o que contou. Vira uma contagem e vai para Aprovações; o Bling só muda quando o admin aprova.
+- **Nome no WMS** (só admin, 01/12/2026): troca o nome que aparece em todas as telas do WMS, para quando o nome do Bling é comprido e esconde o que importa (ex.: "Tapete - Grande" e "Tapete - Pequeno"). O cadastro do Bling não muda, e sincronizar os produtos não desfaz o nome. Apagar o nome e salvar volta ao nome do Bling.
 - **Dar saída:** abre a Saída rápida já com o produto (caixa cai no filme).
 - Kit não tem correção: há um botão para abrir o componente.
 

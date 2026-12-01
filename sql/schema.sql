@@ -40,6 +40,10 @@ create table if not exists produtos (
 create index if not exists produtos_codigo on produtos (upper(codigo));
 create index if not exists produtos_gtin on produtos (gtin);
 alter table produtos add column if not exists visivel boolean not null default false;
+-- Nome no WMS (01/12/2026): o admin troca o nome que aparece nas telas (ex.: "Tapete - Grande"); o Bling não muda.
+-- nome = nome_wms quando preenchido; nome_bling guarda o nome do Bling (a sincronização atualiza só ele).
+alter table produtos add column if not exists nome_wms text;
+alter table produtos add column if not exists nome_bling text not null default '';
 
 create table if not exists movimentos (
   id          bigserial primary key,

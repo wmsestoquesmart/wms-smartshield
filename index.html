@@ -5577,7 +5577,10 @@ async function endSem(box) {
 // ============================================================ indicadores (admin)
 // Nome curto de produto para listas: "CAIXA DE PELÍCULA PARA CELULAR BÁSIC - TRANSPARENTE 50UN" -> "Basic HD · 50"
 function nomeCurto(nome) {
-  let t = String(nome || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // nome curto já escrito com letras normais (ex.: o "Nome no WMS" do admin, "Tapete - Grande") fica como está
+  const orig = String(nome || '').trim();
+  if (orig.length <= 34 && orig !== orig.toUpperCase() && !/pel[ií]cula|filme para recorte|\d+\s*un\b/i.test(orig)) return orig;
+  let t =String(nome || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const tablet = /TABLET/.test(t), filme = /^FILME PARA RECORTE/.test(t), un =(t.match(/(\d+)\s*UN\b/) || [])[1];
   t = t.replace(/CAIXA DE PELICULA PARA (RECORTE )?(CELULAR|TABLET)/, '').replace(/FILME PARA RECORTE\s*-?\s*(CELULAR|TABLET)?/, '')
     .replace(/TIPO:/g, '').replace(/\d+\s*UN\b/, '').replace(/\s-\s/g, ' ').replace(/^\s*-\s*/, '')
@@ -5810,6 +5813,9 @@ function abrirProduto(p) {
       ${p.dias !== null && p.dias !== undefined ? `<div class="rit-linha">${ic('clock')}<span>Acaba em <b>${diasTxt(p.dias)}</b> no ritmo atual</span></div>` : ''}
       ${p.enderecos.length ? `<div class="prd-ends">${p.enderecos.map(e => `<span class="end${e.principal ? '' : ' res'}">${esc(e.codigo)}</span>${e.quantidade !== null ? ` <small class="note">${fmtN(e.quantidade)} un</small>` : ''}`).join(' ')}</div>` : '<div class="note">Sem endereço no WMS.</div>'}
       <button class="btn sec" id="psaida" style="margin:4px 0 0">${ic('saida')} Dar saída${p.kit ? ' (cai no filme)' : ''}</button>
+      ${S.usuario.admin && !p.porCaixa ? `<div class="card" style="margin:6px 0 0"><h3>Nome no WMS</h3><div class="note">Nome que aparece em todas as telas do WMS (separação, conferência, busca). O Bling não muda. Vazio = nome do Bling${p.nomeBling ? `: <b>${esc(p.nomeBling)}</b>` : ''}.</div>
+          <label for="pnome">Nome</label><input id="pnome" value="${esc(p.nomeWms || '')}" placeholder="Ex.: Tapete - Grande" maxlength="120" autocomplete="off">
+          <button class="btn sec" id="pnomesalva">Salvar o nome</button></div>` : ''}
       ${p.kit ? `<div class="card note" style="margin:6px 0 0">Kit: a quantidade vem dos componentes. Para corrigir, abra o componente:
           <div class="prd-comps">${p.componentes.map(c => `<button type="button" class="chip" data-comp="${esc(c.codigo)}">${esc(c.codigo)} × ${c.q} ${ic('chevron-right')}</button>`).join('')}</div></div>`
         : !p.codigo ? '<div class="card note" style="margin:6px 0 0">Produto sem SKU no Bling: cadastre o SKU para poder corrigir.</div>'
@@ -5821,6 +5827,14 @@ function abrirProduto(p) {
   $('#mvfecha').onclick = fechar; d.oncancel = e => { e.preventDefault(); fechar(); }; d.onclick = e => { if (e.target === d) fechar(); };
   d.querySelectorAll('[data-comp]').forEach(b => b.onclick = () => { const c = (PRD.dados.produtos || []).find(x => x.codigo === b.dataset.comp); if (c) abrirProduto(c); else toast('Componente não encontrado. Atualize a lista.', 'bad'); });
   $('#psaida').onclick = () => { S.preSaida = p.id; d.close(); ir('saida'); };
+  const ns = $('#pnomesalva');
+  if (ns) ns.onclick = async () => {
+    try { busy(ns, true); const r = await call('nomeWms', { produtoId: p.id, nome: $('#pnome').value });
+      Object.assign(p, { nome: r.nome, nomeWms: r.nomeWms, nomeBling: r.nomeBling }); $('#movst').textContent = nomeCurto(r.nome);
+      toast(r.nomeWms ? `Agora aparece como "${r.nomeWms}" no WMS.` : 'Voltou ao nome do Bling.', 'ok');
+      if (typeof telaProdutos === 'function' && S.tela === 'produtos') telaProdutos(true);
+    } catch (e) { toast(e.message, 'bad'); } finally { busy(ns, false); }
+  };
   const m = $('#pmanda');
   if (m) m.onclick = async () => {
     const v = $('#pqtd').value.trim();

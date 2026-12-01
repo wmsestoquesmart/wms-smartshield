@@ -366,7 +366,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         const custo = (det.fornecedor && Number(det.fornecedor.precoCusto)) || 0;
         await q(`insert into produtos(id,codigo,nome,gtin,gtin_embalagem,formato,tipo_estoque,componentes,valor,situacao,atualizado_em)
                  values($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb,$9,$10,now())
-                 on conflict (id) do update set codigo=excluded.codigo, nome=excluded.nome, gtin=excluded.gtin, gtin_embalagem=excluded.gtin_embalagem,
+                 on conflict (id) do update set codigo=excluded.codigo, nome=coalesce(nullif(produtos.nome_wms, ''), excluded.nome), nome_bling=excluded.nome, gtin=excluded.gtin, gtin_embalagem=excluded.gtin_embalagem,
                    formato=excluded.formato, tipo_estoque=excluded.tipo_estoque, componentes=excluded.componentes, valor=excluded.valor,
                    situacao=excluded.situacao, atualizado_em=now()`,
           [String(det.id), String(det.codigo || '').trim(), String(det.nome || '').trim(), String(det.gtin || '').trim(), String(det.gtinEmbalagem || '').trim(),
@@ -1819,8 +1819,17 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const e = (ends[p.id] || [])[0], cx = cxs.get(p.id);
       return { id: p.id, codigo: p.codigo, nome: cx ? cx.caixaNome : p.nome, nomeFilme: cx ? p.nome : undefined, kit, componentes: kit ? p.componentes.map(c => ({ codigo: (porId.get(String(c.id)) || {}).codigo || '', q: Number(c.q || 1) })) : [],
         saldo: qtd, endereco: e ? e.completo : '', enderecos: (ends[p.id] || []).map(x => ({ codigo: x.completo, principal: x.principal, quantidade: x.quantidade })),
-        dias: rit.has(p.id) ? rit.get(p.id) : null, visivel: p.visivel, ...(cx ? { porCaixa: cx.porCaixa, caixa: cx.caixa } : {}) };
+        dias: rit.has(p.id) ? rit.get(p.id) : null, visivel: p.visivel, nomeWms: p.nome_wms || '', nomeBling: p.nome_bling || p.nome, ...(cx ? { porCaixa: cx.porCaixa, caixa: cx.caixa } : {}) };
     }) };
+  }
+  // Nome no WMS (só admin): troca o nome que aparece nas telas; vazio volta ao nome do Bling. O cadastro do Bling não muda.
+  async function nomeWms(u, d) {
+    const p = (await produtos('where id=$1', [String(d.produtoId)]))[0]; if (!p) erro('Produto não encontrado.');
+    const novo = String(d.nome || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    const bling = p.nome_bling || (p.nome_wms ? '' : p.nome);
+    if (!novo && !bling) erro('Não sei o nome do Bling deste produto: sincronize os produtos antes de voltar ao nome do Bling.');
+    await q(`update produtos set nome_wms=$2, nome_bling=$3, nome=coalesce($2, $3), atualizado_em=now() where id=$1`, [p.id, novo || null, bling || p.nome]);
+    return { id: p.id, nome: novo || bling, nomeWms: novo, nomeBling: bling || p.nome };
   }
   // correção de quantidade pela aba Produtos: vira uma contagem e vai para Aprovações (o admin lança só a diferença no Bling)
   async function corrigirQuantidade(u, d) {
@@ -2686,6 +2695,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         ritmoProduto: d => ritmoDoProduto(d.produtoId),
         listarProdutos: () => listarProdutos(u),
         corrigirQuantidade: d => corrigirQuantidade(u, d),
+        nomeWms: d => { if (!u.admin) erro('Só o administrador muda o nome do produto.'); return nomeWms(u, d); },
         separarLinha: d => separarLinha(u, d),
         concluirSeparacao: d => concluirSeparacao(u, d),
         abrirLote: d => abrirLote(u, d),
