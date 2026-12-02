@@ -3,7 +3,7 @@
  *
  * É a mesma ideia do script da planilha PEDIDOS (legado/planilha-pedidos), com duas diferenças:
  *  - a FASE fica na COLUNA E (não importa o nome do cabeçalho dela);
- *  - o nome da aba pode ser qualquer um: se ABA não existir, usa a primeira aba da planilha.
+ *  - a aba se chama MÁQUINAS (maiúsculas e acento não importam); se não achar, usa a primeira aba da planilha.
  *
  * O que faz:
  *  - done:   procura o cliente (coluna NOME) só nas linhas com FASE = EXPEDIÇÃO e muda a FASE
@@ -23,7 +23,7 @@
  */
 
 const CONFIG = {
-  ABA: 'PEDIDOS',               // se não existir uma aba com esse nome, usa a primeira aba
+  ABA: 'MÁQUINAS',              // nome da aba (maiúsculas e acento não importam); se não achar, usa a primeira aba
   COL_NOME: 'NOME',             // cabeçalho (linha 1) da coluna do cliente
   COL_FASE_LETRA: 'E',          // a FASE fica na coluna E
   COL_BRINDES: 'BRINDES',       // opcional
@@ -87,7 +87,7 @@ function done_(nome) {
 
 function tabela_() {
   const planilha = SpreadsheetApp.getActiveSpreadsheet();
-  const aba = planilha.getSheetByName(CONFIG.ABA) || planilha.getSheets()[0];
+  const aba = planilha.getSheets().filter(a => norm_(a.getName()) === norm_(CONFIG.ABA))[0] || planilha.getSheets()[0];
   const v = aba.getDataRange().getValues();
   const cab = v[0].map(h => String(h).trim().toUpperCase());
   const col = n => cab.indexOf(n.toUpperCase());
