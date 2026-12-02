@@ -1941,6 +1941,20 @@ html[data-theme=dark] .btn:disabled{opacity:.62}
 .cx3d-palco{height:clamp(300px,52vh,480px)}
 
 /* câmera: aviso do que foi lido, em cima da imagem */
+.cam-abrindo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 16px var(--font);opacity:.85;pointer-events:none}
+.cam-painel .cp-lista{display:flex;flex-direction:column;gap:3px;max-height:34vh;overflow-y:auto;overscroll-behavior:contain}
+.cam-painel .cp-it{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 6px;border-radius:8px}
+.cam-painel .cp-it i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+.cam-painel .cp-it i svg{width:12px;height:12px}
+.cam-painel .cp-it b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cam-painel .cp-it span{flex:none;font-variant-numeric:tabular-nums;font-weight:800}
+.cam-painel .cp-it.ok{opacity:.55}.cam-painel .cp-it.ok i{background:#22c55e;border-color:#22c55e;color:#06210f}
+.cam-painel .cp-it.parcial i{border-color:#ffd43b}.cam-painel .cp-it.parcial span{color:#ffd43b}
+.cam-painel .cp-it.bipou{background:rgba(255,255,255,.16)}
+.cam-painel .cp-mao{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(255,255,255,.25)}
+.cam-painel .cp-mao>b{flex:1 1 100%;font-size:15px}
+.cam-painel .cp-n{display:flex;align-items:center;gap:8px}.cam-painel .cp-n output{font:800 24px var(--font);min-width:44px;text-align:center}
+.cam-painel .cp-n button{width:48px;min-height:48px;padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font:700 24px var(--font);cursor:pointer}
 .cam-fb{position:absolute;left:12px;right:12px;bottom:16px;z-index:3;display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;color:#fff;font:700 17px/1.3 var(--font);
   opacity:0;transform:translateY(10px);transition:opacity .15s ease,transform .15s ease;pointer-events:none}
 .cam-fb.on{opacity:1;transform:none}.cam-fb.ok{background:#15803d}.cam-fb.erro{background:#c62828}
@@ -3157,6 +3171,10 @@ function campoLeitura(onCode, placeholder, onPick, opts) {
   };
 }
 let camStop = null;
+// A câmera fica "quente" por 45 s depois de fechar: abrir de novo logo em seguida é na hora (ligar a câmera é a parte lenta)
+const QUENTE = { st: null, t: 0 };
+function esfriarCamera() { clearTimeout(QUENTE.t); if (QUENTE.st) { try { QUENTE.st.getTracks().forEach(t => t.stop()); } catch (e) {} } QUENTE.st = null; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) esfriarCamera(); });
 // Câmera aberta: quem abriu (dono), o painel por cima da imagem (render) e o aviso verde/vermelho (aviso). A tela que abriu
 // redesenha o painel (CAM.render) e fecha a câmera (CAM.fechar) quando termina.
 const CAM = { aberta: false, dono: '', render: null, aviso: null, fechar: null };
@@ -3217,32 +3235,40 @@ async function abrirCamera(onCode, opts = {}) {
   // painel por cima da imagem (opts.painel devolve o HTML): botões com data-cam="id" tocam o botão de mesmo id da tela
   const pintarPainel = () => { if (!opts.painel || cancelado) return; let el = $('#campainel');
     if (!el) { view.insertAdjacentHTML('beforeend', '<div class="cam-painel" id="campainel" aria-live="polite"></div>'); el = $('#campainel');
-      el.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-cam]'); const alvo = b && document.getElementById(b.dataset.cam); if (alvo && !alvo.disabled) alvo.click(); }; }
+      el.onclick = e => { e.stopPropagation(); const a = e.target.closest('[data-act]'); if (a && opts.painelClick) return opts.painelClick(a.dataset.act);
+        const b = e.target.closest('[data-cam]'); const alvo = b && document.getElementById(b.dataset.cam); if (alvo && !alvo.disabled) alvo.click(); }; }
     el.innerHTML = opts.painel() || ''; };
   Object.assign(CAM, { aberta: true, dono: opts.dono || '', render: pintarPainel, aviso, fechar });
   try {
     if ('BarcodeDetector' in window) {
       const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code', 'itf'] });
       const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.muted = true; view.appendChild(v);
-      view.insertAdjacentHTML('beforeend', '<div class="frame"></div><div class="cam-fb" id="camfb" role="status" aria-live="assertive"></div>');
+      view.insertAdjacentHTML('beforeend', '<div class="frame"></div><div class="cam-fb" id="camfb" role="status" aria-live="assertive"></div><div class="cam-abrindo" id="camabre">Abrindo a câmera…</div>');
       pintarPainel();
       if (opts.continuo && !opts.painel) view.insertAdjacentHTML('beforeend', '<div class="cam-cont">Leitura contínua: aponte para o próximo. Feche quando terminar.</div>');
-      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
-      if (cancelado) { st.getTracks().forEach(t => t.stop()); return; } // fechou antes de a câmera abrir
-      let on = true; camStop = () => { on = false; st.getTracks().forEach(t => t.stop()); };
-      v.srcObject = st; await v.play(); if (cancelado) return; controlesCamera(st.getVideoTracks()[0], view);
+      // 1280×720 liga mais rápido e lê mais rápido que 1080p, e dá para ler código de barras do mesmo jeito
+      let st = QUENTE.st && QUENTE.st.getVideoTracks().length && QUENTE.st.getVideoTracks().every(t => t.readyState === 'live') ? QUENTE.st : null;
+      if (st) { clearTimeout(QUENTE.t); QUENTE.st = null; }
+      else st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
+      const guardar = () => { // fechou: deixa a câmera ligada por 45 s (sem lanterna) para abrir de novo na hora
+        const tr = st.getVideoTracks()[0]; try { tr.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}); } catch (e) {}
+        esfriarCamera(); QUENTE.st = st; QUENTE.t = setTimeout(esfriarCamera, 45000); };
+      if (cancelado) { guardar(); return; } // fechou antes de a câmera abrir
+      let on = true; camStop = () => { on = false; guardar(); };
+      v.srcObject = st; await v.play(); const ab = $('#camabre'); if (ab) ab.remove(); if (cancelado) return; controlesCamera(st.getVideoTracks()[0], view);
       // vários códigos na imagem (ex.: o QR do Instagram e o código de barras logo abaixo): usa o primeiro que não é para ignorar
       const loop = async () => { if (!on) return; try { const r = await det.detect(v); const bom = r.map(x => x.rawValue).find(x => !ignorar(x)); if (bom) { fim(bom); if (done) return; } } catch (e) {} requestAnimationFrame(loop); };
       loop();
     } else {
       // iPhone/Safari: biblioteca de leitura
-      await carregarScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js');
-      view.innerHTML = '<div id="reader" style="width:100%"></div><div class="cam-fb" id="camfb" role="status" aria-live="assertive"></div>';
+      view.innerHTML = '<div id="reader" style="width:100%"></div><div class="cam-fb" id="camfb" role="status" aria-live="assertive"></div><div class="cam-abrindo" id="camabre">Abrindo a câmera…</div>';
+      await carregarLeitor(); if (cancelado) return;
       pintarPainel();
       const h = new Html5Qrcode('reader');
       await h.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 280, height: 140 } }, txt => { if (!ignorar(txt)) fim(txt); });
       camStop = () => h.stop().catch(() => {});
       if (cancelado) { camStop(); camStop = null; return; }
+      const ab2 = $('#camabre'); if (ab2) ab2.remove();
       const hv = view.querySelector('video'); controlesCamera(hv && hv.srcObject && hv.srcObject.getVideoTracks ? hv.srcObject.getVideoTracks()[0] : null, view);
     }
   } catch (e) {
@@ -3252,6 +3278,9 @@ async function abrirCamera(onCode, opts = {}) {
 }
 // carrega um script uma vez só; quem pedir enquanto ainda está baixando espera o mesmo download (antes recebia "pronto" na hora)
 const SCRIPTS = {};
+// biblioteca de leitura (iPhone e aparelhos sem leitor próprio): primeiro a cópia do próprio site, depois a da internet
+function carregarLeitor() { return carregarScript('/html5-qrcode.min.js').catch(() => carregarScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js')); }
+if (!('BarcodeDetector' in window)) setTimeout(() => { carregarLeitor().catch(() => {}); }, 4000); // já baixa antes de precisar
 function carregarScript(src) {
   if (!SCRIPTS[src]) SCRIPTS[src] = new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = e => { delete SCRIPTS[src]; s.remove(); fail(new Error('não carregou ' + src)); }; document.head.appendChild(s); });
   return SCRIPTS[src];
@@ -4734,6 +4763,7 @@ async function telaConferir() {
   const temBrinde = br.brindes, podeFim = tudo && !br.carregando && (!temBrinde || CONF.brindeOk) && (!br.erro || CONF.brindeErroOk);
   const cx = caixaDoPedido(P.vendidos);
   if (CONF.fim) {
+    if (CAM.aberta && CAM.dono === 'conf') CAM.fechar();
     const f = CONF.fim;
     const nums = [P.numero, ...(f.juntos || []).map(x => x.numero)].map(n => '#' + esc(n)).join(' + ');
     // transportadora sem etiqueta de envio (Braspress, Rodonaves…): só a DANFE, e está tudo certo
@@ -4830,7 +4860,7 @@ async function telaConferir() {
     // 1º bipe de um item com muitas unidades (sobram 3 ou mais): em vez de bipar uma por uma, pergunta quantas tem na mão
     if (n0 === 0 && v.qtd - CONF.lidos[v.k] >= 3) CONF.mao = v.k;
     retorno('ok', feito(v) ? [60, 40, 60] : 50); telaConferir();
-    return { ok: true, msg: `${nomeCurto(v.nome || v.codigo)} · ${fmtCx(CONF.lidos[v.k])} de ${fmtCx(v.qtd)}${feito(v) ? ' ✓' : CONF.mao === v.k && CAM.aberta ? ' · feche a câmera para dizer quantas tem' : ''}` };
+    return { ok: true, msg: `${nomeCurto(v.nome || v.codigo)} · ${fmtCx(CONF.lidos[v.k])} de ${fmtCx(v.qtd)}${feito(v) ? ' ✓' : CONF.mao === v.k && CAM.aberta ? ' · diga quantas tem no quadro' : ''}` };
   };
   // confirma o "Quantas tem na mão?": marca o que foi informado (nunca menos do que já bipou, nunca mais que o pedido)
   const confirmaMao = s => {
@@ -4850,6 +4880,27 @@ async function telaConferir() {
     else if (num > tot) toast(`O pedido tem ${fmtCx(tot)} de ${v.codigo}: marcado ${fmtCx(tot)}. O que sobrar não vai na caixa.`, 'ok');
   };
   CONF.lido = lido; // a câmera contínua usa sempre a lista da tela mais nova
+  CONF.confirmaMao = confirmaMao;
+  // lista do pedido por cima da câmera: dá para conferir tudo sem sair dela (o que falta, o que já bateu, e o "quantas tem")
+  CONF.painelCam = () => {
+    const linhas = itens.map(v => { const n = Number(CONF.lidos[v.k] || 0), ok = feito(v);
+      return `<div class="cp-it${ok ? ' ok' : n ? ' parcial' : ''}${CONF.ultimo === v.k ? ' bipou' : ''}"><i>${ok ? ic('check') : ''}</i><b>${esc(nomeCurto(v.nome || v.codigo))}${juntando ? ` · #${esc(v.ped || P.numero)}` : ''}</b><span>${fmtCx(n)}/${fmtCx(v.qtd)}</span></div>`; }).join('');
+    let mao = '';
+    if (vM) { if (CONF.maoCamK !== vM.k) { CONF.maoCamK = vM.k; CONF.maoCamN = r3(vM.qtd); }
+      mao = `<div class="cp-mao"><b>Quantas ${esc(nomeCurto(vM.nome || vM.codigo))} tem na mão?</b>
+        <div class="cp-n"><button type="button" data-act="mm" aria-label="Menos um">−</button><output>${fmtCx(CONF.maoCamN)}</output><button type="button" data-act="mp" aria-label="Mais um">+</button></div>
+        <div class="cp-bts"><button type="button" class="pri" data-act="mok">${fmtCx(CONF.maoCamN)} certo</button><button type="button" data-act="mum">Um por um</button></div></div>`; }
+    const fim = tudo && !vM ? `<div class="cp-av">${ic('check')} Tudo conferido${podeFim ? '' : ': falta o brinde'}.</div><div class="cp-bts"><button type="button" class="pri" data-cam="camclose">Fechar a câmera</button></div>` : '';
+    return `<small>#${esc(P.numero)} · ${nConf} de ${itens.length} conferidos</small><div class="cp-lista">${linhas}</div>${mao}${fim}`; };
+  CONF.painelAcao = a => {
+    if (!vM) return;
+    const tot = r3(vM.qtd), min = Number(CONF.lidos[vM.k] || 0);
+    if (a === 'mm') CONF.maoCamN = Math.max(min, r3(CONF.maoCamN - 1));
+    else if (a === 'mp') CONF.maoCamN = Math.min(tot, r3(CONF.maoCamN + 1));
+    else if (a === 'mum') { CONF.mao = null; CONF.maoTxt = null; return telaConferir(); }
+    else if (a === 'mok') return confirmaMao(String(CONF.maoCamN));
+    if (CAM.aberta) CAM.render(); };
+  if (CAM.aberta && CAM.dono === 'conf') CAM.render();
   if (q) { q.onkeydown = ev => { if (ev.key !== 'Enter') return; ev.preventDefault(); const v = q.value; q.value = '';
       // tudo bipado: Enter com o campo vazio leva ao próximo passo (brinde) ou conclui, sem precisar do mouse
       if (!v.trim() && tudo) { if (podeFim) return $('#cfim').click(); const nb = $('#bok') || $('#berrok'); if (nb) { nb.focus(); nb.scrollIntoView({ block: 'center' }); } return; }
@@ -4859,7 +4910,7 @@ async function telaConferir() {
       if (n && (!TOQUE || volta)) { // no celular, só volta o cursor se ele já estava no número (o redesenho fechava o teclado)
         if (n.value) { n.dataset.semSel = '1'; n.focus({ preventScroll: true }); delete n.dataset.semSel; const f = n.value.length; try { n.setSelectionRange(f, f); } catch (e) {} }
         else n.focus({ preventScroll: true });
-      } else focoAuto($('#cfq'), { preventScroll: true }); }, 60); $('#cfcam').onclick = () => abrirCamera(code => CONF.lido && CONF.lido(code), { continuo: true }); }
+      } else focoAuto($('#cfq'), { preventScroll: true }); }, 60); $('#cfcam').onclick = () => abrirCamera(code => CONF.lido && CONF.lido(code), { continuo: true, dono: 'conf', painel: () => (CONF.painelCam ? CONF.painelCam() : ''), painelClick: a => CONF.painelAcao && CONF.painelAcao(a) }); }
   document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaConferir(); });
   document.querySelectorAll('[data-mao]').forEach(x => x.onclick = async () => {
     const v = itens.find(y => y.k === x.dataset.mao);
