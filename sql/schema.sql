@@ -360,3 +360,7 @@ alter table impressoes add column if not exists na_fila_em timestamptz;
 -- impressão que não sai nunca (link vencido, envio não gerado) pode ser tirada da fila: vira pendência do pedido (26/11/2026)
 alter table impressoes drop constraint if exists impressoes_status_check;
 alter table impressoes add constraint impressoes_status_check check (status in ('PENDENTE','IMPRESSA','DESCARTADA'));
+-- Faltou na prateleira (02/12/2026): a separação registra o que não tinha na prateleira. [{chave, produto_id, sku, nome, pedido, endereco,
+-- pegou, faltou, por, em, contar: [SKUs que vão para a contagem do dia (caixa de película: o filme)]}]. Pedido com falta e ainda não
+-- separado aparece como "Esperando produto" na lista da Separação.
+alter table separacoes add column if not exists faltas jsonb not null default '[]';

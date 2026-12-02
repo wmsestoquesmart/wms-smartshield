@@ -549,6 +549,7 @@ await t('expedição no celular: bipar o pedido, brinde da planilha, conferir, e
   const p = ok(await api('abrirSeparacao', { pedidoId: '504' }, op.sessao));
   const cx = p.confere.find(v => v.codigo === 'CXCELHD50');
   assert.ok(cx.codigos.includes('FPRCEL-HD') && cx.codigos.includes('7898996378868'), 'o código do filme vale para a caixa');
+  assert.equal(cx.porCaixa, 50, 'a conferência sabe quantos filmes tem cada caixa (campo "Quantas tem na mão?" em caixas)');
   assert.match((await api('finalizarPedido', { pedidoId: '504', conferidos: { CXCELHD50: 1 } }, op.sessao)).erro, /Confira todos/);
   const f = ok(await api('finalizarPedido', { pedidoId: '504', bancada: 2, conferidos: { CXCELHD50: 2 } }, op.sessao));
   assert.equal(f.etiqueta, true); assert.equal(f.bancada, 2); assert.ok(f.pedido.conferidoEm);
@@ -1587,6 +1588,107 @@ await t('impressão que parou de tentar: aparece no aviso e pode ser tirada da f
   assert.ok(pd.some(y => y.tipo === 'etiqueta' && /tirada da fila/.test(y.msg) && !y.resolvido), 'vira pendência do pedido');
   assert.match((await api('tirarDaFila', { id: im.id }, op.sessao)).erro, /já saiu da fila/, 'não tira duas vezes');
   await sql`update separacoes set pendencias='[]'::jsonb where pedido_id=${sp.pedido_id}`;
+});
+await t('faltou na prateleira: grava o que pegou, registra a falta, põe na contagem do dia e marca "esperando produto"', async () => {
+  const hj = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const ped = (id, nome, itens) => { B.pedidos[id] = { id, numero: 1000 + id - 500, numeroLoja: '', data: hj, contato: { nome }, situacao: { id: 6 }, itens }; };
+  ped(560, 'Falta Cabo', [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 3, produto: { id: 3 } }]);
+  ped(561, 'Falta Caixa', [{ codigo: 'CXCELHD50', descricao: 'CAIXA', quantidade: 2, produto: { id: 1 } }]);
+  ped(562, 'Lote Falta A', [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }]);
+  ped(563, 'Lote Falta B', [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }]);
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const cb = await pid('CB-1-CC');
+  await sql`delete from produto_enderecos where produto_id=${cb}`;
+  const [E] = (await sql`select codigo from enderecos e where not exists (select 1 from produto_enderecos pe where pe.endereco=e.codigo) order by codigo limit 1`).map(x => x.codigo);
+  ok(await api('vincularEndereco', { produtoId: cb, endereco: E, quantidade: 2 }, op.sessao));
+  // a lista de hoje já estava montada (sem o cabo)
+  await sql`delete from config where chave like 'CONTAGEM_2%'`;
+  await sql`insert into config(chave, valor) values(${'CONTAGEM_' + hj}, '["PLAQUINHA"]') on conflict (chave) do update set valor=excluded.valor`;
+  let p = ok(await api('abrirSeparacao', { pedidoId: '560' }, op.sessao)); const ch = p.linhas[0].chave;
+  assert.match((await api('faltouNaSeparacao', { pedidoId: '560', chave: ch, endereco: E, qtd: 3 }, op.sessao)).erro, /pegou tudo/);
+  assert.match((await api('faltouNaSeparacao', { pedidoId: '560', chave: ch, endereco: 'R9-LA-P9-1', qtd: 2 }, op.sessao)).erro, /não é o endereço/, 'a parte pega confere a etiqueta como a separação');
+  assert.equal(JSON.stringify((await sql`select faltas from separacoes where pedido_id='560'`)[0].faltas), '[]', 'etiqueta errada: nada registrado');
+  // pegou 2 de 3: grava os 2, a linha fica aberta com 1 e a falta fica registrada
+  p = ok(await api('faltouNaSeparacao', { pedidoId: '560', chave: ch, endereco: E, qtd: 2 }, op.sessao));
+  assert.equal(p.linhas[0].separado, 2); assert.equal(p.status, 'SEPARANDO'); assert.equal(p.faltaRegistrada, 1);
+  assert.deepEqual(p.contar, ['CB-1-CC']); assert.equal(p.linhas[0].falta.faltou, 1);
+  assert.equal((await sql`select count(*)::int n from produto_enderecos where produto_id=${cb} and endereco=${E}`)[0].n, 0, 'a prateleira chegou a 0: o produto sai do endereço');
+  p = ok(await api('faltouNaSeparacao', { pedidoId: '560', chave: ch, endereco: E, qtd: 2 }, op.sessao)); // o mesmo envio de novo (internet caiu)
+  assert.equal(p.faltaRegistrada, 0, 'não registra duas vezes'); assert.equal(p.linhas[0].separado, 2, 'nem separa de novo');
+  const [f1] = (await sql`select faltas from separacoes where pedido_id='560'`)[0].faltas;
+  assert.deepEqual([f1.pegou, f1.faltou, f1.endereco, f1.por, f1.sku, f1.pedido], [2, 1, E, 'Eduardo', 'CB-1-CC', '1060']);
+  let ls = ok(await api('separacao', {}, adm.sessao)).pedidos.find(x => x.id === '560');
+  assert.equal(ls.esperando, true, 'na lista: esperando produto'); assert.deepEqual(ls.faltando, ['CB-1-CC']);
+  // contagem do dia: entra no começo da lista de hoje e aparece marcada (mesmo já contado hoje antes da falta)
+  assert.equal(JSON.parse(await cfg('CONTAGEM_' + hj))[0], 'CB-1-CC');
+  let cd = ok(await api('contagemDoDia', {}, op.sessao)).find(x => x.codigo === 'CB-1-CC');
+  assert.equal(cd.faltou, true); assert.equal(cd.feito, false, 'precisa contar de novo');
+  // nos próximos dias: entra antes dos outros (como o "recontar") até ser contado
+  const nRec = (await sql`select count(distinct c.codigo)::int n from contagens c where c.status='REJEITADO' and not exists (select 1 from contagens c2 where c2.codigo=c.codigo and c2.data > c.data)`)[0].n;
+  await sql`update produtos set ultima_contagem = now() - interval '60 days' where codigo <> 'CB-1-CC'`; await sql`update produtos set ultima_contagem = now() where codigo = 'CB-1-CC'`;
+  await sql`insert into config(chave, valor) values('CONTAGEM_DIA', ${String(nRec + 1)}) on conflict (chave) do update set valor=excluded.valor`;
+  await sql`delete from config where chave like 'CONTAGEM_2%'`;
+  assert.ok(ok(await api('contagemDoDia', {}, op.sessao)).some(x => x.codigo === 'CB-1-CC'), 'o que faltou vai na frente dos que estão há mais tempo sem contar');
+  await sql`delete from config where chave in ('CONTAGEM_DIA') or chave like 'CONTAGEM_2%'`;
+  // pegou o resto (em outra prateleira): a linha completa e o pedido deixa de esperar
+  ok(await api('vincularEndereco', { produtoId: cb, endereco: E, quantidade: 5 }, op.sessao));
+  ok(await api('separarLinha', { pedidoId: '560', chave: ch, endereco: E, qtd: 3 }, op.sessao));
+  ls = ok(await api('separacao', {}, op.sessao)).pedidos.find(x => x.id === '560');
+  assert.equal(ls.esperando, false); assert.equal(ok(await api('abrirSeparacao', { pedidoId: '560' }, op.sessao)).linhas[0].falta, null);
+  // caixa de película: a falta vai para a contagem do filme (a contagem nunca tem kit)
+  await sql`insert into config(chave, valor) values(${'CONTAGEM_' + hj}, '["PLAQUINHA"]') on conflict (chave) do update set valor=excluded.valor`;
+  p = ok(await api('abrirSeparacao', { pedidoId: '561' }, op.sessao)); const cx = p.linhas.find(x => x.codigo === 'CXCELHD50');
+  p = ok(await api('faltouNaSeparacao', { pedidoId: '561', chave: cx.chave, qtd: 0 }, op.sessao)); // não pegou nada (sem bipar etiqueta)
+  assert.deepEqual(p.contar, ['FPRCEL-HD']); assert.equal(p.linhas.find(x => x.codigo === 'CXCELHD50').falta.faltou, 2);
+  assert.equal(JSON.parse(await cfg('CONTAGEM_' + hj))[0], 'FPRCEL-HD');
+  const cdf = ok(await api('contagemDoDia', {}, op.sessao)); assert.ok(cdf.find(x => x.codigo === 'FPRCEL-HD').faltou); assert.ok(!cdf.some(x => x.codigo === 'CXCELHD50'));
+  // lote: a parte pega completa o 1º pedido; a falta fica só no pedido que ficou sem a parte dele
+  let L = ok(await api('abrirLote', { pedidoIds: ['562', '563'] }, op.sessao)); const lc = L.linhas.find(x => x.codigo === 'CB-1-CC');
+  assert.equal(lc.qtd, 3);
+  L = ok(await api('faltouNaSeparacao', { pedidoIds: ['562', '563'], chave: lc.chave, endereco: E, qtd: 1 }, op.sessao));
+  assert.equal(L.lote, true); assert.equal(L.faltaRegistrada, 1);
+  assert.equal(L.pedidos.find(x => x.id === '562').status, 'SEPARADO', 'o 1º pedido ficou completo');
+  const fl = Object.fromEntries((await sql`select pedido_id, faltas from separacoes where pedido_id in ('562','563')`).map(x => [x.pedido_id, x.faltas]));
+  assert.equal(fl['562'].length, 0); assert.deepEqual([fl['563'][0].pegou, fl['563'][0].faltou], [0, 2]);
+  const lst = ok(await api('separacao', {}, op.sessao)).pedidos;
+  assert.equal(lst.find(x => x.id === '563').esperando, true); assert.equal(lst.find(x => x.id === '562').esperando, false);
+  // lote em que não achou nada: a linha mostra a soma das faltas dos pedidos (não só a do primeiro)
+  ped(564, 'Lote Soma A', [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }]);
+  ped(565, 'Lote Soma B', [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 3, produto: { id: 3 } }]);
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  L = ok(await api('abrirLote', { pedidoIds: ['564', '565'] }, op.sessao)); const ls2 = L.linhas.find(x => x.codigo === 'CB-1-CC');
+  L = ok(await api('faltouNaSeparacao', { pedidoIds: ['564', '565'], chave: ls2.chave, qtd: 0 }, op.sessao));
+  assert.equal(L.faltaRegistrada, 2); const lf = L.linhas.find(x => x.codigo === 'CB-1-CC');
+  assert.equal(lf.falta.faltou, 5, 'faltam 2 + 3'); assert.deepEqual(lf.por.map(x => x.falta), [2, 3]);
+  // produto desligado no WMS (ex.: componente de kit) que faltou: entra na contagem mesmo assim
+  await sql`update produtos set visivel=false where codigo='CB-1-CC'`;
+  await sql`delete from config where chave like 'CONTAGEM_2%'`;
+  assert.ok(ok(await api('contagemDoDia', {}, op.sessao)).some(x => x.codigo === 'CB-1-CC' && x.faltou), 'desligado que faltou entra na lista nova');
+  await sql`insert into config(chave, valor) values(${'CONTAGEM_' + hj}, '["CB-1-CC"]') on conflict (chave) do update set valor=excluded.valor`;
+  assert.ok(ok(await api('contagemDoDia', {}, op.sessao)).some(x => x.codigo === 'CB-1-CC'), 'e não sai da lista já montada');
+  await sql`update produtos set visivel=true where codigo='CB-1-CC'`;
+  // duas faltas ao mesmo tempo: as duas entram na lista de hoje
+  await sql`insert into config(chave, valor) values(${'CONTAGEM_' + hj}, '["PLAQUINHA"]') on conflict (chave) do update set valor=excluded.valor`;
+  ped(566, 'Paralelo A', [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }]);
+  ped(567, 'Paralelo B', [{ codigo: 'FPRCEL-HD', descricao: 'FILME', quantidade: 1, produto: { id: 2 } }]);
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const pa = ok(await api('abrirSeparacao', { pedidoId: '566' }, op.sessao)), pb = ok(await api('abrirSeparacao', { pedidoId: '567' }, op.sessao));
+  await Promise.all([api('faltouNaSeparacao', { pedidoId: '566', chave: pa.linhas[0].chave, qtd: 0 }, op.sessao), api('faltouNaSeparacao', { pedidoId: '567', chave: pb.linhas[0].chave, qtd: 0 }, adm.sessao)]);
+  const hojeL = JSON.parse(await cfg('CONTAGEM_' + hj)); assert.ok(hojeL.includes('CB-1-CC') && hojeL.includes('FPRCEL-HD'), 'nenhuma falta se perde');
+  // filme avulso que vira caixa: quantidade sem resto de conta (115 filmes = 2,3 cx de 50, não 2.3000000000000003)
+  ped(568, 'Filme Quebrado', [{ codigo: 'FPRCEL-HD', descricao: 'FILME', quantidade: 115, produto: { id: 2 } }]);
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  assert.equal(ok(await api('abrirSeparacao', { pedidoId: '568' }, op.sessao)).confere[0].qtd, 2.3);
+  for (const id of [564, 565, 566, 567, 568]) delete B.pedidos[id];
+  await sql`delete from separacoes where pedido_id in ('564','565','566','567','568')`;
+  // operador sem a tela Separação não registra falta
+  ok(await api('salvarUsuario', { id: op.usuario.id, permissoes: ['saida'] }, adm.sessao));
+  assert.match((await api('faltouNaSeparacao', { pedidoId: '563', chave: lc.chave, qtd: 0 }, op.sessao)).erro, /não tem acesso/);
+  ok(await api('salvarUsuario', { id: op.usuario.id, permissoes: null }, adm.sessao));
+  for (const id of [560, 561, 562, 563]) delete B.pedidos[id];
+  await sql`delete from separacoes where pedido_id in ('560','561','562','563')`;
+  await sql`delete from produto_enderecos where endereco=${E}`;
+  await sql`delete from config where chave like 'CONTAGEM_2%'`;
 });
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);

@@ -642,7 +642,7 @@ body.com-lateral #app[data-tela=end] .pt-card,body.com-lateral #app[data-tela=en
 .vazio-ok{display:flex;align-items:center;gap:8px;color:var(--sucesso);font-weight:600;padding:14px 0}.vazio-ok svg{width:18px;height:18px}
 
 .ped-c{flex:1;min-width:0}.ped-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}.ped-top>span:first-child{min-width:0;overflow-wrap:anywhere}
-.cont-c{display:flex;flex-direction:column;gap:4px;min-width:0}.cont-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.cont-sub .end{margin:0}.cont-sub .rec{display:inline-flex;align-items:center;gap:3px;color:var(--bad);font-weight:700}.cont-sub .rec svg{width:14px;height:14px}.cont-ir{flex:none;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.cont-ir svg{width:18px;height:18px}
+.cont-c{display:flex;flex-direction:column;gap:4px;min-width:0}.cont-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.cont-sub .end{margin:0}.cont-sub .rec{display:inline-flex;align-items:center;gap:3px;color:var(--bad);font-weight:700}.cont-sub .rec svg{width:14px;height:14px}.cont-sub .rec.ft{color:var(--warn)}.cont-ir{flex:none;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.cont-ir svg{width:18px;height:18px}
 
 /* Início: pedidos para separar em destaque; aprovações e contagem lado a lado; movimentações numa lista só */
 .dash .hero{grid-column:1/-1;padding:20px 20px 18px}.hero-num{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
@@ -813,7 +813,8 @@ td input{padding:8px;font-size:15px;min-height:44px}
 #toast{position:fixed;left:50%;width:max-content;bottom:calc(20px + var(--sa-bottom));transform:translateX(-50%) translateY(calc(100% + 40px + var(--sa-bottom)));visibility:hidden;background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:var(--r-md);font-weight:600;transition:transform .25s cubic-bezier(.22,1,.36,1),visibility 0s linear .25s;z-index:70;max-width:92vw;text-align:center}
 #toast.on{transform:translateX(-50%);visibility:visible;transition:transform .25s cubic-bezier(.22,1,.36,1)}
 #toast.ok{background:var(--acc);color:var(--acc-ink)}
-#toast.bad{background:var(--bad);color:var(--bad-ink)}
+#toast.bad{background:var(--bad);color:var(--bad-ink);cursor:pointer}
+#toast .tx-fecha{display:block;margin-top:4px;font-size:12.5px;font-weight:500;opacity:.85}
 #cam{position:fixed;inset:0;background:#000;z-index:60;display:none;flex-direction:column}
 #cam.on{display:flex}
 #cam video,#cam #reader{flex:1;width:100%;object-fit:cover}
@@ -1368,6 +1369,28 @@ header{background:color-mix(in srgb,var(--bg) 96%,transparent)!important}
 .sp-ok{display:flex;align-items:center;gap:8px;color:var(--sucesso);font-size:14.5px}.sp-ok svg{width:18px;height:18px}
 .sp-alvo label{margin:0}.sp-alvo .btn{margin:0}
 .sp-link{background:none;border:0;color:var(--mute);font:600 14.5px var(--font);text-decoration:underline;text-underline-offset:3px;padding:8px;min-height:40px;cursor:pointer;align-self:center}
+/* Faltou na prateleira: botão âmbar, marca na lista, "Esperando produto" e a janela "Quantos você pegou?" */
+.btn.sp-faltou{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.sp-ft{display:inline-flex;align-items:center;gap:3px;margin-left:6px;color:var(--warn);font-weight:700;white-space:nowrap}.sp-ft svg{width:13px;height:13px}
+.pc-esp{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:10px;color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);font-size:13.5px;min-width:0}.pc-esp svg{width:15px;height:15px;flex:none}.pc-esp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog#ftdlg{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
+dialog#ftdlg::backdrop{background:rgba(0,0,0,.6)}
+#ftdlg h2{margin:0 0 6px;font-size:20px;font-weight:600;letter-spacing:-.01em}#ftdlg label{margin:14px 0 6px}
+.ft-num{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;border:1px solid var(--line2);border-radius:var(--r-md);overflow:hidden;background:var(--field)}
+.ft-num button{height:64px;border:0;background:var(--card2);color:var(--ink);cursor:pointer;display:grid;place-items:center}.ft-num button:disabled{opacity:.35;cursor:default}.ft-num button .i{width:24px;height:24px}
+.ft-num b{font:800 40px/1 var(--font);text-align:center;font-variant-numeric:tabular-nums}
+.ft-un{margin-top:6px}.ft-res{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--card2);display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.ft-res .ends{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.ft-res .end{font-size:16px;padding:4px 10px}
+#ftdlg .acoes{display:flex;flex-direction:column;gap:8px;margin-top:16px}#ftdlg .acoes .btn{margin:0;min-height:50px}
+/* câmera contínua da separação: o próximo endereço, a quantidade e os botões por cima da imagem */
+.cam-painel{position:absolute;left:12px;right:12px;top:12px;z-index:2;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.74);color:#fff}
+.cam-painel:empty{display:none}
+.cam-painel .cp-l1{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.cam-painel small{font:700 11px var(--font);text-transform:uppercase;letter-spacing:.08em;opacity:.75;width:100%}
+.cam-painel .cp-end{font:800 26px/1.1 var(--font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.cam-painel .cp-q{font:800 22px/1.1 var(--font);color:#ffd43b;margin-left:auto}
+.cam-painel .cp-prod{font-size:14px;opacity:.9}.cam-painel .cp-av{font-size:13.5px;color:#ffd43b}
+.cam-painel .cp-bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.cam-painel .cp-bts button{flex:1;min-height:48px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation}
+.cam-painel .cp-bts button.pri{flex:2;background:#22c55e;border-color:#22c55e;color:#06210f}.cam-painel .cp-bts button.ft{border-color:#ffd43b;color:#ffd43b}
 .sp-mapa-bt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;min-height:56px}
 .sp-mapa-bt>svg:first-child{width:22px;height:22px;color:var(--acc-text);flex:none}.sp-mapa-bt span{flex:1;display:flex;flex-direction:column}.sp-mapa-bt small{color:var(--mute);font-size:13px}
 .sp-mapa-bt>svg:last-child{width:18px;height:18px;color:var(--mute);transition:transform .2s ease}.sp-mapa-bt.aberto>svg:last-child{transform:rotate(180deg)}
@@ -1843,10 +1866,26 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .cf-alerta{display:flex;align-items:flex-start;gap:12px;margin:10px 0 4px;padding:14px 16px;border-radius:14px;background:var(--bad);color:#fff}
 .cf-alerta svg{flex:none;width:26px;height:26px;margin-top:1px}.cf-alerta span{display:flex;flex-direction:column;gap:2px}
 .cf-alerta b{font-size:18px;line-height:1.25}.cf-alerta small{font-size:14.5px;opacity:.95}
+.cf-alerta.sp-erro{cursor:pointer;margin:12px 0 4px}
 .cf-bipe.erro{border-color:var(--bad)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 35%,transparent);animation:cf-treme .32s cubic-bezier(.36,.07,.19,.97)}
 @keyframes cf-treme{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .cf-it.bipou{animation:cf-pisca .9s ease-out}
 @keyframes cf-pisca{0%{background:color-mix(in srgb,var(--sucesso) 35%,var(--card2))}100%{background:var(--card2)}}
+/* conferência: "Quantas tem na mão?" depois do 1º bipe de um item com muitas unidades */
+.cf-mao{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px;padding:14px 16px;border-radius:14px;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.cf-mao-t{display:flex;flex-direction:column;gap:2px;min-width:0}.cf-mao-t b{font-size:18px;line-height:1.25}.cf-mao-t small{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.cf-mao-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cf-mao-l input{width:110px;flex:none;font:800 28px/1 var(--font);text-align:center;font-variant-numeric:tabular-nums;padding:10px 8px;min-height:56px}
+.cf-mao-l .de{font-size:15px;color:var(--mute)}.cf-mao-l .btn{margin:0;flex:1;min-width:150px;min-height:56px}
+.cf-mao .cx{font-size:14px;color:var(--mute)}.cf-mao .sp-link{align-self:flex-start;padding:4px 0;min-height:36px}
+/* aviso de espera no meio da tela: ações demoradas (concluir o pedido, abrir pedido/lote, entrada no Bling) */
+#espera{position:fixed;inset:0;z-index:69;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.35)}
+#espera.on{display:flex}
+#espera .esp-caixa{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:380px;width:100%;padding:22px 20px;border-radius:var(--r-lg);background:var(--card);color:var(--ink);border:1px solid var(--line2);text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#espera .esp-roda{width:40px;height:40px;border-radius:50%;border:4px solid color-mix(in srgb,var(--acc) 25%,transparent);border-top-color:var(--acc);animation:lg-roda .8s linear infinite}
+#espera b{font-size:17px;line-height:1.35;font-weight:600}#espera .esp-nf{font-size:14px;color:var(--mute)}
+#espera .esp-demora{font-size:14.5px;font-weight:600;color:var(--warn)}
+@media (prefers-reduced-motion:reduce){#espera .esp-roda{animation-duration:2.4s}}
 .cf-chk{list-style:none;margin:14px 0 6px;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
 .cf-chk li{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card2)}
 .cf-chk li svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--sucesso)}.cf-chk li span{display:flex;flex-direction:column;gap:1px;min-width:0}
@@ -1983,7 +2022,61 @@ const ic = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24
 const $ = s => document.querySelector(s);
 // No celular o teclado só abre quando a pessoa toca no campo; no computador (leitor de código) o campo já vem pronto.
 const TOQUE = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || 'ontouchstart' in window;
-const focoAuto = (el, opt) => { if (el && !TOQUE) el.focus(opt); };
+// "Este aparelho tem leitor" (Configurações, wms_leitor): o campo de leitura fica sempre pronto, mesmo no celular, sem abrir o teclado.
+const leitorLigado = () => store.get('wms_leitor') === '1';
+const CAMPOS_LEITURA = '#cod, #cfq, #gend'; // campos onde se bipa (busca/etiqueta, conferência, guardar do recebimento)
+// sem teclado na tela (inputmode none) enquanto o leitor está ligado; tocar no campo traz o teclado para digitar
+function semTeclado(el) {
+  if (el.dataset.semTec) return; el.dataset.semTec = '1'; el.setAttribute('inputmode', 'none');
+  el.addEventListener('pointerdown', () => { if (el.getAttribute('inputmode') === 'none') { el.removeAttribute('inputmode'); if (document.activeElement === el) { el.blur(); setTimeout(() => el.focus(), 0); } } });
+}
+const focoAuto = (el, opt) => {
+  if (!el) return;
+  if (leitorLigado() && el.matches && el.matches(CAMPOS_LEITURA)) { semTeclado(el); el.focus(opt); }
+  else if (!TOQUE) el.focus(opt);
+};
+// Campo de leitura da tela (ou da janela aberta) que está à vista; null se não há nenhum (ou se a câmera está aberta).
+function campoDaTela() {
+  const cam = document.getElementById('cam'); if (cam && cam.classList.contains('on')) return null;
+  const raiz = janelaAberta() || document.getElementById('app'); if (!raiz) return null;
+  const c = [...raiz.querySelectorAll(CAMPOS_LEITURA)].find(x => !x.disabled && x.offsetParent !== null);
+  return c || null;
+}
+// Leitor de código de barras com o cursor fora de qualquer campo (celular com leitor, ou depois de tocar num botão):
+// o leitor "digita" muito rápido (menos de ~50 ms entre as teclas, 4 ou mais) e termina com Enter. Essa rajada vai para o
+// campo de leitura da tela, pelo mesmo caminho do Enter nele. Digitação de gente é mais lenta e não dispara; com um campo
+// selecionado (inclusive o PIN) a tecla segue normal.
+const RAJADA = { buf: '', t: 0, quebrada: false };
+function entregarLeitura(cod) {
+  if (emEspera()) return true; // esperando o servidor (aviso no meio da tela): o bipe é descartado, não cai na tela de trás
+  const c = campoDaTela();
+  if (!c) { // separação no passo 2 (ou "à mão"): não há campo, mas o pedido sabe ler (mesma etiqueta lembra, outra troca)
+    if (!janelaAberta() && S.tela === 'pedido' && SEP.lido && (SEP.passo === 'qtd' || SEP.passo === 'mao')) { SEP.lido(cod); return true; }
+    return false;
+  }
+  c.value = cod; c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
+  return true;
+}
+addEventListener('keydown', e => {
+  if (!e.isTrusted || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const a = document.activeElement;
+  if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { RAJADA.buf = ''; RAJADA.quebrada = false; return; }
+  if (e.key === 'Shift' || e.key === 'CapsLock') return; // o leitor aperta Shift antes de cada maiúscula: não corta a rajada
+  const agora = performance.now(), intervalo = agora - RAJADA.t; RAJADA.t = agora;
+  if (e.key === 'Enter') {
+    const cod = RAJADA.buf, quebrada = RAJADA.quebrada; RAJADA.buf = ''; RAJADA.quebrada = false;
+    if (cod.length < 4 || intervalo > 100 || S.tela === 'login' || !S.usuario) return;
+    // uma tecla atrasou no meio do código: o que chegou é só o final dele, não entrega (escolheria o produto errado)
+    if (quebrada) { e.preventDefault(); e.stopImmediatePropagation(); bipeErro('Leitura incompleta: bipe de novo'); return; }
+    if (entregarLeitura(cod)) { e.preventDefault(); e.stopImmediatePropagation(); } // o Enter do leitor não aperta o botão que estava selecionado
+    return;
+  }
+  if (e.key.length !== 1) { RAJADA.buf = ''; RAJADA.quebrada = false; return; }
+  if (intervalo < 50) RAJADA.buf += e.key;
+  // pausa curta demais para ser uma leitura nova, no meio de uma rajada: a leitura veio cortada
+  else if (RAJADA.buf.length >= 2 && intervalo < 300) { RAJADA.buf = e.key; RAJADA.quebrada = true; }
+  else { RAJADA.buf = e.key; RAJADA.quebrada = false; }
+}, true);
 // Redesenhar a fileira de abas sem perder a rolagem dela; a aba escolhida fica à vista.
 function guardaAbas(fn) {
   const t = document.querySelector('#app > .tabs'), x = t ? t.scrollLeft : 0; fn();
@@ -2136,9 +2229,87 @@ const corAtual = () => document.documentElement.getAttribute('data-cor') || 'ver
 function mudarCor(c) { if (c === 'verde') document.documentElement.removeAttribute('data-cor'); else document.documentElement.setAttribute('data-cor', c); store.set('wms_cor', c); }
 $('#back').innerHTML = ic('chevron-left');
 pintarTema();
-function toast(msg, kind) { if (msg === '' || msg === undefined) return; const t = $('#toast'); t.innerHTML = (kind === 'ok' ? ic('check') : kind === 'bad' ? ic('alerta') : '') + esc(msg); t.className = 'on ' + (kind || ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', kind === 'bad' ? 5000 : 2600); }
+// Aviso do rodapé. Sucesso some sozinho; erro fica até a pessoa tocar nele ou até o próximo bipe certo (fecharErro).
+// Com uma janela aberta, o aviso vai para dentro dela: assim fica por cima do fundo escuro, e não escondido atrás.
+const TOAST = $('#toast');
+const janelaAberta = () => [...document.querySelectorAll('dialog[open]')].pop() || null;
+function toast(msg, kind) {
+  if (msg === '' || msg === undefined) return;
+  const t = TOAST, erro = kind === 'bad', casa = janelaAberta() || document.body;
+  if (t.parentNode !== casa) casa.appendChild(t);
+  t.innerHTML = (kind === 'ok' ? ic('check') : erro ? ic('alerta') : '') + esc(msg) + (erro ? '<small class="tx-fecha">Tocar para fechar</small>' : '');
+  t.className = 'on ' + (kind || ''); t.setAttribute('role', erro ? 'alert' : 'status');
+  clearTimeout(toast.t); if (!erro) toast.t = setTimeout(() => { t.className = ''; }, 2600);
+}
+function fecharErro() { if (TOAST.classList.contains('bad')) { clearTimeout(toast.t); TOAST.className = ''; } }
+TOAST.onclick = () => { clearTimeout(toast.t); TOAST.className = ''; };
+// a janela fechou: o aviso volta para a página (ou para a janela que ainda está aberta embaixo)
+// (o aviso de espera também: escondido na janela fechada, os bipes seriam descartados sem nada na tela)
+document.addEventListener('close', e => {
+  const t = e.target; if (!t || !t.contains) return;
+  const casa = janelaAberta() || document.body;
+  if (t.contains(TOAST)) casa.appendChild(TOAST);
+  const es = document.getElementById('espera'); if (es && t.contains(es)) casa.appendChild(es);
+}, true);
 function busy(el, on) { if (el) el.classList.toggle('loading', on); }
+// Aviso de espera no meio da tela (rodinha + o que está acontecendo), para ações que podem demorar: concluir o pedido,
+// abrir pedido/lote, entrada no Bling. Depois de 10 s acrescenta que está demorando. Chamar de novo só troca o texto.
+// fimEspera() tira o aviso (sempre num finally). Bloqueia toques e o leitor enquanto está na tela.
+const ESPERA = { t: 0 };
+function esperando(texto, nota) {
+  let el = document.getElementById('espera');
+  if (!el) { el = document.createElement('div'); el.id = 'espera'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); }
+  const casa = janelaAberta() || document.body; if (el.parentNode !== casa) casa.appendChild(el); // com janela aberta, fica por cima dela
+  if (el.classList.contains('on')) { const b = el.querySelector('b'); if (b) b.textContent = texto; return; }
+  el.innerHTML = `<div class="esp-caixa"><span class="esp-roda" aria-hidden="true"></span><b>${esc(texto)}</b>${nota ? `<small class="esp-nf">${esc(nota)}</small>` : ''}<small class="esp-demora" hidden>Está demorando mais que o normal. Não feche: o WMS continua tentando.</small></div>`;
+  el.className = 'on';
+  const a = document.activeElement; if (a && a.blur && a !== document.body) a.blur(); // o leitor não bipa no campo de trás
+  clearTimeout(ESPERA.t); ESPERA.t = setTimeout(() => { const d = el.querySelector('.esp-demora'); if (d) d.hidden = false; }, 10000);
+}
+function fimEspera() { clearTimeout(ESPERA.t); const el = document.getElementById('espera'); if (el) { el.className = ''; el.innerHTML = ''; } }
+// "o pedido #1234" (pelo que já está na lista da separação) ou só "o pedido"
+const numPedTxt = id => { const p = ((SEP.cache || {}).pedidos || []).find(x => String(x.id) === String(id)); return p && p.numero ? `o pedido #${p.numero}` : 'o pedido'; };
+const emEspera = () => { const el = document.getElementById('espera'); return !!(el && el.classList.contains('on')); };
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+// Som dos bipes, gerado pela própria tela (Web Audio, sem arquivo): 'ok' bip agudo curto, 'erro' grave duplo, 'fim' três notas subindo.
+// Liga/desliga em Configurações (wms_som, padrão ligado). O navegador só deixa tocar depois de um toque ou tecla: o primeiro gesto destrava.
+const somLigado = () => store.get('wms_som') !== '0';
+let AUDIO = null;
+function audioCtx() {
+  try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    if (!AUDIO || AUDIO.state === 'closed') AUDIO = new C();
+    if (AUDIO.state === 'suspended' || AUDIO.state === 'interrupted') { const p = AUDIO.resume(); if (p && p.catch) p.catch(() => {}); }
+    return AUDIO; } catch (e) { return null; }
+}
+function destravarSom() {
+  if (!somLigado() || (AUDIO && AUDIO.state === 'running')) return;
+  const a = audioCtx(); if (!a) return;
+  try { const o = a.createOscillator(), g = a.createGain(); g.gain.value = 0; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.02); } catch (e) {} // silêncio: o iPhone só libera tocando algo
+}
+['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, destravarSom, true));
+const SONS = { // [frequência, começa em s, dura s, forma, volume]
+  ok: [[1760, 0, 0.07, 'square', 0.09]],
+  erro: [[196, 0, 0.17, 'square', 0.16], [165, 0.23, 0.22, 'square', 0.16]],
+  fim: [[1047, 0, 0.09, 'triangle', 0.3], [1319, 0.1, 0.09, 'triangle', 0.3], [1568, 0.2, 0.22, 'triangle', 0.3]],
+};
+function som(tipo, sempre) { // sempre: toca mesmo com o som desligado (botão "Ouvir os sons")
+  if (!sempre && !somLigado()) return;
+  try { const a = audioCtx(); if (!a) return; const t0 = a.currentTime + 0.01;
+    (SONS[tipo] || []).forEach(([f, ini, dur, forma, vol]) => {
+      const o = a.createOscillator(), g = a.createGain(), t = t0 + ini; o.type = forma; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+      g.gain.setValueAtTime(vol, t + dur - 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+    }); } catch (e) { /* sem som neste aparelho: segue só com a vibração */ }
+}
+// Retorno de um bipe ou ação: vibra e toca o som. 'ok' e 'fim' também fecham o aviso de erro que estava aberto.
+// vib (opcional) troca o padrão de vibração, ex.: retorno('ok', 50).
+const VIBRA = { ok: 60, erro: [200, 80, 200], fim: [60, 40, 60, 40, 60] };
+function retorno(tipo, vib) { vibrate(vib !== undefined ? vib : VIBRA[tipo] || 60); som(tipo); if (tipo !== 'erro') fecharErro(); }
+// Bipe que não serve: som e vibração de erro + aviso que fica até tocar. Devolve { ok: false, msg } (formato da câmera contínua).
+function bipeErro(msg) { retorno('erro'); toast(msg, 'bad'); return { ok: false, msg }; }
+// Depois de um bipe (certo ou errado): esvazia o campo de leitura e, no computador (ou com leitor), deixa o cursor nele.
+function limparLeitura(el) { el = el || campoDaTela(); if (!el) return; el.value = ''; focoAuto(el, { preventScroll: true }); }
 
 // ============================================================ menu lateral
 // Permissões do usuário (admin pode tudo). O servidor confere de novo; aqui só esconde o que a pessoa não usa.
@@ -2362,6 +2533,7 @@ function telaHomeAtraso() {
   const chips = $('#dSepChips');
   if (chips && !$('#dAtr')) chips.insertAdjacentHTML('beforeend', `<span class="hchip atr" id="dAtr">${ic('alerta')} ${n} atrasado${n > 1 ? 's' : ''}</span>`);
   else if (!chips && !$('#dAtr')) el.insertAdjacentHTML('afterend', `<small class="err" id="dAtr" style="display:block;font-weight:600">${ic('alerta')} ${n} atrasado${n > 1 ? 's' : ''}</small>`);
+  caberHome();
 }
 // ---- App Android: notificação de pedido novo (Firebase). Registra o celular no WMS e, ao tocar na notificação, abre a Separação.
 let PUSH_OK = false, PUSH_TOKEN = null;
@@ -2377,7 +2549,7 @@ async function registrarPush() {
     P.addListener('registrationError', e => console.warn('push', e));
     P.addListener('pushNotificationActionPerformed', a => { const d = (a.notification && a.notification.data) || {}; if (S.usuario) { S.hist = []; ir(d.tela || 'separar', false); } });
     // com o app aberto, o Android não mostra a notificação: avisa na tela
-    P.addListener('pushNotificationReceived', n => { toast(n.title + (n.body ? ' · ' + n.body : ''), 'ok'); vibrate([200, 100, 200]); if (S.tela === 'separar') telaSeparar(); });
+    P.addListener('pushNotificationReceived', n => { if (!TOAST.classList.contains('bad') || !TOAST.classList.contains('on')) toast(n.title + (n.body ? ' · ' + n.body : ''), 'ok'); /* erro na tela fica até tocar */ vibrate([200, 100, 200]); if (S.tela === 'separar') telaSeparar(); });
     let st = await P.checkPermissions(); if (st.receive === 'prompt' || st.receive === 'prompt-with-rationale') st = await P.requestPermissions();
     if (st.receive === 'granted') await P.register();
   } catch (e) { PUSH_OK = false; console.warn('push', e); }
@@ -2591,11 +2763,20 @@ async function telaHome() {
     const abertos = r.pedidos.filter(x => x.status !== 'SEPARADO'), feitos = r.pedidos.filter(x => x.status === 'SEPARADO' && x.separadoEm && Date.now() - new Date(x.separadoEm) < 864e5).length, andando = abertos.filter(x => x.status === 'SEPARANDO').length;
     const novos = abertos.length - andando;
     put('dSep', String(abertos.length)); put('dSepUn', abertos.length === 1 ? 'pedido esperando' : abertos.length ? 'pedidos esperando' : 'pedidos esperando');
-    put('dSepChips', abertos.length ? `${novos ? `<span class="hchip">${ic('caixa')} ${novos} a separar</span>` : ''}${andando ? `<span class="hchip and">${ic('clock')} ${andando} separando</span>` : ''}`
-      : `<span class="hchip ok">${ic('check')} Tudo separado</span>`);
+    // avisos da Separação (mesma resposta): bancada parada ou sem sinal, conferidos com pendência e pedidos esperando produto
+    const bp = (r.bancadas || []).filter(x => x.problema);
+    // cada bancada com a causa dela: impressão que parou de tentar, sem sinal (tela Bancada fechada) ou fila parada
+    const txtB = b => b.paradas ? `Bancada ${b.bancada}: ${plural(b.paradas, 'impressão parou de tentar', 'impressões pararam de tentar')}`
+      : b.semSinal ? `Bancada ${b.bancada} sem sinal${b.semSinalSeg === null || b.semSinalSeg === undefined ? '' : ' há ' + tempoTxt(b.semSinalSeg)}`
+      : `Bancada ${b.bancada} parada${b.esperaSeg ? ' há ' + tempoTxt(b.esperaSeg) : ''}`;
+    const bancTxt = bp.map(txtB).join(' · ');
+    const nPendH = (r.pendencias || []).filter(p => (p.pendencias || []).length).length, nEsp = abertos.filter(x => x.esperando).length;
+    const avisos = `${bancTxt ? `<span class="hchip atr">${ic('alerta')} ${esc(bancTxt)}</span>` : ''}${nPendH ? `<span class="hchip atr">${ic('alerta')} ${plural(nPendH, 'conferido com pendência', 'conferidos com pendência')}</span>` : ''}${nEsp ? `<span class="hchip and">${ic('clock')} ${nEsp} esperando produto</span>` : ''}`;
+    put('dSepChips', (abertos.length ? `${novos ? `<span class="hchip">${ic('caixa')} ${novos} a separar</span>` : ''}${andando ? `<span class="hchip and">${ic('clock')} ${andando} separando</span>` : ''}`
+      : `<span class="hchip ok">${ic('check')} Tudo separado</span>`) + avisos);
     put('dSep2', `${plural(feitos, 'separado', 'separados')} em 24 h`);
     const cta = $('#dSepCta'); if (cta) { cta.innerHTML = (abertos.length ? 'Separar pedidos ' : 'Ver os separados ') + ic('chevron-right'); cta.classList.toggle('vazio-cta', !abertos.length); }
-    telaHomeAtraso();
+    telaHomeAtraso(); caberHome(); // os chips novos podem quebrar mais uma linha no cartão
   }).catch(e => falha('dSep', e));
   if (pode('indic')) call('indicadores', { dias: 7 }).then(r => {
     const el = $('#dInd'); if (!el) return;
@@ -2726,9 +2907,9 @@ function telaEstoque() {
   }
   async function buscar(t) {
     try { busy($('#res'), true); resultados = await call('buscarProduto', { termo: t }); }
-    catch (e) { return toast(e.message, 'bad'); } finally { busy($('#res'), false); }
-    if (resultados.length === 1) { vibrate(60); return escolher(resultados[0]); }
-    prod = null; if (!resultados.length) toast('Nada encontrado para "' + t + '"', 'bad');
+    catch (e) { return bipeErro(e.message); } finally { busy($('#res'), false); }
+    if (resultados.length === 1) { retorno('ok', 60); return escolher(resultados[0]); }
+    prod = null; if (!resultados.length) bipeErro('Nada encontrado para "' + t + '"');
     draw();
   }
   const un = n => prod && prod.kit ? (n === 1 ? 'caixa' : 'caixas') : 'un.';
@@ -2849,6 +3030,11 @@ function telaConfig() {
       <div class="card"><h3>Bancada de expedição</h3><div class="note">Este celular confere na bancada escolhida, e a etiqueta sai no PC dela.</div>
         <div class="chips" style="margin-top:8px">${[1, 2].map(n => `<button class="chip ${n === bancadaAtual() ? 'on' : ''}" data-bc="${n}">Bancada ${n}</button>`).join('')}</div>
         ${TOQUE ? '' : '<button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button>'}</div>
+      <div class="card"><h3>Bipes e leitor</h3>
+        <label class="ucheck" style="margin-top:4px"><input type="checkbox" id="cfsom" ${somLigado() ? 'checked' : ''}><span><b>Som nos bipes</b><small>Bip curto quando a leitura dá certo, som grave duplo quando dá errado e três notas quando o pedido fica pronto.</small></span></label>
+        <button class="btn sec" id="cfsomt" type="button" style="margin-top:8px" ${window.AudioContext || window.webkitAudioContext ? '' : 'disabled'}>${window.AudioContext || window.webkitAudioContext ? 'Ouvir os sons' : 'Este aparelho não toca som pela tela'}</button>
+        <label class="ucheck"><input type="checkbox" id="cfleitor" ${leitorLigado() ? 'checked' : ''}><span><b>Este aparelho tem leitor</b><small>Celular com leitor de código de barras (embutido ou Bluetooth): o campo de leitura fica sempre pronto para o bipe, sem abrir o teclado. Para digitar, toque no campo.</small></span></label>
+        <div class="note" style="margin-top:8px">Valem só para este aparelho.</div></div>
       <div class="card"><h3>App Android</h3><div class="note">Instale o WMS como app no celular (abre direto, com a câmera liberada). Na primeira vez o Android pede para permitir "instalar apps desconhecidos".</div>
         <a class="btn sec" id="baixaapp" href="${window.Capacitor ? API + (API.includes('?') ? '&' : '?') + 'baixar=apk' : 'WMS-Smart-Shield.apk'}" ${window.Capacitor ? '' : 'download'} style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ic('entrada')} Baixar o app (APK)</a></div>
       <div class="card"><h3>Atualizar a tela</h3><div class="note">Pega a versão mais nova do WMS sem sair da conta. O WMS também faz isso sozinho quando sai versão nova, assim que a tela estiver no Início ou na Separação.</div>
@@ -2863,6 +3049,9 @@ function telaConfig() {
     document.querySelectorAll('.cores [data-cx]').forEach(b => b.onclick = () => { mudarCor(b.dataset.cx); draw(); pintarMenu(); });
     document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.bc); draw(); });
     { const mb = $('#modobanc'); if (mb) mb.onclick = () => ir('bancada'); }
+    $('#cfsom').onchange = e => { store.set('wms_som', e.target.checked ? null : '0'); if (e.target.checked) som('ok'); };
+    $('#cfsomt').onclick = () => { som('ok', true); setTimeout(() => som('erro', true), 700); setTimeout(() => som('fim', true), 1600); };
+    $('#cfleitor').onchange = e => { store.set('wms_leitor', e.target.checked ? '1' : null); };
     const ba = $('#baixaapp'), CP = window.Capacitor && window.Capacitor.Plugins;
     if (ba && CP && CP.Filesystem && CP.FileOpener) ba.onclick = e => { e.preventDefault(); baixarAtualizacao(CP); }; // no app: baixa e instala sem sair
     const nb = $('#notif'); if (nb) nb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} draw(); };
@@ -2968,6 +3157,9 @@ function campoLeitura(onCode, placeholder, onPick, opts) {
   };
 }
 let camStop = null;
+// Câmera aberta: quem abriu (dono), o painel por cima da imagem (render) e o aviso verde/vermelho (aviso). A tela que abriu
+// redesenha o painel (CAM.render) e fecha a câmera (CAM.fechar) quando termina.
+const CAM = { aberta: false, dono: '', render: null, aviso: null, fechar: null };
 // Lanterna (flash), foco e zoom da câmera, quando o celular deixa (Android/Chrome). No iPhone o navegador não libera a lanterna.
 function controlesCamera(track, view) {
   const ctl = $('#camctl'); ctl.innerHTML = ''; if (!track) return;
@@ -2998,30 +3190,43 @@ async function abrirCamera(onCode, opts = {}) {
   const box = $('#cam'), view = $('#camview');
   if (camStop) { try { camStop(); } catch (e) {} camStop = null; }
   box.classList.add('on'); view.innerHTML = '';
-  let done = false, cancelado = false, ult = '', ultT = 0, fbT = 0;
+  let done = false, cancelado = false, ult = '', ultT = 0, fbT = 0, ocupado = false, pausaAte = 0;
   // aviso na própria câmera: verde = leu e deu certo; vermelho = leu, mas não serve (diz o porquê)
-  const aviso = (ok, msg) => { const fb = $('#camfb'); if (!fb) return; clearTimeout(fbT);
+  const aviso = (ok, msg) => { const fb = $('#camfb'); if (!fb || !msg) return; clearTimeout(fbT);
     fb.className = 'cam-fb on ' + (ok ? 'ok' : 'erro'); fb.innerHTML = `${ic(ok ? 'check' : 'alerta')}<span>${esc(msg)}</span>`;
     fbT = setTimeout(() => { fb.className = 'cam-fb'; }, ok ? 1600 : 2600); };
   // contínuo (conferência, recebimento): lê um atrás do outro sem fechar; o mesmo código só conta de novo depois de 1,5 s
+  // opts.pausa (separação): depois de uma leitura que serviu, espera esse tempo antes de aceitar outra (andando, a câmera
+  // pega a etiqueta vizinha); depois de uma errada, 1 s. Com uma janela aberta por cima (ex.: "Faltou"), não lê nada.
   const fim = code => {
     if (done || cancelado) return;
-    if (opts.continuo) { const t = Date.now(); if (code === ult && t - ultT < 1500) return; ult = code; ultT = t; vibrate(80);
+    if (opts.continuo) { const t = Date.now(); if (code === ult && t - ultT < 1500) return;
+      if (opts.pausa && (ocupado || t < pausaAte || janelaAberta())) return;
+      ult = code; ultT = t; vibrate(80); ocupado = true;
       // a tela devolve { ok, msg } (pode ser uma promessa): o resultado aparece em cima da imagem da câmera
-      Promise.resolve().then(() => onCode(code)).then(r => aviso(!(r && r.ok === false), (r && r.msg) || `Lido: ${code}`), e => aviso(false, e.message || 'Não deu certo'));
+      Promise.resolve().then(() => onCode(code)).then(r => { const ok = !(r && r.ok === false); aviso(ok, (r && r.msg) || (r && r.ok === false ? '' : `Lido: ${code}`)); return ok; }, e => { aviso(false, e.message || 'Não deu certo'); return false; })
+        .then(ok => { ocupado = false; if (opts.pausa) pausaAte = Date.now() + (ok ? opts.pausa : 1000); });
       return; }
     done = true; vibrate(80); aviso(true, `Lido: ${code}`); setTimeout(() => { fechar(); onCode(code); }, 450); // mostra o que leu e fecha
   };
   // código que não é de produto nem de endereço: QR do Instagram (fica logo acima do código de barras na caixa) e links
   const ignorar = v => !v || /instagr(am|\.am)|^https?:\/\/|^www\./i.test(String(v).trim());
-  const fechar = () => { cancelado = true; box.classList.remove('on'); if (camStop) { try { camStop(); } catch (e) {} camStop = null; } view.innerHTML = ''; view.onclick = null; $('#camctl').innerHTML = ''; };
+  const fechar = () => { cancelado = true; Object.assign(CAM, { aberta: false, dono: '', render: null, aviso: null, fechar: null });
+    box.classList.remove('on'); if (camStop) { try { camStop(); } catch (e) {} camStop = null; } view.innerHTML = ''; view.onclick = null; $('#camctl').innerHTML = ''; };
   $('#camclose').onclick = fechar;
+  // painel por cima da imagem (opts.painel devolve o HTML): botões com data-cam="id" tocam o botão de mesmo id da tela
+  const pintarPainel = () => { if (!opts.painel || cancelado) return; let el = $('#campainel');
+    if (!el) { view.insertAdjacentHTML('beforeend', '<div class="cam-painel" id="campainel" aria-live="polite"></div>'); el = $('#campainel');
+      el.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-cam]'); const alvo = b && document.getElementById(b.dataset.cam); if (alvo && !alvo.disabled) alvo.click(); }; }
+    el.innerHTML = opts.painel() || ''; };
+  Object.assign(CAM, { aberta: true, dono: opts.dono || '', render: pintarPainel, aviso, fechar });
   try {
     if ('BarcodeDetector' in window) {
       const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code', 'itf'] });
       const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.muted = true; view.appendChild(v);
       view.insertAdjacentHTML('beforeend', '<div class="frame"></div><div class="cam-fb" id="camfb" role="status" aria-live="assertive"></div>');
-      if (opts.continuo) view.insertAdjacentHTML('beforeend', '<div class="cam-cont">Leitura contínua: aponte para o próximo. Feche quando terminar.</div>');
+      pintarPainel();
+      if (opts.continuo && !opts.painel) view.insertAdjacentHTML('beforeend', '<div class="cam-cont">Leitura contínua: aponte para o próximo. Feche quando terminar.</div>');
       const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
       if (cancelado) { st.getTracks().forEach(t => t.stop()); return; } // fechou antes de a câmera abrir
       let on = true; camStop = () => { on = false; st.getTracks().forEach(t => t.stop()); };
@@ -3033,6 +3238,7 @@ async function abrirCamera(onCode, opts = {}) {
       // iPhone/Safari: biblioteca de leitura
       await carregarScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js');
       view.innerHTML = '<div id="reader" style="width:100%"></div><div class="cam-fb" id="camfb" role="status" aria-live="assertive"></div>';
+      pintarPainel();
       const h = new Html5Qrcode('reader');
       await h.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 280, height: 140 } }, txt => { if (!ignorar(txt)) fim(txt); });
       camStop = () => h.stop().catch(() => {});
@@ -3091,9 +3297,9 @@ function telaSaida() {
   if (S.preSaida) { const id = S.preSaida; S.preSaida = null; setTimeout(() => call('produtoResumo', { id }).then(selecionar).catch(e => toast(e.message, 'bad')), 0); }
   async function buscar(t) {
     try { busy($('#res'), true); resultados = await call('buscarProduto', { termo: t }); }
-    catch (e) { return toast(e.message, 'bad'); } finally { busy($('#res'), false); }
-    if (resultados.length === 1) { vibrate(60); return selecionar(resultados[0]); }
-    prod = null; if (!resultados.length) toast('Nada encontrado para "' + t + '"', 'bad');
+    catch (e) { return bipeErro(e.message); } finally { busy($('#res'), false); }
+    if (resultados.length === 1) { retorno('ok', 60); return selecionar(resultados[0]); }
+    prod = null; if (!resultados.length) bipeErro('Nada encontrado para "' + t + '"');
     draw();
   }
   function draw() {
@@ -3168,7 +3374,7 @@ async function telaContagem() {
   const st = x => x.status === 'OK' ? `<span class="st ok">${ic('check')} bateu</span>` : x.status === 'PENDENTE' ? `<span class="st and">${ic('clock')} em aprovação</span>`
     : x.status === 'REJEITADO' ? `<span class="st bad">${ic('alerta')} recontar</span>` : `<span class="st ok">${ic('check')} ajustado ${x.diferenca > 0 ? '+' : ''}${x.diferenca}</span>`;
   const linha = ([x, i], feito) => `<button type="button" class="cont-it${feito ? ' feito' : ''}" data-c="${i}">
-      <span class="cont-c"><b>${esc(x.nome)}</b><small class="cont-sub">${x.recontar ? `<span class="rec">${ic('alerta')} recontagem</span>` : ''}<span class="note">${esc(x.codigo)}</span>${x.enderecos && x.enderecos.length ? `<span class="end">${esc(x.enderecos[0].codigo)}</span>` : '<span class="end sem">sem endereço</span>'}</small></span>
+      <span class="cont-c"><b>${esc(x.nome)}</b><small class="cont-sub">${x.recontar ? `<span class="rec">${ic('alerta')} recontagem</span>` : ''}${x.faltou && !x.recontar ? `<span class="rec ft" title="Faltou na prateleira durante a separação: conte de novo">${ic('alerta')} faltou</span>` : ''}<span class="note">${esc(x.codigo)}</span>${x.enderecos && x.enderecos.length ? `<span class="end">${esc(x.enderecos[0].codigo)}</span>` : '<span class="end sem">sem endereço</span>'}</small></span>
       ${feito ? st(x) : `<span class="cont-bt">Contar ${ic('chevron-right')}</span>`}</button>`;
   $('#app').innerHTML = `<div class="card cont-cab"><div class="cont-num"><b>${feitos.length}</b><span>de ${plural(LISTA.length, 'produto contado', 'produtos contados')} hoje</span></div>
       <div class="cont-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Contagem de hoje"><i style="width:${pct}%"></i></div>
@@ -3238,11 +3444,11 @@ function telaContar() {
     if (e.key.length === 1 && /[a-z]/i.test(e.key)) { e.preventDefault(); cod.value = e.key; cod.focus(); }
   }));
   function lido(t) {
-    if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço.', 'bad'); }
+    const cod = $('#cod'); if (cod) cod.value = ''; // limpa sempre: o próximo bipe não cola no anterior
+    if (!ehEndereco(t)) { limparLeitura(cod); return bipeErro(`Isso não é uma etiqueta de endereço (lido: ${t}). Ele fica em ${ends.map(e => e.completo || e.codigo).join(', ')}.`); }
     const i = ends.findIndex(e => e.codigo === lerEnd(t).base);
-    const cod = $('#cod'); if (cod) cod.value = '';
-    if (i < 0) { vibrate([200, 80, 200]); return toast(`${lerEnd(t).completo} não é endereço deste produto. Ele fica em ${ends.map(e => e.completo || e.codigo).join(', ')}.`, 'bad'); }
-    vibrate(60); escolhe(i);
+    if (i < 0) { limparLeitura(cod); return bipeErro(`${lerEnd(t).completo} não é endereço deste produto. Ele fica em ${ends.map(e => e.completo || e.codigo).join(', ')}.`); }
+    retorno('ok'); escolhe(i); return { ok: true, msg: `Etiqueta ${lerEnd(t).completo}` };
   }
   if (varios) { leitura.bind(); document.querySelectorAll('[data-ce]').forEach(b => b.onclick = () => escolhe(+b.dataset.ce)); }
   const R = n => p ? cxTxt(Number(n), p.qtd) : n;
@@ -3258,7 +3464,7 @@ function telaContar() {
         <h2 style="margin:0 0 6px">${d === 0 ? ic('check') + ' Bateu com o Bling' : r.status === 'PENDENTE' ? ic('clock') + ' Diferença enviada para aprovação' : ic('check') + ' Contagem registrada'}</h2>
         <div class="kpis">${[['Bling', r.saldoBling, ''], ['Contado', r.contado, ''], ['Diferença', Math.abs(d), d < 0 ? '−' : d > 0 ? '+' : '']].map(([t, n, sg], i) => `<div><small>${t}</small><b class="${i === 2 ? (d < 0 ? 'err' : d > 0 ? 'ok' : '') : ''}">${sg}${p ? fmtCx(n / p.qtd) + ' cx' : n}</b>${p ? `<small>${plural(n, 'filme', 'filmes')}</small>` : ''}</div>`).join('')}</div>
         <button class="btn sec" id="volta">Voltar para a lista</button></div>`;
-      btn.style.display = 'none'; vibrate(80);
+      btn.style.display = 'none'; retorno('ok', 80);
       $('#volta').onclick = () => { S.hist.pop(); S.tela = 'contagem'; render(); };
     } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = 'Confirmar contagem'; }
   };
@@ -3966,8 +4172,9 @@ async function verSeparados() {
       try { busy(ba, true); const r = await call('separados', { termo: tt }); antigos = { termo: tt, lista: r }; if (termo.trim() === tt) draw(); }
       catch (e) { toast(e.message, 'bad'); busy(ba, false); } };
     $('#sepsl').querySelectorAll('[data-ped]').forEach(el => { el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
-      el.onclick = async () => { try { busy($('#sepsl'), true); SEP.lote = null; SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); await endsRota().catch(() => {}); SEP.atual = null; d.close(); ir('pedido'); }
-        catch (e) { toast(e.message, 'bad'); } finally { busy($('#sepsl'), false); } }; });
+      el.onclick = async () => { esperando(`Abrindo ${numPedTxt(el.dataset.ped)}…`);
+        try { busy($('#sepsl'), true); SEP.lote = null; SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); await endsRota().catch(() => {}); SEP.atual = null; fimEspera(); d.close(); ir('pedido'); }
+        catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#sepsl'), false); } }; });
   };
   $('#sepsq').oninput = e => { termo = e.target.value; ver = 120; draw(); };
   barra(); d.showModal();
@@ -3997,6 +4204,7 @@ async function telaSeparar(atualizar) {
       <div class="pc-top">${SEP.escolher ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<b class="pc-tit">#${esc(p.numero)}${p.numeroLoja ? ` <small>${esc(p.numeroLoja)}</small>` : ''}</b>${sv.tag ? `<span class="pc-tag">${esc(sv.tag)}</span>` : ''}</div>
       <div class="pc-sub">${esc(nomeCliente(p.cliente))}</div>
       <div class="pc-chips linha">${caixaChip(p.vendidos, '#' + p.numero)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}<span class="pc-chip">${plural(p.linhas, 'item', 'itens')}</span>${p.atrasado ? `<span class="pc-chip atr" title="Atrasado: entrou na separação há ${horasTxt(p.horas)}">${ic('clock')} há ${horasTxt(p.horas)}</span>` : ''}</div>
+      ${p.esperando ? `<div class="pc-esp" title="Faltou na prateleira">${ic('clock')}<span><b>Esperando produto</b> · faltou ${esc((p.faltando || []).join(', '))}</span></div>` : ''}
       ${and ? `<div class="pc-info"><span>${esc(p.usuario)}</span><span><b>${p.feitas}</b> de ${plural(p.linhas, 'item', 'itens')}</span></div><div class="pc-barra"><i style="width:${pct(p)}%"></i></div>` : ''}
       ${SEP.escolher ? '' : `<button class="btn pc-bt">${and && p.feitas ? 'Continuar separação' : 'Iniciar separação'} ${ic('seta-dir')}</button>`}</div>`; };
   // separados: linha compacta dentro do bloco verde
@@ -4123,21 +4331,27 @@ async function telaSeparar(atualizar) {
     e => { SEP.filtro = new Set(e.tr); store.set('wms_transp', JSON.stringify(e.tr)); SEP.sel = null; telaSeparar('cache'); }));
   on('lfaz', async () => {
     const ids = abertos.filter(p => SEP.sel.has(p.id)).map(p => p.id); if (!ids.length) return;
-    try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: ids }); await endsRota().catch(() => {}); SEP.atual = null; SEP.escolher = false; SEP.sel = null; vibrate(60); ir('pedido'); }
-    catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+    esperando(`Abrindo o lote de ${plural(ids.length, 'pedido', 'pedidos')} e montando a rota…`);
+    try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: ids }); await endsRota().catch(() => {}); SEP.atual = null; SEP.escolher = false; SEP.sel = null; vibrate(60); fimEspera(); ir('pedido'); }
+    catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }
   });
   document.querySelectorAll('[data-ped]').forEach(el => el.onclick = async () => {
     if (SEP.escolher) { const id = el.dataset.ped; if (!abertos.some(p => p.id === id)) return; SEP.sel.has(id) ? SEP.sel.delete(id) : SEP.sel.add(id); return telaSeparar('cache'); }
-    try { busy($('#app'), true); SEP.lote = null; SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); await endsRota().catch(() => {}); SEP.atual = null; ir('pedido'); }
-    catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+    esperando(`Abrindo ${numPedTxt(el.dataset.ped)} e montando a rota…`);
+    try { busy($('#app'), true); SEP.lote = null; SEP.pedido = await call('abrirSeparacao', { pedidoId: el.dataset.ped }); await endsRota().catch(() => {}); SEP.atual = null; fimEspera(); ir('pedido'); }
+    catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }
   });
 }
 function telaPedido() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
   const ordem = rotaPedido(P).ordem; // linhas na ordem da rota (bancada → prateleiras → bancada)
   const falta = ordem.filter(l => l.separado < l.qtd);
-  if (!SEP.atual || !P.linhas.some(l => l.chave === SEP.atual && l.separado < l.qtd)) { SEP.atual = falta[0] ? falta[0].chave : null; SEP.passo = 'endereco'; SEP.endereco = ''; SEP.produto = ''; }
+  // próxima linha: a primeira do caminho que ainda não teve falta registrada (as que faltaram ficam por último)
+  if (!SEP.atual || !P.linhas.some(l => l.chave === SEP.atual && l.separado < l.qtd)) { const px = falta.find(l => !l.falta) || falta[0]; SEP.atual = px ? px.chave : null; SEP.passo = 'endereco'; SEP.endereco = ''; SEP.produto = ''; }
   const L = P.linhas.find(l => l.chave === SEP.atual), feito = P.status === 'SEPARADO';
+  // quanto ainda falta pegar na linha (depois de um "Faltou" com parte pega, a linha continua com o resto)
+  const resta = l => Math.round((l.qtd - (Number(l.separado) || 0)) * 1000) / 1000, QR = L ? resta(L) : 0;
+  const soFaltas = !feito && falta.length > 0 && falta.every(l => l.falta); // só sobrou o que não tinha na prateleira
   // caixa de película: sempre em caixas, com os filmes ao lado
   const nf = n => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 }), un = (l, n = l.qtd) => l.porCaixa ? `${nf(n)} ${n === 1 ? 'caixa' : 'caixas'}` : nf(n);
   const filmes = (l, n = l.qtd) => l.porCaixa ? `${nf(n * l.porCaixa)} filmes` : '';
@@ -4169,22 +4383,32 @@ function telaPedido() {
   const placa = !L ? '' : `<div class="sp-placa">
       <div class="sp-end${eAlvo ? '' : ' semend'}">${eAlvo ? `<small>Endereço</small><b>${esc(eAlvo.dividido ? eAlvo.completo : eAlvo.codigo)}</b>${metaTxt(eAlvo) ? `<em>${esc(metaTxt(eAlvo))}</em>` : ''}${eOutros.length ? `<span class="sp-ou">ou ${eOutros.map(e => esc(e.completo || e.codigo)).join(', ')}</span>` : ''}`
         : `<small>Endereço</small><b class="sem">${foraWms ? 'Fora do WMS' : 'Sem endereço'}</b>`}</div>
-      <div class="sp-qtd"><small>Pegar</small><b>${nf(L.qtd)}</b><span>${unC(L)}</span>${L.porCaixa ? `<em>${filmes(L)}</em>` : ''}</div></div>
+      <div class="sp-qtd"><small>Pegar</small><b>${nf(QR)}</b><span>${unC(L, QR)}</span>${L.porCaixa ? `<em>${filmes(L, QR)}</em>` : ''}${L.separado > 0 ? `<em>já pegou ${nf(L.separado)}</em>` : ''}</div></div>
     <div class="sp-prod"><b>${esc(nomeCurto(L.nome || L.codigo))}</b><span>${esc(L.codigo)}${eAlvo && eAlvo.quantidade !== null && eAlvo.quantidade !== undefined ? ` · ${nf(eAlvo.quantidade)} nesta prateleira` : ''}</span></div>
     ${P.lote ? porTxt(L) : ''}`;
+  // bipe errado: o aviso fica dentro do cartão do passo (como na conferência) até o próximo bipe certo ou um toque nele
+  const pidSep = P.id || P.numero, erroAqui = L && SEP.erro && SEP.erro.chave === L.chave && SEP.erro.pedido === pidSep ? SEP.erro : null;
+  const alertaSep = erroAqui ? `<div class="cf-alerta sp-erro" id="sperro" role="alert" aria-live="assertive" title="Tocar para fechar">${ic('alerta')}<span><b>${esc(erroAqui.titulo)}</b><small>${esc(erroAqui.texto)}</small></span></div>` : '';
+  const separeiTxt = !L ? '' : `Separei ${L.porCaixa ? un(L, QR) : nf(QR) + ' un'}`;
+  const btFalta = '<button type="button" class="btn sec sp-faltou" id="sfalta">Faltou na prateleira</button>';
+  // a linha já teve falta registrada: avisa (e, se só sobrou isso, o pedido fica esperando o produto)
+  const faltaAviso = !L || !L.falta ? '' : `<div class="sp-aviso">${ic('clock')}<span>Faltou ${L.porCaixa ? un(L, L.falta.faltou) : nf(L.falta.faltou) + ' un'} na prateleira${L.falta.por ? ` (registrado por ${esc(L.falta.por)})` : ''}.
+      ${soFaltas ? ' Só falta isso: o pedido fica <b>"Esperando produto"</b> na lista. Se achou, bipe a etiqueta e separe; se não, volte para a lista e, quando o produto chegar, abra o pedido e separe o resto.' : ' Se achou, bipe a etiqueta e separe.'}</span></div>
+      ${soFaltas ? '<button type="button" class="btn sec" id="sesperar">Voltar para a lista</button>' : ''}`;
   const passoN = SEP.passo === 'qtd' ? 2 : 1;
   const passoTit = SEP.passo === 'qtd' ? 'Pegue e confirme a quantidade' : SEP.passo === 'semend' ? 'Bipe a etiqueta de onde você pegou' :SEP.passo === 'mao' ? 'Confira à mão' : 'Vá até a prateleira e bipe a etiqueta';
   const alvo = !L ? '' : `<section class="sp-alvo" aria-labelledby="sppasso">
       <div class="sp-passo"><span>Passo ${passoN} de 2</span><b id="sppasso">${passoTit}</b><div class="sp-barra"><i class="f"></i><i class="${passoN === 2 ? 'f' : ''}"></i></div></div>
       ${placa}
-      ${SEP.passo === 'endereco' ? `<div class="sp-acao">${leitura.html}</div>` : ''}
+      ${faltaAviso}
+      ${alertaSep}
+      ${SEP.passo === 'endereco' ? `<div class="sp-acao">${leitura.html}</div>${btFalta}` : ''}
       ${SEP.passo === 'semend' ? `<div class="sp-aviso">${ic('alerta')}<span>${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e <b>bipe a etiqueta da prateleira de onde você pegou</b>: ele passa a ficar nela.</span></div>
-          <div class="sp-acao">${leitura.html}</div><button class="btn sec" id="spula">Não está em prateleira</button>` : ''}
-      ${SEP.passo === 'mao' ? `<div class="sp-aviso">${ic('alerta')}<span>Este item não está no WMS (sem cadastro sincronizado). Confira à mão.</span></div><button class="btn" id="smao">Conferi ${un(L)} à mão</button>` : ''}
+          <div class="sp-acao">${leitura.html}</div><button class="btn sec" id="spula">Não está em prateleira</button>${btFalta}` : ''}
+      ${SEP.passo === 'mao' ? `<div class="sp-aviso">${ic('alerta')}<span>Este item não está no WMS (sem cadastro sincronizado). Confira à mão.</span></div><button class="btn" id="smao">Conferi ${un(L, QR)} à mão</button>${btFalta}` : ''}
       ${SEP.passo === 'qtd' ? `${SEP.endereco ? (semEnd ? `<div class="sp-aviso">${ic('map-pin')}<span>Etiqueta <b>${esc(SEP.endereco)}</b>: ao confirmar, ${esc(L.codigo)} <b>passa a ficar nesta prateleira</b>. É a etiqueta de onde você pegou? Se não, toque em "Bipar a etiqueta de novo".</span></div>`
             : `<div class="sp-ok">${ic('check')}<span>Etiqueta <b>${esc(SEP.endereco)}</b> confirmada</span></div>`) : ''}
-          <label for="sqtd">Quantidade separada</label><div class="step"><button data-sq="-1" aria-label="Menos">${ic('minus')}</button><input id="sqtd" type="number" inputmode="numeric" value="${L.qtd}"><button data-sq="1" aria-label="Mais">${ic('plus')}</button></div>
-          <button class="btn" id="sok">Separei ${L.porCaixa ? un(L) : nf(L.qtd) + ' un'}</button>
+          <button class="btn" id="sok">${separeiTxt}</button>${btFalta}
           ${SEP.endereco ? '<button type="button" class="sp-link" id="svolta">Bipar a etiqueta de novo</button>' : ''}` : ''}
     </section>`;
   $('#app').innerHTML = `<div class="sp-cab">
@@ -4205,49 +4429,176 @@ function telaPedido() {
     <div class="sec-cab"><h3 role="heading" aria-level="2">${P.lote ? 'Produtos do lote' : 'Itens do pedido'}</h3><span class="qtd">${feitas}/${P.linhas.length}</span></div>
     <div class="sp-lista">${ordem.map(l => { const ok = l.separado >= l.qtd, at = l.chave === SEP.atual && !feito, e = l.enderecos[0];
       return `<button type="button" class="sp-it${ok ? ' ok' : ''}${at ? ' atual' : ''}" data-lin="${esc(l.chave)}" ${feito ? 'disabled' : ''}><span class="ck">${ok ? ic('check') : ''}</span>
-        <span class="sp-it-c"><b>${esc(nomeCurto(l.nome || l.codigo))}</b><small>${esc(l.codigo)}${e ? ` · ${esc(e.completo || e.codigo)}` : ' · sem endereço'}</small>${porTxt(l)}</span>
-        <span class="sp-it-q"><b>${nf(l.qtd)}</b><small>${unC(l)}</small></span></button>`; }).join('')}</div>`;
-  if (L && !feito && (SEP.passo === 'endereco' || SEP.passo === 'semend')) leitura.bind();
+        <span class="sp-it-c"><b>${esc(nomeCurto(l.nome || l.codigo))}</b><small>${esc(l.codigo)}${e ? ` · ${esc(e.completo || e.codigo)}` : ' · sem endereço'}${!ok && l.falta ? `<span class="sp-ft">${ic('clock')} faltou ${nf(l.falta.faltou)}</span>` : ''}</small>${porTxt(l)}</span>
+        <span class="sp-it-q"><b>${!ok && l.separado > 0 ? `${nf(l.separado)}/${nf(l.qtd)}` : nf(l.qtd)}</b><small>${unC(l)}</small></span></button>`; }).join('')}</div>`;
+  if (L && !feito && (SEP.passo === 'endereco' || SEP.passo === 'semend')) {
+    leitura.bind();
+    // câmera da separação: fica aberta de um item para o outro (espera 1,5 s depois de cada leitura que serviu, para não pegar
+    // a etiqueta vizinha), mostra por cima o próximo endereço e a quantidade, e traz os botões "Separei"/"Faltou" do passo 2.
+    // Fecha sozinha quando o pedido termina (ou quando a pessoa fecha).
+    const cb = $('#camb'); if (cb) cb.onclick = () => abrirCamera(code => (SEP.lido ? SEP.lido(code) : { ok: false, msg: 'Abra o pedido de novo' }),
+      { continuo: true, pausa: 1500, dono: 'sep', painel: () => (SEP.painelCam ? SEP.painelCam() : '') });
+  }
   if (SEP.mapa) desenharRota($('#rota'), P, L && !feito ? L.chave : null);
   const vm = $('#vermapa'); if (vm) vm.onclick = () => { SEP.mapa = !SEP.mapa; store.set('wms_mapa', SEP.mapa ? '1' : '0'); telaPedido(); };
+  // bipe errado: som/vibração de erro, aviso no cartão do passo (com o endereço certo) e a tela redesenha com o campo vazio
+  // SEP.faltouEm: prateleira onde faltou nesta linha ("Faltou" › buscar o resto); fica de fora até a linha terminar ou trocar
+  const faltouAqui = base => !!(L && SEP.faltouEm && SEP.faltouEm.chave === L.chave && SEP.faltouEm.pedido === pidSep && SEP.faltouEm.base === base);
+  const ondeIr = () => { const ends = L.enderecos.filter(e => !faltouAqui(e.codigo)); const lista = ends.length ? ends : L.enderecos; return lista.length ? `Vá até ${lista.map(e => e.completo || e.codigo).join(' ou ')} e bipe a etiqueta.` : 'Bipe a etiqueta da prateleira de onde você pegou.'; };
+  const erroSep = (titulo, texto) => { retorno('erro'); SEP.erro = { chave: L.chave, pedido: pidSep, titulo, texto }; telaPedido(); return { ok: false, msg: titulo }; };
   async function lido(t) {
+    if (!L || feito) return { ok: false, msg: 'Não tem item para separar agora' };
+    if (SEP.passo === 'mao') return erroSep('Este item é conferido à mão', 'Ele não está no WMS: toque em "Conferi à mão".');
+    if (SEP.passo === 'qtd') { // etiqueta já bipada (câmera ou leitor): a mesma de novo só lembra de confirmar; outra troca a etiqueta
+      // código que não é etiqueta (o do produto na mão): só avisa, sem perder a etiqueta nem a confirmação do "guardar"
+      if (!ehEndereco(t)) { const m = `Etiqueta ${SEP.endereco || ''} já bipada: toque em "${separeiTxt}"`.replace('  ', ' '); return CAM.aberta ? { ok: false, msg: m } : bipeErro(m); }
+      if (SEP.endereco && lerEnd(t).completo === SEP.endereco) { const m = `Etiqueta já confirmada: toque em "${separeiTxt}"`; if (!CAM.aberta) toast(m); return { ok: true, msg: m }; }
+      SEP.passo = semEnd ? 'semend' : 'endereco'; SEP.endereco = '';
+    }
     if (SEP.passo === 'semend') { // sem endereço: a etiqueta de onde pegou vira o endereço dele (o servidor confere a prateleira)
-      if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira de onde você pegou.', 'bad'); }
+      if (!ehEndereco(t)) return erroSep('Isso não é uma etiqueta de prateleira', `Lido: ${t}. Bipe a etiqueta da prateleira de onde você pegou.`);
       // sempre para na confirmação (mesmo com 1): bipe errado deixaria o produto morando na prateleira errada
-      SEP.endereco = lerEnd(t).completo; vibrate(60);
-      SEP.passo = 'qtd'; return telaPedido();
+      SEP.endereco = lerEnd(t).completo; SEP.erro = null; retorno('ok');
+      SEP.passo = 'qtd'; telaPedido(); return { ok: true, msg: `Etiqueta ${SEP.endereco}` };
     }
     if (SEP.passo === 'endereco') {
-      if (!ehEndereco(t)) { vibrate(200); return toast('Isso não é uma etiqueta de endereço. Bipe a etiqueta da prateleira.', 'bad'); }
+      if (!ehEndereco(t)) return erroSep('Isso não é uma etiqueta de prateleira', `Lido: ${t}. ${ondeIr()}`);
       const lid = lerEnd(t), onde = L.enderecos.find(e => e.codigo === lid.base);
-      if (!onde) { vibrate([200, 80, 200]); return toast(`${lid.completo} não é o endereço de ${L.codigo}. Vá até ${L.enderecos.map(e => e.completo || e.codigo).join(' ou ')}.`, 'bad'); }
-      if (onde.dividido && (POSICAO[onde.metade] || '') !== lid.pos) { vibrate([200, 80, 200]); return toast(onde.metade ? `Essa prateleira é dividida: bipe a etiqueta ${onde.completo} (posição ${POSICAO[onde.metade]}).` : `Essa prateleira tem mais de um produto: marque a posição de ${L.codigo} em Endereços.`, 'bad'); }
-      SEP.endereco = lid.completo; vibrate(60);
-      if (L.qtd === 1) return enviar(1);
-      SEP.passo = 'qtd'; return telaPedido();
+      if (!onde) return erroSep(`${lid.completo} não é o endereço de ${L.codigo}`, ondeIr());
+      // a prateleira onde acabou de faltar (a câmera continua virada para ela): não confirma o resto sozinha
+      // (com a câmera aberta só avisa na imagem, sem som: ela relê a etiqueta a cada segundo enquanto estiver virada para ela)
+      if (faltouAqui(lid.base)) return CAM.aberta ? { ok: false, msg: `${lid.completo} é a prateleira onde faltou. ${ondeIr()}` }
+        : erroSep(`${lid.completo} é a prateleira onde faltou`, `${ondeIr()} Se achou mais aí, toque no item e bipe de novo.`);
+      if (onde.dividido && (POSICAO[onde.metade] || '') !== lid.pos) return onde.metade
+        ? erroSep('Prateleira dividida: bipe a etiqueta da posição certa', `Bipe a etiqueta ${onde.completo} (posição ${POSICAO[onde.metade]}).`)
+        : erroSep('Essa prateleira tem mais de um produto', `Marque a posição de ${L.codigo} em Endereços.`);
+      SEP.endereco = lid.completo; SEP.erro = null; retorno('ok');
+      if (QR === 1) return enviar(L.qtd, null, { viaCam: true }); // falta 1 só: o bipe da etiqueta já confirma
+      SEP.passo = 'qtd'; telaPedido(); return { ok: true, msg: `Etiqueta ${SEP.endereco} · pegue ${L.porCaixa ? un(L, QR) : nf(QR) + ' un'}` };
     }
   }
-  async function enviar(qtd, extra) {
+  // grava a linha. qtd = total separado da linha (como o servidor guarda). op.ficar: pegou só uma parte e vai buscar o
+  // resto em outra prateleira (a linha continua aberta); op.viaCam: o resultado aparece na câmera pelo retorno da leitura.
+  async function enviar(qtd, extra, op = {}) {
+    let falhou = '', msg = '';
     try {
       busy($('#app'), true);
       // sem endereço e com etiqueta bipada: o servidor guarda o produto nessa prateleira antes de separar
       const dados = { chave: L.chave, endereco: SEP.endereco, qtd, semEndereco: !SEP.endereco, guardar: !!(semEnd && SEP.endereco), ...extra };
       SEP.pedido = P.lote ? (SEP.lote = await call('separarLote', { pedidoIds: P.ids, ...dados })) : await call('separarLinha', { pedidoId: P.id, ...dados });
-      vibrate([60, 40, 60]); toast(SEP.pedido.liberado ? `${L.codigo} separado. ${SEP.pedido.liberado} acabou e ficou livre` : dados.guardar ? `${L.codigo} separado. Agora ele fica em ${SEP.endereco}` : `${L.codigo} separado`, 'ok'); SEP.atual = null;
-    } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); if (/endereço|etiqueta/i.test(e.message)) SEP.passo = 'endereco'; }
+      // separou a última linha: som de "pedido pronto"; senão, o bip de certo
+      const completo = SEP.pedido.status === 'SEPARADO' || (SEP.pedido.linhas || []).every(l => l.separado >= l.qtd);
+      SEP.erro = null; retorno(completo ? 'fim' : 'ok', completo ? undefined : [60, 40, 60]);
+      const pegou = Math.round((qtd - (Number(L.separado) || 0)) * 1000) / 1000, falta = Math.round((L.qtd - qtd) * 1000) / 1000;
+      msg = SEP.pedido.liberado ? `${L.codigo} separado. ${SEP.pedido.liberado} acabou e ficou livre`
+        : falta > 0 ? `Separou ${L.porCaixa ? un(L, pegou) : nf(pegou) + ' un'} de ${L.codigo}. Falta ${L.porCaixa ? un(L, falta) : nf(falta) + ' un'}: bipe a etiqueta da outra prateleira`
+        : dados.guardar ? `${L.codigo} separado. Agora ele fica em ${SEP.endereco}` : `${L.codigo} separado`;
+      if (op.ficar) { SEP.atual = L.chave; SEP.passo = 'endereco'; SEP.endereco = ''; } else { SEP.atual = null; SEP.faltouEm = null; }
+    } catch (e) {
+      if (!e.mudou) { retorno('erro'); falhou = e.message; SEP.erro = { chave: L.chave, pedido: pidSep, titulo: 'Não deu certo', texto: e.message }; }
+      if (/endereço|etiqueta/i.test(e.message)) SEP.passo = 'endereco';
+    }
     finally { busy($('#app'), false); }
-    telaPedido();
+    telaPedido(); // (fecha a câmera se o pedido terminou)
+    // o resultado: na câmera, se ela continua aberta; senão no rodapé (o erro só se a linha não está mais na tela)
+    if (CAM.aberta) { if (!op.viaCam) CAM.aviso(!falhou, falhou || msg); }
+    else if (falhou) { if (!$('#sperro')) toast(falhou, 'bad'); }
+    else if (msg) toast(msg, 'ok');
+    return falhou ? { ok: false, msg: falhou } : { ok: true, msg };
   }
+  // Faltou na prateleira: "Quantos você pegou?" (0 até o que falta menos 1), os outros endereços do produto e, ao registrar,
+  // o servidor grava o que foi pego, marca a falta no pedido ("Esperando produto") e põe o produto na contagem do dia.
+  // No passo 1 a etiqueta ainda não foi bipada: registra que não pegou nada (para gravar uma parte, bipe a etiqueta antes).
+  async function faltouNaPrateleira() {
+    if (!L || feito) return;
+    const passo2 = SEP.passo === 'qtd' || SEP.passo === 'mao', maxPeg = passo2 ? Math.max(0, Math.ceil(QR - 1e-9) - 1) : 0;
+    const base = SEP.endereco ? (lerEnd(SEP.endereco) || {}).base : (eAlvo ? eAlvo.codigo : '');
+    const outros = L.enderecos.filter(e => e.codigo !== base);
+    const uTxt = n => L.porCaixa ? `${un(L, n)} (${filmes(L, n)})` : `${nf(n)} un`;
+    let d = $('#ftdlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ftdlg'; d.setAttribute('aria-labelledby', 'ftt'); document.body.appendChild(d); }
+    let peg = 0;
+    d.innerHTML = `<h2 id="ftt">Faltou na prateleira</h2>
+      <p class="note" style="margin:0">${esc(nomeCurto(L.nome || L.codigo))} · ${esc(L.codigo)}. Faltava pegar <b>${uTxt(QR)}</b>${SEP.endereco ? ` em ${esc(SEP.endereco)}` : ''}.</p>
+      ${passo2 ? `<label id="ftl">Quantos você pegou?</label>
+        <div class="ft-num"><button type="button" id="ftmenos" aria-label="Menos">${ic('minus')}</button><b id="ftn" role="status" aria-live="polite" aria-labelledby="ftl">0</b><button type="button" id="ftmais" aria-label="Mais" ${maxPeg ? '' : 'disabled'}>${ic('plus')}</button></div>
+        <div class="note ft-un" id="ftun"></div>`
+      : `<div class="sp-aviso" style="margin-top:12px">${ic('alerta')}<span>Vai ficar registrado que você <b>não pegou nada</b> daqui. Se pegou uma parte, toque em Voltar, bipe a etiqueta da prateleira e use "Faltou" no passo 2.</span></div>`}
+      ${outros.length ? `<div class="ft-res"><b>Tem também em:</b><div class="ends">${outros.map(e => `<span class="end res">${esc(e.dividido ? e.completo : (e.completo || e.codigo))}</span>${qtdTxt(e.quantidade)}`).join('')}</div><small class="note">Vá até lá e bipe a etiqueta para pegar o resto.</small></div>`
+        : '<p class="note" style="margin:12px 0 0">Não tem outro endereço cadastrado para esse produto.</p>'}
+      <p class="note" style="margin:12px 0 0">Ao registrar a falta, o pedido fica <b>"Esperando produto"</b> na lista e o produto entra na contagem de hoje (se tiver SKU).</p>
+      <div class="acoes">
+        <button class="btn" id="ftsim" type="button">Registrar a falta</button>
+        ${outros.length ? '<button class="btn sec" id="ftres" type="button"></button>' : ''}
+        <button class="btn sec" id="ftnao" type="button">Voltar</button></div>`;
+    const pinta = () => {
+      const n = $('#ftn'); if (n) n.textContent = nf(peg);
+      const u = $('#ftun'); if (u) u.textContent = `Pegou ${uTxt(peg)} · falta ${uTxt(Math.round((QR - peg) * 1000) / 1000)}`;
+      const mn = $('#ftmenos'), ms = $('#ftmais'); if (mn) mn.disabled = peg <= 0; if (ms) ms.disabled = peg >= maxPeg;
+      const r = $('#ftres'); if (r) r.textContent = peg > 0 ? `Peguei ${nf(peg)}: buscar o resto na outra prateleira` : 'Ir à outra prateleira';
+    };
+    pinta();
+    const fechar = v => { d.close(); return v; };
+    const escolha = await new Promise(res => {
+      const mn = $('#ftmenos'), ms = $('#ftmais');
+      if (mn) mn.onclick = () => { peg = Math.max(0, peg - 1); pinta(); };
+      if (ms) ms.onclick = () => { peg = Math.min(maxPeg, peg + 1); pinta(); };
+      $('#ftsim').onclick = () => res(fechar('falta')); $('#ftnao').onclick = () => res(fechar(''));
+      const r = $('#ftres'); if (r) r.onclick = () => res(fechar('reserva'));
+      d.oncancel = e => { e.preventDefault(); res(fechar('')); };
+      d.showModal(); $('#ftnao').focus();
+    });
+    if (!escolha) return;
+    // pegou uma parte (passo 2): ela é gravada junto; no passo "à mão", sem etiqueta
+    const extra = SEP.passo === 'mao' ? { conferido: true, semEndereco: true } : {};
+    const qtd = Math.round(((Number(L.separado) || 0) + peg) * 1000) / 1000;
+    let aviso = null;
+    if (escolha === 'reserva') { // não registra falta: grava o que pegou (se pegou) e vai bipar a etiqueta da outra prateleira
+      // a câmera continua virada para esta prateleira: a releitura da etiqueta dela é recusada nesta linha (faltouAqui)
+      if (base) SEP.faltouEm = { chave: L.chave, pedido: pidSep, base };
+      if (peg > 0) return enviar(qtd, extra, { ficar: true });
+      SEP.passo = 'endereco'; SEP.endereco = ''; SEP.erro = null; return telaPedido();
+    }
+    try {
+      busy($('#app'), true);
+      const dados = { chave: L.chave, endereco: peg > 0 ? SEP.endereco : (SEP.endereco || (eAlvo ? eAlvo.completo || eAlvo.codigo : '')), qtd,
+        semEndereco: !SEP.endereco, guardar: !!(peg > 0 && semEnd && SEP.endereco), ...extra };
+      const r = await call('faltouNaSeparacao', P.lote ? { pedidoIds: P.ids, ...dados } : { pedidoId: P.id, ...dados });
+      SEP.pedido = r; if (P.lote) SEP.lote = r;
+      retorno('ok', [60, 40, 60]); SEP.erro = null; SEP.atual = null; SEP.passo = 'endereco'; SEP.endereco = '';
+      const m = `Falta registrada${peg > 0 ? ` (pegou ${uTxt(peg)})` : ''}.${(r.contar || []).length ? ' O produto vai para a contagem de hoje.' : ' O produto não tem SKU e não entra na contagem.'}`;
+      aviso = [true, m];
+    } catch (e) { if (!e.mudou) { retorno('erro'); aviso = [false, e.message]; } }
+    finally { busy($('#app'), false); }
+    // só sobrou o que faltou na prateleira: não há mais etiqueta para bipar, a câmera fecha
+    if (aviso && aviso[0] && CAM.aberta && CAM.dono === 'sep' && (SEP.pedido.linhas || []).every(l => l.separado >= l.qtd || l.falta)) CAM.fechar();
+    telaPedido();
+    if (aviso) { if (CAM.aberta) CAM.aviso(aviso[0], aviso[1]); else toast(aviso[1], aviso[0] ? 'ok' : 'bad'); }
+  }
+  // painel da câmera (por cima da imagem): para onde ir, quanto pegar e os botões do passo
+  const painelCam = () => {
+    if (!L || feito) return '';
+    const endTxt = SEP.passo === 'qtd' && SEP.endereco ? SEP.endereco : eAlvo ? (eAlvo.dividido ? eAlvo.completo : eAlvo.codigo) : (foraWms ? 'Fora do WMS' : 'Sem endereço');
+    const tit = SEP.passo === 'qtd' ? 'Etiqueta ok · pegue e confirme' : SEP.passo === 'semend' ? 'Sem endereço · bipe a etiqueta de onde pegou' : SEP.passo === 'mao' ? 'Confira à mão' : `Próximo · item ${feitas + 1} de ${P.linhas.length}`;
+    return `<div class="cp-l1"><small>${esc(tit)}</small><b class="cp-end">${esc(endTxt)}</b><b class="cp-q">${nf(QR)} ${unC(L, QR)}</b></div>
+      <div class="cp-prod">${esc(nomeCurto(L.nome || L.codigo))} · ${esc(L.codigo)}${L.porCaixa ? ' · ' + filmes(L, QR) : ''}${eOutros.length && SEP.passo === 'endereco' ? ` · ou ${eOutros.map(e => esc(e.completo || e.codigo)).join(', ')}` : ''}</div>
+      ${SEP.passo === 'qtd' && semEnd && SEP.endereco ? `<div class="cp-av">Ao confirmar, ${esc(L.codigo)} passa a ficar em ${esc(SEP.endereco)}</div>` : ''}
+      <div class="cp-bts">${SEP.passo === 'qtd' ? `<button type="button" class="pri" data-cam="sok">${esc(separeiTxt)}</button>` : ''}${SEP.passo === 'mao' ? '<button type="button" class="pri" data-cam="smao">Conferi à mão</button>' : ''}<button type="button" class="ft" data-cam="sfalta">Faltou</button>${SEP.passo === 'qtd' && SEP.endereco ? '<button type="button" data-cam="svolta">Bipar de novo</button>' : ''}${SEP.passo === 'semend' ? '<button type="button" data-cam="spula">Não está em prateleira</button>' : ''}</div>`;
+  };
+  SEP.lido = lido; SEP.painelCam = painelCam; // a câmera aberta usa sempre a linha da tela mais nova
+  if (CAM.aberta && CAM.dono === 'sep') { if (!L || feito) CAM.fechar(); else CAM.render(); }
   const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
-  document.querySelectorAll('[data-lin]').forEach(el => el.onclick = () => { if (feito) return; SEP.atual = el.dataset.lin; SEP.passo = 'endereco'; SEP.endereco = ''; SEP.produto = ''; telaPedido(); });
-  document.querySelectorAll('[data-sq]').forEach(b => b.onclick = () => { const i = $('#sqtd'); i.value = Math.min(L.qtd, Math.max(0, (parseFloat(i.value) || 0) + +b.dataset.sq)); });
-  on('sok', () => { const v = parseFloat($('#sqtd').value); if (!(v >= 0)) return toast('Quantidade inválida', 'bad'); if (v < L.qtd) return toast(`O pedido pede ${un(L)}. Separe tudo antes de confirmar.`, 'bad'); enviar(v); });
-  on('svolta', () => { SEP.passo = 'endereco'; SEP.endereco = ''; SEP.produto = ''; telaPedido(); });
-  on('spula', () => { SEP.endereco = ''; if (L.qtd === 1) return enviar(1); SEP.passo = 'qtd'; telaPedido(); });
+  document.querySelectorAll('[data-lin]').forEach(el => el.onclick = () => { if (feito) return; SEP.atual = el.dataset.lin; SEP.passo = 'endereco'; SEP.endereco = ''; SEP.produto = ''; SEP.erro = null; SEP.faltouEm = null; telaPedido(); });
+  on('sperro', () => { SEP.erro = null; const a = $('#sperro'); if (a) a.remove(); limparLeitura(); });
+  on('sok', () => enviar(L.qtd));
+  on('sfalta', () => faltouNaPrateleira());
+  on('sesperar', () => { if (S.hist[S.hist.length - 1] === 'separar') { S.hist.pop(); S.tela = 'separar'; render(); } else ir('separar', false); });
+  on('svolta', () => { SEP.passo = 'endereco'; SEP.endereco = ''; SEP.produto = ''; SEP.erro = null; telaPedido(); });
+  on('spula', () => { SEP.endereco = ''; if (QR === 1) return enviar(L.qtd); SEP.passo = 'qtd'; telaPedido(); });
   on('smao', () => enviar(L.qtd, { conferido: true, semEndereco: true }));
   document.querySelectorAll('[data-confl]').forEach(b => b.onclick = async () => {
-    try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: b.dataset.confl }); ir('conferir'); }
-    catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+    esperando(`Abrindo ${numPedTxt(b.dataset.confl)} para conferir…`);
+    try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: b.dataset.confl }); fimEspera(); ir('conferir'); }
+    catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }
   });
   on('sconc', async () => {
     if (P.lote) { try { SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: P.ids }); } catch (e) { toast(e.message, 'bad'); } return telaPedido(); }
@@ -4368,7 +4719,7 @@ function acompanharImpressao(f, pedidoId, rod) {
 }
 async function telaConferir() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
-  if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null });
+  if (CONF.id !== P.id) Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null, mao: null, maoTxt: null });
   if (CONF.brinde === null) { CONF.brinde = { carregando: true };
     const volta = () => { if (S.tela === 'conferir' && !CONF.fim && CONF.id === P.id) telaConferir(); };
     call('brindeDoPedido', { pedidoId: P.id }).then(b => { CONF.brinde = b; volta(); }).catch(e => { CONF.brinde = { erro: e.message }; volta(); }); }
@@ -4376,7 +4727,9 @@ async function telaConferir() {
   const juntosP = SEP.lote ? [] : (P.juntos || []), juntando = CONF.junto === true && CONF.extras.length;
   const itens = [...(P.confere || []).map(v => ({ ...v, k: v.codigo })), ...(juntando ? CONF.extras.flatMap(x => (x.confere || []).map(v => ({ ...v, k: x.id + '|' + v.codigo, ped: x.numero }))) : [])];
   const decidir = juntosP.length && CONF.junto === null;
-  const feito = v => Number(CONF.lidos[v.k] || 0) >= v.qtd, tudo = itens.length && itens.every(feito) && !decidir;
+  // (arredonda o total: 115 filmes de caixa de 25 = 4,6 cx, e não 4.6000000000000005 de pedido aberto antes da correção)
+  const r3 = x => Math.round(Number(x) * 1000) / 1000;
+  const feito = v => Number(CONF.lidos[v.k] || 0) >= r3(v.qtd), tudo = itens.length && itens.every(feito) && !decidir;
   // só conclui sabendo do brinde: planilha lida (e brinde colocado, se tiver) ou, com a planilha fora do ar, a pessoa confirma que conferiu por fora
   const temBrinde = br.brindes, podeFim = tudo && !br.carregando && (!temBrinde || CONF.brindeOk) && (!br.erro || CONF.brindeErroOk);
   const cx = caixaDoPedido(P.vendidos);
@@ -4409,8 +4762,8 @@ async function telaConferir() {
         <button class="btn" id="prox">${SEP.lote ? 'Voltar ao lote' : prox ? `Conferir o próximo: #${esc(prox.numero)}` : 'Voltar para a separação'} ${ic('seta-dir')}</button></section>`;
     setTimeout(() => { const b = $('#prox'); if (b) b.focus({ preventScroll: true }); }, 60); // Enter do leitor/teclado vai para o próximo
     $('#prox').onclick = async () => {
-      if (SEP.lote) { try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: SEP.lote.ids }); S.hist = []; return ir('pedido', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
-      if (prox) { try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: prox.id }); S.hist = []; return ir('conferir', false); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } }
+      if (SEP.lote) { esperando('Abrindo o lote de novo…'); try { busy($('#app'), true); SEP.lote = SEP.pedido = await call('abrirLote', { pedidoIds: SEP.lote.ids }); fimEspera(); S.hist = []; return ir('pedido', false); } catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); } }
+      if (prox) { esperando(`Abrindo o pedido #${prox.numero} para conferir…`); try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: prox.id }); fimEspera(); S.hist = []; return ir('conferir', false); } catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); } }
       S.hist = []; ir('separar', false); };
     const reimp = async n => { try { await call('reimprimirEtiqueta', { pedidoId: f.envioId || P.id, bancada: n }); f.bancada = n; f.reimp = (f.reimp || 0) + 1; store.set('wms_bancada', String(n)); toast(`Etiqueta mandada para a bancada ${n}`, 'ok'); telaConferir(); } catch (e) { toast(e.message, 'bad'); } };
     const ob = $('#outrab'); if (ob) ob.onclick = () => reimp(f.bancada === 1 ? 2 : 1);
@@ -4428,6 +4781,16 @@ async function telaConferir() {
       <div class="pc-bts"><button class="btn sec" id="jnao">Não</button><button class="btn" id="jsim">Sim, mesma caixa</button></div></div>`
     : CONF.junto ? `<div class="card junto ok"><div class="note">${ic('caixa')} Na mesma caixa: <b>${CONF.extras.map(x => '#' + esc(x.numero)).join(', ')}</b>. Bipe os produtos de todos.</div><button class="chip" id="jdesf">desfazer</button></div>` : '';
   const nConf = itens.filter(feito).length, trp = transpCurta(P.transportadora, P.cliente) || br.envio || '';
+  // "Quantas tem na mão?": aberto pelo 1º bipe de um item com muitas unidades; o produto já foi conferido pelo código
+  const vM = CONF.mao ? itens.find(v => v.k === CONF.mao && !feito(v)) : null; if (!vM) CONF.mao = null;
+  const pcx = v => Number(v.porCaixa) > 1 ? Number(v.porCaixa) : 0; // caixa de película: quantos filmes tem cada caixa
+  const maoV = vM && CONF.maoTxt && CONF.maoTxt.k === vM.k ? CONF.maoTxt.v : ''; // começa vazio: Enter por hábito não marca o total
+  const maoN = Number(String(maoV).trim().includes(',') ? String(maoV).trim().replace(/\./g, '').replace(',', '.') : String(maoV).trim());
+  const cardMao = !vM ? '' : `<div class="cf-mao" id="cfmao" role="group" aria-labelledby="cfmaot">
+      <div class="cf-mao-t"><b id="cfmaot">Quantas tem na mão?</b><small>${esc(nomeCurto(vM.nome || vM.codigo))} · ${esc(vM.codigo)}${juntando ? ` · pedido #${esc(vM.ped || P.numero)}` : ''}. Conte tudo o que está na mão (com o que você bipou) e confirme.</small></div>
+      <div class="cf-mao-l"><input id="cfn" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-k="${esc(vM.k)}" value="${esc(maoV)}" aria-labelledby="cfmaot"${pcx(vM) ? ' aria-describedby="cfncx"' : ''}><span class="de">de ${fmtCx(vM.qtd)}${pcx(vM) ? ' cx' : ''}</span><button type="button" class="btn" id="cfnok">${ic('check')} Confirmar</button></div>
+      ${pcx(vM) ? `<small class="cx" id="cfncx">${String(maoV).trim() && isFinite(maoN) && maoN >= 0 ? cxTxt(Math.min(maoN, r3(vM.qtd)) * pcx(vM), pcx(vM)) : ''}</small>` : ''}
+      <button type="button" class="sp-link" id="cfnfecha">Vou bipar um por um</button></div>`;
   const brindeHtml = br.carregando ? '<div class="cf-brinde carregando"><span class="note">Procurando brinde na planilha…</span></div>'
     : temBrinde ? `<section class="cf-brinde${CONF.brindeOk ? ' ok' : ''}" aria-labelledby="cfbr"><div class="cf-brinde-t"><small id="cfbr">Brinde da planilha</small><b>${esc(br.brindes)}</b></div>
         <button class="btn${CONF.brindeOk ? ' sec' : ''}" id="bok" aria-pressed="${CONF.brindeOk}">${CONF.brindeOk ? ic('check') + ' Brinde colocado' : 'Coloquei o brinde'}</button></section>`
@@ -4435,6 +4798,8 @@ async function telaConferir() {
         <button type="button" class="sp-link" id="brtenta">Tentar ler de novo</button></div>
         <button class="btn${CONF.brindeErroOk ? ' sec' : ''}" id="berrok" aria-pressed="${CONF.brindeErroOk}">${CONF.brindeErroOk ? ic('check') + ' Conferi o brinde por fora' : 'Conferi o brinde por fora'}</button></section>`
     : br.configurada === false ? '' : `<div class="cf-brinde nada"><span class="note">${ic('check')} Sem brinde para este cliente na planilha.</span></div>`;
+  // o redesenho (ex.: a resposta do brinde chegando) não apaga o número que a pessoa já digitou no "Quantas tem na mão?"
+  { const velho = $('#cfn'); if (velho && CONF.mao === velho.dataset.k) CONF.maoTxt = { k: velho.dataset.k, v: velho.value, foco: document.activeElement === velho }; }
   $('#app').innerHTML = `<div class="sp-cab">
       <div class="sp-cab-l"><b class="sp-num">#${esc(P.numero)}${juntando ? CONF.extras.map(x => ' + #' + esc(x.numero)).join('') : ''}</b><span class="sp-cli">${esc(nomeCliente(P.cliente))}${P.numeroLoja ? ' · ' + esc(P.numeroLoja) : ''}</span></div>
       <div class="pc-chips sp-chips">${botaoCaixa(P.vendidos, '#' + P.numero, 'pc-chip cxchip')}${trp ? `<span class="pc-chip tr">${ic('caminhao')}<span class="tx">${esc(trp)}</span></span>` : ''}</div>
@@ -4442,6 +4807,7 @@ async function telaConferir() {
     ${cardJunto}
     <section class="cf-bipe${CONF.erroBip ? ' erro' : ''}" aria-labelledby="cfbt"><div class="sp-passo"><span>${tudo ? 'Tudo conferido' : 'Conferência'}</span><b id="cfbt">${tudo ? 'Todos os produtos bateram' : 'Bipe cada produto do pedido'}</b></div>
       <div class="cf-alerta" role="alert" aria-live="assertive">${CONF.erroBip ? `${ic('alerta')}<span><b>${esc(CONF.erroBip.titulo)}</b><small>${esc(CONF.erroBip.texto)}</small></span>` : ''}</div>
+      ${cardMao}
       ${leitura}
       <div class="sp-lista">${itens.map(v => { const n = Number(CONF.lidos[v.k] || 0), ok = feito(v);
         return `<div class="cf-it${ok ? ' ok' : n ? ' parcial' : ''}${CONF.ultimo === v.k ? ' bipou' : ''}">${ok ? `<span class="ck">${ic('check')}</span>` : `<button type="button" class="ck ck-mao" data-mao="${esc(v.k)}" aria-label="Conferir à mão: ${esc(nomeCurto(v.nome || v.codigo))}" title="Conferir à mão (sem código de barras)">${ic('check')}</button>`}
@@ -4455,50 +4821,114 @@ async function telaConferir() {
   const lido = t => {
     const c = String(t || '').trim(); if (!c) return; const k = c.replace(/\s+/g, '').toUpperCase();
     const bate = itens.filter(v => v.codigos.some(x => String(x).replace(/\s+/g, '').toUpperCase() === k));
-    const erroBip = (titulo, texto) => { vibrate([200, 80, 200]); CONF.erroBip = { titulo, texto }; CONF.ultimo = null; telaConferir(); return { ok: false, msg: titulo }; };
+    if (CONF.mao && !bate.some(x => x.k === CONF.mao)) { CONF.mao = null; CONF.maoTxt = null; } // bipou outro código: fecha o "Quantas tem na mão?"
+    const erroBip = (titulo, texto) => { retorno('erro'); CONF.erroBip = { titulo, texto }; CONF.ultimo = null; telaConferir(); return { ok: false, msg: titulo }; };
     if (!bate.length) return erroBip('Esse produto não é deste pedido', `Código ${c}: tire da caixa e confira.`);
     const v = bate.find(x => !feito(x)); if (!v) return erroBip(`Já conferiu ${bate[0].qtd === 1 ? 'a única unidade' : `todas as ${fmtCx(bate[0].qtd)}`} de ${bate[0].codigo}`, 'Esse a mais não vai na caixa.');
     CONF.erroBip = null; CONF.ultimo = v.k;
-    const n0 = Number(CONF.lidos[v.k] || 0); CONF.lidos[v.k] = Math.round((n0 + Math.min(1, v.qtd - n0)) * 1000) / 1000; vibrate(feito(v) ? [60, 40, 60] : 50); telaConferir(); // 1,2 cx: o 2º bipe completa
-    return { ok: true, msg: `${nomeCurto(v.nome || v.codigo)} · ${fmtCx(CONF.lidos[v.k])} de ${fmtCx(v.qtd)}${feito(v) ? ' ✓' : ''}` };
+    const n0 = Number(CONF.lidos[v.k] || 0); CONF.lidos[v.k] = Math.round((n0 + Math.min(1, v.qtd - n0)) * 1000) / 1000; // 1,2 cx: o 2º bipe completa
+    // 1º bipe de um item com muitas unidades (sobram 3 ou mais): em vez de bipar uma por uma, pergunta quantas tem na mão
+    if (n0 === 0 && v.qtd - CONF.lidos[v.k] >= 3) CONF.mao = v.k;
+    retorno('ok', feito(v) ? [60, 40, 60] : 50); telaConferir();
+    return { ok: true, msg: `${nomeCurto(v.nome || v.codigo)} · ${fmtCx(CONF.lidos[v.k])} de ${fmtCx(v.qtd)}${feito(v) ? ' ✓' : CONF.mao === v.k && CAM.aberta ? ' · feche a câmera para dizer quantas tem' : ''}` };
+  };
+  // confirma o "Quantas tem na mão?": marca o que foi informado (nunca menos do que já bipou, nunca mais que o pedido)
+  const confirmaMao = s => {
+    const v = itens.find(y => y.k === CONF.mao); if (!v) { CONF.mao = null; return telaConferir(); }
+    const txt = String(s || '').trim(), num = Number(txt.includes(',') ? txt.replace(/\./g, '').replace(',', '.') : txt);
+    if (!txt || !isFinite(num) || num < 0) { retorno('erro'); toast('Digite quantas tem na mão (só o número).', 'bad'); const i = $('#cfn'); if (i) { i.focus(); i.select(); } return; }
+    const tot = r3(v.qtd), n0 = Number(CONF.lidos[v.k] || 0), q = r3(Math.min(tot, Math.max(n0, num)));
+    CONF.lidos[v.k] = q; CONF.mao = null; CONF.maoTxt = null; CONF.erroBip = null; CONF.ultimo = v.k;
+    // mesma caixa: o que passa deste pedido é do mesmo produto no outro pedido (vai na caixa também), na ordem da lista
+    let sobra = r3(num - tot); const partes = [];
+    if (sobra > 0) for (const y of itens.filter(y => y.k !== v.k && y.codigo === v.codigo && !feito(y))) {
+      const ny = Number(CONF.lidos[y.k] || 0), pega = r3(Math.min(sobra, r3(y.qtd) - ny)); if (pega <= 0) continue;
+      CONF.lidos[y.k] = r3(ny + pega); sobra = r3(sobra - pega); partes.push(`${fmtCx(pega)} para o #${y.ped || P.numero}`);
+    }
+    retorno('ok', feito(v) ? [60, 40, 60] : 50); telaConferir();
+    if (partes.length) toast(`${fmtCx(q)} para o #${v.ped || P.numero} e ${partes.join(' e ')}.${sobra > 0 ? ` Sobraram ${fmtCx(sobra)}: não vão na caixa.` : ''}`, 'ok');
+    else if (num > tot) toast(`O pedido tem ${fmtCx(tot)} de ${v.codigo}: marcado ${fmtCx(tot)}. O que sobrar não vai na caixa.`, 'ok');
   };
   CONF.lido = lido; // a câmera contínua usa sempre a lista da tela mais nova
   if (q) { q.onkeydown = ev => { if (ev.key !== 'Enter') return; ev.preventDefault(); const v = q.value; q.value = '';
       // tudo bipado: Enter com o campo vazio leva ao próximo passo (brinde) ou conclui, sem precisar do mouse
       if (!v.trim() && tudo) { if (podeFim) return $('#cfim').click(); const nb = $('#bok') || $('#berrok'); if (nb) { nb.focus(); nb.scrollIntoView({ block: 'center' }); } return; }
       lido(v); };
-    setTimeout(() => focoAuto($('#cfq'), { preventScroll: true }), 60); $('#cfcam').onclick = () => abrirCamera(code => CONF.lido && CONF.lido(code), { continuo: true }); }
+    // com o "Quantas tem na mão?" aberto, no computador o cursor vai para o número (Enter confirma); no celular, só ao tocar
+    setTimeout(() => { const n = $('#cfn'), volta = n && CONF.maoTxt && CONF.maoTxt.k === n.dataset.k && CONF.maoTxt.foco;
+      if (n && (!TOQUE || volta)) { // no celular, só volta o cursor se ele já estava no número (o redesenho fechava o teclado)
+        if (n.value) { n.dataset.semSel = '1'; n.focus({ preventScroll: true }); delete n.dataset.semSel; const f = n.value.length; try { n.setSelectionRange(f, f); } catch (e) {} }
+        else n.focus({ preventScroll: true });
+      } else focoAuto($('#cfq'), { preventScroll: true }); }, 60); $('#cfcam').onclick = () => abrirCamera(code => CONF.lido && CONF.lido(code), { continuo: true }); }
   document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaConferir(); });
   document.querySelectorAll('[data-mao]').forEach(x => x.onclick = async () => {
     const v = itens.find(y => y.k === x.dataset.mao);
     if (!(await confirmar({ titulo: 'Conferir à mão?', ok: `Conferi ${fmtCx(v.qtd - Number(CONF.lidos[v.k] || 0))}`, corpo: `<p class="note" style="margin:0">Use só quando o produto não tem código de barras. Confira com atenção: <b>${esc(v.nome || v.codigo)}</b> × ${v.qtd}.</p>` }))) return;
-    CONF.lidos[v.k] = v.qtd; CONF.erroBip = null; CONF.ultimo = v.k; telaConferir();
+    CONF.lidos[v.k] = v.qtd; CONF.erroBip = null; CONF.ultimo = v.k; if (CONF.mao === v.k) CONF.mao = null; telaConferir();
   });
+  const cfn = $('#cfn');
+  if (cfn) {
+    // O leitor de código "digita" muito rápido (menos de 50 ms entre as teclas) e termina com Enter. Se o próximo bipe cair
+    // neste campo, ele vira um bipe normal: outro produto fecha o campo e segue; o mesmo produto soma 1, como sempre.
+    const rj = { buf: '', t: 0, n: 0 };
+    cfn.onkeydown = ev => {
+      if (ev.key === 'Escape') { ev.preventDefault(); CONF.mao = null; CONF.maoTxt = null; return telaConferir(); }
+      if (ev.key === 'Shift' || ev.key === 'CapsLock') return; // o leitor aperta Shift antes de cada maiúscula
+      const agora = performance.now(), dt = agora - rj.t; rj.t = agora;
+      if (ev.key === 'Enter') {
+        ev.preventDefault(); const rajada = rj.n >= 4 && dt < 100, buf = rj.buf; rj.buf = ''; rj.n = 0;
+        const s = cfn.value.trim();
+        // é bipe: veio em rajada (leitor), tem letra ou 5 dígitos ou mais. Número curto digitado é sempre quantidade
+        // (mesmo que algum produto tenha esse código: "10" digitado no quadro não vira bipe do produto "10")
+        if (rajada || /[^\d.,]/.test(s) || s.replace(/\D/g, '').length >= 5) {
+          // digitou a quantidade e bipou o próximo antes do Enter: grava o número antes de seguir para o bipe
+          const dig = rajada ? (s.endsWith(buf) ? s.slice(0, s.length - buf.length).trim() : null) : '';
+          const dg = String(dig || ''), num = Number(dg.includes(',') ? dg.replace(/\./g, '').replace(',', '.') : dg), vm = itens.find(y => y.k === CONF.mao);
+          if (vm && dig && /^[\d.,]+$/.test(dig) && isFinite(num) && num > 0) { const n0 = Number(CONF.lidos[vm.k] || 0); CONF.lidos[vm.k] = r3(Math.min(r3(vm.qtd), Math.max(n0, num))); }
+          else if (vm && dig === null) toast(`A quantidade de ${vm.codigo} não foi registrada: confira o número dele.`, 'bad');
+          cfn.value = ''; CONF.maoTxt = null; return lido(rajada ? buf : s);
+        }
+        return confirmaMao(s);
+      }
+      if (ev.key.length !== 1) { rj.buf = ''; rj.n = 0; return; }
+      if (dt < 50) { rj.buf += ev.key; rj.n++; } else { rj.buf = ev.key; rj.n = 1; }
+    };
+    cfn.onfocus = () => { if (!cfn.dataset.semSel) cfn.select(); };
+    const cx = $('#cfncx'), vv = itens.find(y => y.k === CONF.mao);
+    if (cx && vv) cfn.oninput = () => { const t = cfn.value.trim(), x = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); cx.textContent = isFinite(x) && x >= 0 && t ? cxTxt(Math.min(x, vv.qtd) * pcx(vv), pcx(vv)) : ''; };
+  }
+  { const ok = $('#cfnok'); if (ok) ok.onclick = () => confirmaMao(($('#cfn') || {}).value); }
+  { const fx = $('#cfnfecha'); if (fx) fx.onclick = () => { CONF.mao = null; CONF.maoTxt = null; telaConferir(); }; }
   const jn = $('#jnao'); if (jn) jn.onclick = () => { CONF.junto = false; telaConferir(); };
-  const jd = $('#jdesf'); if (jd) jd.onclick = () => { CONF.junto = null; CONF.extras = []; Object.keys(CONF.lidos).forEach(k => { if (k.includes('|')) delete CONF.lidos[k]; }); telaConferir(); };
+  const jd = $('#jdesf'); if (jd) jd.onclick = () => { CONF.junto = null; CONF.extras = []; CONF.mao = null; Object.keys(CONF.lidos).forEach(k => { if (k.includes('|')) delete CONF.lidos[k]; }); telaConferir(); };
   const js = $('#jsim'); if (js) js.onclick = async () => {
     const falta = juntosP.filter(x => x.status !== 'SEPARADO');
     if (falta.length) {
       if (!(await confirmar({ titulo: `Separe o pedido #${esc(falta[0].numero)} antes`, ok: `Separar o #${esc(falta[0].numero)} agora`, cancelar: 'Voltar',
         corpo: `<p class="note" style="margin:0">Para irem na mesma caixa, os dois precisam estar separados. Separe o #${esc(falta[0].numero)}; ao terminar, a conferência dele pergunta de novo e junta com o #${esc(P.numero)}.</p>` }))) return;
-      try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: falta[0].id }); SEP.atual = null; return ir('pedido'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+      esperando(`Abrindo o pedido #${falta[0].numero}…`);
+      try { busy($('#app'), true); SEP.pedido = await call('abrirSeparacao', { pedidoId: falta[0].id }); SEP.atual = null; fimEspera(); return ir('pedido'); } catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }
       return;
     }
+    esperando(`Abrindo ${juntosP.length === 1 ? `o pedido #${juntosP[0].numero}` : 'os outros pedidos'} para conferir junto…`);
     try { busy($('#app'), true); CONF.extras = await Promise.all(juntosP.map(x => call('abrirSeparacao', { pedidoId: x.id }))); CONF.junto = true; }
-    catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+    catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }
     telaConferir();
   };
   const bok = $('#bok'); if (bok) bok.onclick = () => { CONF.brindeOk = !CONF.brindeOk; telaConferir(); };
   const beo = $('#berrok'); if (beo) beo.onclick = () => { CONF.brindeErroOk = !CONF.brindeErroOk; telaConferir(); };
   const brt = $('#brtenta'); if (brt) brt.onclick = () => { CONF.brinde = null; CONF.brindeErroOk = false; telaConferir(); };
   $('#cfim').onclick = async () => {
-    if (!podeFim) return;
+    if (!podeFim || emEspera()) return;
+    // uma chamada só ao servidor (situação, etiqueta, DANFE, brinde, planilha): o aviso diz o que está sendo feito, sem inventar passos
+    const bt = $('#cfim'); bt.disabled = true; bt.textContent = 'Concluindo…';
+    esperando(`Concluindo ${juntando ? 'os pedidos' : 'o pedido'} no Bling e mandando a impressão para a bancada ${b}…`, 'Não feche esta tela.');
     try { busy($('#app'), true);
       const lidosDe = (pre) => Object.fromEntries(Object.entries(CONF.lidos).filter(([k]) => pre ? k.startsWith(pre + '|') : !k.includes('|')).map(([k, n]) => [pre ? k.slice(pre.length + 1) : k, n]));
       CONF.fim = await call('finalizarPedido', { pedidoId: P.id, bancada: b, conferidos: lidosDe(''), brinde: temBrinde && CONF.brindeOk ? br.brindes : '',
         juntos: juntando ? CONF.extras.map(x => ({ pedidoId: x.id, conferidos: lidosDe(x.id) })) : [] });
-      SEP.pedido = CONF.fim.pedido; vibrate([60, 40, 60, 40, 60]); }
-    catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); } finally { busy($('#app'), false); }
+      SEP.pedido = CONF.fim.pedido; retorno('fim'); }
+    catch (e) { fimEspera(); if (!e.mudou) retorno('erro'); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }
     telaConferir();
   };
 }
@@ -4734,7 +5164,7 @@ async function telaRecebNota() {
   const vivos = R.itens.filter(i => !i.ignorar), soltos = vivos.filter(i => !i.produtoId);
   const dif = i => Math.round((i.contado - i.esperado) * 1000) / 1000;
   const conferidos = vivos.filter(i => i.produtoId && dif(i) === 0).length, comDif = vivos.filter(i => i.produtoId && i.contado > 0 && dif(i) !== 0);
-  const salvar = async (acao, d, msg) => { try { RCB.r = await call(acao, { id: R.id, ...d }); if (msg) toast(msg, 'ok'); telaRecebNota(); return true; } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); return false; } };
+  const salvar = async (acao, d, msg) => { try { RCB.r = await call(acao, { id: R.id, ...d }); if (msg) toast(msg, 'ok'); telaRecebNota(); return true; } catch (e) { if (!e.mudou) retorno('erro'); toast(e.message, 'bad'); return false; } };
   const item = i => {
     const d = dif(i), est = !i.produtoId ? '' : i.contado === 0 ? 'falta conferir' : d === 0 ? 'ok' : d < 0 ? `falta ${nf(-d)}` : `sobra ${nf(d)}`;
     const cor = !i.produtoId || i.contado === 0 ? '' : d === 0 ? 'ok' : d < 0 ? 'err' : 'pend';
@@ -4755,10 +5185,10 @@ async function telaRecebNota() {
       ${!fim && !i.lancado && i.produtoId ? `<button class="link" data-ligar="${i.n}">Trocar o produto</button>` : ''}</div>`;
   };
   const leitura = campoLeitura(async t => { const v = $('#cod'); v.value = '';
-    try { RCB.r = await call('contarRecebimento', { id: R.id, codigo: t }); vibrate(50); telaRecebNota();
+    try { RCB.r = await call('contarRecebimento', { id: R.id, codigo: t }); retorno('ok', 50); telaRecebNota();
       const it = (RCB.r.itens || []).find(i => (i.codigos || []).some(c => String(c).replace(/\s+/g, '').toUpperCase() === String(t).replace(/\s+/g, '').toUpperCase()));
       return { ok: true, msg: it ? `${nomeCurto(it.desc || it.codigo)} · ${fmtN(it.contado)} de ${fmtN(it.esperado)}` : `Lido: ${t}` };
-    } catch (e) { toast(e.message, 'bad'); vibrate([200, 80, 200]); return { ok: false, msg: e.message }; } }, 'Bipe cada produto que chegou', null, { camContinua: true });
+    } catch (e) { limparLeitura(v); return e.mudou ? { ok: false, msg: '' } : bipeErro(e.message); } }, 'Bipe cada produto que chegou', null, { camContinua: true });
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">NF ${esc(R.numero)}${R.serie ? '-' + esc(R.serie) : ''}</h2>
       <div class="note">${esc(R.fornecedor)}${R.emissao ? ' · emitida ' + fdata(R.emissao) : ''}${R.valor ? ' · ' + R.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : ''}</div></div>
       <span class="st ${fim ? 'ok' : 'and'}">${fim ? ic('check') + ' no Bling' : `${conferidos}/${vivos.length}`}</span></div>
@@ -4789,7 +5219,7 @@ async function telaRecebNota() {
     const ge = $('#gend'); focoAuto(ge); ge.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#csim').click(); } }; // o leitor manda Enter depois do código
     if (!(await pr)) return;
     const end = ($('#gend').value || '').trim() || i.sugestao, q = parseFloat($('#gqtd').value);
-    if (await salvar('guardarRecebimento', { n: i.n, endereco: end, qtd: q }, `${nf(q)} ${i.codigo} ${q === 1 ? 'guardado' : 'guardados'} em ${end}`)) vibrate([60, 40, 60]);
+    if (await salvar('guardarRecebimento', { n: i.n, endereco: end, qtd: q }, `${nf(q)} ${i.codigo} ${q === 1 ? 'guardado' : 'guardados'} em ${end}`)) retorno('ok', [60, 40, 60]);
   });
   const fb = $('#rfim'); if (fb) fb.onclick = async () => {
     const vai = vivos.filter(i => i.produtoId && i.contado > 0 && !i.lancado);
@@ -4797,11 +5227,17 @@ async function telaRecebNota() {
       corpo: `<div class="atencao">${ic('alerta')}<span>Se esta nota já foi lançada no Bling como nota de entrada (com estoque), não dê entrada aqui: o estoque fica em dobro. Confira no Bling antes.</span></div>
         <p class="note" style="margin:8px 0">Vai somar no estoque do Bling:</p><ul class="atrasos">${vai.map(i => `<li><b>${nf(i.contado)}</b> ${esc(i.codigo)}${i.porCaixa ? ` (${nf(i.contado * i.porCaixa)} filmes)` : ''}${dif(i) ? ` <small class="${dif(i) < 0 ? 'err' : 'pend'}">${dif(i) < 0 ? 'falta' : 'sobra'} ${nf(Math.abs(dif(i)))}</small>` : ''}</li>`).join('')}</ul>
         ${vivos.some(i => i.produtoId && !i.contado) ? `<p class="err">Item com 0 contado não entra: ${vivos.filter(i => i.produtoId && !i.contado).map(i => esc(i.codigo)).join(', ')}.</p>` : ''}` }))) return;
+    if (emEspera()) return;
+    const txtEsp = `Dando entrada no Bling dos produtos da NF ${R.numero}…`;
+    esperando(txtEsp, 'Não feche esta tela.');
     try { busy($('#app'), true); RCB.r = await call('concluirRecebimento', { id: R.id });
-      for (let i = 0; RCB.r.falta && i < 20; i++) RCB.r = await call('concluirRecebimento', { id: R.id }); // nota grande: o servidor lança em partes
+      for (let i = 0; RCB.r.falta && i < 20; i++) { // nota grande: o servidor lança em partes
+        esperando(`${txtEsp} (parte ${i + 2})`);
+        RCB.r = await call('concluirRecebimento', { id: R.id }); }
+      fimEspera();
       (RCB.r.avisos || []).forEach(a => toast(a, 'bad'));
-      if (RCB.r.status === 'CONCLUIDO') toast('Entrada feita no Bling', 'ok'); vibrate([60, 40, 60, 40, 60]); }
-    catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); }
+      if (RCB.r.status === 'CONCLUIDO') { toast('Entrada feita no Bling', 'ok'); retorno('fim'); } else vibrate([60, 40, 60, 40, 60]); }
+    catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }
     telaRecebNota();
   };
   const ap = $('#rapaga'); if (ap) ap.onclick = async () => {
@@ -4904,9 +5340,9 @@ async function endOnde(box) {
   const recShelf = c => lembrarPrat({ k: 'e:' + c.endereco, t: 'e', cod: c.endereco, sub: c.produtos.length ? c.produtos.map(p => nomeCurto(p.nome)).join(' · ') : 'vazia' });
   async function lido(t) {
     await acao(box, async () => {
-      if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.posicao = lerEnd(t).pos; E.produto = null; E.resultados = []; E.sel = null; recShelf(E.conteudo); vibrate(60); return; }
+      if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.posicao = lerEnd(t).pos; E.produto = null; E.resultados = []; E.sel = null; recShelf(E.conteudo); retorno('ok', 60); return; }
       const rs = await call('buscarProduto', { termo: t, caixas: true });
-      if (!rs.length) { E.resultados = []; return toast('Nada encontrado para "' + t + '"', 'bad'); }
+      if (!rs.length) { E.resultados = []; return bipeErro('Nada encontrado para "' + t + '"'); }
       if (rs.length > 1) { E.resultados = rs; return; }
       await escolher(rs[0]);
     });

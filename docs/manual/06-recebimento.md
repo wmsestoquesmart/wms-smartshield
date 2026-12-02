@@ -18,7 +18,7 @@ Se não achar, escolha o produto e quantas unidades vêm em cada unidade da nota
 
 ## 3. Conferir
 
-Cada bipe soma 1 (ou use − e +). A tela mostra falta e sobra em cada item.
+Cada bipe soma 1 (ou use − e +). A tela mostra falta e sobra em cada item. Bipe certo faz um bip curto; código que não é de nenhum item da nota toca o som de erro e deixa um aviso vermelho até tocar nele ou até o próximo bipe certo. Quando a entrada no Bling termina, toca o som de "pronto".
 
 ## 4. Guardar
 
@@ -29,5 +29,7 @@ O WMS sugere o endereço principal do produto. Se ele não tem endereço, sugere
 Antes de lançar, a tela lembra: **se a nota já foi lançada no Bling como nota de entrada (com estoque), não dê entrada aqui**, senão o estoque fica em dobro. Confira no Bling e só então toque em "Não foi lançada: dar entrada".
 
 Entra a quantidade **contada**, não a da nota. O motivo é "Compra / chegada de fornecedor", com o número da NF, o fornecedor e a diferença na observação, e o valor vai zerado.
+
+Enquanto lança, aparece no meio da tela um aviso com uma rodinha ("Dando entrada no Bling dos produtos da NF 123… Não feche esta tela"). Nota grande vai em partes, e o aviso mostra a parte ("parte 2"). Se passar de 10 segundos, ele avisa que está demorando mais que o normal. Não feche a tela. Se der erro, o aviso some e aparece a mensagem: confira no Bling antes de tentar de novo (tentar de novo não lança em dobro).
 
 Depois que um item foi lançado, o recebimento não pode mais ser apagado.

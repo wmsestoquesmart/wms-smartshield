@@ -430,7 +430,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // m = canonMapa() já lido (listas com muitos pedidos leem o mapa uma vez só)
   async function vendidosCanon(v, m0) {
     const m = m0 || await canonMapa(), out = new Map();
-    const soma = (codigo, nome, qtd) => { const k = sku(codigo), a = out.get(k); if (a) a.qtd = Math.round((a.qtd + qtd) * 1000) / 1000; else out.set(k, { codigo, nome, qtd }); };
+    const soma = (codigo, nome, qtd) => { const k = sku(codigo), a = out.get(k); if (a) a.qtd = Math.round((a.qtd + qtd) * 1000) / 1000; else out.set(k, { codigo, nome, qtd: Math.round(qtd * 1000) / 1000 }); }; // 115 filmes / 25 = 4.6000000000000005 → 4.6
     for (const x of v || []) {
       const e = m.porSku.get(sku(x.codigo)), q0 = Number(x.qtd) || 0;
       if (!e) soma(x.codigo, x.nome, q0);
@@ -1300,7 +1300,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const lim = (await cfg()).atrasoHoras;
     return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, limiteHoras: lim, bancadas: await estadoBancadas(), pendencias: await listaPendencias(), pedidos: rs.map(r => {
       const it = lista(r.itens), li = objeto(r.lidos), horas = Math.floor(Number(r.horas) || 0);
-      return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
+      // faltou na prateleira e a linha ainda não foi completada: "Esperando produto"
+      const faltando = r.status === 'SEPARADO' ? [] : [...new Set(lista(r.faltas).filter(f => !f.fechada).filter(f => { const l = it.find(x => chaveLinha(x) === f.chave); return l && Number(li[f.chave] || 0) < l.qtd; }).map(f => f.sku))];
+      return { esperando: faltando.length > 0, faltando, id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
         transportadora: transpMarket(r.transportadora, r.numero_loja), separadoEm: r.separado_em, conferidoEm: r.conferido_em || null, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
         vendidos: lista(r.vendidos), horas, atrasado: !r.conferido_em && !r.fora_da_lista && horas >= lim };
     }) };
@@ -1358,8 +1360,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const it = lista(r.itens), li = objeto(r.lidos);
     const ids = it.filter(l => l.produtoId).map(l => l.produtoId), ends = await enderecosDe([...ids, ...it.filter(l => l.endProduto).map(l => l.endProduto)]);
     const cods = new Map((await produtos('where id = any($1::text[])', [[...ids, ...it.filter(l => l.endProduto).map(l => l.endProduto)]])).map(p => [p.id, [p.codigo, p.gtin, p.gtin_embalagem].filter(Boolean)]));
+    const fts = lista(r.faltas).filter(f => !f.fechada);
     const linhas = it.map((l, i) => { const e = ends[l.endProduto || l.produtoId] || [];
-      return { ...l, chave: chaveLinha(l), separado: li[chaveLinha(l)] || 0, enderecos: e, codigos: [...(cods.get(l.produtoId) || []), ...(l.endProduto ? cods.get(l.endProduto) || [] : [])], _k: e[0] ? [0, e[0].rua, e[0].prof, e[0].lado, e[0].nivel, i] : [1, 0, 0, '', 0, i] }; });
+      // última falta registrada da linha, enquanto ela não for completada
+      const ft = (li[chaveLinha(l)] || 0) < l.qtd ? fts.filter(f => f.chave === chaveLinha(l)).pop() : null;
+      return { ...l, chave: chaveLinha(l), separado: li[chaveLinha(l)] || 0, enderecos: e, falta: ft ? { faltou: ft.faltou, por: ft.por, em: ft.em } : null, codigos: [...(cods.get(l.produtoId) || []), ...(l.endProduto ? cods.get(l.endProduto) || [] : [])], _k: e[0] ? [0, e[0].rua, e[0].prof, e[0].lado, e[0].nivel, i] : [1, 0, 0, '', 0, i] }; });
     linhas.sort((a, b) => { for (let i = 0; i < 6; i++) if (a._k[i] !== b._k[i]) return a._k[i] < b._k[i] ? -1 : 1; return 0; }); // ordem do caminho
     linhas.forEach(l => delete l._k);
     // conferência na bancada: cada item vendido com os códigos que valem para ele
@@ -1367,7 +1372,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const vend = await vendidosCanon(lista(r.vendidos)), pv = vend.length ? await produtos('where upper(replace(codigo,\' \',\'\')) = any($1::text[])', [vend.map(v => sku(v.codigo))]) : [];
     const filmes = new Map((await produtos('where id = any($1::text[])', [pv.filter(p => virtual(p) && p.componentes.length === 1).map(p => String(p.componentes[0].id))])).map(p => [p.id, p]));
     const confere = vend.map(v => { const p = pv.find(x => sku(x.codigo) === sku(v.codigo)), f = p && virtual(p) && p.componentes.length === 1 ? filmes.get(String(p.componentes[0].id)) : null;
-      return { ...v, produtoId: p ? p.id : '', codigos: [v.codigo, p && p.gtin, p && p.gtin_embalagem, f && f.codigo, f && f.gtin, f && f.gtin_embalagem].filter(Boolean) }; });
+      return { ...v, produtoId: p ? p.id : '', porCaixa: f ? Number(p.componentes[0].q) || 0 : 0, codigos: [v.codigo, p && p.gtin, p && p.gtin_embalagem, f && f.codigo, f && f.gtin, f && f.gtin_embalagem].filter(Boolean) }; });
     // outros pedidos do mesmo cliente ainda não conferidos: podem ir na mesma caixa (ex.: a máquina num pedido e os acessórios em outro).
     // Shopee e Mercado Livre nunca: cada pedido sai com a etiqueta dele, e "mesma caixa" imprime só a de um.
     const juntos = r.conferido_em || !String(r.cliente || '').trim() || ehMarket(r) ? [] : (await qq(`select pedido_id, numero, numero_loja, status, transportadora, vendidos from separacoes
@@ -2395,8 +2400,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const peds = []; for (const id of ids) peds.push(await montarPedido(id, qq));
     const m = new Map();
     for (const p of peds) for (const l of p.linhas) {
-      const a = m.get(l.chave) || { ...l, qtd: 0, separado: 0, por: [] };
-      a.qtd += l.qtd; a.separado += l.separado; a.por.push({ id: p.id, numero: p.numero, cliente: p.cliente, qtd: l.qtd, separado: l.separado }); m.set(l.chave, a);
+      const a = m.get(l.chave) || { ...l, qtd: 0, separado: 0, falta: null, por: [] };
+      a.qtd += l.qtd; a.separado += l.separado;
+      // a falta da linha do lote é a soma das faltas de cada pedido (não só a do primeiro)
+      if (l.falta) a.falta = a.falta ? { ...a.falta, faltou: Math.round((Number(a.falta.faltou) + Number(l.falta.faltou)) * 1000) / 1000 } : { ...l.falta };
+      a.por.push({ id: p.id, numero: p.numero, cliente: p.cliente, qtd: l.qtd, separado: l.separado, falta: l.falta ? Number(l.falta.faltou) : 0 }); m.set(l.chave, a);
     }
     const linhas = [...m.values()].map(l => ({ ...l, qtd: Math.round(l.qtd * 1000) / 1000, separado: Math.round(l.separado * 1000) / 1000 }));
     const k = l => { const e = l.enderecos[0]; return e ? [0, e.rua, e.prof, e.lado, e.nivel] : [1, 0, 0, '', 0]; };
@@ -2453,6 +2461,69 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       }
       return { ...(await montarLote(ids, qq)), liberado };
     });
+  }
+  // ---- Faltou na prateleira: a pessoa pegou menos do que o pedido pede (ou nada). O que pegou é gravado como numa separação
+  // normal (d.qtd = total separado da linha, como em separarLinha/separarLote); a linha fica aberta com o que falta, a falta
+  // fica registrada no pedido (separacoes.faltas: "Esperando produto" na lista) e o produto vai para a contagem do dia.
+  // Caixa de película (kit de um filme) e outros kits: conta o filme / os componentes (a contagem nunca tem kit virtual).
+  async function produtosParaContar(l) {
+    const id = l.endProduto || l.produtoId; if (!id) return [];
+    const p = (await produtos('where id=$1', [String(id)]))[0]; if (!p) return [];
+    if (virtual(p) && p.componentes.length) return (await produtos('where id = any($1::text[])', [p.componentes.map(c => String(c.id))])).map(c => c.codigo).filter(Boolean);
+    return p.codigo ? [p.codigo] : [];
+  }
+  // põe na lista de hoje (se já foi montada); a de amanhã em diante já sai com eles no começo (FALTOU_NA_SEPARACAO)
+  // (lê e grava travando a linha da lista: duas faltas ao mesmo tempo não apagam uma à outra)
+  async function porNaContagemDoDia(codigos) {
+    if (!codigos.length) return;
+    const k = 'CONTAGEM_' + hoje();
+    await tx(async qq => {
+      const r = await qq('select valor from config where chave=$1 for update', [k]);
+      const atual = r.length ? r[0].valor : null;
+      if (!atual || atual === '[]') return;
+      const l = JSON.parse(atual), novos = codigos.filter(c => !l.includes(c));
+      if (novos.length) await qq('update config set valor=$2 where chave=$1', [k, JSON.stringify([...novos, ...l])]);
+    });
+  }
+  async function faltouNaSeparacao(u, d) {
+    const lote = Array.isArray(d.pedidoIds) && d.pedidoIds.length > 0;
+    const ids = lote ? idsLote(d) : [String(d.pedidoId || '')];
+    if (!ids[0]) erro('Pedido não informado.');
+    const rs0 = (await q('select * from separacoes where pedido_id = any($1::text[]) and not saiu_sem_wms', [ids]));
+    const com0 = rs0.map(r => ({ r, l: lista(r.itens).find(x => chaveLinha(x) === d.chave) })).filter(x => x.l);
+    if (!com0.length) erro('Item não encontrado no pedido.');
+    if (com0.every(x => x.r.status === 'SEPARADO')) erro('Este pedido já foi separado.');
+    const total = com0.reduce((s, x) => s + x.l.qtd, 0), ja = com0.reduce((s, x) => s + Number(objeto(x.r.lidos)[d.chave] || 0), 0);
+    // a parte que a pessoa pegou: mesma conferência de etiqueta/quantidade da separação normal
+    if (d.qtd !== undefined && d.qtd !== null && d.qtd !== '') {
+      const qtd = Number(d.qtd);
+      if (!(qtd >= 0)) erro('Quantidade inválida.');
+      if (qtd >= total - 1e-9) erro('Você pegou tudo: toque em "Separei" em vez de "Faltou".');
+      if (qtd > ja + 1e-9) await (lote ? separarLote(u, { ...d, qtd }) : separarLinha(u, { ...d, qtd }));
+    }
+    const contar = await produtosParaContar(com0[0].l);
+    const end = lerEndereco(d.endereco), agora = new Date().toISOString();
+    let registrou = 0;
+    const out = await tx(async qq => {
+      await travar(qq, 601);
+      const rs = (await qq('select * from separacoes where pedido_id = any($1::text[]) and not saiu_sem_wms', [ids])).sort((a, b) => ids.indexOf(a.pedido_id) - ids.indexOf(b.pedido_id));
+      for (const r of rs) {
+        if (r.status === 'SEPARADO') continue;
+        const l = lista(r.itens).find(x => chaveLinha(x) === d.chave); if (!l) continue;
+        const sep = Number(objeto(r.lidos)[d.chave] || 0), faltou = Math.round((l.qtd - sep) * 1000) / 1000;
+        if (faltou <= 0) continue; // no lote, o pedido que ficou com a parte dele completa não fica esperando
+        const fs = lista(r.faltas);
+        // o mesmo envio repetido (internet caiu e tocou de novo): não grava outra vez
+        if (fs.some(f => !f.fechada && f.chave === d.chave && Number(f.faltou) === faltou && f.por === u.nome && Date.now() - new Date(f.em).getTime() < 10 * 60e3)) continue;
+        fs.push({ chave: d.chave, produto_id: l.produtoId || '', sku: l.codigo || '', nome: l.nome || '', pedido: r.numero || r.pedido_id,
+          endereco: end ? end.completo : '', pegou: sep, faltou, por: u.nome, em: agora, contar });
+        await qq('update separacoes set faltas=$2::text::jsonb where pedido_id=$1', [r.pedido_id, JSON.stringify(fs)]);
+        registrou++;
+      }
+      return lote ? montarLote(ids, qq) : montarPedido(ids[0], qq);
+    });
+    if (registrou) await porNaContagemDoDia(contar);
+    return { ...out, faltaRegistrada: registrou, contar };
   }
   async function concluirSeparacao(u, d) {
     return tx(async qq => {
@@ -2525,7 +2596,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         }
         devolvidos++;
       }
-      await qq("update separacoes set status='SEPARANDO', separado_em=null, lidos='{}'::jsonb, sem_endereco='{}'::jsonb where pedido_id=$1", [id]);
+      await qq(`update separacoes set status='SEPARANDO', separado_em=null, lidos='{}'::jsonb, sem_endereco='{}'::jsonb,
+        faltas=(select coalesce(jsonb_agg(f || '{"fechada":true}'::jsonb), '[]'::jsonb) from jsonb_array_elements(faltas) f) where pedido_id=$1`, [id]); // falta antiga não deixa o pedido "esperando produto" de novo
       if (devolvidos) av.unshift(`${plural(devolvidos, 'quantidade voltou', 'quantidades voltaram')} para as prateleiras.`);
       return av;
     });
@@ -2616,32 +2688,38 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Vai para o topo da lista do dia seguinte e fica lá até ser contado de novo (antes ia para o fim da fila).
   const PARA_RECONTAR = `select c.codigo from contagens c where c.status='REJEITADO'
                            and not exists (select 1 from contagens c2 where c2.codigo=c.codigo and c2.data > c.data)`;
+  // produto que faltou na prateleira durante a separação (últimos 30 dias) e ainda não foi contado depois: também vai para o topo
+  const FALTOU_NA_SEPARACAO = `select c.v from separacoes s cross join lateral jsonb_array_elements(s.faltas) f
+                                 cross join lateral jsonb_array_elements_text(coalesce(f->'contar', '[]'::jsonb)) c(v)
+                               where s.faltas <> '[]'::jsonb and (f->>'em')::timestamptz > now() - interval '30 days'
+                                 and not exists (select 1 from contagens k where k.codigo = c.v and k.data > (f->>'em')::timestamptz)`;
   async function contagemDoDia() {
     const dia = hoje();
     let lista = await cfgGet('CONTAGEM_' + dia);
     if (!lista || lista === '[]') { // lista vazia (ex.: antes da 1ª sincronização) é refeita
       // quem está há mais tempo sem contar vai primeiro; empate: o de maior valor. Kits virtuais nunca (o estoque está nos componentes)
       const ord = await q(`select codigo from produtos
-                           where (visivel or (codigo ~* '^FPR' and id in (${FILMES_DE_CAIXA_LIGADA}))) and codigo <> '' and situacao not in ('I','E') and formato <> 'V'
+                           where (visivel or (codigo ~* '^FPR' and id in (${FILMES_DE_CAIXA_LIGADA})) or codigo in (${FALTOU_NA_SEPARACAO})) and codigo <> '' and situacao not in ('I','E') and formato <> 'V'
                              and not (formato='E' and tipo_estoque='V' and jsonb_array_length(componentes) > 0)
-                           order by (codigo in (${PARA_RECONTAR})) desc, ultima_contagem asc nulls first, valor desc, codigo
+                           order by (codigo in (${PARA_RECONTAR}) or codigo in (${FALTOU_NA_SEPARACAO})) desc, ultima_contagem asc nulls first, valor desc, codigo
                            limit $1`, [(await cfg()).porDia]);
       lista = JSON.stringify(ord.map(x => x.codigo));
       await cfgSet('CONTAGEM_' + dia, lista);
       await q("delete from config where chave like 'CONTAGEM_2%' and chave <> $1", ['CONTAGEM_' + dia]);
     }
-    // produto desligado no WMS depois que a lista do dia foi montada sai da lista
-    const vis = new Set((await q(`select codigo from produtos where visivel or (codigo ~* '^FPR' and id in (${FILMES_DE_CAIXA_LIGADA}))`)).map(x => x.codigo));
+    // produto desligado no WMS depois que a lista do dia foi montada sai da lista (menos o que faltou na separação:
+    // componente de kit desligado, como ESP-G, também é conferido quando falta na prateleira)
+    const vis = new Set((await q(`select codigo from produtos where visivel or (codigo ~* '^FPR' and id in (${FILMES_DE_CAIXA_LIGADA})) or codigo in (${FALTOU_NA_SEPARACAO})`)).map(x => x.codigo));
     const feitasHoje = new Set((await q("select codigo from contagens where id like $1", [dia + '-%'])).map(x => x.codigo));
     const cods = JSON.parse(lista).filter(c => c && (vis.has(c) || feitasHoje.has(c))); // sem SKU não entra: a contagem identifica pelo SKU
     const feitas = await q("select codigo, status, diferenca from contagens where id like $1 order by data", [dia + '-%']);
-    const out = [], recont = new Set((await q(PARA_RECONTAR)).map(x => x.codigo));
+    const out = [], recont = new Set((await q(PARA_RECONTAR)).map(x => x.codigo)), faltou = new Set((await q(FALTOU_NA_SEPARACAO)).map(x => x.v));
     for (const cod of cods) {
       const prod = (await produtos('where codigo=$1 limit 1', [cod]))[0] || { codigo: cod, nome: '(removido)' };
-      const c = feitas.filter(x => x.codigo === cod).pop();
+      const c = faltou.has(cod) ? null : feitas.filter(x => x.codigo === cod).pop(); // faltou na separação depois da contagem de hoje: conta de novo
       const pk = prod.id ? await packDe(prod) : null;
       out.push({ codigo: cod, nome: pk ? pk.nome : prod.nome, id: prod.id, pack: pk,
-        feito: !!c, status: c ? c.status : '', diferenca: c ? Number(c.diferenca) : null, recontar: !c && recont.has(cod) });
+        feito: !!c, status: c ? c.status : '', diferenca: c ? Number(c.diferenca) : null, recontar: !c && recont.has(cod), faltou: faltou.has(cod) });
     }
     // Fase 2: mostra onde está cada item e põe a lista na ordem do caminho (pelo endereço principal).
     // Quem ainda não tem endereço fica no fim, na ordem de prioridade.
@@ -2798,7 +2876,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     vincularEndereco: ['end', 'receb', 'separar', 'contagem'], desvincularEndereco: ['end', 'separar', 'contagem'], metadeEndereco: ['end', 'separar'],
     quantidadeEndereco: ['end', 'separar', 'contagem'], historicoEndereco: ['end'], semEndereco: ['end'], etiquetas: ['end'],
     listarProdutos: ['produtos'], corrigirQuantidade: ['produtos'], historicoContagens: ['contagem', 'aprov'],
-    abrirSeparacao: ['separar'], separarLinha: ['separar'], concluirSeparacao: ['separar'], abrirLote: ['separar'], separarLote: ['separar'],
+    abrirSeparacao: ['separar'], separarLinha: ['separar'], concluirSeparacao: ['separar'], abrirLote: ['separar'], separarLote: ['separar'], faltouNaSeparacao: ['separar'],
     finalizarPedido: ['separar'], brindeDoPedido: ['separar'], reimprimirEtiqueta: ['separar'],
     impressaoDoPedido: ['separar'], estadoBancadas: ['separar'], moverFila: ['separar'], tirarDaFila: ['separar'], refazerPendencia: ['separar'], resolverPendencia: ['separar'],
   };
@@ -2850,6 +2928,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         concluirSeparacao: d => concluirSeparacao(u, d),
         abrirLote: d => abrirLote(u, d),
         separarLote: d => separarLote(u, d),
+        faltouNaSeparacao: d => faltouNaSeparacao(u, d),
         acharPedido: d => acharPedido(d),
         brindeDoPedido: d => brindeDoPedido(d),
         finalizarPedido: d => finalizarPedido(u, d),

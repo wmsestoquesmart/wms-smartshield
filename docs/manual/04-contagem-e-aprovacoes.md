@@ -4,13 +4,15 @@
 
 Todo dia o WMS escolhe alguns produtos para contar (padrão 8, dá para mudar em Administração › Regras). Vai primeiro quem está há mais tempo sem contar e, no empate, o de maior valor. Entram só produtos ligados no WMS, com estoque próprio e com SKU. Caixa de película (kit virtual) nunca entra: conta-se o filme. A lista segue o caminho do estoque (rua, profundidade, lado, nível), e produto sem endereço fica no fim.
 
+**Faltou na separação** (02/12/2026): quando alguém registra "Faltou na prateleira" na Separação, o produto entra na lista de hoje na hora, marcado **faltou** (caixa de película: entra o filme), mesmo que o produto esteja desligado no WMS (ex.: componente de kit). Produto sem SKU não entra. Se ele já tinha sido contado hoje, precisa contar de novo. Nos dias seguintes ele entra antes dos outros (como a recontagem) até ser contado.
+
 Como contar:
 
 1. Abra o produto, vá ao endereço e conte.
 2. Digite a quantidade. A contagem é cega: o saldo do Bling só aparece depois de confirmar, para não influenciar.
 3. Se bater, pronto. Se der diferença (qualquer uma, pequena ou grande), ela vai para Aprovações.
 
-- **Produto em 2 ou mais endereços:** aparece um campo para cada endereço. Bipe a etiqueta (ou toque no endereço), conte o que tem ali e digite. O total soma sozinho e é ele que vai para a contagem, que continua cega. A quantidade de cada endereço também é atualizada em Endereços, inclusive 0 (o endereço com 0 não é tirado; isso se faz em Endereços). Com o leitor, bipe a etiqueta, digite a quantidade e bipe a próxima etiqueta direto: o WMS leva o bipe para o campo de leitura sem apagar o número. Enter na quantidade volta o cursor para a leitura.
+- **Produto em 2 ou mais endereços:** aparece um campo para cada endereço. Bipe a etiqueta (ou toque no endereço), conte o que tem ali e digite. O total soma sozinho e é ele que vai para a contagem, que continua cega. A quantidade de cada endereço também é atualizada em Endereços, inclusive 0 (o endereço com 0 não é tirado; isso se faz em Endereços). Com o leitor, bipe a etiqueta, digite a quantidade e bipe a próxima etiqueta direto: o WMS leva o bipe para o campo de leitura sem apagar o número. Enter na quantidade volta o cursor para a leitura. Etiqueta errada (ou um código que não é etiqueta) toca o som de erro e mostra um aviso vermelho com os endereços certos; o campo de leitura fica vazio para o próximo bipe.
 - **Película:** o filme de uma caixa ligada entra na contagem com o nome da caixa. Conte em caixas (pode usar vírgula: 12,6 = 12 caixas e 30 filmes de uma caixa de 50). O WMS converte para filmes e compara com o Bling.
 
 O **histórico de contagens** fica no fim da tela: as contagens feitas, com quem contou, quando e como ficou (bateu, em aprovação, ajustado, recontar). Quem aprova vê as de todo mundo; o operador vê só as suas ("Minhas contagens"). O saldo do Bling e a diferença só aparecem para quem tem a permissão "Ver o saldo do Bling", para a contagem continuar cega. O botão **Filtros** escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha). **Ver mais** mostra as mais antigas.
