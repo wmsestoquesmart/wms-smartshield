@@ -575,17 +575,34 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
               where ($1::text is null or endereco=$1) and ($2::text is null or produto_id=$2) order by id desc limit $3`,
       [e ? e.codigo : null, pid, Math.min(300, Number(d.limite) || 100)]);
   }
+  // ---- faixa de dias escolhida no calendário dos filtros (de, ate): dias inteiros de Brasília, inclusive nas duas pontas.
+  // Uma regra só para todas as telas: as duas datas no formato AAAA-MM-DD e de verdade (30/02 não passa), "ate" nunca depois de hoje,
+  // "de" nunca depois de "ate" e no máximo 1 ano. Sem faixa devolve null (vale o período pronto). O texto que passa aqui é sempre só uma data.
+  const FAIXA_MAX = 366;
+  const hojeBR = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const diaMais = (x, n) => new Date(Date.parse(x + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const ehDia = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= '2000-01-01' && !isNaN(Date.parse(x + 'T12:00:00Z')) && diaMais(x, 0) === x;
+  function faixaDias(d, maxDias = FAIXA_MAX) {
+    const vazio = x => x === undefined || x === null || x === '';
+    if (!d || (vazio(d.de) && vazio(d.ate))) return null;
+    if (!ehDia(d.de) || !ehDia(d.ate)) erro('Datas inválidas.');
+    const hoje = hojeBR(); let de = d.de, ate = d.ate;
+    if (ate > hoje) ate = hoje;
+    if (de > hoje) de = hoje; // aparelho com o relógio adiantado na virada do dia: o "hoje" dele vira o hoje do servidor
+    if (de > ate) erro('A data inicial não pode ser depois da final.');
+    if (Math.round((Date.parse(ate) - Date.parse(de)) / 864e5) + 1 > maxDias) erro('Escolha uma faixa de até 1 ano.');
+    return { de, ate };
+  }
+  // trecho de SQL da faixa: as datas vão como parâmetros ($a e $b, nulos quando não há faixa), nunca coladas no texto
+  const sqlFaixa = (col, a, b) => `($${a}::text is null or (${col} >= ($${a}::date::timestamp at time zone 'America/Sao_Paulo') and ${col} < (($${b}::date + 1)::timestamp at time zone 'America/Sao_Paulo')))`;
+  const perPronto = d => d.periodo === 'hoje' ? 'hoje' : [7, 30, 90].includes(Number(d.periodo)) ? String(Number(d.periodo)) : '';
   // ---- indicadores (admin): separação, acurácia das contagens, curva ABC, saídas e ocupação dos endereços
   async function indicadores(d) {
     // janela em dias inteiros de Brasília: os períodos prontos (hoje, 7, 30, 90 dias) terminam hoje; a faixa escolhida (de, ate) vai de um dia a outro, inclusive
-    const hojeBR = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }), ehDia = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) && !isNaN(Date.parse(x + 'T12:00:00Z'));
-    const dia = (x, n) => new Date(Date.parse(x + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+    const fx = faixaDias(d);
     let de, ate;
-    if (d && d.de && d.ate) {
-      if (!ehDia(d.de) || !ehDia(d.ate)) erro('Datas inválidas.');
-      de = String(d.de); ate = String(d.ate); if (ate > hojeBR) ate = hojeBR; if (de > ate) erro('A data inicial não pode ser depois da final.');
-      if ((Date.parse(ate) - Date.parse(de)) / 864e5 > 365) erro('Escolha uma faixa de até 1 ano.');
-    } else { const n = [1, 7, 30, 90].includes(Number(d && d.dias)) ? Number(d.dias) : 30; ate = hojeBR; de = dia(hojeBR, -(n - 1)); }
+    if (fx) { de = fx.de; ate = fx.ate; }
+    else { const n = [1, 7, 30, 90].includes(Number(d && d.dias)) ? Number(d.dias) : 30; ate = hojeBR(); de = diaMais(ate, -(n - 1)); }
     const dias = Math.round((Date.parse(ate) - Date.parse(de)) / 864e5) + 1;
     const desde = `('${de}'::date::timestamp at time zone 'America/Sao_Paulo')`, fim = `(('${ate}'::date + 1)::timestamp at time zone 'America/Sao_Paulo')`;
     const jan = col => `${col} >= ${desde} and ${col} < ${fim}`;
@@ -1033,18 +1050,20 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                                   where tipo = any($1::text[]) and ($3::boolean or usuario=$4)
                                     and ($5::text = '' or data >= case when $5 = 'hoje' then date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
                                                                       else now() - make_interval(days => $5::int) end)
+                                    and ${sqlFaixa('data', 6, 7)}
                                   order by id desc limit $2`,
-                                  [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(100, Math.max(1, Number(d.limite) || 10)), !!u.admin, u.nome,
-                                   d.periodo === 'hoje' ? 'hoje' : [7, 30, 90].includes(Number(d.periodo)) ? String(Number(d.periodo)) : '']));
+                                  (fx => [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(100, Math.max(1, Number(d.limite) || 10)), !!u.admin, u.nome,
+                                   fx ? '' : perPronto(d), fx ? fx.de : null, fx ? fx.ate : null])(faixaDias(d))));
 
   // Histórico de contagens: admin (ou quem aprova) vê de todos; operador, só as suas. Sem a permissão "saldo", vai sem o saldo do Bling e sem a diferença (contagem cega).
   async function historicoContagens(u, d = {}) {
-    const per = d.periodo === 'hoje' ? 'hoje' : [7, 30, 90].includes(Number(d.periodo)) ? String(Number(d.periodo)) : '';
+    const fx = faixaDias(d), per = fx ? '' : perPronto(d); // a faixa escolhida vale mais que o período pronto
     const rs = await q(`select data, usuario, codigo, nome, saldo_bling, contado, diferenca, status, decidido_por, obs from contagens
                         where status <> 'SUBSTITUIDO' and ($1::boolean or usuario=$2)
                           and ($4::text = '' or data >= case when $4 = 'hoje' then date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
                                                             else now() - make_interval(days => $4::int) end)
-                        order by data desc limit $3`, [pode(u, 'aprov'), u.nome, Math.min(100, Math.max(1, Number(d.limite) || 15)), per]);
+                          and ${sqlFaixa('data', 5, 6)}
+                        order by data desc limit $3`, [pode(u, 'aprov'), u.nome, Math.min(100, Math.max(1, Number(d.limite) || 15)), per, fx ? fx.de : null, fx ? fx.ate : null]);
     const ver = pode(u, 'saldo');
     return rs.map(r => ({ data: r.data, usuario: r.usuario, codigo: r.codigo, nome: r.nome, contado: Number(r.contado), status: r.status, decididoPor: r.decidido_por || '', obs: r.obs || '',
       ...(ver ? { saldoBling: Number(r.saldo_bling), diferenca: Number(r.diferenca) } : {}) }));
@@ -1054,9 +1073,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                                where tipo in ('SAIDA','BRINDE') and ($1::boolean or usuario=$2)
                                  and ($4::text = '' or data >= case when $4 = 'hoje' then date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
                                                                    else now() - make_interval(days => $4::int) end)
+                                 and ${sqlFaixa('data', 5, 6)}
                                order by id desc limit $3`,
-                               [!!u.admin && !d.minhas, u.nome, Math.min(100, Math.max(1, Number(d.limite) || 8)),
-                                d.periodo === 'hoje' ? 'hoje' : [7, 30, 90].includes(Number(d.periodo)) ? String(Number(d.periodo)) : '']));
+                               (fx => [!!u.admin && !d.minhas, u.nome, Math.min(100, Math.max(1, Number(d.limite) || 8)),
+                                fx ? '' : perPronto(d), fx ? fx.de : null, fx ? fx.ate : null])(faixaDias(d))));
 
   // ------------------------------------------------------------- separação de pedidos (Fase 2)
   // O WMS puxa do Bling os pedidos nas situações que o admin marcou como "a separar".
@@ -1318,24 +1338,34 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // Pedidos já separados (o banco guarda 18 meses): os dos últimos N dias (até 90), os mais novos primeiro, com quem separou
   // e quem conferiu. Com d.termo (número do pedido, da loja ou cliente): procura em todo o histórico guardado.
+  // Com d.de e d.ate (faixa de dias de Brasília, inclusive, até 1 ano): os separados naqueles dias, mesmo com mais de 90 dias.
   const GUARDA_SEPARADOS = 548; // dias (18 meses)
+  const SEPARADOS_MAX = 5000; // teto de pedidos por resposta
   async function separados(d) {
     const termo = String((d && d.termo) || '').trim().replace(/^#/, '').slice(0, 60);
     const cols = `pedido_id, numero, numero_loja, cliente, data, usuario, transportadora, separado_em, conferido_em, conferido_por, itens, vendidos`;
-    let rs;
-    if (termo) {
+    const fx = termo ? null : faixaDias(d);
+    let rs, cortou = false;
+    if (fx) {
+      // pede um a mais que o teto: se vier, a faixa tem mais pedidos do que cabe e a resposta avisa (os mais antigos ficaram de fora)
+      rs = await q(`select ${cols} from separacoes where status = 'SEPARADO' and ${sqlFaixa('coalesce(separado_em, conferido_em)', 1, 2)}
+                    order by coalesce(separado_em, conferido_em) desc limit ${SEPARADOS_MAX + 1}`, [fx.de, fx.ate]);
+      if (rs.length > SEPARADOS_MAX) { cortou = true; rs = rs.slice(0, SEPARADOS_MAX); }
+    } else if (termo) {
       const like = '%' + termo.toLowerCase().replace(/[\\%_]/g, c => '\\' + c) + '%';
       rs = await q(`select ${cols} from separacoes where status = 'SEPARADO' and (numero = $1 or upper(numero_loja) = upper($1) or lower(cliente) like $2)
                     order by coalesce(separado_em, conferido_em) desc nulls last limit 100`, [termo, like]);
     } else {
       const dias = Math.min(90, Math.max(1, Number(d && d.dias) || 90));
       rs = await q(`select ${cols} from separacoes where status = 'SEPARADO' and coalesce(separado_em, conferido_em) > now() - make_interval(days => $1)
-                    order by coalesce(separado_em, conferido_em) desc limit 5000`, [dias]);
+                    order by coalesce(separado_em, conferido_em) desc limit ${SEPARADOS_MAX}`, [dias]);
     }
     { const cn = await canonMapa(); for (const r of rs) r.vendidos = await vendidosCanon(lista(r.vendidos), cn); } // o mapa é lido uma vez só
-    return rs.map(r => { const it = lista(r.itens);
+    const l = rs.map(r => { const it = lista(r.itens);
       return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, usuario: r.usuario || '', transportadora: transpMarket(r.transportadora, r.numero_loja),
         separadoEm: r.separado_em || r.conferido_em, conferidoEm: r.conferido_em || null, conferidoPor: r.conferido_por || '', linhas: it.length, unidades: it.reduce((t, l) => t + l.qtd, 0), vendidos: lista(r.vendidos) }; });
+    // faixa cortada no teto: em vez da lista pura, { lista, cortou, desde } (desde = o mais antigo que veio), para a tela avisar
+    return cortou ? { lista: l, cortou: true, desde: l[l.length - 1].separadoEm } : l;
   }
   // Medidas cadastradas no WMS e os produtos vendidos nos pedidos dos últimos 30 dias (a tela mostra quais estão sem medida)
   const skuMed = x => String(x || '').replace(/\s+/g, '').toUpperCase();
@@ -2970,7 +3000,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         guardarRecebimento: d => guardarRecebimento(u, d),
         quantidadeEndereco: d => quantidadeEndereco(u, d),
         etiquetas: d => etiquetas(d),
-        separados: async d => soDoUsuario(u, await separados(d)),
+        separados: async d => { const r = await separados(d); return Array.isArray(r) ? soDoUsuario(u, r) : { ...r, lista: soDoUsuario(u, r.lista) }; },
         medidas: () => medidas(),
         separacao: async d => { const r = await listaSeparacao(d); return { ...r, pedidos: soDoUsuario(u, r.pedidos), pendencias: soDoUsuario(u, r.pendencias || []), soTransp: u.transp || null }; },
         abrirSeparacao: d => abrirSeparacao(u, d),

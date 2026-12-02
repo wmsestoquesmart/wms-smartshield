@@ -1754,6 +1754,97 @@ await t('faltou na prateleira: grava o que pegou, registra a falta, põe na cont
   await sql`delete from produto_enderecos where endereco=${E}`;
   await sql`delete from config where chave like 'CONTAGEM_2%'`;
 });
+await t('faixa de dias (de, ate) nos históricos e nos separados: as duas pontas contam e data ruim é recusada', async () => {
+  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const dia = n => new Date(Date.parse(hoje + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const de = dia(-120), ate = dia(-118), nome = adm.usuario.nome;
+  // 4 momentos em volta da faixa (horário de Brasília): 1 s antes do 1º dia, o 1º instante dele, o último segundo do último dia e o 1º instante do dia seguinte
+  const [b] = await sql`select (${de}::date::timestamp at time zone 'America/Sao_Paulo') as i, ((${ate}::date + 1)::timestamp at time zone 'America/Sao_Paulo') as f`;
+  const T = [['FX-ANTES', new Date(b.i.getTime() - 1000)], ['FX-INI', b.i], ['FX-FIM', new Date(b.f.getTime() - 1000)], ['FX-DEPOIS', b.f]];
+  for (const [cod, quando] of T) {
+    await sql`insert into movimentos(data, usuario, tipo, motivo, codigo, nome, quantidade, status) values (${quando}, ${nome}, 'SAIDA', 'Uso interno', ${cod}, ${cod}, 1, 'OK'), (${quando}, ${nome}, 'ENTRADA', 'Compra', ${cod}, ${cod}, 1, 'OK')`;
+    await sql`insert into contagens(id, data, usuario, codigo, nome, status) values (${cod}, ${quando}, ${nome}, ${cod}, ${cod}, 'OK')`;
+    await sql`insert into separacoes(pedido_id, numero, cliente, status, separado_em, criado_em) values (${cod}, ${cod}, 'Cliente da faixa', 'SEPARADO', ${quando}, ${quando})`;
+  }
+  const cods = (l, k = 'codigo') => l.map(x => x[k]).filter(x => String(x).startsWith('FX-')).sort();
+  const dentro = ['FX-FIM', 'FX-INI'];
+  for (const acao of ['minhasSaidas', 'ultimosEstoque', 'historicoContagens']) {
+    const l = ok(await api(acao, { de, ate, limite: 100 }, adm.sessao), acao);
+    assert.deepEqual(cods(l), dentro, acao + ': o primeiro e o último dia contam; a véspera e o dia seguinte não');
+    assert.equal(l.length, 2, acao + ': só o que é da faixa');
+    assert.deepEqual(cods(ok(await api(acao, { de, ate, periodo: 'hoje', limite: 100 }, adm.sessao))), dentro, acao + ': a faixa vale mais que o período pronto');
+    assert.deepEqual(cods(ok(await api(acao, { de: ate, ate, limite: 100 }, adm.sessao))), ['FX-FIM'], acao + ': um dia só');
+    assert.deepEqual(cods(ok(await api(acao, { de, ate, limite: 100 }, op.sessao))), [], acao + ': operador continua vendo só o que é dele');
+    assert.equal(cods(ok(await api(acao, { limite: 100, periodo: '30' }, adm.sessao))).length, 0, acao + ': sem faixa, o período pronto continua valendo');
+    ok(await api(acao, { de: dia(-2), ate: dia(40), limite: 5 }, adm.sessao), acao + ': "até" no futuro vira hoje');
+    assert.match((await api(acao, { de: ate, ate: de }, adm.sessao)).erro, /inicial/, acao);
+    assert.match((await api(acao, { de: dia(-400), ate: hoje }, adm.sessao)).erro, /1 ano/, acao);
+    for (const ruim of ['2026-13-45', '2026-02-30', '02/12/2026', 20261202, "2026-01-01'; drop table movimentos;--", "2026-01-01' or '1'='1", { x: 1 }])
+      assert.match((await api(acao, { de: ruim, ate: hoje }, adm.sessao)).erro, /inválidas/, acao + ': ' + JSON.stringify(ruim));
+    assert.match((await api(acao, { de }, adm.sessao)).erro, /inválidas/, acao + ': só uma ponta não vale');
+    assert.match((await api(acao, { ate: "'; delete from contagens;--" }, adm.sessao)).erro, /inválidas/, acao);
+    // a borda do limite: 366 dias (1 ano) passa, 367 não
+    ok(await api(acao, { de: dia(-365), ate: hoje, limite: 5 }, adm.sessao), acao + ': 366 dias passa');
+    assert.match((await api(acao, { de: dia(-366), ate: hoje }, adm.sessao)).erro, /1 ano/, acao + ': 367 dias recusa');
+    // ano que o banco não aceita (0000) é recusado antes de chegar nele
+    for (const ruim of ['0000-01-01', '1999-12-31'])
+      assert.match((await api(acao, { de: ruim, ate: ruim }, adm.sessao)).erro, /inválidas/, acao + ': ' + ruim);
+    // aparelho adiantado na virada do dia: "hoje" dele (amanhã aqui) vira o hoje do servidor, sem erro
+    ok(await api(acao, { de: dia(1), ate: dia(1), limite: 5 }, adm.sessao), acao + ': dia de amanhã vira hoje');
+    // faixa + limite: vêm as mais novas da faixa
+    assert.deepEqual(cods(ok(await api(acao, { de, ate, limite: 1 }, adm.sessao))), ['FX-FIM'], acao + ': com limite, a mais nova da faixa');
+  }
+  // o operador vê, dentro da faixa, só o que é dele
+  { const meio = new Date(b.i.getTime() + 3600e3), nop = op.usuario.nome;
+    await sql`insert into movimentos(data, usuario, tipo, motivo, codigo, nome, quantidade, status) values (${meio}, ${nop}, 'SAIDA', 'Uso interno', 'FX-OP', 'FX-OP', 1, 'OK'), (${meio}, ${nop}, 'ENTRADA', 'Compra', 'FX-OP', 'FX-OP', 1, 'OK')`;
+    await sql`insert into contagens(id, data, usuario, codigo, nome, status) values ('FX-OP', ${meio}, ${nop}, 'FX-OP', 'FX-OP', 'OK')`;
+    for (const acao of ['minhasSaidas', 'ultimosEstoque', 'historicoContagens']) {
+      assert.deepEqual(cods(ok(await api(acao, { de, ate, limite: 100 }, op.sessao))), ['FX-OP'], acao + ': operador vê só o dele na faixa');
+      assert.deepEqual(cods(ok(await api(acao, { de, ate, limite: 100 }, adm.sessao))), ['FX-FIM', 'FX-INI', 'FX-OP'], acao + ': admin vê de todos');
+    }
+    await sql`delete from movimentos where codigo = 'FX-OP'`; await sql`delete from contagens where codigo = 'FX-OP'`; }
+  // indicadores usa a mesma regra
+  { const bi = ok(await api('indicadores', { de: dia(-365), ate: hoje }, adm.sessao)); assert.equal(bi.dias, 366);
+    assert.match((await api('indicadores', { de: dia(-366), ate: hoje }, adm.sessao)).erro, /1 ano/);
+    assert.match((await api('indicadores', { de: hoje }, adm.sessao)).erro, /inválidas/, 'indicadores: só uma ponta não vale');
+    assert.match((await api('indicadores', { de: '0000-01-01', ate: '0000-01-01' }, adm.sessao)).erro, /inválidas/);
+    assert.equal(ok(await api('indicadores', { de: dia(1), ate: dia(1) }, adm.sessao)).dias, 1, 'indicadores: amanhã vira hoje'); }
+  // separados: a faixa traz o que foi separado naqueles dias, mesmo com mais de 90 dias
+  assert.deepEqual(cods(ok(await api('separados', { de, ate }, adm.sessao)), 'id'), dentro, 'separados: as duas pontas contam');
+  assert.equal(ok(await api('separados', { de, ate }, adm.sessao)).length, 2, 'separados: só os da faixa');
+  assert.deepEqual(cods(ok(await api('separados', { de: ate, ate }, adm.sessao)), 'id'), ['FX-FIM']);
+  assert.equal(cods(ok(await api('separados', {}, adm.sessao)), 'id').length, 0, 'sem faixa: só os últimos 90 dias');
+  assert.equal(cods(ok(await api('separados', { termo: 'Cliente da faixa', de: hoje, ate: hoje }, adm.sessao)), 'id').length, 4, 'com busca, vale a busca');
+  assert.match((await api('separados', { de: ate, ate: de }, adm.sessao)).erro, /inicial/);
+  assert.match((await api('separados', { de: dia(-400), ate: hoje }, adm.sessao)).erro, /1 ano/);
+  for (const ruim of ['2026-13-45', '2026-02-30', "2026-01-01'; drop table separacoes;--", "2026-01-01') or (1=1"])
+    assert.match((await api('separados', { de: ruim, ate: hoje }, adm.sessao)).erro, /inválidas/, 'separados: ' + ruim);
+  ok(await api('separados', { de: dia(-365), ate: hoje }, adm.sessao), 'separados: 366 dias passa');
+  assert.match((await api('separados', { de: dia(-366), ate: hoje }, adm.sessao)).erro, /1 ano/, 'separados: 367 dias recusa');
+  assert.match((await api('separados', { de: '0000-01-01', ate: '0000-01-01' }, adm.sessao)).erro, /inválidas/);
+  // teto de 5.000 pedidos: com 5.000 vem a lista inteira; com 5.001 a resposta avisa que cortou e desde quando (ficam os mais novos)
+  { const dc = dia(-200);
+    await sql`insert into separacoes(pedido_id, numero, cliente, status, separado_em, criado_em)
+      select 'FXC-' || g, 'FXC-' || g, 'Cliente do corte', 'SEPARADO', t.t + g * interval '1 second', t.t from generate_series(1, 5000) g, (select (${dc}::date::timestamp at time zone 'America/Sao_Paulo') + interval '6 hours' as t) t`;
+    const cheia = ok(await api('separados', { de: dc, ate: dc }, adm.sessao));
+    assert.ok(Array.isArray(cheia) && cheia.length === 5000, '5.000 pedidos: lista inteira, sem aviso');
+    await sql`insert into separacoes(pedido_id, numero, cliente, status, separado_em, criado_em)
+      select 'FXC-0', 'FXC-0', 'Cliente do corte', 'SEPARADO', (${dc}::date::timestamp at time zone 'America/Sao_Paulo') + interval '6 hours', now()`;
+    const c = ok(await api('separados', { de: dc, ate: dc }, adm.sessao));
+    assert.equal(c.cortou, true, '5.001 pedidos: avisa que cortou'); assert.equal(c.lista.length, 5000);
+    assert.ok(!c.lista.some(x => x.id === 'FXC-0'), 'o mais antigo ficou de fora'); assert.equal(c.lista[0].id, 'FXC-5000');
+    assert.equal(new Date(c.desde).getTime(), new Date(c.lista[4999].separadoEm).getTime(), 'desde = o mais antigo que veio');
+    // usuário com transportadoras restritas: a resposta cortada continua filtrada e com o aviso
+    ok(await api('salvarUsuario', { id: op.usuario.id, transportadoras: ['Correios'] }, adm.sessao));
+    const co = ok(await api('separados', { de: dc, ate: dc }, op.sessao)); assert.equal(co.cortou, true); assert.equal(co.lista.length, 0);
+    ok(await api('salvarUsuario', { id: op.usuario.id, transportadoras: null }, adm.sessao));
+    await sql`delete from separacoes where pedido_id like 'FXC-%'`; }
+  // nada foi apagado pelas tentativas
+  assert.equal((await sql`select count(*)::int n from movimentos where codigo like 'FX-%'`)[0].n, 8);
+  assert.equal((await sql`select count(*)::int n from contagens where codigo like 'FX-%'`)[0].n, 4);
+  assert.equal((await sql`select count(*)::int n from separacoes where pedido_id like 'FX-%'`)[0].n, 4);
+  await sql`delete from movimentos where codigo like 'FX-%'`; await sql`delete from contagens where codigo like 'FX-%'`; await sql`delete from separacoes where pedido_id like 'FX-%'`;
+});
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');

@@ -1940,9 +1940,37 @@ html[data-theme=dark] .btn:disabled{opacity:.62}
 .cx3d-corpo>*{flex-shrink:0}
 .cx3d-palco{height:clamp(300px,52vh,480px)}
 
-/* filtro de período: faixa de dias */
-.fl-faixa{display:flex;gap:10px;flex-wrap:wrap}.fl-faixa label{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px}
-.fl-faixa input[type=date]{min-height:48px;padding:0 12px;border:1.5px solid var(--line,#d0d5dd);border-radius:12px;font:inherit;font-weight:600;background:var(--card,#fff);color:inherit}
+/* filtro de período: "Escolher os dias…" abre um calendário do WMS (faixa de dias num mês só) */
+.fl-op-cal .fl-ch{flex:none;display:grid;color:var(--mute);transition:transform var(--m-in) ease}.fl-op-cal .fl-ch svg{width:18px;height:18px}
+.fl-op-cal[aria-expanded=true] .fl-ch{transform:rotate(180deg)}
+.fl-op-cal[aria-expanded=true]{border-radius:14px 14px 0 0}
+.fl-op-cal .fl-n{background:var(--card);color:var(--acc-text)}
+.cal{padding:12px 4px;border:1px solid var(--acc-line);border-top:0;border-radius:0 0 14px 14px;background:var(--card);animation:cal-abre .18s ease-out}
+.cal.cal-neutro{border-color:var(--line)}
+@keyframes cal-abre{from{opacity:0;transform:translateY(-4px)}}
+.cal-res{margin:0 8px 10px;padding:10px 12px;border-radius:12px;background:var(--card2);color:var(--ink);font:500 15px var(--font);text-align:center;font-variant-numeric:tabular-nums}.cal-res b{font-weight:800}
+.cal-nav{display:flex;align-items:center;gap:8px;max-width:364px;margin:0 auto 4px;padding:0 4px}
+.cal-mes{flex:1;text-align:center;font:800 16px var(--font)}.cal-mes::first-letter{text-transform:uppercase}
+.cal-seta{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:12px;background:var(--card2);color:var(--ink);cursor:pointer}.cal-seta svg{width:20px;height:20px}
+.cal-seta:not(:disabled):hover{background:var(--hover-bg)}.cal-seta:not(:disabled):active{transform:scale(.95)}.cal-seta:disabled{opacity:.35;cursor:default}
+.cal-sem,.cal-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:364px;margin:0 auto}
+.cal-sem span{padding:6px 0 4px;text-align:center;font:800 12px var(--font);letter-spacing:.06em;color:var(--mute)}
+.cal-grade{row-gap:2px}
+.cal-d{--fx:color-mix(in srgb,var(--acc-text) 18%,transparent);height:44px;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:600 15px var(--font);font-variant-numeric:tabular-nums;cursor:pointer;display:grid;place-items:center}
+.cal-d span{width:min(100%,44px);height:40px;display:grid;place-items:center;border-radius:12px;transition:background-color var(--m-out) ease}
+@media (hover:hover) and (pointer:fine){.cal-d:not(:disabled):hover span{background:var(--hover-bg)}}
+.cal-d:disabled{color:var(--mute);opacity:.4;cursor:default}
+.cal-d.hoje span{box-shadow:inset 0 0 0 1.5px var(--acc-line);font-weight:800}
+.cal-d.meio{background:linear-gradient(var(--fx),var(--fx)) center/100% 40px no-repeat}
+.cal-d.ini{background:linear-gradient(90deg,transparent 50%,var(--fx) 50%) center/100% 40px no-repeat}
+.cal-d.fim{background:linear-gradient(90deg,var(--fx) 50%,transparent 50%) center/100% 40px no-repeat}
+.cal-d.ini.fim,.cal-d.so,.cal-d.ini:nth-child(7n),.cal-d.fim:nth-child(7n+1){background:none}
+.cal-d.meio:nth-child(7n+1){border-radius:12px 0 0 12px}.cal-d.meio:nth-child(7n){border-radius:0 12px 12px 0}
+.cal-d:is(.ini,.fim,.so) span,.cal-d:is(.ini,.fim,.so):hover span{background:var(--acc);color:var(--acc-ink);font-weight:800;box-shadow:inset 0 0 0 1px var(--acc-border)}
+.cal-d:focus-visible{outline:none}.cal-d:focus-visible span{outline:2px solid var(--acc-text);outline-offset:2px}
+.cal-aviso{display:flex;gap:8px;align-items:flex-start;margin:10px 8px 0;padding:10px 12px;border-radius:12px;background:var(--bad-bg);color:var(--bad);font:600 14px var(--font)}.cal-aviso svg{width:18px;height:18px;flex:none;margin-top:1px}
+.cal-dica{margin:10px 8px 0;font-size:13px;color:var(--mute);text-align:center}
+@media (prefers-reduced-motion:reduce){.cal{animation:none}.fl-op-cal .fl-ch,.cal-d span{transition:none}.cal-seta:active{transform:none}}
 /* câmera: aviso do que foi lido, em cima da imagem */
 .cam-abrindo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 16px var(--font);opacity:.85;pointer-events:none}
 .cam-painel .cp-lista{display:flex;flex-direction:column;gap:3px;max-height:34vh;overflow-y:auto;overscroll-behavior:contain}
@@ -2377,7 +2405,9 @@ $('#menu').onclick = () => $('#gaveta').classList.contains('on') ? fecharMenu() 
 $('#scrim').onclick = fecharMenu;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharMenu(); });
 
-function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela); S.tela = tela; render(); window.scrollTo(0, 0); }
+function ir(tela, push = true) { if (push && S.tela !== tela) S.hist.push(S.tela);
+  if (tela === 'contagem' && S.tela !== 'contagem' && S.tela !== 'contar') HC_FAIXA = null; // a faixa do histórico vale enquanto a pessoa conta os itens; some ao chegar de outra tela
+  S.tela = tela; render(); window.scrollTo(0, 0); }
 $('#back').onclick = () => { S.tela = S.hist.pop() || 'home'; render(); };
 // App Android (APK): o botão voltar do celular fecha o aviso aberto, volta uma tela ou, no Início, minimiza o app
 try {
@@ -2660,9 +2690,17 @@ function caberHome() {
 }
 addEventListener('resize', () => { clearTimeout(caberHome.t); caberHome.t = setTimeout(caberHome, 150); });
 // movimentações (saídas + entradas/acertos) juntas, da mais nova para a mais antiga
-function buscarMovs(n) {
-  return Promise.all([call('minhasSaidas', { limite: n }), call('ultimosEstoque', { limite: Math.min(50, n) })]).then(([sai, ent]) =>
-    [...sai.map(m => ({ ...m, sinal: -1 })), ...ent.map(m => ({ ...m, sinal: Number(m.quantidade) < 0 ? -1 : 1 }))].sort((a, b) => new Date(b.data) - new Date(a.data)));
+// fx = { de, ate }: só os dias da faixa escolhida no filtro (o servidor corta pelo dia de Brasília)
+// A lista devolvida leva .cheio = true quando saídas ou entradas bateram no pedido (pode haver mais no servidor). Com faixa, a junção
+// vai só até onde as duas listas estão completas, para um dia antigo não aparecer só com as entradas.
+function buscarMovs(n, fx) {
+  const ne = fx ? n : Math.min(50, n);
+  return Promise.all([call('minhasSaidas', { limite: n, ...(fx || {}) }), call('ultimosEstoque', { limite: ne, ...(fx || {}) })]).then(([sai, ent]) => {
+    let l = [...sai.map(m => ({ ...m, sinal: -1 })), ...ent.map(m => ({ ...m, sinal: Number(m.quantidade) < 0 ? -1 : 1 }))].sort((a, b) => new Date(b.data) - new Date(a.data));
+    const cheias = [sai.length >= n ? sai : null, ent.length >= ne ? ent : null].filter(Boolean);
+    if (fx && cheias.length) { const corte = Math.max(...cheias.map(x => +new Date(x[x.length - 1].data))); l = l.filter(m => +new Date(m.data) >= corte); }
+    l.cheio = cheias.length > 0; return l;
+  });
 }
 // hora curta: hoje "12:15", ontem "ontem 12:15", antes "17/11"
 function quandoMov(x) {
@@ -2681,39 +2719,125 @@ function linhaMov(m, semDia) {
 // ---- Botão "Filtros": mostra o filtro escolhido no próprio botão e abre um painel (no celular sobe de baixo).
 // grupos: [{ id, titulo, multi, opcoes: [[valor, rótulo, contagem]], valor, padrao }]. aoMudar(estado) roda a cada toque.
 // Multi: o valor '' é "todas" (limpa as outras).
+// Período com faixa de dias: { tipo: 'periodo', opcoes, valor, padrao, maxDias, min }. O valor é um dos períodos prontos (texto)
+// ou uma faixa { de, ate } (dias de Brasília, AAAA-MM-DD, os dois contam), escolhida no calendário de "Escolher os dias…".
 // períodos do filtro dos históricos (saídas e entradas)
 const PER_HIST = [['', 'Todas'], ['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
 function filtroBtn(id, resumo, ativo) {
   return `<button type="button" class="btn-filtro${ativo ? ' on' : ''}" id="${id}" aria-haspopup="dialog" aria-label="Filtros${resumo ? ': ' + esc(resumo) : ''}">${ic('filtro')}<span class="fb-rot">Filtros</span>${resumo ? `<span class="fb-val">${esc(resumo)}</span>` : ''}${ativo ? '<i class="fb-pto" aria-hidden="true"></i>' : ''}</button>`;
 }
+// ---- faixa de dias dos filtros de período
+const ehFaixa = v => !!v && typeof v === 'object' && !!v.de && !!v.ate;
+const diaMais = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const diasFaixa = f => Math.round((Date.parse(f.ate) - Date.parse(f.de)) / 864e5) + 1;
+const dmBR = (d, ano) => d.slice(8, 10) + '/' + d.slice(5, 7) + (ano ? '/' + d.slice(2, 4) : '');
+// "23/11 a 02/12" (com o ano quando não é o de agora: "23/11/25 a 02/01/26"); um dia só: "02/12"
+function faixaTxt(f) { const a = diaSP().slice(0, 4), ano = f.de.slice(0, 4) !== a || f.ate.slice(0, 4) !== a; return f.de === f.ate ? dmBR(f.de, ano) : `${dmBR(f.de, ano)} a ${dmBR(f.ate, ano)}`; }
+const perRot = (per, ops) => ehFaixa(per) ? faixaTxt(per) : (ops.find(x => x[0] === per) || ['', ''])[1]; // o que o botão Filtros mostra
+const perArgs = per => ehFaixa(per) ? { de: per.de, ate: per.ate } : { periodo: per }; // o que vai para o servidor
+const CAL_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+// Calendário de um mês para escolher uma faixa: 1º toque = primeiro dia, 2º toque = último (antes do 1º, inverte); tocar de novo recomeça.
+// c guarda o estado entre os desenhos: { ini, fim, mes: 'AAAA-MM', foco, aviso }. o: { max (hoje), min, maxDias, nota, aoEscolher({ de, ate }) }.
+// Teclado: setas andam pelos dias, Home/End na semana, PageUp/PageDown trocam o mês, Enter ou espaço escolhe.
+function calendarioFaixa(box, c, o) {
+  const hoje = o.max || diaSP(), min = o.min || '', maxDias = o.maxDias || 366;
+  const limTxt = maxDias === 365 || maxDias === 366 ? '1 ano' : `${maxDias} dias`;
+  const mesDe = d => d.slice(0, 7), fora = d => d > hoje || (!!min && d < min);
+  const nomeDia = d => `${Number(d.slice(8))} de ${CAL_MES[Number(d.slice(5, 7)) - 1]} de ${d.slice(0, 4)}`;
+  const mesMais = (m, n) => { const t = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+  const noMes = (d, n) => { const m = mesMais(mesDe(d), n), ult = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate(); return `${m}-${String(Math.min(Number(d.slice(8)), ult)).padStart(2, '0')}`; };
+  if (!c.mes) c.mes = mesDe(c.fim || c.ini || hoje);
+  const comAno = d => d.slice(0, 4) !== hoje.slice(0, 4);
+  const resumo = () => c.ini && c.fim ? `${c.ini === c.fim ? `Dia ${dmBR(c.ini, comAno(c.ini))}` : `De ${dmBR(c.ini, comAno(c.ini) || comAno(c.fim))} a ${dmBR(c.fim, comAno(c.ini) || comAno(c.fim))}`} · <b>${plural(diasFaixa({ de: c.ini, ate: c.fim }), 'dia', 'dias')}</b>`
+    : c.ini ? `Começa em <b>${dmBR(c.ini, comAno(c.ini))}</b>. Agora toque no último dia${o.valendo && o.valendo() ? `. Até lá, continua valendo ${esc(o.valendo())}` : ''}` : 'Toque no primeiro dia';
+  // pinta a faixa nos dias (com "ate" = onde o mouse está, mostra como vai ficar antes do 2º toque)
+  const pinta = ate => {
+    let a = c.ini, b = c.fim || (c.ini && ate && ate !== c.ini && !fora(ate) ? ate : null); if (a && b && b < a) [a, b] = [b, a];
+    box.querySelectorAll('.cal-d').forEach(el => { const d = el.dataset.dia, marcado = d === c.ini || d === c.fim, meio = !!a && !!b && d > a && d < b;
+      el.classList.toggle('ini', !!b && d === a); el.classList.toggle('fim', !!b && d === b); el.classList.toggle('meio', meio); el.classList.toggle('so', !b && d === c.ini);
+      el.setAttribute('aria-pressed', marcado ? 'true' : 'false');
+      el.setAttribute('aria-label', nomeDia(d) + (d === hoje ? ', hoje' : '') + (c.ini && c.fim && c.ini === c.fim && marcado ? ', dia escolhido' : d === c.ini ? ', primeiro dia' : d === c.fim ? ', último dia' : c.fim && meio ? ', dentro da faixa' : '')); });
+  };
+  const desenha = focar => {
+    const y = Number(c.mes.slice(0, 4)), m = Number(c.mes.slice(5, 7)), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), dow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+    const dias = Array.from({ length: n }, (_, i) => `${c.mes}-${String(i + 1).padStart(2, '0')}`);
+    const foco = [c.foco, c.fim, c.ini, hoje].find(d => d && mesDe(d) === c.mes && !fora(d)) || dias.find(d => !fora(d)) || dias[0];
+    box.innerHTML = `<p class="cal-res" aria-live="polite">${resumo()}</p>
+      <div class="cal-nav"><button type="button" class="cal-seta" data-cm="-1" aria-label="Mês anterior"${min && c.mes <= mesDe(min) ? ' disabled' : ''}>${ic('chevron-left')}</button>
+        <b class="cal-mes">${CAL_MES[m - 1]} de ${y}</b>
+        <button type="button" class="cal-seta" data-cm="1" aria-label="Próximo mês"${c.mes >= mesDe(hoje) ? ' disabled' : ''}>${ic('chevron-right')}</button></div>
+      <div class="cal-sem" aria-hidden="true">${[...'DSTQQSS'].map(x => `<span>${x}</span>`).join('')}</div>
+      <div class="cal-grade" role="group" aria-label="Dias de ${CAL_MES[m - 1]} de ${y}">${'<i></i>'.repeat(dow)}${dias.map(d =>
+        `<button type="button" class="cal-d${d === hoje ? ' hoje' : ''}" data-dia="${d}" tabindex="${d === foco ? 0 : -1}"${fora(d) ? ' disabled' : ''}><span>${Number(d.slice(8))}</span></button>`).join('')}</div>
+      ${c.aviso ? `<p class="cal-aviso" role="alert">${ic('alerta')}<span>${esc(c.aviso)}</span></p>` : ''}
+      <p class="cal-dica">${esc(o.nota || `O primeiro e o último dia contam. Até ${limTxt}.`)}</p>`;
+    pinta();
+    const grade = box.querySelector('.cal-grade');
+    box.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { c.mes = mesMais(c.mes, Number(b.dataset.cm)); c.foco = null; desenha(b.dataset.cm); });
+    grade.onclick = e => { const b = e.target.closest('.cal-d'); if (!b || b.disabled) return; const d = b.dataset.dia; c.foco = d;
+      if (!c.ini || c.fim) { c.ini = d; c.fim = null; c.aviso = ''; }
+      else { const a = d < c.ini ? d : c.ini, z = d < c.ini ? c.ini : d;
+        if (diasFaixa({ de: a, ate: z }) > maxDias) c.aviso = `Dá para escolher até ${limTxt} de uma vez. Toque num último dia mais perto de ${dmBR(c.ini, comAno(c.ini))}.`;
+        else { c.ini = a; c.fim = z; c.aviso = ''; } }
+      if (c.ini && c.fim) o.aoEscolher({ de: c.ini, ate: c.fim }); else desenha('dia'); };
+    // com mouse (não no toque): mostra como a faixa vai ficar antes do 2º clique
+    const comMouse = !!window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    grade.onmouseover = e => { const b = e.target.closest('.cal-d'); if (!comMouse || !b || b.disabled || !c.ini || c.fim) return; const d = b.dataset.dia;
+      pinta(diasFaixa(d < c.ini ? { de: d, ate: c.ini } : { de: c.ini, ate: d }) > maxDias ? null : d); };
+    grade.onmouseleave = () => { if (c.ini && !c.fim) pinta(); };
+    grade.onkeydown = e => { const b = e.target.closest('.cal-d'); if (!b) return; const d = b.dataset.dia, sem = new Date(d + 'T12:00:00Z').getUTCDay();
+      let t = { ArrowLeft: diaMais(d, -1), ArrowRight: diaMais(d, 1), ArrowUp: diaMais(d, -7), ArrowDown: diaMais(d, 7), Home: diaMais(d, -sem), End: diaMais(d, 6 - sem) }[e.key];
+      if (e.key === 'PageUp') t = noMes(d, -1); if (e.key === 'PageDown') t = noMes(d, 1);
+      if (!t) return; e.preventDefault();
+      if (t > hoje) t = hoje; if (min && t < min) t = min; if (t === d) return;
+      c.foco = t;
+      if (mesDe(t) !== c.mes) { c.mes = mesDe(t); desenha('dia'); }
+      else { b.tabIndex = -1; const nb = grade.querySelector(`[data-dia="${t}"]`); nb.tabIndex = 0; nb.focus(); } };
+    if (focar) { const b = focar === 'dia' ? null : box.querySelector(`[data-cm="${focar}"]`); (b && !b.disabled ? b : grade.querySelector('[tabindex="0"]')).focus(); }
+    const av = box.querySelector('.cal-aviso'); if (av) av.scrollIntoView({ block: 'nearest' }); // o aviso fica abaixo da grade: no celular, rola até ele
+  };
+  desenha(o.focar ? 'dia' : null);
+}
 function abrirFiltros(grupos, aoMudar) {
   let d = $('#filtros'); if (!d) { d = document.createElement('dialog'); d.id = 'filtros'; d.setAttribute('aria-labelledby', 'filtrost'); document.body.appendChild(d); }
-  const st = Object.fromEntries(grupos.map(g => [g.id, g.multi ? new Set(g.valor) : g.tipo === 'faixa' ? { ...g.valor } : g.valor]));
-  const saida = () => Object.fromEntries(grupos.map(g => [g.id, g.multi ? [...st[g.id]] : g.tipo === 'faixa' ? { ...st[g.id] } : st[g.id]]));
-  const muda = () => { const o = aoMudar(saida()); if (o) Object.assign(st, o); }; // quem recebe pode devolver valores para a janela mostrar (ex.: escolher datas desmarca o "Últimos 30 dias")
+  const copia = v => ehFaixa(v) ? { de: v.de, ate: v.ate } : v;
+  const st = Object.fromEntries(grupos.map(g => [g.id, g.multi ? new Set(g.valor) : copia(g.valor)]));
+  // calendário de cada grupo de período: aberto já com a faixa quando ela é o filtro de agora
+  const cal = Object.fromEntries(grupos.filter(g => g.tipo === 'periodo').map(g => [g.id, ehFaixa(g.valor) ? { aberto: true, ini: g.valor.de, fim: g.valor.ate } : { aberto: false }]));
+  const saida = () => Object.fromEntries(grupos.map(g => [g.id, g.multi ? [...st[g.id]] : copia(st[g.id])]));
+  const muda = () => { const o = aoMudar(saida()); if (o) Object.assign(st, o); }; // quem recebe pode devolver valores para a janela mostrar
   const fechar = () => { d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
-  const draw = () => {
+  const draw = focoDia => {
+    const corpo = d.querySelector('.fl-corpo'), rolado = corpo ? corpo.scrollTop : 0;
     d.innerHTML = `<div class="mv-cab"><h2 id="filtrost">Filtros</h2><button type="button" class="mv-x" id="ffecha" aria-label="Fechar">${ic('x')}</button></div>
-      <div class="fl-corpo">${grupos.map(g => g.tipo === 'faixa' ? `<div class="fl-g"><h3>${esc(g.titulo)}</h3><div class="note">${esc(g.nota || 'Escolha o primeiro e o último dia.')}</div>
-        <div class="fl-faixa"><label>De<input type="date" data-ff="de" value="${esc(st[g.id].de || '')}" max="${esc(g.max || '')}"></label><label>Até<input type="date" data-ff="ate" value="${esc(st[g.id].ate || '')}" max="${esc(g.max || '')}"></label></div></div>`
-        : `<div class="fl-g"><h3>${esc(g.titulo)}</h3>${g.multi ? '<div class="note">Pode marcar mais de uma.</div>' : ''}
+      <div class="fl-corpo">${grupos.map(g => { const c = cal[g.id], fx = !!c && ehFaixa(st[g.id]), noCal = fx; // marcado é o que está valendo: "Escolher os dias" só com a faixa completa
+        return `<div class="fl-g"><h3>${esc(g.titulo)}</h3>${g.multi ? '<div class="note">Pode marcar mais de uma.</div>' : ''}
         <div class="fl-ops" role="${g.multi ? 'group' : 'radiogroup'}" aria-label="${esc(g.titulo)}">${(typeof g.opcoes === 'function' ? g.opcoes() : g.opcoes).map(([v, t, n]) => {
-          const on = g.multi ? (v === '' ? !st[g.id].size : st[g.id].has(v)) : st[g.id] === v;
+          const on = g.multi ? (v === '' ? !st[g.id].size : st[g.id].has(v)) : !noCal && st[g.id] === v;
           return `<button type="button" class="fl-op${on ? ' on' : ''}" role="${g.multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-fg="${esc(g.id)}" data-fv="${esc(v)}">
-            <span class="fl-mk">${on ? ic('check') : ''}</span><span class="fl-t">${esc(t)}</span>${n !== undefined && n !== null ? `<span class="fl-n">${n}</span>` : ''}</button>`; }).join('')}</div></div>`).join('')}</div>
+            <span class="fl-mk">${on ? ic('check') : ''}</span><span class="fl-t">${esc(t)}</span>${n !== undefined && n !== null ? `<span class="fl-n">${n}</span>` : ''}</button>`; }).join('')}${c ? `
+          <button type="button" class="fl-op fl-op-cal${noCal ? ' on' : ''}" role="radio" aria-checked="${noCal}" aria-expanded="${c.aberto}" data-fcal="${esc(g.id)}">
+            <span class="fl-mk">${noCal ? ic('check') : ''}</span><span class="fl-t">${fx ? esc(faixaTxt(st[g.id])) : 'Escolher os dias…'}</span>${fx ? `<span class="fl-n">${plural(diasFaixa(st[g.id]), 'dia', 'dias')}</span>` : ''}<span class="fl-ch">${ic('chevron-down')}</span></button>` : ''}</div>
+        ${c && c.aberto ? `<div class="cal${noCal ? '' : ' cal-neutro'}" data-calbox="${esc(g.id)}" role="group" aria-label="Calendário: escolha o primeiro e o último dia"></div>` : ''}</div>`; }).join('')}</div>
       <div class="fl-pe"><button type="button" class="btn sec" id="flimpa">Limpar</button><button type="button" class="btn" id="flok">Pronto</button></div>`;
     $('#ffecha').onclick = fechar; $('#flok').onclick = fechar;
-    $('#flimpa').onclick = () => { grupos.forEach(g => { st[g.id] = g.multi ? new Set(g.padrao || []) : g.tipo === 'faixa' ? { ...g.padrao } : g.padrao; }); muda(); draw(); };
-    d.querySelectorAll('[data-ff]').forEach(i => i.onchange = () => {
-      const g = grupos.find(x => x.tipo === 'faixa'), f = st[g.id]; f[i.dataset.ff] = i.value;
-      if (f.de && f.ate && f.de > f.ate) { toast('A data inicial não pode ser depois da final.', 'bad'); return; }
-      if (f.de && f.ate) { muda(); draw(); const nb = d.querySelector(`[data-ff="${i.dataset.ff}"]`); if (nb) nb.focus(); } });
+    $('#flimpa').onclick = () => { grupos.forEach(g => { st[g.id] = g.multi ? new Set(g.padrao || []) : copia(g.padrao); if (cal[g.id]) cal[g.id] = { aberto: false }; }); muda(); draw(); const nb = $('#flimpa'); if (nb) nb.focus(); };
     d.querySelectorAll('[data-fg]').forEach(b => b.onclick = () => {
       const g = grupos.find(x => x.id === b.dataset.fg), v = b.dataset.fv;
       if (g.multi) { const s_ = st[g.id]; if (v === '') s_.clear(); else s_.has(v) ? s_.delete(v) : s_.add(v); } else st[g.id] = v;
+      if (cal[g.id]) cal[g.id] = { aberto: false }; // período pronto fecha o calendário e limpa a faixa
       muda(); draw();
       const nb = d.querySelector(`[data-fg="${CSS.escape(g.id)}"][data-fv="${CSS.escape(v)}"]`); if (nb) nb.focus();
     });
+    d.querySelectorAll('[data-fcal]').forEach(b => b.onclick = () => { const id = b.dataset.fcal, c = cal[id]; c.aberto = !c.aberto; c.aviso = '';
+      if (c.aberto && ehFaixa(st[id])) { c.ini = st[id].de; c.fim = st[id].ate; c.mes = null; } // reabre mostrando a faixa que está valendo
+      draw();
+      const nb = d.querySelector(`[data-fcal="${CSS.escape(id)}"]`); if (nb) nb.focus();
+      const cx = d.querySelector(`[data-calbox="${CSS.escape(id)}"]`); if (cx) cx.scrollIntoView({ block: 'nearest' }); });
+    d.querySelectorAll('[data-calbox]').forEach(box => { const g = grupos.find(x => x.id === box.dataset.calbox);
+      calendarioFaixa(box, cal[g.id], { max: diaSP(), min: g.min, maxDias: g.maxDias, nota: g.nota, focar: focoDia === g.id, valendo: () => ehFaixa(st[g.id]) ? faixaTxt(st[g.id]) : '',
+        aoEscolher: f => { st[g.id] = f; muda(); draw(g.id); } }); });
+    const novo = d.querySelector('.fl-corpo'); if (novo && rolado) novo.scrollTop = rolado;
   };
   d.oncancel = e => { e.preventDefault(); fechar(); }; d.onclick = e => { if (e.target === d) fechar(); };
   draw(); d.showModal(); setTimeout(() => { const f = d.querySelector('.fl-op.on') || $('#flok'); if (f) f.focus(); }, 50);
@@ -2734,15 +2858,22 @@ async function verMovimentos() {
     const hoje = new Date().toDateString(), v = l.filter(m => (filtro === 'todas' || (filtro === 'sai') === (m.sinal < 0)) && (per !== 'hoje' || new Date(m.data).toDateString() === hoje));
     let dia = '', h = '';
     v.forEach(m => { const dd = diaDe(m.data); if (dd !== dia) { dia = dd; h += `<div class="mv-dia">${esc(dd.charAt(0).toUpperCase() + dd.slice(1))}</div>`; } h += linhaMov(m, true); });
-    $('#mvlista').innerHTML = (h || `<div class="vazio">${per === 'hoje' ? 'Nenhuma movimentação hoje.' : 'Nenhuma movimentação aqui.'}</div>`) + (per !== 'hoje' && l.length >= n && n < 100 ? '<button type="button" class="btn sec mv-mais" id="mvmais">Carregar mais</button>' : '');
+    $('#mvlista').innerHTML = (h || `<div class="vazio">${per === 'hoje' ? 'Nenhuma movimentação hoje.' : ehFaixa(per) ? 'Nenhuma movimentação nesses dias.' : 'Nenhuma movimentação aqui.'}</div>`)
+      + (per !== 'hoje' && l.cheio && n < 100 ? '<button type="button" class="btn sec mv-mais" id="mvmais">Carregar mais</button>' : '')
+      + (ehFaixa(per) && n >= 100 && l.cheio ? '<p class="note" style="text-align:center">Mostrando as mais novas desses dias. Para ver as outras, escolha menos dias.</p>' : '');
     const mm = $('#mvmais'); if (mm) mm.onclick = () => { n = Math.min(100, n + 30); carregar(); };
   };
-  const carregar = async () => { try { l = await buscarMovs(n); draw(); } catch (e) { mostrarErro($('#mvlista'), e, carregar); } };
+  const carregar = async () => { const p = ehFaixa(per) ? per : null; // Hoje e Todas usam a mesma busca: só a resposta de uma faixa que já mudou é jogada fora
+    try { const r = await buscarMovs(n, p); if (p !== (ehFaixa(per) ? per : null)) return; l = r; draw(); } catch (e) { mostrarErro($('#mvlista'), e, carregar); } };
   const nomes = { todas: 'Todas', sai: 'Saídas', ent: 'Entradas' };
-  const barra = () => { $('#mvfbar').innerHTML = filtroBtn('mvfil', [per === 'hoje' ? 'Hoje' : '', filtro === 'todas' ? '' : nomes[filtro]].filter(Boolean).join(' · '), filtro !== 'todas' || per === 'hoje');
-    $('#mvfil').onclick = () => abrirFiltros([{ id: 'per', titulo: 'Período', opcoes: [['', 'Todas'], ['hoje', 'Hoje']], valor: per, padrao: '' },
+  const barra = () => { $('#mvfbar').innerHTML = filtroBtn('mvfil', [ehFaixa(per) ? faixaTxt(per) : per === 'hoje' ? 'Hoje' : '', filtro === 'todas' ? '' : nomes[filtro]].filter(Boolean).join(' · '), filtro !== 'todas' || !!per);
+    $('#mvfil').onclick = () => abrirFiltros([{ id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: [['', 'Todas'], ['hoje', 'Hoje']], valor: per, padrao: '' },
       { id: 'tipo', titulo: 'Tipo de movimentação', opcoes: Object.entries(nomes), valor: filtro, padrao: 'todas' }],
-      e => { filtro = e.tipo; per = e.per; store.set('wms_movs_per', per || null); barra(); draw(); }); };
+      e => { const era = per, igual = ehFaixa(e.per) && ehFaixa(era) && e.per.de === era.de && e.per.ate === era.ate; filtro = e.tipo; per = igual ? era : e.per;
+        if (!ehFaixa(per)) store.set('wms_movs_per', per || null); // a faixa de dias não fica guardada: ao reabrir, volta o período pronto
+        barra();
+        // faixa de dias: o servidor traz só aqueles dias (a lista de "Todas" tem só as últimas)
+        if (!igual && (ehFaixa(per) || ehFaixa(era))) { n = 30; l = []; $('#mvlista').innerHTML = esqLinhas(4); carregar(); } else draw(); }); };
   barra();
   d.showModal(); $('#mvfecha').focus();
   carregar();
@@ -3032,11 +3163,12 @@ function telaEstoque() {
   }
   async function historico() {
     try {
-      const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', (PER_HIST.find(x => x[0] === perHist) || ['', ''])[1], !!perHist);
-        $('#histper').onclick = () => abrirFiltros([{ id: 'per', titulo: 'Período', opcoes: PER_HIST, valor: perHist, padrao: '' }],
-          e => { perHist = e.per; store.set('wms_ent_per', perHist); limHist = 15; historico(); }); }
-      const h = await call('ultimosEstoque', { limite: limHist, periodo: perHist }); const el = $('#hist'); if (!el) return;
+      const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', perRot(perHist, PER_HIST), !!perHist);
+        $('#histper').onclick = () => abrirFiltros([{ id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: PER_HIST, valor: perHist, padrao: '' }],
+          e => { perHist = e.per; if (!ehFaixa(perHist)) store.set('wms_ent_per', perHist); limHist = 15; historico(); }); }
+      const h = await call('ultimosEstoque', { limite: limHist, ...perArgs(perHist) }); const el = $('#hist'); if (!el) return;
       el.innerHTML = h.length ? h.map(linhaEntrada).join('') : `<div class="note">${perHist ? 'Nenhuma entrada nesse período.' : 'Nenhuma ainda.'}</div>`;
+      if (perHist && perHist !== 'hoje' && limHist >= 100 && h.length >= 100) el.insertAdjacentHTML('beforeend', '<p class="note" style="text-align:center">Mostrando as 100 mais novas ' + (ehFaixa(perHist) ? 'desses dias' : 'do período') + '. Para ver as outras, escolha menos dias.</p>');
       const mais = $('#histmais'); if (mais) { mais.style.display = h.length < limHist || limHist >= 100 ? 'none' : ''; mais.onclick = () => { limHist = Math.min(100, limHist + 30); historico(); }; }
     } catch (e) {}
   }
@@ -3390,11 +3522,12 @@ function telaSaida() {
   async function historico() {
     try {
       const PER = PER_HIST;
-      const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', (PER.find(x => x[0] === perHist) || ['', ''])[1], !!perHist);
-        $('#histper').onclick = () => abrirFiltros([{ id: 'per', titulo: 'Período', opcoes: PER, valor: perHist, padrao: '' }],
-          e => { perHist = e.per; store.set('wms_sai_per', perHist); limHist = 15; historico(); }); }
-      const h = await call('minhasSaidas', { limite: limHist, periodo: perHist }); const el = $('#hist'); if (!el) return;
+      const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', perRot(perHist, PER), !!perHist);
+        $('#histper').onclick = () => abrirFiltros([{ id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: PER, valor: perHist, padrao: '' }],
+          e => { perHist = e.per; if (!ehFaixa(perHist)) store.set('wms_sai_per', perHist); limHist = 15; historico(); }); }
+      const h = await call('minhasSaidas', { limite: limHist, ...perArgs(perHist) }); const el = $('#hist'); if (!el) return;
       el.innerHTML = h.length ? h.map(linhaSaida).join('') : `<div class="note">${perHist ? 'Nenhuma saída nesse período.' : 'Nenhuma ainda.'}</div>`;
+      if (perHist && perHist !== 'hoje' && limHist >= 100 && h.length >= 100) el.insertAdjacentHTML('beforeend', '<p class="note" style="text-align:center">Mostrando as 100 mais novas ' + (ehFaixa(perHist) ? 'desses dias' : 'do período') + '. Para ver as outras, escolha menos dias.</p>');
       const mais = $('#histmais'); if (mais) { mais.style.display = h.length < limHist || limHist >= 100 ? 'none' : ''; mais.onclick = () => { limHist = Math.min(100, limHist + 30); historico(); }; }
     } catch (e) {}
   }
@@ -3432,13 +3565,13 @@ async function telaContagem() {
   histContagens();
 }
 // Histórico de contagens (com o filtro de período dos outros históricos). Sem a permissão "saldo", sem o saldo do Bling nem a diferença.
-let HC_LIM = 15;
+let HC_LIM = 15, HC_FAIXA = null; // HC_FAIXA: faixa de dias escolhida no filtro (não fica guardada; ao abrir a tela de novo vale o período pronto)
 async function histContagens() {
-  const per = store.get('wms_cont_per') || '';
-  const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', (PER_HIST.find(x => x[0] === per) || ['', ''])[1], !!per);
-    $('#histper').onclick = () => abrirFiltros([{ id: 'per', titulo: 'Período', opcoes: PER_HIST, valor: per, padrao: '' }],
-      e => { store.set('wms_cont_per', e.per); HC_LIM = 15; histContagens(); }); }
-  let h; try { h = await call('historicoContagens', { limite: HC_LIM, periodo: per }); } catch (e) { return; }
+  const per = HC_FAIXA || store.get('wms_cont_per') || '';
+  const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', perRot(per, PER_HIST), !!per);
+    $('#histper').onclick = () => abrirFiltros([{ id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: PER_HIST, valor: per, padrao: '' }],
+      e => { HC_FAIXA = ehFaixa(e.per) ? e.per : null; if (!HC_FAIXA) store.set('wms_cont_per', e.per); HC_LIM = 15; histContagens(); }); }
+  let h; try { h = await call('historicoContagens', { limite: HC_LIM, ...perArgs(per) }); } catch (e) { return; }
   const el = $('#hist'); if (!el) return;
   const stH = x => x.status === 'OK' ? `<span class="st ok">${ic('check')} bateu</span>` : x.status === 'PENDENTE' ? `<span class="st and">${ic('clock')} em aprovação</span>`
     : x.status === 'REJEITADO' ? `<span class="st bad">${ic('alerta')} recontar</span>` : x.status === 'APROVADO' ? `<span class="st ok">${ic('check')} ajustado</span>` : `<span class="st">${esc(String(x.status).toLowerCase())}</span>`;
@@ -3446,6 +3579,7 @@ async function histContagens() {
   el.innerHTML = h.length ? h.map(x => `<div class="it"><span><b>${esc(x.codigo)}</b> <small class="note">${esc(x.nome || '')}</small><br>
       <small class="note">contado ${qtdCx(x.contado, x)}${x.saldoBling !== undefined ? ` · Bling ${qtdCx(x.saldoBling, x)}` : ''}${dif(x)} · ${esc(x.usuario)} · ${fdata(x.data)}</small></span>${stH(x)}</div>`).join('')
     : `<div class="note">${per ? 'Nenhuma contagem nesse período.' : 'Nenhuma ainda.'}</div>`;
+  if (per && per !== 'hoje' && HC_LIM >= 100 && h.length >= 100) el.insertAdjacentHTML('beforeend', '<p class="note" style="text-align:center">Mostrando as 100 mais novas ' + (ehFaixa(per) ? 'desses dias' : 'do período') + '. Para ver as outras, escolha menos dias.</p>');
   const mais = $('#histmais'); if (mais) { mais.style.display = h.length < HC_LIM || HC_LIM >= 100 ? 'none' : ''; mais.onclick = () => { HC_LIM = Math.min(100, HC_LIM + 30); histContagens(); }; }
 }
 function telaContar() {
@@ -3824,7 +3958,7 @@ function linhaSeparado(p) {
 // todos os pedidos separados (últimos 90 dias; mais antigos pela busca, até 18 meses): busca, filtro e separados por dia; tocar abre o pedido
 async function verSeparados() {
   let d = $('#seps'); if (!d) { d = document.createElement('dialog'); d.id = 'seps'; d.setAttribute('aria-labelledby', 'sepst'); document.body.appendChild(d); }
-  let l = null, filtro = 'todos', transp = (() => { try { const v = JSON.parse(store.get('wms_seps_transp') || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } })(), termo = '', ver = 120, antigos = null, per = ['hoje', '7', '30', '90'].includes(store.get('wms_seps_per')) ? store.get('wms_seps_per') : '90'; // antigos = { termo, lista } da busca no histórico
+  let l = null, filtro = 'todos', transp = (() => { try { const v = JSON.parse(store.get('wms_seps_transp') || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } })(), termo = '', ver = 120, antigos = null, per = ['hoje', '7', '30', '90'].includes(store.get('wms_seps_per')) ? store.get('wms_seps_per') : '90', lfx = null; // antigos = { termo, lista } da busca no histórico; lfx = { k, l } pedidos da faixa de dias (vêm do servidor)
   d.innerHTML = `<div class="mv-cab"><div><h2 id="sepst">Pedidos separados</h2><div class="note" id="sepsper"></div></div><button type="button" class="mv-x" id="sepsx" aria-label="Fechar">${ic('x')}</button></div>
     <div class="seps-busca"><label class="sr" for="sepsq">Procurar pedido</label><div class="busca" style="margin:0">${ic('lupa')}<input id="sepsq" type="search" placeholder="Pedido ou cliente" autocomplete="off"></div><span id="sepsfb"></span></div>
     <div class="mv-lista" id="sepsl">${esqLinhas(4)}</div>`;
@@ -3835,29 +3969,43 @@ async function verSeparados() {
   const nomes = { todos: 'Todos', conf: 'Conferidos', falta: 'Falta conferir' };
   // período: a lista já vem com 90 dias; o filtro corta aqui mesmo (mais antigos só pela busca)
   const PERS = [['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
-  const noPer = p => { if (per === '90') return true; const t = new Date(p.separadoEm);
-    return per === 'hoje' ? t.toDateString() === new Date().toDateString() : t.getTime() > Date.now() - Number(per) * 864e5; };
+  const noPer = (p, k = per) => { if (k === '90') return true; const t = new Date(p.separadoEm);
+    return k === 'hoje' ? t.toDateString() === new Date().toDateString() : t.getTime() > Date.now() - Number(k) * 864e5; };
+  // os pedidos do período: os prontos cortam a lista de 90 dias aqui mesmo; a faixa de dias vem do servidor (pode ser mais antiga que 90 dias)
+  const chFx = f => f.de + '|' + f.ate;
+  const doPer = () => ehFaixa(per) ? (lfx && lfx.k === chFx(per) ? lfx.l : null) : l ? l.filter(p => noPer(p)) : null;
+  const carregaFx = async () => { const f = per, k = chFx(f);
+    try { const r = await call('separados', { de: f.de, ate: f.ate }); if (!ehFaixa(per) || chFx(per) !== k) return; lfx = Array.isArray(r) ? { k, l: r } : { k, l: r.lista || [], cortou: !!r.cortou, desde: r.desde }; barra(); draw(); }
+    catch (e) { if (ehFaixa(per) && chFx(per) === k) mostrarErro($('#sepsl'), e, () => { $('#sepsl').innerHTML = esqLinhas(4); carregaFx(); }); } };
   const gp = p => grupoTransp(p.transportadora, p.cliente);
-  const barra = () => { const perNome = PERS.find(x => x[0] === per)[1];
-    $('#sepsper').textContent = `${perNome} · mais antigos pela busca`;
+  // a lista bateu no teto do servidor (5.000): os mais antigos do período ficaram de fora. Devolve o dia do mais antigo que veio ('' = não cortou).
+  const cortado = () => { const c = ehFaixa(per) ? (lfx && lfx.k === chFx(per) && lfx.cortou ? lfx.desde || lfx.l[lfx.l.length - 1].separadoEm : null) : l && l.length >= 5000 ? l[l.length - 1].separadoEm : null;
+    return c ? dmBR(diaSP(new Date(c).getTime()), new Date(c).getFullYear() !== new Date().getFullYear()) : ''; };
+  const barra = () => { const fx = ehFaixa(per), perNome = fx ? faixaTxt(per) : PERS.find(x => x[0] === per)[1];
+    $('#sepsper').textContent = cortado() ? `${perNome} · só os 5.000 mais novos` : fx ? `${perNome} · ${plural(diasFaixa(per), 'dia', 'dias')}` : `${perNome} · mais antigos pela busca ou escolhendo os dias no filtro`;
     $('#sepsfb').innerHTML = filtroBtn('sepsfil', [per === '90' ? '' : perNome, filtro === 'todos' ? '' : nomes[filtro], transp.join(', ')].filter(Boolean).join(' · '), filtro !== 'todos' || per !== '90' || transp.length > 0);
     $('#sepsfil').onclick = () => abrirFiltros([
-      { id: 'per', titulo: 'Período', opcoes: PERS.map(([k, t]) => [k, t, !l ? null : l.filter(p => { const o = per; per = k; const r = noPer(p); per = o; return r; }).length]), valor: per, padrao: '90' },
-      { id: 'st', titulo: 'Conferência', opcoes: () => { const dl = l ? l.filter(noPer) : null; return Object.entries(nomes).map(([k, t]) => [k, t, !dl ? null : k === 'todos' ? dl.length : dl.filter(p => !!p.conferidoEm === (k === 'conf')).length]); }, valor: filtro, padrao: 'todos' },
-      { id: 'tr', titulo: 'Transportadora', multi: true, opcoes: () => { const dl = l ? l.filter(noPer) : [], c = {}; dl.forEach(p => { const g = gp(p); c[g] = (c[g] || 0) + 1; });
-          const nomesT = [...new Set([...Object.keys(c), ...transp])].sort((a, b) => (c[b] || 0) - (c[a] || 0) || a.localeCompare(b)); return [['', 'Todas', l ? dl.length : null], ...nomesT.map(g => [g, g, l ? c[g] || 0 : null])]; }, valor: transp, padrao: [] }],
-      e => { const mudou = e.per !== per; per = e.per; filtro = e.st; transp = e.tr; store.set('wms_seps_transp', transp.length ? JSON.stringify(transp) : null);  store.set('wms_seps_per', per); if (mudou) ver = 120; barra(); draw(); }); };
+      { id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: PERS.map(([k, t]) => [k, t, !l ? null : l.filter(p => noPer(p, k)).length]), valor: per, padrao: '90', min: diaMais(diaSP(), -547), nota: 'O primeiro e o último dia contam. Até 1 ano por vez; o WMS guarda os separados por 18 meses.' },
+      { id: 'st', titulo: 'Conferência', opcoes: () => { const dl = doPer(); return Object.entries(nomes).map(([k, t]) => [k, t, !dl ? null : k === 'todos' ? dl.length : dl.filter(p => !!p.conferidoEm === (k === 'conf')).length]); }, valor: filtro, padrao: 'todos' },
+      { id: 'tr', titulo: 'Transportadora', multi: true, opcoes: () => { const tem = doPer(), dl = tem || [], c = {}; dl.forEach(p => { const g = gp(p); c[g] = (c[g] || 0) + 1; });
+          const nomesT = [...new Set([...Object.keys(c), ...transp])].sort((a, b) => (c[b] || 0) - (c[a] || 0) || a.localeCompare(b)); return [['', 'Todas', tem ? dl.length : null], ...nomesT.map(g => [g, g, tem ? c[g] || 0 : null])]; }, valor: transp, padrao: [] }],
+      e => { const fx = ehFaixa(e.per), mudou = fx !== ehFaixa(per) || (fx ? chFx(e.per) !== chFx(per) : e.per !== per); per = e.per; filtro = e.st; transp = e.tr; store.set('wms_seps_transp', transp.length ? JSON.stringify(transp) : null);
+        if (!fx) store.set('wms_seps_per', per); // a faixa de dias não fica guardada: ao reabrir, volta o período pronto
+        if (mudou) ver = 120; barra();
+        if (fx && mudou) { lfx = null; $('#sepsl').innerHTML = esqLinhas(4); carregaFx(); } else draw(); }); };
   const draw = () => {
-    if (!l) return;
+    const bl = doPer(); if (!bl) return;
     const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), t = n(termo.trim().replace(/^#/, ''));
     // busca no hist\u00f3rico (mais de 90 dias) para o mesmo termo: junta com a lista
-    const base = antigos && antigos.termo === termo.trim() ? [...l.filter(noPer), ...antigos.lista.filter(a => !l.some(p => p.id === a.id && noPer(p)))] : l.filter(noPer);
+    const base = antigos && antigos.termo === termo.trim() ? [...bl, ...antigos.lista.filter(a => !bl.some(p => p.id === a.id))] : bl;
     const v = base.filter(p => (filtro === 'todos' || !!p.conferidoEm === (filtro === 'conf')) && (!transp.length || transp.includes(gp(p))) && (!t || n(p.numero).includes(t) || n(p.numeroLoja).includes(t) || n(p.cliente).includes(t)));
     let dia = '', h = '';
     // conta por dia de todos; desenha s\u00f3 os primeiros (a lista de 90 dias pode ter milhares)
     const porDia = {}; v.forEach(p => { const dd = diaDe(p.separadoEm); porDia[dd] = (porDia[dd] || 0) + 1; });
     v.slice(0, ver).forEach(p => { const dd = diaDe(p.separadoEm); if (dd !== dia) { dia = dd; h += `<div class="mv-dia">${esc(dd)}<span>${porDia[dd]}</span></div>`; } h += linhaSeparado(p); });
     if (v.length > ver) h += `<button type="button" class="fx-link seps-mais" id="sepsmais">Ver mais ${Math.min(120, v.length - ver)} ${ic('chevron-down')}</button>`;
+    const corte = cortado();
+    if (corte && v.length <= ver) h += `<p class="note seps-nota">Mostrando os 5.000 pedidos mais novos ${ehFaixa(per) ? 'desses dias' : 'do período'} (a partir de ${corte}). Para ver os outros, escolha menos dias ou procure pelo número ou cliente.</p>`;
     const buscou = antigos && antigos.termo === termo.trim();
     if (t && !buscou) h += `<button type="button" class="btn sec seps-antigo" id="sepsant">${ic('lupa')} Procurar "${esc(termo.trim())}" nos mais antigos</button>`;
     else if (buscou && !antigos.lista.length) h += '<p class="note seps-nota">Nada com esse termo nos \u00faltimos 18 meses.</p>';
@@ -6331,7 +6479,7 @@ async function telaIndic() {
         ${us.foraLista.length > (S.indFora || 6) ? `<button type="button" class="fx-link ix-mais" id="foramais">Ver mais ${us.foraLista.length - (S.indFora || 6)} ${ic('chevron-down')}</button>` : ''}`}</div></div>
       <p class="note ix-dica">Conta pelo dia em que o pedido entrou na separação (chegou numa situação "a separar" no Bling). Por fora: saiu dessa situação no Bling sem ser separado aqui, por exemplo conferido direto no Checkout. Cancelado não conta.</p>`;
   const perTxt = `${comecouS ? `Desde ${dm(comecouS)}, quando a separação pelo WMS começou` : `${dm(ds[0][0])} a ${dm(r.ate)}`} · <b>${plural(uteis, 'dia de trabalho', 'dias de trabalho')}</b>`;
-  $('#app').innerHTML = `<div class="ix-topo">${filtroBtn('ixPer', faixa ? `${dm(r.de)} a ${dm(r.ate)}` : dias === 1 ? 'Hoje' : `Últimos ${dias} dias`, faixa || dias !== 30)}
+  $('#app').innerHTML = `<div class="ix-topo">${filtroBtn('ixPer', faixa ? faixaTxt({ de: r.de, ate: r.ate }) : dias === 1 ? 'Hoje' : `Últimos ${dias} dias`, faixa || dias !== 30)}
       <p class="ix-pertxt">${perTxt}</p></div>
     <div class="ix-kpis">${kpis}</div>
     ${cartao('Uso do WMS', us.total ? `<b>${n(us.total)}</b> ${us.total === 1 ? 'pedido' : 'pedidos'}` : '', usoCorpo, 'ix-larga', 'ixUso')}
@@ -6346,11 +6494,11 @@ async function telaIndic() {
       ${cartao('Contagens', ct.total ? `<b>${n(ct.total)}</b> ${ct.total === 1 ? 'contagem' : 'contagens'}` : '', divs)}
     </div></div>`;
   const manter = f => { const y = scrollY; f(); telaIndic().then(() => scrollTo(0, y)); };
-  $('#ixPer').onclick = () => abrirFiltros([{ id: 'dias', titulo: 'Período', opcoes: [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']], valor: faixa ? '' : String(dias), padrao: '30' },
-      { id: 'faixa', tipo: 'faixa', titulo: 'Ou escolha uma faixa de dias', nota: 'Do primeiro ao último dia, inclusive (até 1 ano).', valor: { de: faixa ? S.indDe : '', ate: faixa ? S.indAte : '' }, padrao: { de: '', ate: '' }, max: hojeSP }],
-    e => { const f = e.faixa || {};
-      if (f.de && f.ate && (f.de !== S.indDe || f.ate !== S.indAte)) { S.indDe = f.de; S.indAte = f.ate; S.indAbc = 8; S.indDiv = 8; telaIndic(); return { dias: '' }; }
-      if (e.dias && (S.indDe || Number(e.dias) !== dias)) { S.indDe = S.indAte = null; S.indDias = Number(e.dias); S.indAbc = 8; S.indDiv = 8; telaIndic(); return { faixa: { de: '', ate: '' } }; } });
+  $('#ixPer').onclick = () => abrirFiltros([{ id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']],
+      valor: faixa ? { de: S.indDe, ate: S.indAte } : String(dias), padrao: '30', maxDias: 366 }],
+    e => { const f = e.per;
+      if (ehFaixa(f)) { if (f.de !== S.indDe || f.ate !== S.indAte) { S.indDe = f.de; S.indAte = f.ate; S.indAbc = 8; S.indDiv = 8; telaIndic(); } }
+      else if (S.indDe || Number(f) !== (S.indDias || 30)) { S.indDe = S.indAte = null; S.indDias = Number(f); S.indAbc = 8; S.indDiv = 8; telaIndic(); } });
   const am = $('#abcmais'); if (am) am.onclick = () => manter(() => { S.indAbc = verAbc + 10; });
   const amn = $('#abcmenos'); if (amn) amn.onclick = () => { S.indAbc = 8; telaIndic(); };
   const fm = $('#foramais'); if (fm) fm.onclick = () => manter(() => { S.indFora = 20; });

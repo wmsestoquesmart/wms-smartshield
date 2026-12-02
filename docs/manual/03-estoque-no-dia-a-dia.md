@@ -20,7 +20,7 @@ Serve para o que sai do estoque sem documento no Bling: uso interno, perda, demo
    - Quem vê o saldo do Bling também vê quanto está livre. O que está reservado para pedidos de venda em aberto o Bling não deixa tirar.
    - Antes de aceitar a saída (de admin ou de operador), o WMS confere no Bling se a quantidade cabe no saldo livre (caixa: nos filmes). Se não cabe, a saída é recusada na hora e nada fica pendente. Quem não vê o saldo recebe só "O Bling não deixa tirar agora: há pedidos de venda reservando este produto." (sem números, por causa da contagem cega); quem vê o saldo recebe quantos estão livres.
 
-O histórico de saídas fica na própria tela (o admin vê o de todos, com quem fez). O botão **Filtros** do histórico escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha). Erro do Bling aparece como um X. Toque nele para ver o motivo (sem números para quem não vê o saldo) e o que fazer: o admin pode tentar de novo em Aprovações › Erros para resolver. Erro resolvido por fora aparece como "resolvido".
+O histórico de saídas fica na própria tela (o admin vê o de todos, com quem fez). O botão **Filtros** do histórico escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha), ou **Escolher os dias…**, que abre um calendário: toque no primeiro dia e depois no último (os dois contam; para um dia só, toque duas vezes nele; até 1 ano; dia depois de hoje não dá). O botão passa a mostrar a faixa, como "23/11 a 02/12". A faixa de dias não fica guardada: ao abrir a tela de novo, volta o período de antes. Erro do Bling aparece como um X. Toque nele para ver o motivo (sem números para quem não vê o saldo) e o que fazer: o admin pode tentar de novo em Aprovações › Erros para resolver. Erro resolvido por fora aparece como "resolvido".
 
 Na caixa de película, a baixa cai nos filmes (caixas × filmes por caixa), porque a caixa é um kit virtual no Bling.
 
@@ -35,7 +35,7 @@ Na caixa de película, a baixa cai nos filmes (caixas × filmes por caixa), porq
 
 Entrada e acerto não mexem na quantidade das prateleiras (essa fica em Endereços › Prateleiras).
 
-O histórico de entradas (e de acertos, para o admin) fica embaixo da tela. O botão **Filtros** escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha). **Ver mais** mostra as mais antigas.
+O histórico de entradas (e de acertos, para o admin) fica embaixo da tela. O botão **Filtros** escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha), ou **Escolher os dias…**, com o mesmo calendário do histórico de saídas (primeiro e último dia, os dois contam). **Ver mais** mostra as mais antigas.
 
 ## Produtos
 
