@@ -1,0 +1,49 @@
+# Cópia de segurança da chave que assina o app Android.
+# A chave fica no cache do GitHub Actions, que o GitHub apaga depois de 7 dias sem uso. Sem ela, o celular
+# recusa a próxima atualização (e no celular fixo no WMS, tirar o app exige ligar no PC de novo).
+# Esta rotina abre o cache (o que já renova os 7 dias) e guarda a chave criptografada com a BACKUP_SENHA
+# como arquivo da execução (90 dias). Roda toda segunda de manhã e pelo botão "Run workflow".
+# Com os segredos ANDROID_KEYSTORE / ANDROID_KEYSTORE_PASSWORD cadastrados, o cache deixa de importar.
+name: Chave do app (cópia)
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'   # segunda, 6h em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chave:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chave de assinatura (cache)
+        uses: actions/cache/restore@v4
+        with:
+          path: app/wms.keystore
+          key: wms-apk-keystore-v1
+
+      - name: Criptografar
+        env:
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > app/wms.keystore; echo "Chave tirada do segredo ANDROID_KEYSTORE."; fi
+          if [ ! -s app/wms.keystore ]; then
+            echo "::error::A chave do app não está no cache nem no segredo ANDROID_KEYSTORE. Use a última cópia guardada (artifact desta rotina)."; exit 1
+          fi
+          if [ ${#BACKUP_SENHA} -lt 12 ]; then
+            echo "::error::Falta o segredo BACKUP_SENHA (pelo menos 12 caracteres): o repositório é público, a chave não sai sem criptografia."; exit 1
+          fi
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 --output wms.keystore.gpg app/wms.keystore 3<<<"$BACKUP_SENHA"
+          gpg --batch --pinentry-mode loopback --passphrase-fd 3 --decrypt wms.keystore.gpg 3<<<"$BACKUP_SENHA" | cmp - app/wms.keystore || { echo "::error::A cópia criptografada não abriu"; exit 1; }
+          sha256sum app/wms.keystore | cut -c1-16
+          rm -f app/wms.keystore
+          if [ -z "$KS_B64" ]; then echo "::warning::A chave do app só está no cache. Cadastre os segredos ANDROID_KEYSTORE e ANDROID_KEYSTORE_PASSWORD (ver docs/tecnico)."; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chave-app-criptografada
+          path: wms.keystore.gpg
+          retention-days: 90

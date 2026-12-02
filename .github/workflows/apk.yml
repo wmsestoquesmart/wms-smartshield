@@ -27,7 +27,8 @@ jobs:
           java-version: 21
 
       # A mesma chave em todas as versões: a atualização instala por cima. Com os segredos
-      # ANDROID_KEYSTORE (base64) e ANDROID_KEYSTORE_PASSWORD no GitHub, usa eles; sem, guarda a chave no cache.
+      # ANDROID_KEYSTORE (base64) e ANDROID_KEYSTORE_PASSWORD no GitHub, usa eles; sem, usa a chave do cache
+      # (a rotina chave-app.yml renova o cache toda semana e guarda uma cópia criptografada).
       - name: Chave de assinatura (cache)
         uses: actions/cache@v4
         with:
@@ -80,9 +81,14 @@ jobs:
           if [ -n "$KS_B64" ]; then
             echo "$KS_B64" | base64 -d > wms.keystore; PASS="$KS_PASS"
           else
+            # Sem o segredo, só a chave do cache. Nunca cria uma chave nova sozinho: com outra chave o celular
+            # recusa a atualização (e o celular fixo no WMS precisaria ser ligado no PC de novo).
+            # Chave perdida: volte a cópia da rotina "Chave do app (cópia)" para o segredo ANDROID_KEYSTORE.
             PASS=wms-smart-shield
-            [ -f wms.keystore ] || keytool -genkeypair -keystore wms.keystore -alias wms -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$PASS" -keypass "$PASS" -dname "CN=WMS Smart Shield, O=Smart Shield, C=BR"
+            if [ ! -s wms.keystore ]; then
+              echo "::error::A chave que assina o app sumiu do cache e o segredo ANDROID_KEYSTORE não existe. Cadastre o segredo com a cópia guardada; o APK não foi montado para não trocar a chave."; exit 1
+            fi
+            echo "::warning::Assinado com a chave do cache. Cadastre os segredos ANDROID_KEYSTORE e ANDROID_KEYSTORE_PASSWORD."
           fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk alinhado.apk
