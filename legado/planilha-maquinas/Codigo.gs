@@ -3,7 +3,8 @@
  *
  * É a mesma ideia do script da planilha PEDIDOS (legado/planilha-pedidos), com duas diferenças:
  *  - a FASE fica na COLUNA E (não importa o nome do cabeçalho dela);
- *  - a aba se chama MÁQUINAS (maiúsculas e acento não importam). Se não achar, NÃO mexe em nada e diz quais abas existem.
+ *  - as abas são as de lote ("ENVIO LOTE 01/2026", "ENVIO LOTE 02/2026"…): procura o cliente em todas elas.
+ *    Se não houver nenhuma, NÃO mexe em nada e diz quais abas existem.
  *
  * O que faz:
  *  - done:   procura o cliente (coluna NOME) só nas linhas com FASE = EXPEDIÇÃO e muda a FASE
@@ -23,7 +24,7 @@
  */
 
 const CONFIG = {
-  ABA: 'MÁQUINAS',              // nome da aba (maiúsculas, acento e espaços nas pontas não importam)
+  ABA_COMECA: 'ENVIO LOTE',     // usa as abas cujo nome começa assim (ENVIO LOTE 01/2026, ENVIO LOTE 02/2026…); maiúsculas e acento não importam
   COL_NOME: 'NOME',             // cabeçalho (linha 1) da coluna do cliente
   COL_FASE_LETRA: 'E',          // a FASE fica na coluna E
   COL_BRINDES: 'BRINDES',       // opcional
@@ -40,7 +41,7 @@ function doGet(e) {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token) return json_({ ok: false, erro: 'Script sem TOKEN. Rode a função "configurar" uma vez.' });
     if (p.token !== token) return json_({ ok: false, erro: 'Token inválido.' });
-    if (p.action === 'ping') return json_({ ok: true, aba: tabela_().aba.getName(), versao: 2 });
+    if (p.action === 'ping') return json_({ ok: true, abas: tabelas_().map(t => t.aba.getName()), versao: 3 });
     if (!p.nome) return json_({ ok: false, erro: 'Falta o nome do cliente.' });
     if (p.action === 'lookup') return json_(lookup_(p.nome));
     if (p.action === 'done') return json_(done_(p.nome));
@@ -51,16 +52,15 @@ function doGet(e) {
 }
 
 function lookup_(nome) {
-  const t = tabela_();
   const alvo = norm_(nome);
   const linhas = [];
-  t.dados.forEach((r, i) => {
+  tabelas_().forEach(t => t.dados.forEach((r, i) => {
     if (String(r[t.iFase]).trim().toUpperCase() !== CONFIG.FASE_BUSCA) return;
     if (!bate_(r[t.iNome], alvo)) return;
     const b = t.iBrindes >= 0 ? String(r[t.iBrindes] || '').trim() : '';
     const envio = t.iEnvio >= 0 ? String(r[t.iEnvio] || '').trim() : '';
-    linhas.push({ linha: i + 2, nome: String(r[t.iNome]), brindes: semBrinde_(b) ? '' : b, envio: envio });
-  });
+    linhas.push({ aba: t.aba.getName(), linha: i + 2, nome: String(r[t.iNome]), brindes: semBrinde_(b) ? '' : b, envio: envio });
+  }));
   return { ok: true, linhas };
 }
 
@@ -68,27 +68,30 @@ function done_(nome) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
-    const t = tabela_();
     const alvo = norm_(nome);
     const feitas = [];
-    t.dados.forEach((r, i) => {
+    tabelas_().forEach(t => t.dados.forEach((r, i) => {
       if (String(r[t.iFase]).trim().toUpperCase() !== CONFIG.FASE_BUSCA) return;
       if (!bate_(r[t.iNome], alvo)) return;
       const lin = i + 2;
       t.aba.getRange(lin, t.iFase + 1).setValue(CONFIG.FASE_PRONTO);
       if (t.iData >= 0) t.aba.getRange(lin, t.iData + 1).setValue(new Date());
-      feitas.push(lin);
-    });
+      feitas.push(t.aba.getName() + '!' + lin);
+    }));
     return { ok: true, atualizadas: feitas };
   } finally {
     lock.releaseLock();
   }
 }
 
-function tabela_() {
-  const planilha = SpreadsheetApp.getActiveSpreadsheet();
-  const abas = planilha.getSheets(), aba = abas.filter(a => norm_(a.getName()) === norm_(CONFIG.ABA))[0];
-  if (!aba) throw new Error('Aba "' + CONFIG.ABA + '" não encontrada. Abas da planilha: ' + abas.map(a => a.getName()).join(', ') + '. Ajuste ABA no começo do script.');
+function tabelas_() {
+  const abas = SpreadsheetApp.getActiveSpreadsheet().getSheets();
+  const lotes = abas.filter(a => norm_(a.getName()).indexOf(norm_(CONFIG.ABA_COMECA)) === 0);
+  if (!lotes.length) throw new Error('Nenhuma aba começa com "' + CONFIG.ABA_COMECA + '". Abas da planilha: ' + abas.map(a => a.getName()).join(', ') + '. Ajuste ABA_COMECA no começo do script.');
+  return lotes.map(tabela_);
+}
+
+function tabela_(aba) {
   const v = aba.getDataRange().getValues();
   const cab = v[0].map(h => String(h).trim().toUpperCase());
   const col = n => cab.indexOf(n.toUpperCase());
@@ -135,6 +138,6 @@ function configurar() {
   const props = PropertiesService.getScriptProperties();
   let token = props.getProperty('TOKEN');
   if (!token) { token = Utilities.getUuid().replace(/-/g, ''); props.setProperty('TOKEN', token); }
-  tabela_(); // confere se a aba e as colunas existem
+  Logger.log('Abas usadas: ' + tabelas_().map(t => t.aba.getName()).join(', ')); // confere se as abas e as colunas existem
   Logger.log('TOKEN do WMS: ' + token);
 }
