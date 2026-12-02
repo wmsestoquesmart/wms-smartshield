@@ -3,7 +3,7 @@
  *
  * É a mesma ideia do script da planilha PEDIDOS (legado/planilha-pedidos), com duas diferenças:
  *  - a FASE fica na COLUNA E (não importa o nome do cabeçalho dela);
- *  - a aba se chama MÁQUINAS (maiúsculas e acento não importam); se não achar, usa a primeira aba da planilha.
+ *  - a aba se chama MÁQUINAS (maiúsculas e acento não importam). Se não achar, NÃO mexe em nada e diz quais abas existem.
  *
  * O que faz:
  *  - done:   procura o cliente (coluna NOME) só nas linhas com FASE = EXPEDIÇÃO e muda a FASE
@@ -23,7 +23,7 @@
  */
 
 const CONFIG = {
-  ABA: 'MÁQUINAS',              // nome da aba (maiúsculas e acento não importam); se não achar, usa a primeira aba
+  ABA: 'MÁQUINAS',              // nome da aba (maiúsculas, acento e espaços nas pontas não importam)
   COL_NOME: 'NOME',             // cabeçalho (linha 1) da coluna do cliente
   COL_FASE_LETRA: 'E',          // a FASE fica na coluna E
   COL_BRINDES: 'BRINDES',       // opcional
@@ -40,7 +40,7 @@ function doGet(e) {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token) return json_({ ok: false, erro: 'Script sem TOKEN. Rode a função "configurar" uma vez.' });
     if (p.token !== token) return json_({ ok: false, erro: 'Token inválido.' });
-    if (p.action === 'ping') return json_({ ok: true, aba: tabela_().aba.getName(), versao: 1 });
+    if (p.action === 'ping') return json_({ ok: true, aba: tabela_().aba.getName(), versao: 2 });
     if (!p.nome) return json_({ ok: false, erro: 'Falta o nome do cliente.' });
     if (p.action === 'lookup') return json_(lookup_(p.nome));
     if (p.action === 'done') return json_(done_(p.nome));
@@ -87,7 +87,8 @@ function done_(nome) {
 
 function tabela_() {
   const planilha = SpreadsheetApp.getActiveSpreadsheet();
-  const aba = planilha.getSheets().filter(a => norm_(a.getName()) === norm_(CONFIG.ABA))[0] || planilha.getSheets()[0];
+  const abas = planilha.getSheets(), aba = abas.filter(a => norm_(a.getName()) === norm_(CONFIG.ABA))[0];
+  if (!aba) throw new Error('Aba "' + CONFIG.ABA + '" não encontrada. Abas da planilha: ' + abas.map(a => a.getName()).join(', ') + '. Ajuste ABA no começo do script.');
   const v = aba.getDataRange().getValues();
   const cab = v[0].map(h => String(h).trim().toUpperCase());
   const col = n => cab.indexOf(n.toUpperCase());
