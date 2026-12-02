@@ -61,7 +61,7 @@ function lookup_(nome) {
     if (!bate_(r[t.iNome], alvo)) return;
     const b = t.iBrindes >= 0 ? String(r[t.iBrindes] || '').trim() : '';
     const envio = t.iEnvio >= 0 ? String(r[t.iEnvio] || '').trim() : '';
-    linhas.push({ aba: t.aba.getName(), linha: i + 2, nome: String(r[t.iNome]), brindes: semBrinde_(b) ? '' : b, envio: envio });
+    linhas.push({ aba: t.aba.getName(), linha: i + t.h + 2, nome: String(r[t.iNome]), brindes: semBrinde_(b) ? '' : b, envio: envio });
   }));
   return { ok: true, linhas };
 }
@@ -75,7 +75,7 @@ function done_(nome, nf) {
     tabelas_().forEach(t => t.dados.forEach((r, i) => {
       if (String(r[t.iFase]).trim().toUpperCase() !== CONFIG.FASE_BUSCA) return;
       if (!bate_(r[t.iNome], alvo)) return;
-      const lin = i + 2;
+      const lin = i + t.h + 2;
       t.aba.getRange(lin, t.iFase + 1).setValue(CONFIG.FASE_PRONTO);
       if (t.iData >= 0) t.aba.getRange(lin, t.iData + 1).setValue(new Date());
       // número da nota: só na célula vazia (não apaga o que alguém digitou)
@@ -92,21 +92,29 @@ function tabelas_() {
   const abas = SpreadsheetApp.getActiveSpreadsheet().getSheets();
   const lotes = abas.filter(a => norm_(a.getName()).indexOf(norm_(CONFIG.ABA_COMECA)) === 0);
   if (!lotes.length) throw new Error('Nenhuma aba começa com "' + CONFIG.ABA_COMECA + '". Abas da planilha: ' + abas.map(a => a.getName()).join(', ') + '. Ajuste ABA_COMECA no começo do script.');
-  return lotes.map(tabela_);
+  // aba de lote sem a coluna do cliente (resumo, cópia, rascunho) é pulada; só dá erro se nenhuma servir
+  const boas = [], erros = [];
+  lotes.forEach(a => { try { boas.push(tabela_(a)); } catch (e) { erros.push(String(e.message || e)); } });
+  if (!boas.length) throw new Error(erros.join(' · '));
+  return boas;
 }
 
 function tabela_(aba) {
-  const v = aba.getDataRange().getValues();
-  const cab = v[0].map(h => String(h).trim().toUpperCase());
-  const col = n => cab.indexOf(n.toUpperCase());
-  const cabN = v[0].map(h => norm_(h)); // títulos sem acento e pontuação, para achar a coluna da nota
+  const todas = aba.getDataRange().getValues();
+  // o cabeçalho é a primeira linha (entre as 10 primeiras) que tem a coluna do cliente (NOME, CLIENTE ou NOME DO CLIENTE)
+  const nomes = [CONFIG.COL_NOME, 'CLIENTE', 'NOME DO CLIENTE', 'NOME CLIENTE', 'RAZAO SOCIAL'].map(norm_);
+  let h = -1, iNome = -1;
+  for (let k = 0; k < Math.min(10, todas.length) && h < 0; k++) {
+    const linha = todas[k].map(norm_);
+    for (const n of nomes) { const ix = linha.indexOf(n); if (ix >= 0) { h = k; iNome = ix; break; } }
+  }
+  if (h < 0) throw new Error('Não achei a coluna do cliente (NOME) na aba "' + aba.getName() + '". Linha 1: ' + (todas[0] || []).map(x => String(x).trim()).filter(Boolean).slice(0, 12).join(' | ') + '. Ajuste COL_NOME no começo do script.');
+  const cabN = todas[h].map(norm_), col = n => cabN.indexOf(norm_(n));
   const iFase = letra_(CONFIG.COL_FASE_LETRA);
-  const t = { aba, dados: v.slice(1), iNome: col(CONFIG.COL_NOME), iFase: iFase,
-              iBrindes: col(CONFIG.COL_BRINDES), iEnvio: col(CONFIG.COL_ENVIO), iData: col(CONFIG.COL_DATA_PRONTO),
-              iNf: CONFIG.COL_NF.map(x => cabN.indexOf(norm_(x))).filter(i => i >= 0)[0] ?? -1 };
-  if (t.iNome < 0) throw new Error('Coluna "' + CONFIG.COL_NOME + '" não encontrada na linha 1 da aba "' + aba.getName() + '".');
-  if (iFase >= v[0].length) throw new Error('A aba "' + aba.getName() + '" não tem a coluna ' + CONFIG.COL_FASE_LETRA + '.');
-  return t;
+  if (iFase >= todas[h].length) throw new Error('A aba "' + aba.getName() + '" não tem a coluna ' + CONFIG.COL_FASE_LETRA + '.');
+  // h + 1 linhas acima dos dados: o número da linha na planilha é i + h + 2
+  return { aba, h, dados: todas.slice(h + 1), iNome, iFase, iBrindes: col(CONFIG.COL_BRINDES), iEnvio: col(CONFIG.COL_ENVIO), iData: col(CONFIG.COL_DATA_PRONTO),
+           iNf: CONFIG.COL_NF.map(x => cabN.indexOf(norm_(x))).filter(i => i >= 0)[0] ?? -1 };
 }
 
 // 'E' -> 4 (posição na linha, começando do 0)
