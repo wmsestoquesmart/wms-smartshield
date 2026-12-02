@@ -642,7 +642,7 @@ body.com-lateral #app[data-tela=end] .pt-card,body.com-lateral #app[data-tela=en
 .vazio-ok{display:flex;align-items:center;gap:8px;color:var(--sucesso);font-weight:600;padding:14px 0}.vazio-ok svg{width:18px;height:18px}
 
 .ped-c{flex:1;min-width:0}.ped-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}.ped-top>span:first-child{min-width:0;overflow-wrap:anywhere}
-.cont-c{display:flex;flex-direction:column;gap:4px;min-width:0}.cont-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.cont-sub .end{margin:0}.cont-ir{flex:none;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.cont-ir svg{width:18px;height:18px}
+.cont-c{display:flex;flex-direction:column;gap:4px;min-width:0}.cont-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.cont-sub .end{margin:0}.cont-sub .rec{display:inline-flex;align-items:center;gap:3px;color:var(--bad);font-weight:700}.cont-sub .rec svg{width:14px;height:14px}.cont-ir{flex:none;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.cont-ir svg{width:18px;height:18px}
 
 /* Início: pedidos para separar em destaque; aprovações e contagem lado a lado; movimentações numa lista só */
 .dash .hero{grid-column:1/-1;padding:20px 20px 18px}.hero-num{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
@@ -1073,7 +1073,7 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
 .pc-chip,.pc .cxchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:600;background:var(--card2);color:var(--ink);border:1px solid var(--line);box-sizing:border-box}
 .pc-chip svg,.pc .cxchip svg{width:16px;height:16px;flex:none}.pc-chip b{font-family:var(--mono)}
 .pc .cxchip{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}.pc .cxchip.nao{background:var(--bad);border-color:var(--bad);color:#fff}
-.pc-chip.forte{font-weight:800;font-variant-numeric:tabular-nums}.pc-chip.neg{color:var(--bad);background:var(--bad-bg);border-color:transparent}.pc-chip.pos{color:var(--sucesso);background:color-mix(in srgb,var(--sucesso) 14%,transparent);border-color:transparent}
+.pc-chip.forte{font-weight:800;font-variant-numeric:tabular-nums}.pc-chip.atr{color:var(--bad);background:var(--bad-bg);border-color:transparent;font-weight:700}.pc-chip.neg{color:var(--bad);background:var(--bad-bg);border-color:transparent}.pc-chip.pos{color:var(--sucesso);background:color-mix(in srgb,var(--sucesso) 14%,transparent);border-color:transparent}
 .pc-obs{margin-top:8px;font-size:14px;color:var(--mute);line-height:1.4}
 .pc-info{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px;color:var(--mute)}.pc-info b{font-weight:800;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
 .feitos #verfeitos{width:100%;margin:12px 0 0}
@@ -1586,7 +1586,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .fx-cli{min-width:0;font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;letter-spacing:.01em}
 .fx-c small{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fx-d{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.fx-d span{font-size:13px;font-weight:700;color:var(--sucesso)}.fx-it.falta .fx-d span{color:var(--warn)}
-.fx-d small{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.fx-d small{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}.fx-d small.fx-atr{color:var(--bad);font-weight:600}
 .fx-pe{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:4px;padding-top:2px}
 .fx-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 6px;margin:0 -6px;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:10px}
 .fx-pe #verfeitos{display:inline-flex;width:auto;min-height:44px;margin:0 -6px;padding:0 6px;font-size:14px;border-radius:10px} /* sem o estilo antigo do "Ver mais" */
@@ -2354,7 +2354,7 @@ async function avisarAtrasos() {
   const lista = r.pedidos.slice(0, 8).map(p => `<div class="atr-it"><div class="atr-l1"><b>#${esc(p.numero)}</b><span>${esc(nomeCliente(p.cliente))}</span></div>
     <div class="atr-l2"><span class="atr-h">${ic('clock')} ${horasTxt(p.horas)}</span><span>${esc(p.etapa)}</span>${transpCurta(p.transportadora, p.cliente) ? `<span>${esc(transpCurta(p.transportadora, p.cliente))}</span>` : ''}</div></div>`).join('');
   if (await confirmar({ titulo: `${ic('alerta')} ${titulo}`, ok: 'Ver pedidos', cancelar: 'Depois',
-    corpo: `<p class="note" style="margin:0 0 10px">Há mais de ${horasTxt(r.limiteHoras)} sem conferir na bancada.</p><div class="atr-lista">${lista}</div>${r.pedidos.length > 8 ? `<p class="note">e mais ${r.pedidos.length - 8}.</p>` : ''}` })) ir('separar');
+    corpo: `<p class="note" style="margin:0 0 10px">Há mais de ${horasTxt(r.limiteHoras)} sem conferir na bancada.</p><div class="atr-lista">${lista}</div>${r.pedidos.length > 8 ? `<p class="note">e mais ${r.pedidos.length - 8}.</p>` : ''}` })) { SEP.feitosAberto = true; ir('separar'); } // os atrasados ficam no topo do bloco Separados
 }
 const horasTxt = h => h >= 48 ? `${Math.floor(h / 24)} dias` : `${h}h`;
 function telaHomeAtraso() {
@@ -2364,13 +2364,16 @@ function telaHomeAtraso() {
   else if (!chips && !$('#dAtr')) el.insertAdjacentHTML('afterend', `<small class="err" id="dAtr" style="display:block;font-weight:600">${ic('alerta')} ${n} atrasado${n > 1 ? 's' : ''}</small>`);
 }
 // ---- App Android: notificação de pedido novo (Firebase). Registra o celular no WMS e, ao tocar na notificação, abre a Separação.
-let PUSH_OK = false;
+let PUSH_OK = false, PUSH_TOKEN = null;
+// o celular fica registrado em nome de quem está usando agora (outra pessoa entrou no mesmo app: registra de novo)
+const regDisp = () => PUSH_TOKEN && S.usuario && call('registrarDispositivo', { token: PUSH_TOKEN, aparelho: navigator.userAgent.match(/Android[^;)]*/)?.[0] || 'Android' }).catch(() => {});
 async function registrarPush() {
   const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+  if (P && PUSH_OK && S.usuario) return regDisp();
   if (!P || PUSH_OK || !S.usuario) return; PUSH_OK = true;
   try {
     await P.createChannel({ id: 'pedidos', name: 'Pedidos novos', description: 'Aviso quando chega pedido para separar', importance: 5, visibility: 1, vibration: true }).catch(() => {});
-    P.addListener('registration', t => call('registrarDispositivo', { token: t.value, aparelho: navigator.userAgent.match(/Android[^;)]*/)?.[0] || 'Android' }).catch(() => {}));
+    P.addListener('registration', t => { PUSH_TOKEN = t.value; regDisp(); });
     P.addListener('registrationError', e => console.warn('push', e));
     P.addListener('pushNotificationActionPerformed', a => { const d = (a.notification && a.notification.data) || {}; if (S.usuario) { S.hist = []; ir(d.tela || 'separar', false); } });
     // com o app aberto, o Android não mostra a notificação: avisa na tela
@@ -2585,7 +2588,7 @@ async function telaHome() {
   const put = (id, h) => { const el = $('#' + id); if (el) el.innerHTML = h; };
   const falha = (id, e) => put(id, `<span class="note" style="font:inherit;font-size:14px">${esc(String(e.message || e).slice(0, 60))}</span>`);
   if (pode('separar')) call('separacao').then(r => {
-    const abertos = r.pedidos.filter(x => x.status !== 'SEPARADO'), feitos = r.pedidos.length - abertos.length, andando = abertos.filter(x => x.status === 'SEPARANDO').length;
+    const abertos = r.pedidos.filter(x => x.status !== 'SEPARADO'), feitos = r.pedidos.filter(x => x.status === 'SEPARADO' && x.separadoEm && Date.now() - new Date(x.separadoEm) < 864e5).length, andando = abertos.filter(x => x.status === 'SEPARANDO').length;
     const novos = abertos.length - andando;
     put('dSep', String(abertos.length)); put('dSepUn', abertos.length === 1 ? 'pedido esperando' : abertos.length ? 'pedidos esperando' : 'pedidos esperando');
     put('dSepChips', abertos.length ? `${novos ? `<span class="hchip">${ic('caixa')} ${novos} a separar</span>` : ''}${andando ? `<span class="hchip and">${ic('clock')} ${andando} separando</span>` : ''}`
@@ -3165,7 +3168,7 @@ async function telaContagem() {
   const st = x => x.status === 'OK' ? `<span class="st ok">${ic('check')} bateu</span>` : x.status === 'PENDENTE' ? `<span class="st and">${ic('clock')} em aprovação</span>`
     : x.status === 'REJEITADO' ? `<span class="st bad">${ic('alerta')} recontar</span>` : `<span class="st ok">${ic('check')} ajustado ${x.diferenca > 0 ? '+' : ''}${x.diferenca}</span>`;
   const linha = ([x, i], feito) => `<button type="button" class="cont-it${feito ? ' feito' : ''}" data-c="${i}">
-      <span class="cont-c"><b>${esc(x.nome)}</b><small class="cont-sub"><span class="note">${esc(x.codigo)}</span>${x.enderecos && x.enderecos.length ? `<span class="end">${esc(x.enderecos[0].codigo)}</span>` : '<span class="end sem">sem endereço</span>'}</small></span>
+      <span class="cont-c"><b>${esc(x.nome)}</b><small class="cont-sub">${x.recontar ? `<span class="rec">${ic('alerta')} recontagem</span>` : ''}<span class="note">${esc(x.codigo)}</span>${x.enderecos && x.enderecos.length ? `<span class="end">${esc(x.enderecos[0].codigo)}</span>` : '<span class="end sem">sem endereço</span>'}</small></span>
       ${feito ? st(x) : `<span class="cont-bt">Contar ${ic('chevron-right')}</span>`}</button>`;
   $('#app').innerHTML = `<div class="card cont-cab"><div class="cont-num"><b>${feitos.length}</b><span>de ${plural(LISTA.length, 'produto contado', 'produtos contados')} hoje</span></div>
       <div class="cont-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Contagem de hoje"><i style="width:${pct}%"></i></div>
@@ -3993,7 +3996,7 @@ async function telaSeparar(atualizar) {
     return `<div class="pc ${sv.cor}${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">
       <div class="pc-top">${SEP.escolher ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<b class="pc-tit">#${esc(p.numero)}${p.numeroLoja ? ` <small>${esc(p.numeroLoja)}</small>` : ''}</b>${sv.tag ? `<span class="pc-tag">${esc(sv.tag)}</span>` : ''}</div>
       <div class="pc-sub">${esc(nomeCliente(p.cliente))}</div>
-      <div class="pc-chips linha">${caixaChip(p.vendidos, '#' + p.numero)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}<span class="pc-chip">${plural(p.linhas, 'item', 'itens')}</span></div>
+      <div class="pc-chips linha">${caixaChip(p.vendidos, '#' + p.numero)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}<span class="pc-chip">${plural(p.linhas, 'item', 'itens')}</span>${p.atrasado ? `<span class="pc-chip atr" title="Atrasado: entrou na separação há ${horasTxt(p.horas)}">${ic('clock')} há ${horasTxt(p.horas)}</span>` : ''}</div>
       ${and ? `<div class="pc-info"><span>${esc(p.usuario)}</span><span><b>${p.feitas}</b> de ${plural(p.linhas, 'item', 'itens')}</span></div><div class="pc-barra"><i style="width:${pct(p)}%"></i></div>` : ''}
       ${SEP.escolher ? '' : `<button class="btn pc-bt">${and && p.feitas ? 'Continuar separação' : 'Iniciar separação'} ${ic('seta-dir')}</button>`}</div>`; };
   // separados: linha compacta dentro do bloco verde
@@ -4002,8 +4005,8 @@ async function telaSeparar(atualizar) {
   const sync = r.ultimaSync ? new Date(r.ultimaSync) : null, recente = sync && Date.now() - sync < 10 * 60e3;
   if (SEP.feitosAberto === undefined) SEP.feitosAberto = store.get('wms_feitos') !== '0';
   const largo = matchMedia('(min-width:1200px)').matches && document.body.classList.contains('com-lateral');
-  // separados nas últimas 24 h: resumo (quantos faltam conferir + barra) e os que faltam conferir primeiro
-  const faltaConf = feitos.filter(p => !p.conferidoEm), ordemFeitos = [...faltaConf, ...feitos.filter(p => p.conferidoEm)];
+  // separados nas últimas 24 h e todos os que ainda faltam conferir (os que esperam há mais tempo primeiro): resumo + barra
+  const faltaConf = feitos.filter(p => !p.conferidoEm).sort((a, b) => (b.horas || 0) - (a.horas || 0)), nAtr = faltaConf.filter(p => p.atrasado).length, antigo = p => !p.conferidoEm && (p.atrasado || (p.separadoEm && Date.now() - new Date(p.separadoEm) > 864e5)), ordemFeitos = [...faltaConf, ...feitos.filter(p => p.conferidoEm)];
   const pctConf = Math.round((feitos.length - faltaConf.length) / Math.max(1, feitos.length) * 100);
   const linhaFx = p => { const tr = transpCurta(p.transportadora, p.cliente), ok = !!p.conferidoEm;
     const quem = ok ? `Conferido${p.conferidoPor ? ' por ' + p.conferidoPor : ''} às ${horaCurta(p.conferidoEm)}` : `Separado${p.usuario ? ' por ' + p.usuario : ''}${p.separadoEm ? ' às ' + horaCurta(p.separadoEm) : ''}`;
@@ -4011,11 +4014,11 @@ async function telaSeparar(atualizar) {
       <span class="fx-ic">${ic(ok ? 'check' : 'clock')}</span>
       <span class="fx-c"><span class="fx-l1"><b>#${esc(p.numero)}</b><span class="fx-cli">${esc(nomeCliente(p.cliente))}</span></span>
         <small>${[tr, plural(p.linhas, 'item', 'itens')].filter(Boolean).map(esc).join(' · ')}</small></span>
-      <span class="fx-d"><span>${ok ? 'Conferido' : 'Conferir'}</span><small>${horaCurta(ok ? p.conferidoEm : p.separadoEm)}</small></span></div>`; };
+      <span class="fx-d"><span>${ok ? 'Conferido' : 'Conferir'}</span>${antigo(p) ? `<small${p.atrasado ? ' class="fx-atr"' : ''}>há ${horasTxt(p.horas)}</small>` : `<small>${horaCurta(ok ? p.conferidoEm : p.separadoEm)}</small>`}</span></div>`; };
   const blocoFeitos = !feitos.length ? '' : `<section class="fx${SEP.feitosAberto ? '' : ' fechado'}" aria-label="Separados nas últimas 24 horas">
       <button type="button" class="fx-cab" id="feitoscab" aria-expanded="${SEP.feitosAberto}">
-        <span class="fx-tit"><b>Separados</b><small>últimas 24 h · ${feitos.length}</small></span>
-        ${faltaConf.length ? `<span class="fx-res falta">${plural(faltaConf.length, 'falta conferir', 'faltam conferir')}</span>` : `<span class="fx-res ok">${ic('check')} Todos conferidos</span>`}
+        <span class="fx-tit"><b>Separados</b><small>últimas 24 h${nAtr ? ' e atrasados' : faltaConf.some(antigo) ? ' e mais antigos' : ''} · ${feitos.length}</small></span>
+        ${faltaConf.length ? `<span class="fx-res falta">${plural(faltaConf.length, 'falta conferir', 'faltam conferir')}${nAtr ? ` · ${plural(nAtr, 'atrasado', 'atrasados')}` : ''}</span>` : `<span class="fx-res ok">${ic('check')} Todos conferidos</span>`}
         <span class="fx-ch">${ic('chevron-down')}</span></button>
       <div class="fx-barra" role="progressbar" aria-label="Conferidos" aria-valuemin="0" aria-valuemax="${feitos.length}" aria-valuenow="${feitos.length - faltaConf.length}"><i style="width:${pctConf}%"></i></div>
       ${SEP.feitosAberto ? `<div class="fx-lista">${(SEP.verFeitos ? ordemFeitos : ordemFeitos.slice(0, 4)).map(linhaFx).join('')}</div>
@@ -4256,8 +4259,8 @@ function telaPedido() {
   document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaPedido(); });
   on('reetq', async () => { try { const r = await call('reimprimirEtiqueta', { pedidoId: P.id, bancada: bancadaAtual() }); toast(`Etiqueta mandada para a bancada ${r.bancada}`, 'ok'); } catch (e) { toast(e.message, 'bad'); } });
   on('reabre', async () => {
-    if (!(await confirmar({ titulo: 'Reabrir a separação?', ok: 'Reabrir', corpo: `<p class="note" style="margin:0">O pedido #${esc(P.numero)} volta para "separando", com todos os itens desmarcados. A conferência no Checkout fica travada até separar de novo.</p>` }))) return;
-    try { SEP.pedido = await call('reabrirSeparacao', { pedidoId: P.id }); SEP.atual = null; } catch (e) { toast(e.message, 'bad'); }
+    if (!(await confirmar({ titulo: 'Reabrir a separação?', ok: 'Reabrir', corpo: `<p class="note" style="margin:0">O pedido #${esc(P.numero)} volta para "separando", com todos os itens desmarcados. O que a separação tirou das prateleiras volta para elas: ao separar de novo, bipe as etiquetas como da primeira vez. A conferência fica travada até separar de novo.</p>` }))) return;
+    try { SEP.pedido = await call('reabrirSeparacao', { pedidoId: P.id }); SEP.atual = null; { const av = SEP.pedido.avisos || []; if (av.length) toast(av.join(' '), av.some(a => !/^\d+ quantidades? volt/.test(a)) ? 'bad' : 'ok'); } } catch (e) { toast(e.message, 'bad'); }
     telaPedido();
   });
 }
@@ -4790,8 +4793,9 @@ async function telaRecebNota() {
   });
   const fb = $('#rfim'); if (fb) fb.onclick = async () => {
     const vai = vivos.filter(i => i.produtoId && i.contado > 0 && !i.lancado);
-    if (!(await confirmar({ titulo: 'Dar entrada no Bling?', ok: 'Dar entrada',
-      corpo: `<p class="note" style="margin:0 0 8px">Vai somar no estoque do Bling:</p><ul class="atrasos">${vai.map(i => `<li><b>${nf(i.contado)}</b> ${esc(i.codigo)}${i.porCaixa ? ` (${nf(i.contado * i.porCaixa)} filmes)` : ''}${dif(i) ? ` <small class="${dif(i) < 0 ? 'err' : 'pend'}">${dif(i) < 0 ? 'falta' : 'sobra'} ${nf(Math.abs(dif(i)))}</small>` : ''}</li>`).join('')}</ul>
+    if (!(await confirmar({ titulo: 'Dar entrada no Bling?', ok: 'Não foi lançada: dar entrada',
+      corpo: `<div class="atencao">${ic('alerta')}<span>Se esta nota já foi lançada no Bling como nota de entrada (com estoque), não dê entrada aqui: o estoque fica em dobro. Confira no Bling antes.</span></div>
+        <p class="note" style="margin:8px 0">Vai somar no estoque do Bling:</p><ul class="atrasos">${vai.map(i => `<li><b>${nf(i.contado)}</b> ${esc(i.codigo)}${i.porCaixa ? ` (${nf(i.contado * i.porCaixa)} filmes)` : ''}${dif(i) ? ` <small class="${dif(i) < 0 ? 'err' : 'pend'}">${dif(i) < 0 ? 'falta' : 'sobra'} ${nf(Math.abs(dif(i)))}</small>` : ''}</li>`).join('')}</ul>
         ${vivos.some(i => i.produtoId && !i.contado) ? `<p class="err">Item com 0 contado não entra: ${vivos.filter(i => i.produtoId && !i.contado).map(i => esc(i.codigo)).join(', ')}.</p>` : ''}` }))) return;
     try { busy($('#app'), true); RCB.r = await call('concluirRecebimento', { id: R.id });
       for (let i = 0; RCB.r.falta && i < 20; i++) RCB.r = await call('concluirRecebimento', { id: R.id }); // nota grande: o servidor lança em partes
@@ -6262,7 +6266,7 @@ async function telaAprov() {
       corpo: `<p style="margin:0">Use quando o estoque já foi acertado de outro jeito (no próprio Bling, por exemplo) ou o lançamento não é mais necessário. <b>Nada é lançado no Bling.</b></p><p class="note" style="margin:10px 0 0">${esc(m.codigo)} · ${esc(m.nome)} · pedido por ${esc(m.usuario)}</p>` })) return;
     try { busy($('#app'), true); await call('resolverErro', { id: m.id }); toast('Marcado como resolvido', 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov();
   });
-  const decide = async (id, aprovar) => { try { busy($('#app'), true); await call('decidir', { id, aprovar }); toast(aprovar ? 'Lançado no Bling' : (String(id).startsWith('M') ? 'Recusado' : 'Marcado para recontar'), 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov(); };
+  const decide = async (id, aprovar) => { try { busy($('#app'), true); await call('decidir', { id, aprovar }); toast(aprovar ? 'Lançado no Bling' : (String(id).startsWith('M') ? 'Recusado' : 'Marcado para recontar: entra no topo da lista de amanhã (se o produto estiver ligado no WMS)'), 'ok'); } catch (e) { toast(e.message, 'bad'); } finally { busy($('#app'), false); } telaAprov(); };
   document.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const c = l.find(x => String(x.id) === b.dataset.ap);
     if (c.tipo !== 'CONTAGEM') {

@@ -25,7 +25,7 @@ Aqui ficam três tipos de pendência:
 | Saída | Saída rápida de operador | lança a saída no Bling |
 | Entrada | Entrada rápida de operador | lança a entrada no Bling |
 
-Recusar uma contagem marca como "recontar" (ou com a observação que você escrever). Nada muda no Bling sem um admin aprovar.
+Recusar uma contagem marca como "recontar" (ou com a observação que você escrever). Nada muda no Bling sem um admin aprovar. O produto mandado para recontar entra **no topo da lista do dia seguinte**, marcado "recontagem", e fica lá até ser contado de novo (02/12/2026: antes ia para o fim da fila e só voltava semanas depois). No mesmo dia, dá para recontar pela própria lista.
 
 Lança-se a diferença, e não o total, porque se houve uma venda entre a contagem e a aprovação, lançar o total apagaria essa venda. Veja [decisão 0005](../decisoes/0005-contagem-cega-e-aprovacao.md).
 

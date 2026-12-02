@@ -26,6 +26,8 @@ O WMS sugere o endereço principal do produto. Se ele não tem endereço, sugere
 
 ## 5. Dar entrada no Bling (admin)
 
+Antes de lançar, a tela lembra: **se a nota já foi lançada no Bling como nota de entrada (com estoque), não dê entrada aqui**, senão o estoque fica em dobro. Confira no Bling e só então toque em "Não foi lançada: dar entrada".
+
 Entra a quantidade **contada**, não a da nota. O motivo é "Compra / chegada de fornecedor", com o número da NF, o fornecedor e a diferença na observação, e o valor vai zerado.
 
 Depois que um item foi lançado, o recebimento não pode mais ser apagado.

@@ -45,7 +45,7 @@ Também dá para ligar por aplicativo do Melhor Envio (Client ID, Secret e callb
 
 ## Usuários
 
-Criar, trocar PIN, tornar admin, desativar. Sempre precisa existir ao menos um admin ativo.
+Criar, trocar PIN, tornar admin, desativar. Sempre precisa existir ao menos um admin ativo. Ao **remover ou desativar** alguém, os celulares registrados no nome dessa pessoa param de receber os avisos de pedido novo (02/12/2026: antes continuavam recebendo, com o nome do cliente). Celular de usuário que não existe mais ou está desativado também não recebe.
 
 **O que cada pessoa pode ver e fazer** (24/11/2026): toque no usuário e, em "O que pode ver e fazer", ligue ou desligue:
 - Telas: Separação, Recebimento, Saída rápida, Entrada, Contagem do dia, Endereços, Produtos, Comprar, Indicadores e Aprovações (quem tem Aprovações também aprova).

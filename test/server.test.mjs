@@ -53,16 +53,20 @@ await t('não deixa ficar sem admin', async () => { assert.match((await api('sal
 await t('desativar usuário derruba a sessão dele', async () => {
   const l = ok(await api('salvarUsuario', { nome: 'Temp', pin: '9999' }, adm.sessao));
   const tmp = l.find(u => u.nome === 'Temp'); const s = ok(await api('login', { id: tmp.id, pin: '9999' }));
+  ok(await api('registrarDispositivo', { token: 'CELULAR-DO-TEMP-abcdefghijkl' }, s.sessao));
   ok(await api('salvarUsuario', { id: tmp.id, ativo: false }, adm.sessao));
   assert.equal((await api('eu', {}, s.sessao)).erro, 'SESSAO');
+  assert.equal((await sql`select count(*)::int n from dispositivos where token like 'CELULAR-DO-TEMP%'`)[0].n, 0, 'o celular dele para de receber avisos');
   assert.match((await api('login', { id: tmp.id, pin: '9999' })).erro, /desativado/);
 });
 await t('remover usuário: apaga o cadastro e a sessão; não remove a si mesmo nem o último admin', async () => {
   const l = ok(await api('salvarUsuario', { nome: 'Sai', pin: '8888' }, adm.sessao));
   const x = l.find(u => u.nome === 'Sai'); const s = ok(await api('login', { id: x.id, pin: '8888' }));
   assert.match((await api('removerUsuario', { id: x.id }, op.sessao)).erro, /administradores/);
+  ok(await api('registrarDispositivo', { token: 'CELULAR-DO-SAI-abcdefghijkl' }, s.sessao));
   const depois = ok(await api('removerUsuario', { id: x.id }, adm.sessao));
   assert.ok(!depois.some(u => u.id === x.id)); assert.equal((await api('eu', {}, s.sessao)).erro, 'SESSAO');
+  assert.equal((await sql`select count(*)::int n from dispositivos where token like 'CELULAR-DO-SAI%'`)[0].n, 0, 'removido: o celular sai da lista de avisos');
   assert.match((await api('removerUsuario', { id: adm.usuario.id }, adm.sessao)).erro, /próprio usuário/);
   assert.match((await api('removerUsuario', { id: 'nao-existe' }, adm.sessao)).erro, /não encontrado/);
 });
@@ -180,6 +184,20 @@ await t('rejeitar contagem', async () => {
   const p = ok(await api('pendentes', {}, adm.sessao)); ok(await api('decidir', { id: p[0].id, aprovar: false }, adm.sessao));
   assert.equal(B.saldo[4], 298); assert.equal(ok(await api('pendentes', {}, adm.sessao)).length, 0);
   assert.equal((await sql`select status from contagens where id=${p[0].id}`)[0].status, 'REJEITADO');
+});
+await t('recontar: o produto recusado vai para o topo da lista do dia seguinte até ser contado de novo', async () => {
+  // PLAQUINHA foi recusada no teste anterior; os outros estão há mais tempo sem contar (iriam antes dela)
+  await sql`update produtos set ultima_contagem=now() - interval '30 days' where codigo<>'PLAQUINHA'`;
+  await sql`update config set valor='1' where chave='CONTAGEM_DIA'`; await sql`insert into config(chave, valor) values('CONTAGEM_DIA','1') on conflict (chave) do update set valor='1'`;
+  await sql`update contagens set id='2000-01-01-' || substr(id, 12), data=data - interval '1 day' where codigo='PLAQUINHA'`; // "ontem"
+  await sql`delete from config where chave like 'CONTAGEM_2%'`;
+  let l = ok(await api('contagemDoDia', {}, op.sessao));
+  assert.deepEqual(l.map(x => [x.codigo, x.recontar]), [['PLAQUINHA', true]], 'recusado entra primeiro, marcado como recontagem');
+  ok(await api('registrarContagem', { codigo: 'PLAQUINHA', contado: 298 }, op.sessao));
+  await sql`delete from config where chave like 'CONTAGEM_2%'`;
+  l = ok(await api('contagemDoDia', {}, op.sessao));
+  assert.ok(!l.some(x => x.codigo === 'PLAQUINHA'), 'contado de novo: volta para a fila normal');
+  await sql`delete from config where chave in ('CONTAGEM_DIA') or chave like 'CONTAGEM_2%'`;
 });
 await t('histórico de saídas: admin vê de todos, operador só as suas, sem ajustes de contagem', async () => {
   const h = ok(await api('minhasSaidas', { limite: 50 }, adm.sessao));
@@ -397,7 +415,11 @@ await t('separação: produto sem endereço exige confirmar; pedido que saiu da 
   const lst = ok(await api('separacao', { atualizar: true }, op.sessao));
   assert.deepEqual(lst.pedidos.map(x => [x.numero, x.status]), [['1001', 'SEPARADO']], 'separado continua (o Checkout ainda consulta)');
   assert.match((await api('reabrirSeparacao', { pedidoId: '501' }, op.sessao)).erro, /administradores/);
-  assert.equal(ok(await api('reabrirSeparacao', { pedidoId: '501' }, adm.sessao)).status, 'SEPARANDO');
+  const ra = ok(await api('reabrirSeparacao', { pedidoId: '501' }, adm.sessao)); assert.equal(ra.status, 'SEPARANDO');
+  assert.equal(ra.linhas.find(x => x.codigo === 'CXCELHD50').enderecos[0].quantidade, 120, 'reabrir devolve os 50 filmes ao endereço');
+  assert.ok(ra.avisos.some(a => /1 quantidade voltou/.test(a)));
+  const rb = ok(await api('reabrirSeparacao', { pedidoId: '501' }, adm.sessao));
+  assert.equal(rb.linhas.find(x => x.codigo === 'CXCELHD50').enderecos[0].quantidade, 120, 'reabrir de novo não devolve duas vezes');
 });
 await t('separação: caixa de película com endereço próprio é separada inteira (não vira filmes)', async () => {
   const kit = await pid('CXCELHD50');
@@ -632,6 +654,55 @@ await t('mesmo cliente em dois pedidos (máquina com frete + acessórios): mesma
   assert.deepEqual(ok(await api('abrirSeparacao', { pedidoId: '512' }, op.sessao)).juntos, [], 'conferidos: não aparecem mais juntos');
   ok(await api('reimprimirEtiqueta', { pedidoId: f.envioId, bancada: 2 }, op.sessao));
   B.semEtiqueta = []; delete B.pedidos[511]; delete B.pedidos[512];
+});
+await t('mesma caixa: pedidos de Shopee e Mercado Livre nunca vão juntos (cada um sai com a etiqueta dele)', async () => {
+  const ml = n => ({ id: n, numero: n + 500, numeroLoja: '2000' + String(n).padStart(12, '0'), data: '2026-11-20', contato: { nome: 'Comprador do ML' }, situacao: { id: 6 },
+    itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] });
+  B.pedidos[513] = ml(513); B.pedidos[514] = ml(514);
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  await sql`update separacoes set status='SEPARADO' where pedido_id in ('513','514')`;
+  const m = ok(await api('abrirSeparacao', { pedidoId: '513' }, op.sessao));
+  assert.equal(m.transportadora, 'Mercado Livre'); assert.deepEqual(m.juntos, [], 'não oferece mesma caixa');
+  assert.match((await api('finalizarPedido', { pedidoId: '513', conferidos: { 'CB-1-CC': 1 }, juntos: [{ pedidoId: '514', conferidos: { 'CB-1-CC': 1 } }] }, op.sessao)).erro, /Mercado Livre.*um de cada vez/);
+  assert.equal((await sql`select count(*)::int n from separacoes where pedido_id in ('513','514') and conferido_em is not null`)[0].n, 0);
+  delete B.pedidos[513]; delete B.pedidos[514]; await sql`delete from separacoes where pedido_id in ('513','514')`;
+});
+await t('separado e não conferido fica na Separação depois de 24 h, marcado como atrasado', async () => {
+  B.pedidos[515] = { id: 515, numero: 1015, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Loja Esquecida' }, situacao: { id: 6 }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  await sql`update separacoes set status='SEPARADO', separado_em=now() - interval '3 days', criado_em=now() - interval '3 days' where pedido_id='515'`;
+  const p = ok(await api('separacao', {}, op.sessao)).pedidos.find(x => x.id === '515');
+  assert.ok(p, 'continua na lista'); assert.equal(p.atrasado, true); assert.ok(p.horas >= 71);
+  await sql`update separacoes set conferido_em=now() where pedido_id='515'`;
+  assert.ok(!ok(await api('separacao', {}, op.sessao)).pedidos.some(x => x.id === '515'), 'conferido (separado há mais de 24 h): sai do bloco');
+  delete B.pedidos[515]; await sql`delete from separacoes where pedido_id='515'`;
+});
+await t('reabrir: devolve só o que o pedido levou; pedido conferido e produto tirado à mão não voltam', async () => {
+  const cb = await pid('CB-1-CC');
+  const X = (await sql`select e.codigo from enderecos e where not exists (select 1 from produto_enderecos pe where pe.endereco=e.codigo) order by e.codigo limit 1`)[0].codigo;
+  ok(await api('vincularEndereco', { produtoId: cb, endereco: X }, op.sessao));
+  ok(await api('quantidadeEndereco', { produtoId: cb, endereco: X, quantidade: 10 }, op.sessao));
+  B.pedidos[516] = { id: 516, numero: 1016, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Loja Reaberta' }, situacao: { id: 6 }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const qtd = async () => { const r = (await sql`select quantidade from produto_enderecos where produto_id=${cb} and endereco=${X}`)[0]; return r ? Number(r.quantidade) : null; };
+  const chave = ok(await api('abrirSeparacao', { pedidoId: '516' }, op.sessao)).linhas[0].chave;
+  const sep = n => api('separarLinha', { pedidoId: '516', chave, endereco: X, qtd: n }, op.sessao);
+  ok(await sep(2)); assert.equal(await qtd(), 8);
+  ok(await sep(1)); assert.equal(await qtd(), 9, 'corrigiu para 1: volta 1 para a prateleira');
+  ok(await api('reabrirSeparacao', { pedidoId: '516' }, adm.sessao));
+  assert.equal(await qtd(), 10, 'reabrir devolve só o que o pedido levou (1), não 2');
+  ok(await sep(2)); assert.equal(await qtd(), 8);
+  await sql`update separacoes set conferido_em=now() where pedido_id='516'`;
+  const rc = ok(await api('reabrirSeparacao', { pedidoId: '516' }, adm.sessao));
+  assert.equal(await qtd(), 8, 'pedido já conferido foi embora: a prateleira não ganha nada');
+  assert.ok(rc.avisos.some(a => /já conferido/.test(a)));
+  await sql`update separacoes set conferido_em=null where pedido_id='516'`;
+  ok(await sep(2)); assert.equal(await qtd(), 6);
+  ok(await api('desvincularEndereco', { produtoId: cb, endereco: X }, op.sessao)); // tirado à mão da prateleira
+  const rt = ok(await api('reabrirSeparacao', { pedidoId: '516' }, adm.sessao));
+  assert.equal(await qtd(), null, 'não volta para a prateleira de onde foi tirado à mão');
+  assert.ok(rt.avisos.some(a => /não voltaram/.test(a)));
+  delete B.pedidos[516]; await sql`delete from separacoes where pedido_id='516'`;
 });
 await t('Braspress (sem etiqueta de envio): sai só a DANFE, sem aviso de etiqueta', async () => {
   B.pedidos[513] = { id: 513, numero: 1013, numeroLoja: '', data: '2026-11-23', contato: { nome: 'Jonas Gabriel' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
@@ -875,6 +946,7 @@ await t('busca automática (cron) e aviso de pedido novo no celular pelo Firebas
   await sql`delete from separacoes where pedido_id='502'`; B.pedidos[502].situacao.id = 6; // volta para "Em aberto" no Bling
   B.pedidos[502].transporte = { contato: { nome: 'Cell Center' }, volumes: [{ id: 9, servico: 'Shopee Xpress' }] }; // Shopee: cliente no lugar da transportadora
   B.fcm = [];
+  await sql`insert into dispositivos(token, usuario, usuario_id) values('CELULAR-DE-QUEM-SAIU-abcdefghijkl', 'Saiu da empresa', 'nao-existe')`; // ficou de antes da correção
   const r = await cron('TOKEN-DO-CRON-0123456789');
   assert.equal(r.ok, true); assert.equal(r.avisos, 1, 'avisou o pedido novo: ' + JSON.stringify(r));
   assert.equal(B.fcm.length, 1); const m = B.fcm[0];
