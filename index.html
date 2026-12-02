@@ -4795,6 +4795,7 @@ async function telaConferir() {
         <span class="cf-fim-ic">${ic(bom ? 'check' : 'alerta')}</span>
         <h2 id="cffim">${(f.juntos || []).length ? 'Pedidos conferidos' : 'Pedido conferido'}</h2><div class="cf-fim-num">${nums}</div>
         ${checks || `<div class="cf-fim-imp">${ic('nota')}<span><b>${saiu}</b></span></div>`}
+        ${f.maquina && f.maquina.fora ? `<div class="note cf-maq">A nota e a etiqueta são do <b>pedido da máquina de recorte (#${esc(f.maquina.numero)})</b>, do mesmo cliente. A máquina vai nesta caixa.</div>` : ''}
         ${(f.juntos || []).length && f.etiqueta ? `<div class="note">Mesma caixa: a etiqueta e a DANFE são do pedido #${esc(f.envio || P.numero)} (o do frete); o outro só vai junto na caixa.</div>` : ''}
         ${av.length ? `<div class="atencao">${ic('alerta')}<span>${av.map(esc).join('<br>')}</span></div>` : ''}
         ${f.pendencias ? `<div class="note cf-fim-pend">O que não deu certo ficou em <b>Separação › Conferidos com pendência</b>, para tentar de novo depois.</div>` : ''}
@@ -4854,6 +4855,7 @@ async function telaConferir() {
           <span class="sp-it-c"><b>${esc(nomeCurto(v.nome || v.codigo))}</b><small>${esc(v.codigo)}${juntando ? ` · pedido #${esc(v.ped || P.numero)}` : ''}</small></span>
           <span class="cf-cnt"><b>${fmtCx(n)}</b><small>de ${fmtCx(v.qtd)}${v.qtd % 1 ? ' cx' : ''}</small></span></div>`; }).join('')}</div>
       ${tudo ? '' : '<div class="note cf-dica">A caixa de película aceita o código do filme. Produto sem código de barras: toque na bolinha dele.</div>'}</section>
+    ${br.maquina ? `<div class="atencao cf-maq">${ic('caixa')}<span><b>Máquina de recorte junto: pedido #${esc(br.maquina.numero)}</b><br>Este cliente comprou a máquina em outro pedido. Ponha a máquina nesta caixa: a nota e a etiqueta de envio que vão sair são as do pedido da máquina${br.maquina.transportadora ? ` (${esc(transpCurta(br.maquina.transportadora, P.cliente) || br.maquina.transportadora)})` : ''}.</span></div>` : ''}
     ${brindeHtml}
     <section class="cf-final">${escolhaBancada(b, 'A etiqueta vai sair na impressora da:')}
       <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'}>${podeFim ? `${ic('check')} Concluir e imprimir na bancada ${b}` : decidir ? 'Responda: vão na mesma caixa?' : !tudo ? `Bipe todos os produtos (faltam ${itens.length - nConf})` : br.carregando ? 'Procurando o brinde na planilha…' : 'Confirme o brinde para concluir'}</button></section>`;

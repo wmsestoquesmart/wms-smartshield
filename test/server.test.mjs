@@ -656,6 +656,54 @@ await t('mesmo cliente em dois pedidos (máquina com frete + acessórios): mesma
   ok(await api('reimprimirEtiqueta', { pedidoId: f.envioId, bancada: 2 }, op.sessao));
   B.semEtiqueta = []; delete B.pedidos[511]; delete B.pedidos[512];
 });
+await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo pedido da máquina do mesmo cliente', async () => {
+  // a máquina está "Atendido" (9), fora das situações "a separar": nunca entra na lista. As películas (situação 6) entram.
+  const cli = { id: 77, nome: 'Loja da Elis' }, maqItem = [{ codigo: 'MAQUINAREC', descricao: 'MAQUINA DE RECORTE', quantidade: 1, valor: 2500, produto: { id: 99 } }];
+  B.pedidos[722] = { id: 722, numero: 1722, numeroLoja: '', data: '2026-11-28', total: 2500, contato: cli, situacao: { id: 9 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 3, servico: 'PAC' }] }, itens: maqItem };
+  B.pedidos[721] = { id: 721, numero: 1721, numeroLoja: '', data: '2026-11-28', total: 310, contato: cli, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }] };
+  // de outro cliente, com máquina e tudo: não pode ser pego
+  B.pedidos[723] = { id: 723, numero: 1723, numeroLoja: '', data: '2026-11-28', total: 5997, contato: { id: 78, nome: 'Outra Loja' }, situacao: { id: 9 }, notaFiscal: { id: 9001 }, itens: maqItem };
+  // do mesmo cliente, mas cancelado e com outros itens: também não
+  B.pedidos[724] = { id: 724, numero: 1724, numeroLoja: '', data: '2026-11-28', total: 2500, contato: cli, situacao: { id: 12 }, itens: maqItem };
+  B.pedidos[725] = { id: 725, numero: 1725, numeroLoja: '', data: '2026-11-28', total: 2500, contato: cli, situacao: { id: 9 }, itens: [...maqItem, { codigo: 'PLAQUINHA', descricao: 'PLAQUINHA', quantidade: 1, produto: { id: 4 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  assert.equal((await sql`select count(*)::int n from separacoes where pedido_id in ('722','723','724','725')`)[0].n, 0, 'a máquina não está na lista da separação');
+  await sql`update separacoes set status='SEPARADO' where pedido_id='721'`;
+  assert.deepEqual(ok(await api('abrirSeparacao', { pedidoId: '721' }, op.sessao)).juntos, []);
+  assert.equal(ok(await api('brindeDoPedido', { pedidoId: '721' }, op.sessao)).maquina.numero, '1722', 'a conferência já avisa da máquina');
+  const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
+  const f = ok(await api('finalizarPedido', { pedidoId: '721', bancada: 1, conferidos: { 'CB-1-CC': 2 } }, op.sessao));
+  assert.equal(f.etiqueta, true); assert.equal(f.envio, '1722'); assert.equal(f.envioId, '722'); assert.deepEqual(f.maquina, { numero: '1722', fora: true });
+  const imp = await sql`select pedido_id, numero, tipo, dados from impressoes where id > ${antes} order by id`;
+  assert.deepEqual(imp.map(x => x.tipo), ['ETIQUETA', 'DANFE'], 'uma etiqueta e uma DANFE');
+  assert.ok(imp.every(x => x.pedido_id === '722' && x.numero === '1722'), 'as duas são do pedido da máquina, não do das películas');
+  assert.equal(imp[1].dados.junto, 'Pedido #1722');
+  assert.equal(B.pedidos[722].situacao.id, 9, 'a situação do pedido da máquina no Bling não é mexida');
+  assert.notEqual(B.pedidos[721].situacao.id, 6, 'o pedido conferido muda de situação');
+  ok(await api('reimprimirEtiqueta', { pedidoId: f.envioId, bancada: 2 }, op.sessao));
+  // outra compra do mesmo cliente dias depois: a máquina já saiu, não é usada de novo
+  B.pedidos[726] = { id: 726, numero: 1726, numeroLoja: '', data: '2026-11-29', total: 90, contato: cli, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao)); await sql`update separacoes set status='SEPARADO' where pedido_id='726'`;
+  assert.equal(ok(await api('brindeDoPedido', { pedidoId: '726' }, op.sessao)).maquina, null);
+  const f2 = ok(await api('finalizarPedido', { pedidoId: '726', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.equal(f2.envio, '1726'); assert.equal(f2.maquina, null, 'pedido sem máquina junto segue como antes');
+  // máquina por transportadora sem etiqueta de envio (Braspress): sai só a DANFE, e é a da máquina
+  const cli2 = { id: 79, nome: 'Loja Braspress' };
+  B.pedidos[728] = { id: 728, numero: 1728, numeroLoja: '', data: '2026-11-28', total: 5997, contato: cli2, situacao: { id: 9 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'BRASPRESS TRANSPORTES' } }, itens: [{ ...maqItem[0], valor: 5997 }] };
+  B.pedidos[727] = { id: 727, numero: 1727, numeroLoja: '', data: '2026-11-28', total: 120, contato: cli2, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 3, servico: 'PAC' }] }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao)); await sql`update separacoes set status='SEPARADO' where pedido_id='727'`;
+  const antes3 = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
+  const f3 = ok(await api('finalizarPedido', { pedidoId: '727', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  const imp3 = await sql`select pedido_id, tipo from impressoes where id > ${antes3} order by id`;
+  assert.deepEqual(imp3.map(x => x.tipo + ':' + x.pedido_id), ['DANFE:728'], 'Braspress: só a DANFE, da máquina (a etiqueta dos Correios do outro pedido não sai)');
+  assert.equal(f3.soDanfe, true); assert.equal(f3.envio, '1728');
+  for (const id of [721, 722, 723, 724, 725, 726, 727, 728]) delete B.pedidos[id];
+});
 await t('mesma caixa: pedidos de Shopee e Mercado Livre nunca vão juntos (cada um sai com a etiqueta dele)', async () => {
   const ml = n => ({ id: n, numero: n + 500, numeroLoja: '2000' + String(n).padStart(12, '0'), data: '2026-11-20', contato: { nome: 'Comprador do ML' }, situacao: { id: 6 },
     itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] });

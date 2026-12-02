@@ -23,3 +23,4 @@ Os registros 0001 a 0012 foram escritos em 23/11/2026, depois das decisões, a p
 | [0015](0015-protecoes-contra-lancamento-em-dobro.md) | Proteções contra lançamento em dobro e saldo só com permissão | Aceita |
 | [0016](0016-celular-fixo-no-wms.md) | Celular fixo no WMS: o app vira dono do aparelho (modo quiosque) | Aceita |
 | [0017](0017-saida-de-operador-sempre-aprovada.md) | Saída rápida de operador sempre passa por Aprovações | Aceita |
+| [0018](0018-nota-e-etiqueta-pelo-pedido-da-maquina.md) | Com máquina de recorte, a nota e a etiqueta saem sempre pelo pedido da máquina | Aceita |
