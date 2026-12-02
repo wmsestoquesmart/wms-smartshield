@@ -689,9 +689,6 @@ details.troca{margin-top:12px;border:1px solid var(--line);border-radius:var(--r
 details.troca>summary{margin:0;padding:12px 0;font-weight:600;font-size:15px;color:var(--acc-text);list-style-position:inside}
 details.troca[open]{padding-bottom:14px}details.troca label:first-of-type{margin-top:4px}
 button.link.perigo{color:var(--bad);margin-top:10px;min-height:44px}
-.sitlista{border-top:1px solid var(--line)}
-.sitrow{display:flex;align-items:center;gap:12px;min-height:52px;margin:0;padding:4px 2px;border-bottom:1px solid var(--line);font-size:16px;font-weight:500;color:var(--ink);cursor:pointer}
-.sitrow input{width:22px;height:22px;flex:none;margin:0}
 
 /* Administração › Usuários: lista de uma linha por pessoa + janela do usuário */
 .ucab{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.ucab h3{margin:0}
@@ -706,8 +703,8 @@ button.link.perigo{color:var(--bad);margin-top:10px;min-height:44px}
 .uir{flex:none;color:var(--mute);display:flex}.uir svg{width:18px;height:18px}
 .ucheck{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;font-weight:400;cursor:pointer}.ucheck input{width:22px;height:22px;flex:none;margin:2px 0 0}
 .ucheck span{display:flex;flex-direction:column;gap:2px}.ucheck small{color:var(--mute);font-size:14px;line-height:1.4}
-dialog#usr,dialog#sits,dialog#mdd{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
-dialog#usr::backdrop,dialog#sits::backdrop,dialog#mdd::backdrop{background:rgba(0,0,0,.6)}
+dialog#usr,dialog#mdd{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
+dialog#usr::backdrop,dialog#mdd::backdrop{background:rgba(0,0,0,.6)}
 .ucab2{display:flex;align-items:center;gap:12px;margin-bottom:16px}.ucab2>div{flex:1;min-width:0}.ucab2 h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
 .ufecha{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--card2);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}.ufecha svg{width:18px;height:18px}
 .uaviso{display:flex;gap:8px;align-items:center;color:var(--warn);font-weight:600;font-size:14px;margin-bottom:10px}.uaviso svg{width:18px;height:18px;flex:none}
@@ -1010,11 +1007,11 @@ header{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-
   .ind-tab{font-size:14.5px}.ind-tab th{font-size:12.5px}
   th{font-size:13px}
   .anel b{font-size:22px}.anel b small{font-size:13px}.hcont.meia .anel b{font-size:15px}.hcont.meia .anel b small{font-size:11px}
-  .sitrow{font-size:17px;min-height:56px}.sitpill{font-size:15px}
+  .sitpill{font-size:15px}
   .estado{font-size:16px}.estado small{font-size:15px}
   #toast{font-size:16px}
   #barra a,#barra button{font-size:12.5px;min-height:58px}#barra .i{width:24px;height:24px}
-  dialog#conf h2,#usr h2,#sits h2{font-size:22px}
+  dialog#conf h2,#usr h2{font-size:22px}
 }
 
 /* Início no celular: tudo numa tela só, sem rolar */
@@ -1264,7 +1261,7 @@ html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-bra
 #mvfbar{padding:0 20px 12px;margin:0}
 .fl-linha{display:flex;gap:8px;align-items:center}.fl-linha input{flex:1;min-width:0;margin:0}.fl-linha>span:empty{display:none}
 .prd-top>span:empty{display:none}
-.fl-corpo{overflow:auto;padding:4px 20px 8px;overscroll-behavior:contain}
+.fl-corpo{overflow:auto;padding:4px 20px 8px;overscroll-behavior:contain}.fl-corpo:last-child{padding-bottom:calc(8px + var(--sa-bottom))}
 .fl-g{margin-bottom:14px}.fl-g h3{margin:0 0 6px}.fl-g .note{margin:-2px 0 8px}
 .fl-ops{display:flex;flex-direction:column;gap:6px}
 .fl-op{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 16px var(--font);text-align:left;cursor:pointer}
@@ -1273,6 +1270,7 @@ html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-bra
 .fl-op.on .fl-mk{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.fl-mk svg{width:16px;height:16px}
 .fl-t{flex:1}.fl-n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute);background:var(--card2);border-radius:999px;padding:2px 9px;font-size:13.5px}
 .fl-pe{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;padding:12px 20px calc(14px + var(--sa-bottom));border-top:1px solid var(--line)}.fl-pe .btn{margin:0}
+.fl-pe.um{grid-template-columns:1fr}.fl-nota-pe{text-align:center;margin:12px 0 4px}.fl-op .sitcor{width:11px;height:11px;margin:0 -2px 0 -2px}
 .fl-linha .btn-filtro.on .fb-rot,.prd-top .btn-filtro.on .fb-rot{display:none}.fl-linha .btn-filtro.on .fb-val,.prd-top .btn-filtro.on .fb-val{border:0;padding-left:0;max-width:110px}
 .fl-linha input,.prd-top .scan{min-width:120px}
 @media (max-width:560px){.prd-top{flex-wrap:wrap}.prd-top .scan{flex:1 1 100%!important}.prd-top>span{flex:1;display:flex}.prd-top .btn-filtro{flex:1;justify-content:center}
@@ -1536,10 +1534,6 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .campo-esc.vazio{font-weight:500;color:var(--mute)}.campo-esc.vazio>svg:first-child{width:16px;height:16px;flex:none}
 .campo-esc .sitcor{width:11px;height:11px}
 .campo-esc:hover{border-color:var(--hover-line)}.campo-esc:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.sitop{width:100%;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;text-align:left;padding:4px 8px;border-radius:0;transition:background-color .12s ease}
-.sitop:hover{background:var(--card2)}.sitop.on{background:var(--acc2);color:var(--acc-text);font-weight:700}
-.sitop:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-.sitmk{width:20px;height:20px;flex:none;display:flex;align-items:center;justify-content:center}.sitmk svg{width:18px;height:18px}
 .sitcor.nenhuma{background:none;border:1.5px dashed var(--mute);box-sizing:border-box}.sitcor.sem{background:var(--line2)}
 .adsep{height:1px;background:var(--line2);margin:18px 0 4px}
 /* Administração › Separação no computador: cards da mesma altura, o botão de salvar no pé de cada um */
@@ -2798,18 +2792,32 @@ function calendarioFaixa(box, c, o) {
   };
   desenha(o.focar ? 'dia' : null);
 }
-// Escolha de uma opção numa janela no estilo dos Filtros (no lugar do <select> do navegador). Devolve o valor escolhido, ou null se fechou.
-// opcoes: [[valor, texto, detalhe?]]
-function escolherOpcao({ titulo, nota = '', opcoes, valor }) {
+// Escolha numa janela no estilo dos Filtros (no lugar do <select> do navegador e das listas soltas).
+// opcoes: [[valor, texto, detalhe?, cor?]]; cor: undefined = sem bolinha, null = bolinha tracejada ("nenhuma"), '' = bolinha cinza, '#hex' = cor da situação do Bling.
+// Uma escolha (padrão): devolve o valor escolhido, ou null se fechou sem escolher.
+// multi: true (valor = lista): caixinhas e o botão "Pronto"; fechar de qualquer jeito (Pronto, X, Esc, toque fora) devolve a lista marcada.
+// pe: texto (HTML do próprio código) no fim da lista, ex.: "Depois toque em Salvar para valer".
+function escolherOpcao({ titulo, nota = '', opcoes, valor, multi = false, pe = '' }) {
   return new Promise(ok => {
     let d = $('#escop'); if (!d) { d = document.createElement('dialog'); d.id = 'escop'; d.setAttribute('aria-labelledby', 'escopt'); document.body.appendChild(d); }
-    let fim = false; const sai = v => { if (fim) return; fim = true; d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); ok(v); }, 180); };
+    const sel = new Set(multi ? (valor || []).map(String) : []);
+    const resposta = v => multi ? opcoes.map(o => String(o[0])).filter(x => sel.has(x)) : v;
+    let fim = false; const sai = v => { if (fim) return; fim = true; d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); ok(resposta(v)); }, 180); };
+    const ponto = c => c === undefined ? '' : c === null ? '<span class="sitcor nenhuma" aria-hidden="true"></span>' : c ? `<span class="sitcor" style="background:${esc(c)}" aria-hidden="true"></span>` : '<span class="sitcor sem" aria-hidden="true"></span>';
     d.innerHTML = `<div class="mv-cab"><h2 id="escopt">${esc(titulo)}</h2><button type="button" class="mv-x" id="escx" aria-label="Fechar">${ic('x')}</button></div>
-      <div class="fl-corpo">${nota ? `<div class="note" style="margin-bottom:10px">${esc(nota)}</div>` : ''}<div class="fl-ops" role="radiogroup" aria-labelledby="escopt">${opcoes.map(([v, t, sub]) => { const on = String(v) === String(valor);
-        return `<button type="button" class="fl-op${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-ev="${esc(v)}"><span class="fl-mk">${on ? ic('check') : ''}</span><span class="fl-t">${esc(t)}${sub ? `<small class="note" style="display:block;font-weight:500">${esc(sub)}</small>` : ''}</span></button>`; }).join('')}</div></div>`;
-    d.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => sai(b.dataset.ev));
+      <div class="fl-corpo">${nota ? `<div class="note" style="margin-bottom:10px">${esc(nota)}</div>` : ''}<div class="fl-ops" role="${multi ? 'group' : 'radiogroup'}" aria-labelledby="escopt">${opcoes.map(([v, t, sub, cor]) => { const on = multi ? sel.has(String(v)) : String(v) === String(valor);
+        return `<button type="button" class="fl-op${on ? ' on' : ''}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-ev="${esc(v)}"><span class="fl-mk">${on ? ic('check') : ''}</span>${ponto(cor)}<span class="fl-t">${esc(t)}${sub ? `<small class="note" style="display:block;font-weight:500">${esc(sub)}</small>` : ''}</span></button>`; }).join('')}</div>
+        ${pe ? `<p class="note fl-nota-pe">${pe}</p>` : ''}</div>
+      ${multi ? '<div class="fl-pe um"><button type="button" class="btn" id="escok">Pronto</button></div>' : ''}`;
+    d.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => {
+      if (!multi) return sai(b.dataset.ev);
+      const v = b.dataset.ev, on = !sel.has(v); on ? sel.add(v) : sel.delete(v);
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.querySelector('.fl-mk').innerHTML = on ? ic('check') : '';
+    });
+    const ok_ = $('#escok'); if (ok_) ok_.onclick = () => sai(null);
     $('#escx').onclick = () => sai(null); d.oncancel = e => { e.preventDefault(); sai(null); }; d.onclick = e => { if (e.target === d) sai(null); };
-    d.showModal(); setTimeout(() => { const f = d.querySelector('.fl-op.on') || d.querySelector('.fl-op'); if (f) f.focus(); }, 50);
+    d.onclose = () => { if (!fim) { fim = true; ok(resposta(null)); } }; // fechada por fora (botão voltar do Android)
+    d.showModal(); setTimeout(() => { const f = d.querySelector('.fl-op.on') || d.querySelector('.fl-op'); if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); } }, 50);
   });
 }
 function abrirFiltros(grupos, aoMudar) {
@@ -7002,7 +7010,13 @@ async function telaAdmin(aba) {
       const guardar = () => { // mantém o que foi digitado quando a tela se redesenha
         const n = id => { const e = $('#' + id); return e && e.value !== '' ? +e.value : null; };
         v.dias = n('sdias') ?? v.dias; v.diasAnd = n('sdiasand') ?? v.diasAnd; v.atraso = n('satraso') ?? v.atraso;
+        // planilhas, Firebase e DANFE: o que foi digitado e ainda não foi salvo (some quando salva)
+        const t = id => { const e = $('#' + id); return e ? e.value : undefined; };
+        ['purl', 'ptok', 'pmurl', 'pmtok', 'fcmconta'].forEach(id => { const x = t(id); if (x !== undefined) v[id] = x; });
+        const cd = $('#cdanfe'); if (cd) v.cdanfe = cd.checked;
       };
+      // "Trocar…" fica aberto se há algo digitado ali que ainda não foi salvo
+      const mexeu = (url, urlSalva, tok) => (url !== undefined && url !== (urlSalva || '')) || !!tok;
       const ponto = c => c ? `<span class="sitcor" style="background:${esc(c)}" aria-hidden="true"></span>` : '';
       const draw = () => {
         const esc_ = ss.filter(x => x.escolhida), sitConf = ss.find(x => String(x.id) === String(cf.sitConferido));
@@ -7010,7 +7024,8 @@ async function telaAdmin(aba) {
             <p class="note">O WMS puxa do Bling os pedidos nestas situações. Se o pedido sai delas sem ser separado (cancelado, por exemplo), sai da lista.</p>
             ${esc_.length ? `<div class="sitsel">${esc_.map(x => `<span class="sitpill">${ponto(x.cor)}${esc(x.nome)}</span>`).join('')}</div>`
               : `<div class="uaviso">${ic('alerta')}<span>Nenhuma situação escolhida: nenhum pedido entra na separação.</span></div>`}
-            <button class="btn sec" id="sitesc">Escolher situações <span class="note">(${esc_.length} de ${ss.length})</span></button>
+            <label id="sitescl">Situações do Bling</label>
+            <button type="button" class="campo-esc" id="sitesc" aria-labelledby="sitescl sitesc" aria-haspopup="dialog"><span>Escolher situações <span class="note">· ${esc_.length} de ${ss.length}</span></span>${ic('chevron-down')}</button>
             <div class="sublabel">Buscar pedidos dos últimos</div>
             <div class="campos2"><div><label for="sdiasand">Em andamento</label><div class="comund"><input id="sdiasand" type="number" inputmode="numeric" min="1" max="120" value="${v.diasAnd}"><span>dias</span></div></div>
               <div><label for="sdias">Finalizadas</label><div class="comund"><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${v.dias}"><span>dias</span></div></div></div>
@@ -7021,15 +7036,15 @@ async function telaAdmin(aba) {
             <label id="sconfl">Depois de conferido, o pedido vai para</label>
             ${(() => { const x = ss.find(y => String(y.id) === v.sconf); return `<button type="button" class="campo-esc${x ? '' : ' vazio'}" id="sconfb" aria-labelledby="sconfl sconfb" aria-haspopup="dialog">
               ${x ? ponto(x.cor) : ic('x')}<span>${x ? esc(x.nome) : 'Não mudar a situação no Bling'}</span>${ic('chevron-down')}</button>`; })()}
-            <label class="ucheck"><input type="checkbox" id="cdanfe" ${cf.imprimirDanfe !== false ? 'checked' : ''}><span><b>Imprimir a DANFE simplificada</b><small>Etiqueta 10 × 15 cm que sai logo depois da etiqueta de envio.</small></span></label>
+            <label class="ucheck"><input type="checkbox" id="cdanfe" ${(v.cdanfe ?? cf.imprimirDanfe !== false) ? 'checked' : ''}><span><b>Imprimir a DANFE simplificada</b><small>Etiqueta 10 × 15 cm que sai logo depois da etiqueta de envio.</small></span></label>
             <div class="estado ${cf.planilhaUrl && cf.temPlanilhaToken ? 'ok' : 'pend'}"><span class="et">${cf.planilhaUrl && cf.temPlanilhaToken ? ic('check') + ' Planilha PEDIDOS ligada' : ic('ponto') + ' Planilha PEDIDOS não ligada'}</span><small>Mostra o brinde do cliente e marca PEDIDO PRONTO ao concluir.</small></div>
-            <details class="troca"${cf.planilhaUrl && cf.temPlanilhaToken ? '' : ' open'}><summary>${cf.planilhaUrl ? 'Trocar a planilha' : 'Ligar a planilha'}</summary>
-              <label for="purl">URL do script (a mesma da extensão)</label><input id="purl" value="${esc(cf.planilhaUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-              <label for="ptok">Token${cf.temPlanilhaToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off"></details>
+            <details class="troca"${cf.planilhaUrl && cf.temPlanilhaToken && !mexeu(v.purl, cf.planilhaUrl, v.ptok) ? '' : ' open'}><summary>${cf.planilhaUrl ? 'Trocar a planilha' : 'Ligar a planilha'}</summary>
+              <label for="purl">URL do script (a mesma da extensão)</label><input id="purl" value="${esc(v.purl ?? cf.planilhaUrl ?? '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+              <label for="ptok">Token${cf.temPlanilhaToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off" value="${esc(v.ptok || '')}"></details>
             <div class="estado ${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken ? 'ok' : 'pend'}"><span class="et">${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken ? ic('check') + ' Planilha das máquinas ligada' : ic('ponto') + ' Planilha das máquinas não ligada'}</span><small>O pedido da máquina de recorte é marcado como PEDIDO PRONTO aqui (e não na PEDIDOS) depois de imprimir as etiquetas.</small></div>
-            <details class="troca"${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken ? '' : ' open'}><summary>${cf.planilhaMaqUrl ? 'Trocar a planilha das máquinas' : 'Ligar a planilha das máquinas'}</summary>
-              <label for="pmurl">URL do script da planilha das máquinas</label><input id="pmurl" value="${esc(cf.planilhaMaqUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-              <label for="pmtok">Token${cf.temPlanilhaMaqToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="pmtok" type="password" autocomplete="off"></details>
+            <details class="troca"${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken && !mexeu(v.pmurl, cf.planilhaMaqUrl, v.pmtok) ? '' : ' open'}><summary>${cf.planilhaMaqUrl ? 'Trocar a planilha das máquinas' : 'Ligar a planilha das máquinas'}</summary>
+              <label for="pmurl">URL do script da planilha das máquinas</label><input id="pmurl" value="${esc(v.pmurl ?? cf.planilhaMaqUrl ?? '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+              <label for="pmtok">Token${cf.temPlanilhaMaqToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="pmtok" type="password" autocomplete="off" value="${esc(v.pmtok || '')}"></details>
             <p class="note">Precisa dos escopos "Pedidos de Venda" (com alteração de situação), "Logísticas" e "Notas Fiscais" no app do Bling.</p>
             <button class="btn" id="csalva">Salvar conferência</button></section>
 
@@ -7037,9 +7052,9 @@ async function telaAdmin(aba) {
             <div class="estado ok"><span class="et">${ic('check')} Busca automática no Bling a cada 2 minutos</span><small>${cf.ultimaBuscaPedidos ? 'Última busca: ' + fdata(cf.ultimaBuscaPedidos) + '.' : 'Ainda não rodou.'} Pedido novo vira notificação nos celulares com o app.</small></div>
             <div class="estado ${cf.fcmProjeto ? 'ok' : 'pend'}"><span class="et">${cf.fcmProjeto ? `${ic('check')} Notificação no celular ligada` : ic('ponto') + ' Notificação no celular desligada'}</span><small>${cf.fcmProjeto ? `${cf.celulares} celular${cf.celulares === 1 ? '' : 'es'} com o app registrado${cf.celulares === 1 ? '' : 's'} · Firebase ${esc(cf.fcmProjeto)}` : 'Configure o Firebase abaixo.'}</small></div>
             ${cf.fcmProjeto ? '<button class="btn sec" id="fcmteste">Mandar notificação de teste</button>' : ''}
-            <details class="troca"${cf.fcmProjeto ? '' : ' open'}><summary>${cf.fcmProjeto ? 'Trocar a conta do Firebase' : 'Configurar o Firebase'}</summary>
+            <details class="troca"${cf.fcmProjeto && !v.fcmconta ? '' : ' open'}><summary>${cf.fcmProjeto ? 'Trocar a conta do Firebase' : 'Configurar o Firebase'}</summary>
               <label for="fcmconta">Conta de serviço (conteúdo do arquivo .json)</label>
-              <textarea id="fcmconta" rows="3" autocomplete="off" spellcheck="false" placeholder='{ "type": "service_account", ... }'></textarea>
+              <textarea id="fcmconta" rows="3" autocomplete="off" spellcheck="false" placeholder='{ "type": "service_account", ... }'>${esc(v.fcmconta || '')}</textarea>
               <p class="note">No Firebase: engrenagem › Configurações do projeto › Contas de serviço › Gerar nova chave privada. Abra o arquivo, copie tudo e cole aqui.</p>
               <button class="btn sec" id="fcmsalva">Salvar conta de serviço</button>
               ${cf.fcmProjeto ? '<button class="link perigo" id="fcmdesl">Desligar a notificação no celular</button>' : ''}</details>
@@ -7058,41 +7073,32 @@ async function telaAdmin(aba) {
         $('#sitesc').onclick = () => escolherSituacoes();
         $('#sconfb').onclick = () => escolherConferido();
         $('#csalva').onclick = async () => { guardar(); try { const n = await call('salvarConfig', { sitConferido: v.sconf, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, planilhaMaqUrl: $('#pmurl').value, planilhaMaqToken: $('#pmtok').value, imprimirDanfe: $('#cdanfe').checked });
-          Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, planilhaMaqUrl: n.planilhaMaqUrl, temPlanilhaMaqToken: n.temPlanilhaMaqToken, imprimirDanfe: n.imprimirDanfe }); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+          Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, planilhaMaqUrl: n.planilhaMaqUrl, temPlanilhaMaqToken: n.temPlanilhaMaqToken, imprimirDanfe: n.imprimirDanfe });
+          ['purl', 'ptok', 'pmurl', 'pmtok', 'cdanfe'].forEach(k => delete v[k]); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         $('#fcmsalva').onclick = async () => { const t = $('#fcmconta').value.trim(); if (!t) return toast('Cole o conteúdo do arquivo .json', 'bad');
-          guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmConta: t })); toast('Firebase ligado', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+          guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmConta: t })); delete v.fcmconta; toast('Firebase ligado', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         const ft = $('#fcmteste'); if (ft) ft.onclick = async () => { ft.disabled = true; try { const r = await call('testarNotificacao'); toast(`Notificação mandada para ${r.enviados} celular${r.enviados === 1 ? '' : 'es'}`, 'ok'); } catch (e) { toast(e.message, 'bad'); } ft.disabled = false; };
         const fd = $('#fcmdesl'); if (fd) fd.onclick = async () => { if (!(await confirmar({ titulo: 'Desligar a notificação no celular?', ok: 'Desligar', perigo: true, corpo: '<p class="note" style="margin:0">Os pedidos continuam sendo buscados, mas os celulares param de receber o aviso de pedido novo.</p>' }))) return;
-          guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmDesligar: true })); draw(); } catch (e) { toast(e.message, 'bad'); } };
+          guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmDesligar: true })); delete v.fcmconta; draw(); } catch (e) { toast(e.message, 'bad'); } };
       };
       // "depois de conferido vai para": lista de uma escolha só, com a cor de cada situação
-      const escolherConferido = () => {
+      // (janela no estilo dos Filtros: escolherOpcao com a bolinha da cor de cada situação)
+      const escolherConferido = async () => {
         guardar();
-        let d = $('#sits'); if (!d) { d = document.createElement('dialog'); d.id = 'sits'; d.setAttribute('aria-labelledby', 'sitst'); document.body.appendChild(d); }
-        const op = (id, nome, cor) => `<button type="button" class="sitrow sitop${v.sconf === id ? ' on' : ''}" role="radio" aria-checked="${v.sconf === id}" data-sc="${esc(id)}">
-            <span class="sitmk">${v.sconf === id ? ic('check') : ''}</span>${cor === null ? `<span class="sitcor nenhuma" aria-hidden="true"></span>` : cor ? ponto(cor) : '<span class="sitcor sem" aria-hidden="true"></span>'}<span>${esc(nome)}</span></button>`;
-        d.innerHTML = `<div class="ucab2"><div><h2 id="sitst">Depois de conferido</h2><div class="note">Situação que o pedido recebe no Bling quando a bancada conclui.</div></div>
-            <button type="button" class="ufecha" id="sitsx" aria-label="Fechar">${ic('x')}</button></div>
-          <div class="sitlista" role="radiogroup" aria-labelledby="sitst">${op('', 'Não mudar a situação no Bling', null)}${ss.map(x => op(String(x.id), x.nome, x.cor || '')).join('')}</div>
-          <p class="note" style="text-align:center;margin-top:12px">Depois toque em <b>Salvar conferência</b> para valer.</p>`;
-        const fechar = () => { d.close(); draw(); };
-        d.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { v.sconf = b.dataset.sc; fechar(); });
-        $('#sitsx').onclick = fechar; d.oncancel = e => { e.preventDefault(); fechar(); }; d.onclick = e => { if (e.target === d) fechar(); };
-        d.showModal(); const on = d.querySelector('.sitop.on'); if (on) { on.focus(); on.scrollIntoView({ block: 'nearest' }); }
+        const r = await escolherOpcao({ titulo: 'Depois de conferido', nota: 'Situação que o pedido recebe no Bling quando a bancada conclui.', valor: v.sconf,
+          opcoes: [['', 'Não mudar a situação no Bling', '', null], ...ss.map(x => [String(x.id), x.nome, '', x.cor || ''])],
+          pe: 'Depois toque em <b>Salvar conferência</b> para valer.' });
+        if (r === null) return; // fechou sem escolher: nada muda (o foco volta sozinho ao botão)
+        v.sconf = r; draw(); $('#sconfb').focus();
       };
-      // lista das situações com caixinhas (no lugar dos 16 botões soltos)
-      const escolherSituacoes = () => {
+      // lista das situações com caixinhas (no lugar dos 16 botões soltos), no estilo dos Filtros
+      const escolherSituacoes = async () => {
         guardar();
-        let d = $('#sits'); if (!d) { d = document.createElement('dialog'); d.id = 'sits'; d.setAttribute('aria-labelledby', 'sitst'); document.body.appendChild(d); }
-        d.innerHTML = `<div class="ucab2"><div><h2 id="sitst">Situações que entram</h2><div class="note">Marque as que significam "pronto para separar".</div></div>
-            <button type="button" class="ufecha" id="sitsx" aria-label="Fechar">${ic('x')}</button></div>
-          <div class="sitlista">${ss.map(x => `<label class="sitrow"><input type="checkbox" data-sit="${esc(x.id)}" ${x.escolhida ? 'checked' : ''}>${ponto(x.cor)}<span>${esc(x.nome)}</span></label>`).join('')}</div>
-          ${ss.some(x => x.semNome) ? '<p class="note">Situações criadas por vocês no Bling aparecem pelo número.</p>' : ''}
-          <button class="btn" id="sitsok" style="margin-top:14px">Pronto</button><p class="note" style="text-align:center">Depois toque em <b>Salvar</b> para valer.</p>`;
-        const fim = () => { d.querySelectorAll('[data-sit]').forEach(c => { const x = ss.find(y => y.id === c.dataset.sit); if (x) x.escolhida = c.checked; }); d.close(); draw(); };
-        $('#sitsok').onclick = fim; $('#sitsx').onclick = fim;
-        d.oncancel = e => { e.preventDefault(); fim(); };
-        d.showModal();
+        const r = await escolherOpcao({ titulo: 'Situações que entram', multi: true, nota: 'Marque as que significam "pronto para separar". Pode marcar mais de uma.',
+          valor: ss.filter(x => x.escolhida).map(x => String(x.id)), opcoes: ss.map(x => [String(x.id), x.nome, '', x.cor || undefined]),
+          pe: `${ss.some(x => x.semNome) ? 'Situações criadas por vocês no Bling aparecem pelo número.<br>' : ''}Depois toque em <b>Salvar</b> para valer.` });
+        ss.forEach(x => { x.escolhida = r.includes(String(x.id)); });
+        draw(); $('#sitesc').focus(); // o botão é novo depois do draw(): devolve o foco a ele
       };
       box().classList.remove('note'); draw();
     } else if (aba === 'bling' || aba === 'regras' || aba === 'ext') {
