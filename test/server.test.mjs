@@ -679,6 +679,8 @@ await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo
   assert.equal(cfgM.planilhaMaqUrl, 'https://planilha-maq.example/exec'); assert.equal(cfgM.temPlanilhaMaqToken, true); assert.ok(!JSON.stringify(cfgM).includes('TKM'), 'o token não volta para a tela');
   const f = ok(await api('finalizarPedido', { pedidoId: '721', bancada: 1, conferidos: { 'CB-1-CC': 2 } }, op.sessao));
   assert.ok((B.planilhaMaq || []).includes('done:Loja da Elis'), 'marcou PEDIDO PRONTO na planilha das máquinas');
+  assert.ok((B.planilhaNf || []).includes('M:Loja da Elis:123'), 'manda o número da nota da máquina (000123 do Bling vira 123)');
+  assert.ok((B.planilhaNf || []).includes('P:Loja da Elis:123'), 'e o da nota do pedido das películas para a PEDIDOS');
   assert.ok(!f.avisos.some(a => /Planilha das máquinas/.test(a)), 'a planilha das máquinas achou a linha');
   assert.equal(f.etiqueta, true); assert.equal(f.envio, '1722'); assert.equal(f.envioId, '722'); assert.deepEqual(f.maquina, { numero: '1722', fora: true });
   const imp = await sql`select pedido_id, numero, tipo, dados from impressoes where id > ${antes} order by id`;
