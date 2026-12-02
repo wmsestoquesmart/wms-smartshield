@@ -19,7 +19,7 @@
  *  2. Confira a lista CONFIG abaixo (nome da aba, nome da coluna do cliente).
  *  3. Escolha a função "configurar" e clique em Executar. Autorize. Veja o TOKEN em Execução › Registro.
  *  4. Implantar › Nova implantação › App da Web › Executar como: eu · Quem tem acesso: Qualquer pessoa. Copie a URL.
- *  5. No WMS: Administração › Integrações › Conferência › "Ligar a planilha das máquinas": cole a URL e o TOKEN.
+ *  5. No WMS: tela Separação › engrenagem "Ajustes" no título › Pedidos e bancada › bloco "Conferência na bancada" › "Ligar a planilha das máquinas": cole a URL e o TOKEN e toque em "Salvar conferência".
  */
 
 const CONFIG = {
