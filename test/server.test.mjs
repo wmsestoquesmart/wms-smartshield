@@ -667,6 +667,24 @@ await t('mesma caixa: pedidos de Shopee e Mercado Livre nunca vão juntos (cada 
   assert.equal((await sql`select count(*)::int n from separacoes where pedido_id in ('513','514') and conferido_em is not null`)[0].n, 0);
   delete B.pedidos[513]; delete B.pedidos[514]; await sql`delete from separacoes where pedido_id in ('513','514')`;
 });
+await t('situação no Bling: sem transição para a escolhida, vai para "Verificado Interno"; a busca refaz a que falhou', async () => {
+  await sql`insert into config(chave, valor) values('SEP_NOMES', '{"461541":"Verificado Externo","461542":"Verificado Interno"}') on conflict (chave) do update set valor=excluded.valor`;
+  const ped = n => ({ id: n, numero: n + 500, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Venda Direta ' + n }, situacao: { id: 6 }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] });
+  B.pedidos[517] = ped(517); B.pedidos[518] = ped(518);
+  B.transicoes = { 517: [461542], 518: [] }; // 518: o Bling recusa tudo na hora do Concluir
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  await sql`update separacoes set status='SEPARADO' where pedido_id in ('517','518')`;
+  const f1 = ok(await api('finalizarPedido', { pedidoId: '517', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.equal(B.pedidos[517].situacao.id, 461542, 'foi para Verificado Interno'); assert.ok(!f1.avisos.some(a => /Situação/.test(a)), JSON.stringify(f1.avisos));
+  const f2 = ok(await api('finalizarPedido', { pedidoId: '518', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.ok(f2.avisos.some(a => /Não há transições/.test(a))); assert.equal(B.pedidos[518].situacao.id, 6);
+  B.transicoes = { 518: [461542] }; await sql`update separacoes set conferido_em=now() - interval '10 minutes' where pedido_id='518'`;
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  assert.equal(B.pedidos[518].situacao.id, 461542, 'a busca automática refez a troca de situação');
+  const r = (await sql`select fora_da_lista, pendencias from separacoes where pedido_id='518'`)[0];
+  assert.equal(r.fora_da_lista, true); assert.ok(r.pendencias.filter(p => p.tipo === 'situacao').every(p => p.resolvido), 'pendência resolvida sozinha');
+  delete B.transicoes; delete B.pedidos[517]; delete B.pedidos[518]; await sql`delete from separacoes where pedido_id in ('517','518')`; await sql`delete from config where chave in ('SEP_NOMES','SIT_RETENTA')`;
+});
 await t('separado e não conferido fica na Separação depois de 24 h, marcado como atrasado', async () => {
   B.pedidos[515] = { id: 515, numero: 1015, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Loja Esquecida' }, situacao: { id: 6 }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
   ok(await api('separacao', { atualizar: true }, op.sessao));

@@ -1245,6 +1245,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         // (senão sumia da lista e dos atrasados esperando a conferência)
         await q(`update separacoes set fora_da_lista = not (pedido_id = any($1::text[])) where status = 'SEPARADO' and fora_da_lista is distinct from not (pedido_id = any($1::text[]))
                    and (pedido_id = any($1::text[]) or conferido_em is not null or data is null or data >= $2::date)`, [vistos, dia(c.sepDiasAndamento)]);
+        try { await reconferirSituacao(inicio); } catch (e) { /* Bling fora: tenta na próxima */ }
       }
       try { await conferirSaidos(inicio, nomes, sits); } catch (e) { /* Bling fora: confere na próxima */ }
       await cfgSet('SEP_SYNC', agora().toISOString());
@@ -1418,7 +1419,46 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const escopoNf = m => /scope|escopo|403/i.test(m) ? ' (ligue o escopo "Notas Fiscais" no app do Bling e reconecte)' : '';
   // Cada passo do Concluir separado, para o "Tentar de novo" das pendências refazer só aquele passo.
   // Situação "conferido" no Bling (sem situação escolhida em Ajustes: nada a fazer)
-  async function situacaoConferido(x) { const sit = await cfgGet('SIT_CONFERIDO'); if (sit) await bling('patch', `/pedidos/vendas/${x.id}/situacoes/${sit}`); }
+  // Situação escolhida em Ajustes. O Bling só aceita as transições do fluxo de situações da conta: pedido de venda direta
+  // em "Em separação" não vai para "Verificado" (erro "Não há transições definidas"), só para "Verificado Interno".
+  // Nesse caso tenta as outras situações "Verificado…" (Interno primeiro para venda direta, Externo para loja virtual).
+  const SEM_TRANSICAO = /transi[cç](?:[aã]o|[oõ]es) definid|n[aã]o h[aá] transi/i;
+  async function situacaoConferido(x) {
+    const sit = String((await cfgGet('SIT_CONFERIDO')) || ''); if (!sit) return;
+    try { await bling('patch', `/pedidos/vendas/${x.id}/situacoes/${sit}`); return sit; }
+    catch (e) {
+      if (!SEM_TRANSICAO.test(e.message)) throw e;
+      const nomes = { ...SITUACOES_PADRAO, ...JSON.parse((await cfgGet('SEP_NOMES')) || '{}') };
+      const loja = !!String(x.numeroLoja || x.numero_loja || '').trim(), pref = n => /intern/i.test(n) ? (loja ? 1 : 0) : /extern/i.test(n) ? (loja ? 0 : 1) : 2;
+      const alt = Object.keys(nomes).filter(id => id !== sit && /verificad/i.test(nomes[id])).sort((a, b) => pref(nomes[a]) - pref(nomes[b]));
+      for (const id of alt) {
+        try { await bling('patch', `/pedidos/vendas/${x.id}/situacoes/${id}`); return id; }
+        catch (e2) { if (!SEM_TRANSICAO.test(e2.message)) throw e2; }
+      }
+      throw e;
+    }
+  }
+  // Conferido no WMS e ainda numa situação "a separar" no Bling (a troca falhou no Concluir): a busca automática tenta de novo,
+  // até 3 pedidos por rodada, cada um no máximo uma vez por hora e 3 vezes no total. Deu certo: some do Checkout do Bling.
+  async function reconferirSituacao(inicio) {
+    if (!(await cfgGet('SIT_CONFERIDO'))) return 0;
+    const antes = JSON.parse((await cfgGet('SIT_RETENTA')) || '{}'), tent = {}, agoraMs = Date.now(); let n = 0, ok = 0;
+    const rs = await q(`select pedido_id, numero_loja, pendencias from separacoes where status='SEPARADO' and conferido_em is not null
+                         and conferido_em < now() - interval '5 minutes' and not fora_da_lista and not saiu_sem_wms order by conferido_em desc limit 30`);
+    for (const r of rs) {
+      const [vezes, ultima] = antes[r.pedido_id] || [0, 0]; tent[r.pedido_id] = [vezes, ultima];
+      if (vezes >= 3 || agoraMs - ultima < 3600e3 || n >= 3 || Date.now() - inicio > 20000) continue;
+      n++; tent[r.pedido_id] = [vezes + 1, agoraMs];
+      try {
+        await situacaoConferido({ id: r.pedido_id, numeroLoja: r.numero_loja }); ok++;
+        const ps = lista(r.pendencias).map(p => p.tipo === 'situacao' && !p.resolvido ? { ...p, resolvido: agora().toISOString(), resolvidoPor: 'WMS', como: 'refeito' } : p);
+        await q('update separacoes set fora_da_lista=true, pendencias=$2::text::jsonb where pedido_id=$1', [r.pedido_id, JSON.stringify(ps)]);
+        delete tent[r.pedido_id];
+      } catch (e) { /* tenta na próxima hora */ }
+    }
+    await cfgSet('SIT_RETENTA', JSON.stringify(tent));
+    return ok;
+  }
   // etiqueta de envio: uma só, do primeiro pedido que tiver (Melhor Envio, senão Bling). nfDe(x) = nota do pedido (para o Melhor Envio) ou null
   async function etiquetaNaFila(peds, bancada, u, nfDe, tag) {
     const comMe = !!(await cfgGet('ME_REFRESH'));
