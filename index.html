@@ -576,19 +576,39 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pt-livre:hover{border-color:var(--acc);color:var(--acc-text)}
 .pt-sem{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}.pt-sem .pt-tile{flex:0 1 auto}
 .pt-frente{margin:8px 0 0;font-size:12.5px;color:var(--mute);text-align:center}
-.pt-det{margin-top:14px;padding:14px;border-radius:var(--r-md);background:var(--card2)}
-.pt-det-top{display:flex;flex-direction:column;gap:3px}.pt-det-top b{font-size:15.5px;line-height:1.3}.pt-det-top small{font-size:12.5px;color:var(--mute)}
-.pt-det .qtdend{display:flex;justify-content:space-between;margin-top:12px}
+/* painel da prateleira em blocos por tarefa: O que tem aqui (+ cartão do produto) · Guardar um produto aqui · Ajustes */
+.pt-tit{min-width:0}.pt-desc span{white-space:nowrap}.pt-desc span:not(:last-child)::after{content:' ·'}
+.pt-bloco{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}.pt-bloco h3{margin:0 0 4px;font-size:16.5px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:-.01em}
+.pt-exp{margin:0 0 10px;font-size:13px;line-height:1.4;color:var(--mute)}
+.pt-vazia{display:flex;gap:10px;align-items:flex-start;margin:6px 0 10px;padding:14px;border:1.5px dashed var(--line2);border-radius:var(--r-md);font-size:14px;line-height:1.4;color:var(--ink)}.pt-vazia .i{flex:none;width:18px;height:18px;margin-top:1px;color:var(--mute)}
+.pt-det{margin-top:12px;padding:14px;border:1.5px solid var(--acc-line,var(--acc));border-radius:var(--r-md);background:var(--card2)}
+.pt-det-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.pt-det-top>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pt-det-top b{font-size:15.5px;line-height:1.3}.pt-det-aqui{font-weight:500;color:var(--mute)}.pt-det-top small{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+.pt-x-p{margin:-4px -4px 0 0}
+.pt-det button.link{min-height:44px}
+.pt-chip{flex:none;min-height:44px;padding:0 16px;font-size:14px;font-weight:600}
+.pt-parte{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r-md);font-size:14px;line-height:1.4}
+.pt-parte>span{flex:1 1 180px}.pt-parte.pede{border-color:var(--acc);border-left-width:4px}
+.pt-lin{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-top:12px;font-size:14px}
+.pt-lin+.pt-exp{margin:4px 0 0}
+.pt-det .qtdend{flex:1 1 auto;margin:0;font:600 14px var(--font);color:var(--ink)}
+.pt-lin input[type=number]{width:104px;min-height:44px;padding:8px 10px;font:500 15px var(--mono)}
+.pt-pri{justify-content:flex-start;padding-top:12px;border-top:1px solid var(--line)}.pt-pri .pt-exp{flex:1 1 170px;margin:0}
+.pt-tag{flex:none;padding:3px 10px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--ink);font:700 12px var(--font)}.pt-tag.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pt-det-fim{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line2)}
 .pt-campo{display:flex;flex-direction:column;gap:2px;margin-top:12px}
 .pt-cl{font:600 13px var(--font);color:var(--mute)}
-.pt-tira{display:inline-flex;align-items:center;gap:6px;margin-top:14px;min-height:44px;padding:0 14px;border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);border-radius:999px;background:transparent;color:var(--bad);font:600 14px var(--font);cursor:pointer}
+.pt-tira{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);border-radius:999px;background:transparent;color:var(--bad);font:600 14px var(--font);cursor:pointer}
 .pt-tira .i{width:16px;height:16px}
-.pt-guardar{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.pt-guardar h3{margin:0 0 10px}
-.pt-ops{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.pt-opc{margin-top:12px}.pt-opc>summary{font:600 14px var(--font);color:var(--acc-text)}.pt-opc>summary small,.pt-aj>summary small{margin-left:6px;font-weight:500;font-size:12.5px;color:var(--mute)}
+.pt-ops{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .pt-chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;font-size:14px;color:var(--ink);cursor:pointer}.pt-chk input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
-.pt-mais{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.pt-ajh{display:inline;margin:0}.pt-aj>summary small{display:block;margin:2px 0 0 18px}.pt-aj[open]>summary{margin-bottom:0}.pt-aj[open]>summary small{display:none}
+.pt-aj .pt-exp{margin-top:6px}
+.pt-mais{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.pt-acoes{margin:-4px 0 0;padding:0;border:0}
 .pt-mais button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:999px;background:var(--card);color:var(--ink);font:600 13.5px var(--font);cursor:pointer}
 .pt-mais button .i{width:16px;height:16px}.pt-mais button.ruim{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+@media (min-width:1024px){body.com-lateral .pt-cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 28px;align-items:start}}
 .pt-sub{margin:4px 0 8px}
 .pt-ends{display:flex;flex-direction:column}
 .pt-end{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.pt-end:last-child{border-bottom:0}
@@ -597,6 +617,10 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pt-end-t{display:flex;flex-direction:column;gap:1px}.pt-end-t b{font-size:14px}.pt-end-t small{font-size:12.5px;color:var(--mute)}
 .pt-end-b{display:flex;gap:8px;flex-wrap:wrap;padding-left:2px}.pt-end-b .chip{min-height:36px;padding:0 12px;font-size:13px}
 body.com-lateral #app[data-tela=end] .pt-card,body.com-lateral #app[data-tela=end] .pt-busca,body.com-lateral #app[data-tela=end] .pt-rec{max-width:760px}
+/* PC com as duas colunas: cartão mais largo (cada coluna ~520 px) e o desenho dentro da coluna com no máximo 4 posições por linha */
+@media (min-width:1024px){body.com-lateral #app[data-tela=end] .pt-card:has(.pt-cols){max-width:1120px}
+  body.com-lateral .pt-cols .pt-desenho.muitas{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.com-lateral .pt-cols .pt-desenho.muitas .pt-slot:nth-child(4n+1){border-left:0}}
 /* Sem endereço: lista plana (uma linha de trabalho por produto): o produto, a prateleira em destaque e UMA ação */
 .se-it{display:grid;gap:12px;padding:18px 0;border-bottom:1px solid var(--line);transition:opacity .24s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1)}
 .se-it:last-child{border-bottom:0}
@@ -5600,11 +5624,16 @@ function ligarGuardar(produtoId, depois) {
 const pratRec = () => { try { return JSON.parse(store.get('wms_prat_rec') || '[]'); } catch (e) { return []; } };
 const lembrarPrat = it => store.set('wms_prat_rec', JSON.stringify([it, ...pratRec().filter(x => x.k !== it.k)].slice(0, 6)));
 const ptQtd = q => q === null || q === undefined ? 'sem quantidade' : `${fmtN(q)} un`;
+// Parte da prateleira onde o próximo produto vai ficar: texto curto e a escolha (janela no estilo dos Filtros)
+const parteNome = (cod, v) => !v ? 'a prateleira inteira' : posN(cod) > 2 ? `a posição ${v} (${ladoTxt(cod, v)})` : `a metade ${v} (${ladoTxt(cod, v)})`;
+const perguntarParte = (cod, nota) => { const n = posN(cod);
+  return escolherOpcao({ titulo: 'Em que parte vai guardar?', nota, valor: E.posicao == null ? undefined : E.posicao,
+    opcoes: [['', 'Inteira', n > 2 ? 'a prateleira toda' : 'sem dividir'], ...letrasDe(cod).map(x => [x, n > 2 ? `Posição ${x}` : `Metade ${x}`, n > 2 ? ladoTxt(cod, x) : `${x === 'A' ? '1ª' : '2ª'} metade · ${ladoTxt(cod, x)}`])] }); };
 async function endOnde(box) {
   const recShelf = c => lembrarPrat({ k: 'e:' + c.endereco, t: 'e', cod: c.endereco, sub: c.produtos.length ? c.produtos.map(p => nomeCurto(p.nome)).join(' · ') : 'vazia' });
   async function lido(t) {
     await acao(box, async () => {
-      if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.posicao = lerEnd(t).pos; E.produto = null; E.resultados = []; E.sel = null; recShelf(E.conteudo); retorno('ok', 60); return; }
+      if (ehEndereco(t)) { E.conteudo = await call('conteudoEndereco', { endereco: t }); E.endereco = E.conteudo.endereco; E.posicao = lerEnd(t).pos || null; E.produto = null; E.resultados = []; E.sel = null; E.dividir = null; E.maisOps = undefined; E.ajAberto = false; recShelf(E.conteudo); retorno('ok', 60); return; }
       const rs = await call('buscarProduto', { termo: t, caixas: true });
       if (!rs.length) { E.resultados = []; return bipeErro('Nada encontrado para "' + t + '"'); }
       if (rs.length > 1) { E.resultados = rs; return; }
@@ -5615,7 +5644,15 @@ async function endOnde(box) {
   async function escolher(p) {
     E.resultados = []; lembrarProduto(p);
     if (!E.endereco) { E.produto = p; lembrarPrat({ k: 'p:' + p.id, t: 'p', id: p.id, codigo: p.codigo || '', nome: p.nome || '' }); return; }
+    // prateleira que já tem produto: a parte (Inteira, A, B…) tem que ser escolhida; sem escolha, pergunta antes de gravar
+    // (o mesmo produto que já está aqui não pergunta: continua na parte dele)
+    if (E.posicao == null && E.conteudo && E.conteudo.produtos.length && !E.conteudo.produtos.some(x => String(x.id) === String(p.id))) {
+      const v = await perguntarParte(E.endereco, `${nomeCurto(p.nome)}: esta prateleira já tem produto. Escolha onde ele fica.`);
+      if (v === null) return;
+      E.posicao = v;
+    }
     await call('vincularEndereco', { produtoId: p.id, endereco: E.endereco + (E.posicao || ''), principal: E.principal });
+    E.posicao = null; // o próximo produto escolhe a parte de novo
     E.focoQtd = p.id; E.sel = p.id; // abre o produto guardado já pedindo a quantidade
     toast(`${p.codigo} guardado em ${E.endereco}`, 'ok'); vibrate([60, 40, 60]);
     E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); recShelf(E.conteudo);
@@ -5625,7 +5662,7 @@ async function endOnde(box) {
   function desenho(c) {
     const ps = c.produtos, n = posN(c.endereco), metades = n > 2 || ps.length > 1 || ps.some(p => p.metade);
     const tile = p => `<button type="button" class="pt-tile${E.sel === p.id ? ' on' : ''}" data-sel="${esc(p.id)}" aria-pressed="${E.sel === p.id}">
-        <b>${esc(nomeCurto(p.nome))}</b><span class="pt-q${p.quantidade === null || p.quantidade === undefined ? ' vazio' : ''}">${ptQtd(p.quantidade)}</span><small>${p.principal ? 'principal' : 'reserva'}</small></button>`;
+        <b>${esc(nomeCurto(p.nome))}</b><span class="pt-q${p.quantidade === null || p.quantidade === undefined ? ' vazio' : ''}">${ptQtd(p.quantidade)}</span>${E.sel === p.id ? '' : `<small>${p.principal ? 'principal' : 'reserva'}</small>`}</button>`;
     const livre = pos => `<button type="button" class="pt-livre" data-slot="${pos}">${ic('plus')}<span>Livre<small>guardar aqui</small></span></button>`;
     if (!metades) return `<div class="pt-desenho um"><div class="pt-slot"><span class="pt-lb">Inteira</span>${ps.length ? tile(ps[0]) : livre('')}</div></div>`;
     // de frente: no LA a A fica à esquerda; no LB, à direita (as posições seguem o caminho)
@@ -5636,30 +5673,55 @@ async function endOnde(box) {
       return `<div class="pt-slot"><span class="pt-lb">${n > 2 ? `Posição ${pos}` : `${pos} · ${pos === 'A' ? '1ª' : '2ª'} metade`}</span>${nela.map(tile).join('') || livre(pos)}</div>`; };
     return `<div class="pt-desenho${n > 2 ? ' muitas' : ''}" style="--npos:${n}">${ordem.map(slot).join('')}</div>${sem.length ? `<div class="pt-sem"><span>Sem posição marcada:</span>${sem.map(tile).join('')}</div>` : ''}`;
   }
+  // Cartão do produto tocado: quantidade, lugar, principal/reserva e, separado no fim, tirar da prateleira
   function detalhe(c) {
     const p = c.produtos.find(x => x.id === E.sel); if (!p) return '';
-    return `<div class="pt-det" aria-live="polite"><div class="pt-det-top"><b>${esc(nomeLegivel(p.nome))}</b><small>${esc(p.codigo)} · ${p.principal ? 'endereço principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small></div>
-      <label class="qtdend">Quantidade nesta prateleira <input type="number" inputmode="numeric" min="0" data-qtd="${esc(p.id)}" value="${p.quantidade === null || p.quantidade === undefined ? '' : p.quantidade}" placeholder="—"></label>
-      <div class="pt-campo"><span class="pt-cl">Lugar na prateleira</span>${escolhaPos(c.endereco, p.metade, 'data-v', `Lugar de ${p.codigo} na prateleira`, `data-met="${esc(p.id)}"`)}</div>
-      <button type="button" class="pt-tira" data-tira="${esc(p.id)}">${ic('x')} Tirar desta prateleira</button></div>`;
+    const dividida = posN(c.endereco) > 2 || c.produtos.length > 1 || !!p.metade || E.dividir === p.id;
+    const pri = p.outros.find(o => o.principal);
+    return `<div class="pt-det" aria-live="polite"><div class="pt-det-top"><div><b>${esc(nomeLegivel(p.nome))} <span class="pt-det-aqui">nesta prateleira</span></b>
+        <small>${esc(p.codigo)}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small></div>
+        <button type="button" class="pt-x pt-x-p" id="fechasel" aria-label="Fechar o cartão do produto">${ic('x')}</button></div>
+      <div class="pt-lin"><label class="qtdend" for="qtd-${esc(p.id)}">Quantidade aqui</label><input id="qtd-${esc(p.id)}" type="number" inputmode="numeric" min="0" data-qtd="${esc(p.id)}" value="${p.quantidade === null || p.quantidade === undefined ? '' : p.quantidade}" placeholder="—"></div>
+      <p class="pt-exp">Só para achar o produto. O estoque do Bling não muda. 0 tira o produto daqui.</p>
+      ${dividida ? `<div class="pt-campo"><span class="pt-cl">Lugar na prateleira</span>${escolhaPos(c.endereco, p.metade, 'data-v', `Lugar de ${p.codigo} na prateleira`, `data-met="${esc(p.id)}"`)}</div>`
+        : `<div class="pt-lin"><span>Ocupa a prateleira inteira</span><button type="button" class="link" data-div="${esc(p.id)}">Dividir em A e B</button></div>`}
+      <div class="pt-lin pt-pri"><span class="pt-tag${p.principal ? ' on' : ''}">${p.principal ? 'Principal' : 'Reserva'}</span>
+        <span class="pt-exp">${p.principal ? 'A separação pega daqui.' : `Estoque extra. A separação pega ${pri ? `no principal, <b class="mono">${esc(pri.codigo)}</b>` : 'no endereço principal'}.`}</span>
+        ${p.principal ? '' : `<button type="button" class="chip pt-chip" data-prisel="${esc(p.id)}">Tornar principal</button>`}</div>
+      <div class="pt-det-fim"><button type="button" class="pt-tira" data-tira="${esc(p.id)}">${ic('x')} Tirar desta prateleira</button></div></div>`;
   }
   function draw() {
-    const naPrat = !!(E.endereco && E.conteudo);
+    const naPrat = !!(E.endereco && E.conteudo); let opsAbertas = false;
     const leitura = campoLeitura(lido, naPrat ? 'Bipe o produto para guardar aqui' : 'Bipe a etiqueta ou o produto',
       p => acao(box, async () => { await escolher(p); draw(); }), { endereco: true });
     let h = '';
     if (naPrat) {
-      const c = E.conteudo; if (c.produtos.length === 1 && !E.sel) E.sel = c.produtos[0].id;
-      h = `<div class="card pt-card"><div class="pt-top"><div><h2 class="pt-cod">${esc(c.endereco)}</h2><div class="note">${descEnd(c.endereco)}</div></div>
+      const c = E.conteudo, n = posN(c.endereco), vazia = !c.produtos.length;
+      if (c.produtos.length === 1 && E.sel == null) E.sel = c.produtos[0].id; // um produto só: o cartão já vem aberto
+      const posTxt = n === 2 ? '2 (A e B), o padrão' : `${n} (A a ${LETRAS_POS[n - 1]})`;
+      // parte: aparece fora de "Mais opções" quando a prateleira tem produto, tem 3+ posições ou a etiqueta bipada já trouxe a letra
+      const temParte = c.produtos.length || n > 2 || !!E.posicao, pedeParte = !!c.produtos.length && E.posicao == null;
+      opsAbertas = E.maisOps ?? E.principal; // undefined = a pessoa ainda não abriu/fechou à mão
+      const parteHtml = temParte ? `<div class="pt-parte${pedeParte ? ' pede' : ''}"><span>${pedeParte ? 'Esta prateleira já tem produto: <b>escolha a parte</b> antes de bipar.' : `Vai para <b>${esc(parteNome(c.endereco, E.posicao))}</b>.`}</span>
+              <button type="button" class="chip pt-chip" id="parte">${pedeParte ? 'Escolher a parte' : 'Mudar'}</button></div>` : '';
+      h = `<div class="card pt-card"><div class="pt-top"><div class="pt-tit"><h2 class="pt-cod">${esc(c.endereco)}</h2><div class="note pt-desc">${descEnd(c.endereco).split(' · ').map(x => `<span>${x}</span>`).join(' ')}</div></div>
           <button type="button" class="pt-x" id="fecha" aria-label="Fechar a prateleira">${ic('x')}</button></div>
-        ${desenho(c)}<p class="pt-frente">Como você vê de frente${c.produtos.length > 1 ? '. Toque num produto para mudar a quantidade ou o lugar' : ''}.</p>
-        ${detalhe(c)}
-        <div class="pt-guardar"><h3>Guardar produto aqui</h3>${leitura.html}${resultados()}
-          <div class="pt-ops"><label class="pt-chk"><input type="checkbox" id="pp" ${E.principal ? 'checked' : ''}><span>Como endereço <b>principal</b> (onde se pega no dia a dia)</span></label>
-          ${c.produtos.length ? `<div class="pt-campo"><span class="pt-cl">Em que parte</span>${escolhaPos(c.endereco, E.posicao || '', 'data-gpos')}</div>` : ''}</div></div>
-        ${pode('criarEnd') ? `<div class="pt-campo"><span class="pt-cl" id="nposl">Posições nesta prateleira</span><button type="button" class="campo-esc" id="npos" data-v="${posN(c.endereco)}" aria-labelledby="nposl npos" aria-haspopup="dialog" style="align-self:flex-start;width:auto;min-width:220px"><span>${posN(c.endereco) === 2 ? '2 (A e B), o padrão' : `${posN(c.endereco)} (A a ${LETRAS_POS[posN(c.endereco) - 1]})`}</span>${ic('chevron-down')}</button>
-          <span class="note">Para muitos produtos no mesmo nível: cada um ganha a sua posição e a sua etiqueta.</span></div>` : ''}
-        <div class="pt-mais"><button type="button" id="hist1">${ic('clock')} Histórico</button>${pode('enderecos') ? `<button type="button" id="etq1">${ic('nota')} Imprimir etiqueta</button>` : ''}${pode('enderecos') && !c.produtos.length ? `<button type="button" id="exc" class="ruim">${ic('apagar')} Excluir endereço</button>` : ''}</div><div id="histbox"></div></div>`;
+        <div class="pt-mais pt-acoes"><button type="button" id="hist1">${ic('clock')} Histórico</button>${pode('enderecos') ? `<button type="button" id="etq1">${ic('nota')} Imprimir etiqueta</button>` : ''}${pode('enderecos') && vazia ? `<button type="button" id="exc" class="ruim">${ic('apagar')} Excluir endereço</button>` : ''}</div><div id="histbox"></div>
+        <div class="pt-cols"><div class="pt-col">
+          <section class="pt-bloco" aria-labelledby="pt-h-aqui"><h3 id="pt-h-aqui">O que tem aqui</h3>
+            ${vazia ? `<p class="pt-vazia">${ic('map-pin')}<span>Prateleira vazia. Para guardar, bipe o produto em <b>Guardar um produto aqui</b>.</span></p>${n > 2 ? desenho(c) : ''}`
+              : `<p class="pt-exp">${c.produtos.some(x => x.id === E.sel) ? 'Como você vê de frente.' : `Como você vê de frente. Toque ${c.produtos.length > 1 ? 'num produto' : 'no produto'} para ver a quantidade, o lugar ou tirar.`}</p>${desenho(c)}`}
+            ${detalhe(c)}</section>
+        </div><div class="pt-col">
+          <section class="pt-bloco pt-guardar" aria-labelledby="pt-h-guarda"><h3 id="pt-h-guarda">Guardar um produto aqui</h3>
+            <p class="pt-exp">Bipe ou procure o produto: ele passa a ficar neste endereço.</p>
+            ${parteHtml}${leitura.html}${resultados()}
+            <details class="pt-opc" id="ptops"${opsAbertas ? ' open' : ''}><summary>Mais opções${E.principal ? '<small>principal</small>' : ''}</summary>
+              <div class="pt-ops"><label class="pt-chk"><input type="checkbox" id="pp" ${E.principal ? 'checked' : ''}><span>Guardar como endereço <b>principal</b> (onde a separação pega)</span></label></div></details></section>
+          ${pode('criarEnd') ? `<details class="pt-bloco pt-aj"${E.ajAberto ? ' open' : ''}><summary><h3 class="pt-ajh">Ajustes da prateleira</h3><small>Posições: ${posTxt}</small></summary>
+            <div class="pt-campo"><span class="pt-cl" id="nposl">Posições nesta prateleira</span><button type="button" class="campo-esc" id="npos" data-v="${n}" aria-labelledby="nposl npos" aria-haspopup="dialog" style="align-self:flex-start;width:auto;min-width:220px"><span>${posTxt}</span>${ic('chevron-down')}</button>
+            <span class="pt-exp">Quantos produtos cabem lado a lado neste nível. Cada posição ganha a sua letra e a sua etiqueta.</span></div></details>` : ''}
+        </div></div></div>`;
     } else if (E.produto) {
       const p = E.produto, l = p.enderecos || [];
       h = `<div class="card pt-busca">${leitura.html}${resultados()}</div>
@@ -5683,12 +5745,21 @@ async function endOnde(box) {
       if (x.t === 'e') return lido(x.cod);
       await acao(box, async () => { const p = await call('produtoResumo', { id: x.id }); E.endereco = null; E.conteudo = null; await escolher(p); }); draw(); });
     const rl = $('#reclimpa'); if (rl) rl.onclick = () => { store.set('wms_prat_rec', null); draw(); };
-    document.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { E.sel = E.sel === b.dataset.sel ? null : b.dataset.sel; draw(); });
-    document.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { E.posicao = b.dataset.slot; draw(); const i = $('#cod'); if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+    document.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { E.sel = E.sel === b.dataset.sel ? '' : b.dataset.sel; draw(); }); // '' = fechado de propósito
+    const fs = $('#fechasel'); if (fs) fs.onclick = () => { E.sel = ''; draw(); };
+    document.querySelectorAll('[data-div]').forEach(b => b.onclick = () => { E.dividir = b.dataset.div; draw(); });
+    document.querySelectorAll('[data-prisel]').forEach(b => b.onclick = async () => {
+      await acao(box, async () => { await call('vincularEndereco', { produtoId: b.dataset.prisel, endereco: E.endereco, principal: true }); E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); toast(E.endereco + ' agora é o principal', 'ok'); }); draw();
+    });
+    const po = $('#ptops'); if (po) po.ontoggle = () => { if (po.open !== !!opsAbertas) E.maisOps = po.open; }; // nascer aberto não conta como escolha
+    const aj = $('.pt-aj'); if (aj) aj.ontoggle = () => { E.ajAberto = aj.open; };
+    const vaiBipar = () => { const i = $('#cod'); if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+    // "Livre" do desenho: escolhe a parte e fecha o cartão do produto ('' = fechado de propósito), para não ficar uma escolha ao lado da outra
+    document.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { E.posicao = b.dataset.slot; E.sel = ''; draw(); vaiBipar(); });
+    const pt = $('#parte'); if (pt) pt.onclick = async () => { const v = await perguntarParte(E.endereco, 'Onde o próximo produto que você bipar vai ficar nesta prateleira.'); if (v === null) return; E.posicao = v; draw(); vaiBipar(); };
     document.querySelectorAll('[data-abre]').forEach(b => b.onclick = () => { E.produto = null; lido(b.dataset.abre); });
     const pp = $('#pp'); if (pp) pp.onchange = () => { E.principal = pp.checked; };
-    document.querySelectorAll('[data-gpos]').forEach(b => b.onclick = () => { E.posicao = b.dataset.gpos; focarOpcao({ 'data-gpos': b.dataset.gpos }, draw()); });
-    const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; E.posicao = ''; E.sel = null; draw(); };
+    const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; E.posicao = null; E.sel = null; E.dividir = null; E.maisOps = undefined; E.ajAberto = false; draw(); };
     const fechap = $('#fechap'); if (fechap) fechap.onclick = () => { E.produto = null; draw(); };
     document.querySelectorAll('[data-tira]').forEach(b => b.onclick = async () => {
       await acao(box, async () => { await call('desvincularEndereco', { produtoId: b.dataset.tira, endereco: E.endereco }); E.conteudo = await call('conteudoEndereco', { endereco: E.endereco }); E.sel = null; recShelf(E.conteudo); toast('Tirado de ' + E.endereco, 'ok'); }); draw();
@@ -5802,7 +5873,7 @@ async function endMapa(box) {
     painel.innerHTML = `<div class="card">${cab}<div class="pl-frente">${b.niveis.map((n, i) => nivel(n, cs[i])).join('')}</div>
       <p class="pt-frente">Como você vê de frente. Toque num nível para guardar, tirar ou mudar a quantidade em Prateleiras.</p></div>`;
     ligaX(); rolarPainel();
-    painel.querySelectorAll('[data-pln]').forEach(x => x.onclick = () => abrirEnd('onde', { endereco: x.dataset.pln, conteudo: null, produto: null, resultados: [], sel: null }));
+    painel.querySelectorAll('[data-pln]').forEach(x => x.onclick = () => abrirEnd('onde', { endereco: x.dataset.pln, posicao: null, principal: false, conteudo: null, produto: null, resultados: [], sel: null, dividir: null, maisOps: undefined, ajAberto: false }));
   }
   function mostrarProduto(p) {
     lembrarProduto(p); const ends = p.enderecos || [];
@@ -5903,7 +5974,7 @@ async function montar3d(l) {
       await call('metadeEndereco', { produtoId: b.dataset.ab, endereco: c.endereco, posicao: 'A' });
       toast('Posições A e B salvas. Imprima as etiquetas A e B deste endereço.', 'ok'); aberto = null; tocar({ codigo: c.endereco, pos });
     }));
-    $('#m3abre').onclick = () => abrirEnd('onde', { endereco: c.endereco, posicao: pos || '', conteudo: null, produto: null, resultados: [] });
+    $('#m3abre').onclick = () => abrirEnd('onde', { endereco: c.endereco, posicao: pos || null, principal: false, conteudo: null, produto: null, resultados: [], sel: null, dividir: null, maisOps: undefined, ajAberto: false });
   }
   async function tocar(e) {
     if (!e) { aberto = null; info.innerHTML = DICA; return; } // soltou a seleção no mapa
