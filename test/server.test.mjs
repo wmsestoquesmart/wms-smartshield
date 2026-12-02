@@ -674,7 +674,12 @@ await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo
   assert.deepEqual(ok(await api('abrirSeparacao', { pedidoId: '721' }, op.sessao)).juntos, []);
   assert.equal(ok(await api('brindeDoPedido', { pedidoId: '721' }, op.sessao)).maquina.numero, '1722', 'a conferência já avisa da máquina');
   const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
+  // planilha separada das máquinas: o pedido da máquina é marcado lá (pelo nome do cliente dele), depois de imprimir
+  const cfgM = ok(await api('salvarConfig', { planilhaMaqUrl: 'https://planilha-maq.example/exec', planilhaMaqToken: 'TKM' }, adm.sessao));
+  assert.equal(cfgM.planilhaMaqUrl, 'https://planilha-maq.example/exec'); assert.equal(cfgM.temPlanilhaMaqToken, true); assert.ok(!JSON.stringify(cfgM).includes('TKM'), 'o token não volta para a tela');
   const f = ok(await api('finalizarPedido', { pedidoId: '721', bancada: 1, conferidos: { 'CB-1-CC': 2 } }, op.sessao));
+  assert.ok((B.planilhaMaq || []).includes('done:Loja da Elis'), 'marcou PEDIDO PRONTO na planilha das máquinas');
+  assert.ok(!f.avisos.some(a => /Planilha das máquinas/.test(a)), 'a planilha das máquinas achou a linha');
   assert.equal(f.etiqueta, true); assert.equal(f.envio, '1722'); assert.equal(f.envioId, '722'); assert.deepEqual(f.maquina, { numero: '1722', fora: true });
   const imp = await sql`select pedido_id, numero, tipo, dados from impressoes where id > ${antes} order by id`;
   assert.deepEqual(imp.map(x => x.tipo), ['ETIQUETA', 'DANFE'], 'uma etiqueta e uma DANFE');
@@ -702,6 +707,12 @@ await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo
   const imp3 = await sql`select pedido_id, tipo from impressoes where id > ${antes3} order by id`;
   assert.deepEqual(imp3.map(x => x.tipo + ':' + x.pedido_id), ['DANFE:728'], 'Braspress: só a DANFE, da máquina (a etiqueta dos Correios do outro pedido não sai)');
   assert.equal(f3.soDanfe, true); assert.equal(f3.envio, '1728');
+  assert.ok(f3.avisos.some(a => /Planilha das máquinas: nenhuma linha em EXPEDIÇÃO com o nome Loja Braspress/.test(a)), 'cliente fora da planilha das máquinas: avisa');
+  { const pd = (await sql`select pendencias from separacoes where pedido_id='727'`)[0].pendencias.find(x => x.tipo === 'planilha');
+    assert.ok(pd && pd.maq === true && pd.nome === 'Loja Braspress', 'vira pendência da planilha das máquinas, com o nome do cliente da máquina');
+    B.planilhaMaq = []; const rr = ok(await api('refazerPendencia', { pedidoId: '727', id: pd.id }, op.sessao));
+    assert.equal(rr.resolvido, false); assert.deepEqual(B.planilhaMaq, ['done:Loja Braspress'], '"Tentar de novo" chama a planilha das máquinas, não a PEDIDOS'); }
+  ok(await api('salvarConfig', { planilhaMaqUrl: '' }, adm.sessao));
   for (const id of [721, 722, 723, 724, 725, 726, 727, 728]) delete B.pedidos[id];
 });
 await t('mesma caixa: pedidos de Shopee e Mercado Livre nunca vão juntos (cada um sai com a etiqueta dele)', async () => {

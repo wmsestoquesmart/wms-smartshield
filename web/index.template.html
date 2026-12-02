@@ -6665,6 +6665,10 @@ async function telaAdmin(aba) {
             <details class="troca"${cf.planilhaUrl && cf.temPlanilhaToken ? '' : ' open'}><summary>${cf.planilhaUrl ? 'Trocar a planilha' : 'Ligar a planilha'}</summary>
               <label for="purl">URL do script (a mesma da extensão)</label><input id="purl" value="${esc(cf.planilhaUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
               <label for="ptok">Token${cf.temPlanilhaToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off"></details>
+            <div class="estado ${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken ? 'ok' : 'pend'}"><span class="et">${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken ? ic('check') + ' Planilha das máquinas ligada' : ic('ponto') + ' Planilha das máquinas não ligada'}</span><small>O pedido da máquina de recorte é marcado como PEDIDO PRONTO aqui (e não na PEDIDOS) depois de imprimir as etiquetas.</small></div>
+            <details class="troca"${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken ? '' : ' open'}><summary>${cf.planilhaMaqUrl ? 'Trocar a planilha das máquinas' : 'Ligar a planilha das máquinas'}</summary>
+              <label for="pmurl">URL do script da planilha das máquinas</label><input id="pmurl" value="${esc(cf.planilhaMaqUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+              <label for="pmtok">Token${cf.temPlanilhaMaqToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="pmtok" type="password" autocomplete="off"></details>
             <p class="note">Precisa dos escopos "Pedidos de Venda" (com alteração de situação), "Logísticas" e "Notas Fiscais" no app do Bling.</p>
             <button class="btn" id="csalva">Salvar conferência</button></section>
 
@@ -6692,8 +6696,8 @@ async function telaAdmin(aba) {
         $('#asalva').onclick = () => salvarSits('Aviso salvo');
         $('#sitesc').onclick = () => escolherSituacoes();
         $('#sconfb').onclick = () => escolherConferido();
-        $('#csalva').onclick = async () => { guardar(); try { const n = await call('salvarConfig', { sitConferido: v.sconf, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, imprimirDanfe: $('#cdanfe').checked });
-          Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, imprimirDanfe: n.imprimirDanfe }); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+        $('#csalva').onclick = async () => { guardar(); try { const n = await call('salvarConfig', { sitConferido: v.sconf, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, planilhaMaqUrl: $('#pmurl').value, planilhaMaqToken: $('#pmtok').value, imprimirDanfe: $('#cdanfe').checked });
+          Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, planilhaMaqUrl: n.planilhaMaqUrl, temPlanilhaMaqToken: n.temPlanilhaMaqToken, imprimirDanfe: n.imprimirDanfe }); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         $('#fcmsalva').onclick = async () => { const t = $('#fcmconta').value.trim(); if (!t) return toast('Cole o conteúdo do arquivo .json', 'bad');
           guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmConta: t })); toast('Firebase ligado', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         const ft = $('#fcmteste'); if (ft) ft.onclick = async () => { ft.disabled = true; try { const r = await call('testarNotificacao'); toast(`Notificação mandada para ${r.enviados} celular${r.enviados === 1 ? '' : 'es'}`, 'ok'); } catch (e) { toast(e.message, 'bad'); } ft.disabled = false; };

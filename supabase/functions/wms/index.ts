@@ -170,6 +170,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       sitConferido: (await cfgGet('SIT_CONFERIDO')) || '',
       planilhaUrl: (await cfgGet('PLANILHA_URL')) || '',
       temPlanilhaToken: !!(await cfgGet('PLANILHA_TOKEN')),
+      planilhaMaqUrl: (await cfgGet('PLANILHA_MAQ_URL')) || '',
+      temPlanilhaMaqToken: !!(await cfgGet('PLANILHA_MAQ_TOKEN')),
       imprimirDanfe: (await cfgGet('IMPRIMIR_DANFE')) !== '0',
       meClientId: (await cfgGet('ME_CLIENT_ID')) || '', meTemSecret: !!(await cfgGet('ME_CLIENT_SECRET')), meEmail: (await cfgGet('ME_EMAIL')) || '',
       meConectado: !!(await cfgGet('ME_REFRESH')), meTokenPessoal: (await cfgGet('ME_REFRESH')) === 'PESSOAL',
@@ -185,6 +187,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.sitConferido !== undefined) await cfgSet('SIT_CONFERIDO', /^\d*$/.test(String(d.sitConferido)) ? String(d.sitConferido) : '');
     if (d.planilhaUrl !== undefined) await cfgSet('PLANILHA_URL', String(d.planilhaUrl).trim());
     if (d.planilhaToken) await cfgSet('PLANILHA_TOKEN', String(d.planilhaToken).trim());
+    if (d.planilhaMaqUrl !== undefined) await cfgSet('PLANILHA_MAQ_URL', String(d.planilhaMaqUrl).trim());
+    if (d.planilhaMaqToken) await cfgSet('PLANILHA_MAQ_TOKEN', String(d.planilhaMaqToken).trim());
     if (d.imprimirDanfe !== undefined) await cfgSet('IMPRIMIR_DANFE', d.imprimirDanfe ? '1' : '0');
     if (d.meClientId !== undefined) await cfgSet('ME_CLIENT_ID', String(d.meClientId).trim());
     if (d.meClientSecret) await cfgSet('ME_CLIENT_SECRET', String(d.meClientSecret).trim());
@@ -1431,15 +1435,18 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { id: r.pedido_id };
   }
   // planilha PEDIDOS (a mesma ponte que a extensão usa): brinde e forma de envio do cliente, e marcar PEDIDO PRONTO
-  async function planilha(acao, nome) {
-    const url = await cfgGet('PLANILHA_URL'), token = await cfgGet('PLANILHA_TOKEN');
+  // qual = 'maq': a planilha separada das máquinas de recorte (outro script, a FASE fica na coluna E); sem isso, a PEDIDOS
+  async function planilha(acao, nome, qual) {
+    const maq = qual === 'maq', url = await cfgGet(maq ? 'PLANILHA_MAQ_URL' : 'PLANILHA_URL'), token = await cfgGet(maq ? 'PLANILHA_MAQ_TOKEN' : 'PLANILHA_TOKEN');
     if (!url || !token) return null;
+    const nomeP = maq ? 'Planilha das máquinas' : 'Planilha';
     let r; try { r = await fetch(url + (url.includes('?') ? '&' : '?') + new URLSearchParams({ action: acao, token, nome }).toString(), { redirect: 'follow' }); }
-    catch (e) { erro('Planilha fora do ar: ' + String(e.message || e).replace(/token=[^&\s"']+/gi, 'token=***').slice(0, 160)); }
+    catch (e) { erro(nomeP + ' fora do ar: ' + String(e.message || e).replace(/token=[^&\s"']+/gi, 'token=***').slice(0, 160)); }
     const j = await r.json().catch(() => ({ ok: false, erro: 'A planilha não respondeu.' }));
-    if (!j.ok) erro('Planilha: ' + (j.erro || 'erro'));
+    if (!j.ok) erro(nomeP + ': ' + (j.erro || 'erro'));
     return j;
   }
+  const planilhaMaqLigada = async () => !!(await cfgGet('PLANILHA_MAQ_URL')) && !!(await cfgGet('PLANILHA_MAQ_TOKEN'));
   // Máquina de recorte (02/12/2026): quem compra a máquina sai com duas notas feitas juntas, a da máquina (R$ 2.500 ou R$ 5.997, um item só:
   // "MAQUINA DE RECORTE") e a das películas/acessórios. Quem manda na caixa é sempre o pedido da máquina: a nota e a etiqueta de envio
   // são as dele, em qualquer transportadora. O pedido da máquina costuma estar "Atendido" com a venda mais velha que a janela da busca
@@ -1578,9 +1585,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return [b.erro ? 'Brinde não baixou: ' + b.erro : '', b.semMapa && b.semMapa.length ? 'Brinde sem SKU na aba Brindes (não baixou): ' + b.semMapa.join(', ') : ''].filter(Boolean).join(' · ');
   }
   // PEDIDO PRONTO na planilha: devolve o que deu errado ('' = marcou ou a planilha não está configurada)
-  async function planilhaPronto(p) {
-    const j = await planilha('done', p.cliente);
-    return j && !(j.atualizadas || []).length ? 'Planilha: nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.' : '';
+  async function planilhaPronto(p, qual) {
+    const j = await planilha('done', p.cliente, qual);
+    return j && !(j.atualizadas || []).length ? (qual === 'maq' ? 'Planilha das máquinas' : 'Planilha') + ': nenhuma linha em EXPEDIÇÃO com o nome ' + p.cliente + '.' : '';
   }
   async function finalizarPedido(u, d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
@@ -1646,7 +1653,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         await danfeNaFila(x, nf, bancada, u, varios); danfe++;
       } catch (e) { const m = 'DANFE simplificada: ' + e.message + escopoNf(e.message); avisos.push(tag(x) + m); anota(maqFora ? p : x, 'danfe', m, { junto: varios, ...(maqFora ? { de: maq } : {}) }); }
     }
-    if (!semPlanilha(p)) { let m = ''; try { m = await planilhaPronto(p); } catch (e) { m = e.message; } if (m) { avisos.push(m); anota(p, 'planilha', m); } }
+    // planilha: o pedido da máquina de recorte fica na planilha das máquinas (se ela estiver ligada) e não na PEDIDOS; os outros pedidos, na PEDIDOS
+    const maqPlan = !!maq && await planilhaMaqLigada();
+    if (maqPlan) { let m = ''; try { m = await planilhaPronto(maq, 'maq'); } catch (e) { m = e.message; } if (m) { avisos.push(tag(maq) + m); anota(maqFora ? p : maq, 'planilha', m, { maq: true, nome: maq.cliente || '' }); } }
+    if (!semPlanilha(p) && !(maqPlan && soMaquina(p.vendidos))) { let m = ''; try { m = await planilhaPronto(p); } catch (e) { m = e.message; } if (m) { avisos.push(m); anota(p, 'planilha', m); } }
     let nPend = 0;
     for (const x of peds) { const l = pend.get(x.id); nPend += l.length; await q('update separacoes set pendencias=$2::text::jsonb where pedido_id=$1', [x.id, JSON.stringify(l)]); }
     const env = envio || (maq && danfe ? maq : null); // de qual pedido saiu a impressão (para "Imprimir de novo" e o acompanhamento)
@@ -1694,6 +1704,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const c = (await q('select conferido_em from separacoes where pedido_id=$1', [x.id]))[0];
       if (c && c.conferido_em && Date.now() - new Date(c.conferido_em).getTime() > 6 * 3600000)
         return 'Passaram mais de 6 horas: a planilha acha a linha só pelo nome do cliente e poderia marcar outro pedido dele. Marque PEDIDO PRONTO à mão e toque em "Resolvido por fora".';
+      if (pe.maq) { if (!pe.nome) return 'Sem o nome do cliente da máquina: marque PEDIDO PRONTO à mão e toque em "Resolvido por fora".'; return planilhaPronto({ cliente: pe.nome }, 'maq'); }
       return planilhaPronto(x);
     }
     if (pe.tipo === 'danfe') {

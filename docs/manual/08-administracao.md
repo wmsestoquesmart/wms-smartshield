@@ -63,7 +63,7 @@ Liga o texto do brinde que aparece na planilha/Checkout (ex.: "espátula", "2x l
 
 - Pedidos que entram na separação: escolha as situações do Bling. Sem nenhuma marcada, nenhum pedido entra.
 - Buscar pedidos dos últimos N dias, com um valor para situações em andamento e outro para finalizadas.
-- Conferência na bancada: para qual situação o pedido vai depois de conferido, a URL e o token do script da planilha PEDIDOS, e liga/desliga da DANFE simplificada.
+- Conferência na bancada: para qual situação o pedido vai depois de conferido, a URL e o token do script da planilha PEDIDOS, a URL e o token do script da **planilha das máquinas** (02/12/2026) e liga/desliga da DANFE simplificada. Para ligar a das máquinas: abra a planilha › Extensões › Apps Script, cole o arquivo `legado/planilha-maquinas/Codigo.gs` (as instruções estão no começo dele), rode `configurar`, publique como App da Web (acesso: qualquer pessoa) e cole a URL e o token aqui.
 - Avisos: depois de quantas horas avisar pedido atrasado (padrão 24), conta de serviço do Firebase (notificações no celular) e o botão **Mandar notificação de teste**.
 
 ## Medidas

@@ -82,6 +82,12 @@ export async function fakeFetch(url, opt = {}) {
     if (acao === 'lookup') return R(200, { ok: true, linhas: nome === 'Loja do João' ? [{ linha: 5, nome, brindes: '2x limpa telas', envio: 'SEDEX' }] : [] });
     if (acao === 'done') return R(200, { ok: true, atualizadas: nome === 'Loja do João' ? [5] : [] });
   }
+  if (url.startsWith('https://planilha-maq.example/')) { // planilha separada das máquinas (FASE na coluna E)
+    const u = new URL(url), nome = u.searchParams.get('nome'), acao = u.searchParams.get('action');
+    if (u.searchParams.get('token') !== 'TKM') return R(200, { ok: false, erro: 'Token inválido.' });
+    (B.planilhaMaq = B.planilhaMaq || []).push(acao + ':' + nome);
+    if (acao === 'done') return R(200, { ok: true, atualizadas: nome === 'Loja da Elis' ? [3] : [] });
+  }
   if (!(h.Authorization || '').startsWith('Bearer AT')) return R(401, { error: { description: 'token' } });
   const path = url.replace('https://api.bling.com.br/Api/v3', ''), m = (opt.method || 'GET').toLowerCase();
   if (m === 'get' && path.startsWith('/depositos')) return R(200, { data: [{ id: 8, padrao: false }, { id: 9, padrao: true }] });
