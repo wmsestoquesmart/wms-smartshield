@@ -90,10 +90,6 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .atencao .i{color:var(--warn);margin-top:1px}
 .so-pc{display:none}@media (hover:hover) and (pointer:fine){.so-pc{display:block}}
 /* metade da prateleira (tablets metade/metade) */
-.metades{display:inline-flex;margin-top:8px;border:1px solid var(--line2);border-radius:999px;overflow:hidden}
-.metades button{border:0;background:transparent;color:var(--mute);font:600 13px var(--font);padding:8px 12px;min-height:36px;cursor:pointer}
-.metades button+button{border-left:1px solid var(--line2)}
-.metades button.on{background:var(--acc);color:var(--acc-ink)}
 .qtdend{display:inline-flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13px;font-weight:500;color:var(--mute)}
 .qtdend input{width:96px;min-height:40px;padding:8px 10px;font:500 15px var(--mono)}
 .meia{font-size:.85em;font-weight:600;margin-left:4px;opacity:.85;white-space:nowrap}
@@ -196,9 +192,6 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .ped:last-child{border-bottom:0}.ped>div{flex:1;min-width:0}.ped b{font-size:16px}
 .ped .sel{box-sizing:border-box;width:28px;height:28px;padding:0;border-radius:8px;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--acc-ink)}
 .ped.on .sel{background:var(--acc);border-color:var(--acc)}.banc-esc{margin-top:12px}.banc-esc .note{margin-bottom:6px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.seg button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;border:2px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:16px;cursor:pointer;touch-action:manipulation}
-.seg button svg{width:20px;height:20px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .transp{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:13px;font-weight:600;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
 .transp svg{width:15px;height:15px;flex:none}
 .ped .sel svg.i{width:16px;height:16px;display:block;margin:0;position:static;top:auto;vertical-align:0}
@@ -420,9 +413,6 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .regra b{display:block;font-size:15.5px}.regra small{display:block;color:var(--mute);font-size:14px;line-height:1.45;margin-top:2px}
 
 /* Indicadores */
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--card2);border:1px solid var(--line);margin-bottom:12px}
-.seg button{border:0;background:none;border-radius:10px;min-height:38px;font:inherit;font-weight:600;font-size:15px;color:var(--mute);cursor:pointer;transition:background-color .18s,color .18s}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .ind-mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ind-mini>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;display:flex;flex-direction:column;gap:1px;min-width:0}
 .ind-mini b{font:700 28px/1.05 var(--font);font-variant-numeric:tabular-nums}.ind-mini b i{font-style:normal;font-size:15px;font-weight:600;margin-left:3px;color:var(--mute)}
@@ -578,7 +568,6 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pt-desenho.muitas .pt-tile b{font-size:12px;line-height:1.2}.pt-desenho.muitas .pt-q{font-size:11px;padding:4px 3px;overflow-wrap:normal}.pt-desenho.muitas .pt-livre small{display:none}
 .pt-desenho.muitas .pt-slot:nth-child(4n+1){border-left:0}
 @media (min-width:900px){.pt-desenho.muitas{grid-template-columns:repeat(var(--npos,8),1fr)}.pt-desenho.muitas .pt-slot:nth-child(4n+1){border-left:2px dashed var(--line2)}.pt-desenho.muitas .pt-slot:first-child{border-left:0}}
-.metades.muitas{flex-wrap:wrap;border-radius:12px}.metades.muitas button{padding:8px 10px}
 .pt-slot{position:relative;display:flex;flex-direction:column;gap:8px;padding:30px 10px 12px;min-height:150px}
 .pt-slot+.pt-slot{border-left:2px dashed var(--line2)}
 .pt-lb{position:absolute;top:8px;left:10px;font:700 12px var(--font);color:var(--mute)}
@@ -594,7 +583,7 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pt-det{margin-top:14px;padding:14px;border-radius:var(--r-md);background:var(--card2)}
 .pt-det-top{display:flex;flex-direction:column;gap:3px}.pt-det-top b{font-size:15.5px;line-height:1.3}.pt-det-top small{font-size:12.5px;color:var(--mute)}
 .pt-det .qtdend{display:flex;justify-content:space-between;margin-top:12px}
-.pt-campo{display:flex;flex-direction:column;gap:2px;margin-top:12px}.pt-campo .metades{margin-top:4px;align-self:flex-start}
+.pt-campo{display:flex;flex-direction:column;gap:2px;margin-top:12px}
 .pt-cl{font:600 13px var(--font);color:var(--mute)}
 .pt-tira{display:inline-flex;align-items:center;gap:6px;margin-top:14px;min-height:44px;padding:0 14px;border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);border-radius:999px;background:transparent;color:var(--bad);font:600 14px var(--font);cursor:pointer}
 .pt-tira .i{width:16px;height:16px}
@@ -1271,6 +1260,23 @@ html[data-theme=dark] .pc.t-azul{--faixa:#3b93ea}html[data-theme=dark] .pc.t-bra
 .fl-t{flex:1}.fl-n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute);background:var(--card2);border-radius:999px;padding:2px 9px;font-size:13.5px}
 .fl-pe{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;padding:12px 20px calc(14px + var(--sa-bottom));border-top:1px solid var(--line)}.fl-pe .btn{margin:0}
 .fl-pe.um{grid-template-columns:1fr}.fl-nota-pe{text-align:center;margin:12px 0 4px}.fl-op .sitcor{width:11px;height:11px;margin:0 -2px 0 -2px}
+/* Escolha na própria tela (opcoesTela): os cartões da janela de Filtros, lado a lado em grade */
+.op-tela{display:grid;grid-template-columns:repeat(var(--op-c,2),minmax(0,1fr));gap:8px;margin-top:6px}
+.op-tela .fl-op{min-width:0;min-height:48px;padding:7px 12px;gap:10px;font-size:15px;line-height:1.25;touch-action:manipulation;transition:border-color .15s ease,background-color .15s ease}
+.op-tela .fl-mk{width:22px;height:22px}.op-tela .fl-mk svg{width:14px;height:14px}
+.op-tela .fl-op>svg{width:18px;height:18px;flex:none;color:var(--mute)}.op-tela .fl-op.on>svg{color:var(--acc-text)}
+.op-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;overflow-wrap:break-word;hyphens:auto;text-wrap:balance}
+.op-t small{font-size:12.5px;font-weight:500;line-height:1.2;color:var(--mute)}
+.op-tela .op-larga{grid-column:1/-1}
+.op-tela.modo-ent,.op-tela.op-banc{margin-top:0}
+.op-tela .fl-op:focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+.op-tela .fl-op:disabled{opacity:.5;cursor:not-allowed}
+@media (hover:hover){.op-tela .fl-op:not(:disabled):not(.on):hover{border-color:var(--hover-line)}}
+.op-l{display:flex;align-items:center;gap:6px}.op-l svg{flex:none;color:var(--mute)}.op-l svg.meti{width:20px;height:14px}.fl-op.on .op-l svg{color:var(--acc-text)}
+@media (max-width:380px){.op-tela .fl-op{padding:7px 8px;gap:7px;font-size:14px}.op-tela .fl-mk{width:20px;height:20px}}
+.op-cq{container-type:inline-size}
+@container (min-width:560px){.op-tela.op-pc{grid-template-columns:repeat(var(--op-pc),minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.op-tela .fl-op{transition:none}}
 .fl-linha .btn-filtro.on .fb-rot,.prd-top .btn-filtro.on .fb-rot{display:none}.fl-linha .btn-filtro.on .fb-val,.prd-top .btn-filtro.on .fb-val{border:0;padding-left:0;max-width:110px}
 .fl-linha input,.prd-top .scan{min-width:120px}
 @media (max-width:560px){.prd-top{flex-wrap:wrap}.prd-top .scan{flex:1 1 100%!important}.prd-top>span{flex:1;display:flex}.prd-top .btn-filtro{flex:1;justify-content:center}
@@ -1435,7 +1441,7 @@ dialog#ftdlg::backdrop{background:rgba(0,0,0,.6)}
 .cf-fim-bts{width:100%;grid-template-columns:1fr 1fr;margin:0}.cf-fim>.btn{width:100%;margin:0;display:flex;align-items:center;justify-content:center;gap:8px}.cf-fim>.btn svg{width:18px;height:18px}
 @media (prefers-reduced-motion:reduce){.cf-fim-ic{animation:none}}
 .cf-mao{text-align:left}.cf-fim h2,.cf-fim b,.cf-fim-num{color:var(--ink)!important}.cf-fim-num{opacity:.6}
-.cf-it .sp-it-c b{color:var(--ink)!important}.cf-final .banc-esc button{white-space:nowrap}
+.cf-it .sp-it-c b{color:var(--ink)!important}
 
 /* caixa em 3D */
 .cx3d-bt{cursor:pointer;font:inherit;border:0}.cx3d-bt:active{transform:scale(.96)}
@@ -1625,7 +1631,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 @media (max-width:420px){.rit-bts{grid-template-columns:1fr!important}}
 
 /* quantidade de filme: Caixas / Filmes */
-.un-tg{margin:4px 0 8px}.un-tg .chip{min-height:40px}.un-eq{margin-top:6px}
+.op-tela.un-tg{margin:4px 0 8px}.un-eq{margin-top:6px}
 
 /* engrenagem de ajustes ao lado do título da tela */
 #tit{display:flex;align-items:center;gap:12px}#tit h1{flex:1;min-width:0}
@@ -1887,7 +1893,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .cf-chk li.falhou{background:color-mix(in srgb,var(--bad) 12%,var(--card2))}.cf-chk li.falhou svg{color:var(--bad)}.cf-chk li.falhou small{color:var(--ink)}
 .cf-chk li.na svg{color:var(--mute)}
 .cf-it .ck-mao{width:44px;height:44px;margin:-8px}
-.seg button{min-height:44px}.chip,.tabs button{min-height:44px}.hm-ver{min-height:44px}
+.chip,.tabs button{min-height:44px}.hm-ver{min-height:44px}
 @media (min-width:1024px){ body.quiosque.com-lateral{padding-left:0} body.quiosque #gaveta{display:none!important} }
 @media (prefers-reduced-motion:reduce){.cf-bipe.erro,.cf-it.bipou{animation:none}}
 
@@ -1921,12 +1927,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 html[data-theme=dark] .btn:disabled{opacity:.62}
 
 /* caixa 3D: ver o pedido nas outras caixas e o que ficaria de fora */
-.cx3d-cxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.cx3d-cx{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:6px 4px;border-radius:12px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
-.cx3d-cx b{font:800 17px/1.1 var(--font);font-variant-numeric:tabular-nums}.cx3d-cx small{font-size:11.5px;color:var(--mute);white-space:nowrap}
-.cx3d-cx.cabe small{color:var(--sucesso)}.cx3d-cx.falta small{color:var(--bad)}
-.cx3d-cx.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
-.cx3d-cx:focus-visible{outline:2px solid var(--acc-text);outline-offset:2px}
+.cx3d-cxs .op-tela{margin-top:0;gap:6px}.op-cx .fl-op{padding:6px 10px;gap:8px}.op-cx .op-t{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.op-cx .op-t small{font-size:11.5px}.op-cx .cabe small{color:var(--sucesso)}.op-cx .falta small{color:var(--bad)}
 .cx3d-ok{display:flex;align-items:center;gap:6px;margin:0}.cx3d-ok svg{width:16px;height:16px;color:var(--sucesso)}
 .cx3d-leg>div.fora em{font-style:normal;font-weight:700;color:var(--bad)}
 
@@ -2820,6 +2822,38 @@ function escolherOpcao({ titulo, nota = '', opcoes, valor, multi = false, pe = '
     d.showModal(); setTimeout(() => { const f = d.querySelector('.fl-op.on') || d.querySelector('.fl-op'); if (f) { f.focus(); f.scrollIntoView({ block: 'nearest' }); } }, 50);
   });
 }
+// Escolha na própria tela, no mesmo visual da janela de Filtros (cartão com bolinha, marcado em laranja), sem abrir janela: um toque escolhe.
+// opcoes: [[valor, texto, sub?, extra?]] (texto e sub são texto puro; sub pode ser lista = uma linha miúda cada; extra: { ic: HTML antes do texto, icT: HTML na linha do texto, dis, title, cls, larga: ocupa a linha toda }).
+// attr: o atributo data-* que os handlers da tela já usam (o botão leva attr="valor"); mais: atributos iguais em todos os botões.
+// colunas: no celular; pc: colunas quando o próprio grupo (.op-cq) tem 560 px ou mais (@container), não a tela. multi: caixinhas (role=checkbox, valor = lista).
+function opcoesTela({ rotulo = '', rotuloId = '', attr, opcoes, valor, colunas = 2, pc = 0, multi = false, mais = '', cls = '' }) {
+  const sel = new Set(multi ? (valor || []).map(String) : []);
+  const marcado = v => multi ? sel.has(String(v)) : valor !== undefined && valor !== null && String(v) === String(valor);
+  const algum = !multi && opcoes.some(o => marcado(o[0]) && !(o[3] && o[3].dis));
+  const primeiro = opcoes.findIndex(o => !(o[3] && o[3].dis));
+  return `${pc ? `<div class="op-cq">` : ""}<div class="op-tela${pc ? ' op-pc' : ''}${cls ? ' ' + cls : ''}" style="--op-c:${colunas}${pc ? ';--op-pc:' + pc : ''}" role="${multi ? 'group' : 'radiogroup'}" ${rotuloId ? `aria-labelledby="${rotuloId}"` : `aria-label="${esc(rotulo)}"`}>${opcoes.map(([v, t, sub, x = {}], i) => {
+    const on = marcado(v), foco = multi || (algum ? on : i === primeiro); // setas andam dentro do grupo: só um botão entra no Tab
+    return `<button type="button" class="fl-op${on ? ' on' : ''}${x.larga ? ' op-larga' : ''}${x.cls ? ' ' + x.cls : ''}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${on}" tabindex="${foco ? 0 : -1}" ${attr}="${esc(v)}" ${mais}${x.dis ? ' disabled' : ''}${x.title ? ` title="${esc(x.title)}"` : ''}><span class="fl-mk" aria-hidden="true">${on ? ic('check') : ''}</span>${x.ic || ''}<span class="op-t">${x.icT ? `<span class="op-l">${x.icT}${esc(t)}</span>` : esc(t)}${[].concat(sub || []).map(s => `<small>${esc(s)}</small>`).join('')}</span></button>`; }).join('')}</div>${pc ? '</div>' : ''}`;
+}
+// Marca um botão de opcoesTela sem redesenhar: escolha única desmarca os outros do grupo; caixinha (multi) usa on.
+function marcarOpcao(b, on = true) {
+  const pinta = (x, o) => { x.classList.toggle('on', o); x.setAttribute('aria-checked', o); const mk = x.querySelector('.fl-mk'); if (mk) mk.innerHTML = o ? ic('check') : ''; };
+  if (b.getAttribute('role') !== 'radio') return pinta(b, on);
+  b.closest('.op-tela').querySelectorAll('[role=radio]').forEach(x => { pinta(x, x === b); x.tabIndex = x === b ? 0 : -1; });
+}
+// Depois de redesenhar a tela, devolve o foco à opção escolhida (quem usa o teclado não volta para o topo).
+// attrs: { 'data-met': id, 'data-v': pos }; feito: o retorno da função que redesenha (pode ser Promise).
+function focarOpcao(attrs, feito) {
+  const foca = () => { const b = document.querySelector(Object.entries(attrs).map(([a, v]) => `[${a}="${CSS.escape(String(v))}"]`).join('')); if (b) b.focus(); };
+  if (feito && typeof feito.then === 'function') feito.then(foca, () => {}); else foca();
+}
+// Setas do teclado andam entre as opções do grupo (Espaço/Enter escolhe, como qualquer botão)
+document.addEventListener('keydown', e => {
+  const b = e.target.closest && e.target.closest('.op-tela .fl-op'); if (!b || e.ctrlKey || e.metaKey || e.altKey) return;
+  const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!passo && e.key !== 'Home' && e.key !== 'End') return;
+  const l = [...b.closest('.op-tela').querySelectorAll('.fl-op:not(:disabled)')], i = l.indexOf(b); if (!l.length) return;
+  e.preventDefault(); l[e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (i + passo + l.length) % l.length].focus();
+});
 function abrirFiltros(grupos, aoMudar) {
   let d = $('#filtros'); if (!d) { d = document.createElement('dialog'); d.id = 'filtros'; d.setAttribute('aria-labelledby', 'filtrost'); document.body.appendChild(d); }
   const copia = v => ehFaixa(v) ? { de: v.de, ate: v.ate } : v;
@@ -3026,7 +3060,7 @@ function campoQtd(id, pack, inicial, min = 1, aoMudar = () => {}) {
   return {
     get filmes() { return filmes; },
     rot: n => q ? cxTxt(n === undefined ? filmes : n, q) : String(n === undefined ? filmes : n),
-    html: () => `${q ? `<div class="chips un-tg" role="radiogroup" aria-label="Unidade">${[['cx', 'Caixas'], ['un', 'Filmes']].map(([u, t]) => `<button type="button" class="chip${un === u ? ' on' : ''}" data-un${id}="${u}" role="radio" aria-checked="${un === u}">${t}</button>`).join('')}</div>` : ''}
+    html: () => `${q ? opcoesTela({ rotulo: 'Unidade', attr: 'data-un' + id, opcoes: [['cx', 'Caixas'], ['un', 'Filmes']], valor: un, cls: 'un-tg' }) : ''}
       <div class="step"><button type="button" data-qd${id}="-1" aria-label="Menos">${ic('minus')}</button><input id="${id}" type="text" inputmode="${q && un === 'cx' ? 'decimal' : 'numeric'}" value="${emUn()}" autocomplete="off"><button type="button" data-qd${id}="1" aria-label="Mais">${ic('plus')}</button></div>
       ${q ? `<div class="note un-eq" id="${id}eq">${eq()}</div>` : ''}`,
     ligar() {
@@ -3036,7 +3070,7 @@ function campoQtd(id, pack, inicial, min = 1, aoMudar = () => {}) {
       i.onchange = () => { const n = ler(i.value); filmes = Math.max(min, n === null ? filmes : n); mostra(); };
       document.querySelectorAll(`[data-qd${id}]`).forEach(b => b.onclick = () => { filmes = Math.max(min, filmes + Number(b.getAttribute('data-qd' + id)) * (q && un === 'cx' ? q : 1)); mostra(); });
       document.querySelectorAll(`[data-un${id}]`).forEach(b => b.onclick = () => { un = b.getAttribute('data-un' + id); store.set('wms_un_filme', un);
-        document.querySelectorAll(`[data-un${id}]`).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); i.inputMode = un === 'cx' ? 'decimal' : 'numeric'; mostra(); });
+        marcarOpcao(b); i.inputMode = un === 'cx' ? 'decimal' : 'numeric'; mostra(); });
     },
     ler: () => { const i = $('#' + id); const n = i ? ler(i.value) : null; if (n !== null) filmes = Math.max(min, n); return filmes; }
   };
@@ -3095,12 +3129,13 @@ function telaEstoque() {
   function form() {
     if (!prod) return '';
     const kit = prod.kit, acerto = modo === 'acerto' && !kit;
-    const chips = !(adm && verSaldoE) ? '' : `<div class="chips"><button class="chip${!acerto ? ' on' : ''}" data-modo="entrada">${ic('entrada')} Entrada (somar)</button><button class="chip${acerto ? ' on' : ''}" data-modo="acerto" ${kit ? 'disabled title="A caixa não tem saldo próprio: acerte o filme"' : ''}>${ic('contagem')} Acertar saldo (total)</button></div>`;
+    const chips = !(adm && verSaldoE) ? '' : opcoesTela({ rotulo: 'O que fazer', attr: 'data-modo', valor: acerto ? 'acerto' : 'entrada', cls: 'modo-ent',
+      opcoes: [['entrada', 'Entrada', 'somar ao saldo'], ['acerto', 'Acertar saldo', 'informar o total', { dis: kit, title: kit ? 'A caixa não tem saldo próprio: acerte o filme' : '' }]] });
     if (!acerto) return `<div class="card">${chips}
       <div class="note" style="margin-top:8px">Soma no estoque do Bling o que chegou${kit ? `. <b>Caixa de película:</b> entra nos componentes (cada caixa soma os filmes dela)` : ''}.</div>
       <h3 style="margin-top:14px">Quantidade que chegou${kit ? ' (caixas)' : deCaixa ? ' (filmes)' : ''}</h3>${(ENT_Q = campoQtd('qtd', deCaixa ? null : prod.pack, qtd, 1, n => { qtd = n; const b = $('#lanca'); if (b) b.textContent = adm ? `Lançar entrada de ${ENT_Q.rot(n)} no Bling` : `Enviar entrada de ${ENT_Q.rot(n)} para aprovação`; })).html()}
       ${deCaixa ? `<div class="note" id="eqcx" style="margin-top:6px">${eqCaixas(qtd)}</div>` : ''}
-      <h3 style="margin-top:14px">Motivo</h3><div class="chips">${MOTIVOS_ENTRADA.map(m => `<button class="chip${m === motivo ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+      <h3 style="margin-top:14px" id="motl">Motivo</h3>${opcoesTela({ rotuloId: 'motl', attr: 'data-m', opcoes: MOTIVOS_ENTRADA.map(m => [m, m]), valor: motivo })}
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: NF 1234 do fornecedor">
       ${adm ? '' : '<p class="note" style="margin:10px 0 0">Um administrador aprova antes de a entrada ir para o Bling.</p>'}
       <button class="btn" id="lanca">${adm ? `Lançar entrada de ${ENT_Q.rot(qtd)} no Bling` : `Enviar entrada de ${ENT_Q.rot(qtd)} para aprovação`}</button></div>`;
@@ -3138,7 +3173,7 @@ function telaEstoque() {
       const poeQtd = () => { qtd = EQ.ler(); const e = $('#eqcx'); if (e) e.textContent = eqCaixas(qtd); };
       if (deCaixa) $('#qtd').addEventListener('input', poeQtd);
       document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
-        motivo = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b));
+        motivo = b.dataset.m; marcarOpcao(b);
         $('#obsreq').textContent = motivo === 'Outro' ? '(obrigatória)' : '(opcional)';
       });
       lanca.onclick = async () => {
@@ -3201,12 +3236,12 @@ function telaEstoque() {
 function telaConfig() {
   const draw = () => {
     const t = temaAtual(), c = corAtual();
-    $('#app').innerHTML = `<div class="card"><h3>Tema</h3><div class="chips"><button class="chip ${t === 'claro' ? 'on' : ''}" data-tm="claro">${ic('sol')} Claro</button><button class="chip ${t === 'escuro' ? 'on' : ''}" data-tm="escuro">${ic('lua')} Escuro</button></div></div>
+    $('#app').innerHTML = `<div class="card"><h3 id="cftml">Tema</h3>${opcoesTela({ rotuloId: 'cftml', attr: 'data-tm', valor: t, opcoes: [['claro', 'Claro', '', { ic: ic('sol') }], ['escuro', 'Escuro', '', { ic: ic('lua') }]] })}</div>
       <div class="card"><h3>Cor dos botões</h3><div class="cores">${CORES.map(([k, nome, bg, fg]) => `<button class="${k === c ? 'on' : ''}" data-cx="${k}" aria-pressed="${k === c}"><span class="bola" style="background:${bg};color:${fg}">${k === c ? ic('check') : ''}</span>${nome}</button>`).join('')}</div>
         <button class="btn" type="button" tabindex="-1">Exemplo de botão</button>
         <div class="note" style="margin-top:10px">O tema e a cor valem só para este aparelho. Cada celular ou computador guarda a sua escolha.</div></div>
       <div class="card"><h3>Bancada de expedição</h3><div class="note">Este celular confere na bancada escolhida, e a etiqueta sai no PC dela.</div>
-        <div class="chips" style="margin-top:8px">${[1, 2].map(n => `<button class="chip ${n === bancadaAtual() ? 'on' : ''}" data-bc="${n}">Bancada ${n}</button>`).join('')}</div>
+        ${opcoesTela({ rotulo: 'Bancada de expedição', attr: 'data-bc', valor: bancadaAtual(), opcoes: [1, 2].map(n => [n, 'Bancada ' + n]) })}
         ${TOQUE ? '' : '<button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button>'}</div>
       <div class="card"><h3>Bipes e leitor</h3>
         <label class="ucheck" style="margin-top:4px"><input type="checkbox" id="cfsom" ${somLigado() ? 'checked' : ''}><span><b>Som nos bipes</b><small>Bip curto quando a leitura dá certo, som grave duplo quando dá errado e três notas quando o pedido fica pronto.</small></span></label>
@@ -3223,9 +3258,9 @@ function telaConfig() {
           : Notification.permission === 'granted' ? `<div class="ok" style="margin-top:8px;font-weight:700">${ic('check')} Notificações permitidas neste aparelho</div>`
           : Notification.permission === 'denied' ? '<div class="note" style="margin-top:8px">As notificações foram bloqueadas neste navegador. Libere nas configurações do site (cadeado ao lado do endereço).</div>'
           : '<button class="btn sec" id="notif">Permitir notificações neste aparelho</button>'}</div>`;
-    document.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { mudarTema(b.dataset.tm); draw(); });
+    document.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { mudarTema(b.dataset.tm); focarOpcao({ 'data-tm': b.dataset.tm }, draw()); });
     document.querySelectorAll('.cores [data-cx]').forEach(b => b.onclick = () => { mudarCor(b.dataset.cx); draw(); pintarMenu(); });
-    document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.bc); draw(); });
+    document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.bc); focarOpcao({ 'data-bc': b.dataset.bc }, draw()); });
     { const mb = $('#modobanc'); if (mb) mb.onclick = () => ir('bancada'); }
     $('#cfsom').onchange = e => { store.set('wms_som', e.target.checked ? null : '0'); if (e.target.checked) som('ok'); };
     $('#cfsomt').onclick = () => { som('ok', true); setTimeout(() => som('erro', true), 700); setTimeout(() => som('fim', true), 1600); };
@@ -3504,7 +3539,7 @@ function telaSaida() {
         ${prod.enderecos && prod.enderecos.length ? `<div class="note" style="margin-top:6px">${endTxt(prod.enderecos)}</div>` : ''}</div>`
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')}</div></div>
     ${prod ? `<div class="card"><h3>Quantidade${deCaixa ? ' (filmes)' : ''}</h3>${(SAI_Q = campoQtd('qtd', deCaixa ? null : prod.pack, qtd, 1, n => { qtd = n; const b = $('#dar'); if (b) b.textContent = S.usuario.admin ? `Dar baixa de ${SAI_Q.rot(n)} no Bling` : `Enviar saída de ${SAI_Q.rot(n)} para aprovação`; })).html()}${deCaixa ? `<div class="note" id="eqcx" style="margin-top:6px">${eqCaixasTxt(qtd, deCaixa.q)}</div>` : ''}
-      <h3 style="margin-top:14px">Motivo</h3><div class="chips">${MOTIVOS.map(m => `<button class="chip${m === motivo ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+      <h3 style="margin-top:14px" id="motl">Motivo</h3>${opcoesTela({ rotuloId: 'motl', attr: 'data-m', opcoes: MOTIVOS.map(m => [m, m]), valor: motivo, pc: 3 })}
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: demonstração para cliente X">
       <button class="btn bad" id="dar">${S.usuario.admin ? `Dar baixa de ${SAI_Q.rot(qtd)} no Bling` : `Enviar saída de ${SAI_Q.rot(qtd)} para aprovação`}</button>
 </div>` : ''}
@@ -3515,7 +3550,7 @@ function telaSaida() {
       SAI_Q.ligar(); const SQ = SAI_Q;
       if (deCaixa) $('#qtd').addEventListener('input', () => { const e = $('#eqcx'); if (e) e.textContent = eqCaixasTxt(SQ.ler(), deCaixa.q); });
       document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { motivo = b.dataset.m; store.set('wms_motivo', motivo);
-        document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b)); $('#obsreq').textContent = motivo === 'Outro' ? '(obrigatória)' : '(opcional)'; });
+        marcarOpcao(b); $('#obsreq').textContent = motivo === 'Outro' ? '(obrigatória)' : '(opcional)'; });
       $('#dar').onclick = async () => {
         qtd = SQ.ler();
         const obs = $('#obs').value.trim();
@@ -4243,7 +4278,7 @@ async function abrirCaixa3D(vendidos, info) {
       ${c.gramas > 0 ? `<div class="cx3d-peso" title="Soma do peso dos produtos (sem a caixa)"><small>Peso</small><b>${c.semPeso.length ? '≈ ' : ''}${kg(c.gramas)}</b></div>` : ''}
       <button type="button" class="mv-x" id="cx3dx" aria-label="Fechar">${ic('x')}</button></div>
     <div class="cx3d-corpo">
-      <div class="cx3d-cxs" role="radiogroup" aria-label="Ver o pedido em outra caixa" id="cx3dcxs"></div>
+      <div class="cx3d-cxs" id="cx3dcxs"></div>
       <div id="cx3dav"></div>
       ${c.faltam.length ? `<div class="atencao">${ic('alerta')}<span>Sem medida cadastrada (fora do cálculo): ${c.faltam.map(esc).join(', ')}</span></div>` : ''}
       ${c.semPeso.length && c.gramas > 0 ? `<div class="note cx3d-semp">Peso sem: ${[...new Set(c.semPeso)].map(esc).join(', ')} (sem peso cadastrado).</div>` : ''}
@@ -4258,9 +4293,8 @@ async function abrirCaixa3D(vendidos, info) {
   const grupo = l => { const g = {}; l.forEach(it => { (g[it.sku] = g[it.sku] || { n: 0, it }).n++; }); return g; };
   // botões das caixas: cabe tudo / faltam N (calculado uma vez por caixa)
   const chips = () => {
-    $('#cx3dcxs').innerHTML = porVol.map(bx => { const n = (montar(bx).left || []).length;
-      return `<button type="button" role="radio" aria-checked="${bx.id === sel}" class="cx3d-cx${bx.id === sel ? ' on' : ''}${n ? ' falta' : ' cabe'}" data-cx="${esc(bx.id)}">
-        <b>${esc(bx.id)}</b><small>${n ? `faltam ${n}` : bx.id === rec ? 'ideal' : 'cabe tudo'}</small></button>`; }).join('');
+    $('#cx3dcxs').innerHTML = opcoesTela({ rotulo: 'Ver o pedido em outra caixa', attr: 'data-cx', valor: sel, colunas: 3, pc: porVol.length, cls: 'op-cx',
+      opcoes: porVol.map(bx => { const n = (montar(bx).left || []).length; return [bx.id, bx.id, n ? `faltam ${n}` : bx.id === rec ? 'ideal' : 'cabe tudo', { cls: n ? 'falta' : 'cabe' }]; }) });
     d.querySelectorAll('[data-cx]').forEach(b => b.onclick = () => { if (b.dataset.cx !== sel) { sel = b.dataset.cx; mostrar(); } });
   };
   const mostrar = () => {
@@ -4816,7 +4850,7 @@ function telaPedido() {
     telaPedido();
   });
   on('irconf', () => ir('conferir'));
-  document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaPedido(); });
+  document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); focarOpcao({ 'data-banc': x.dataset.banc }, telaPedido()); });
   on('reetq', async () => { try { const r = await call('reimprimirEtiqueta', { pedidoId: P.id, bancada: bancadaAtual() }); toast(`Etiqueta mandada para a bancada ${r.bancada}`, 'ok'); } catch (e) { toast(e.message, 'bad'); } });
   on('reabre', async () => {
     if (!(await confirmar({ titulo: 'Reabrir a separação?', ok: 'Reabrir', corpo: `<p class="note" style="margin:0">O pedido #${esc(P.numero)} volta para "separando", com todos os itens desmarcados. O que a separação tirou das prateleiras volta para elas: ao separar de novo, bipe as etiquetas como da primeira vez. A conferência fica travada até separar de novo.</p>` }))) return;
@@ -4831,7 +4865,7 @@ function telaPedido() {
 // da bancada) que dá o menor caminho. Medidas reais: prateleira 1,80 m, fundo 0,80 m, corredor 1,60 m.
 const bancadaAtual = () => Number(store.get('wms_bancada')) === 2 ? 2 : 1;
 // escolha da bancada onde a etiqueta sai (botões grandes, fáceis de ver)
-const escolhaBancada = (b, titulo) => `<div class="banc-esc"><div class="note">${titulo}</div><div class="seg" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">${ic('caixa')} Bancada ${n}</button>`).join('')}</div></div>`;
+const escolhaBancada = (b, titulo) => `<div class="banc-esc"><div class="note">${titulo}</div>${opcoesTela({ rotulo: titulo.replace(/:$/, ''), attr: 'data-banc', valor: b, opcoes: [1, 2].map(n => [n, 'Bancada ' + n]) })}</div>`;
 const RT = { BAIA: 1.8, FUNDO: .8, CORR: 1.6, RUA_BANC: 3 };
 RT.PASSO = RT.FUNDO * 2 + RT.CORR;
 let ENDS_ROTA = null, ENDS_T = 0;
@@ -5093,7 +5127,7 @@ async function telaConferir() {
         if (n.value) { n.dataset.semSel = '1'; n.focus({ preventScroll: true }); delete n.dataset.semSel; const f = n.value.length; try { n.setSelectionRange(f, f); } catch (e) {} }
         else n.focus({ preventScroll: true });
       } else focoAuto($('#cfq'), { preventScroll: true }); }, 60); $('#cfcam').onclick = () => abrirCamera(code => CONF.lido && CONF.lido(code), { continuo: true, dono: 'conf', painel: () => (CONF.painelCam ? CONF.painelCam() : ''), painelClick: a => CONF.painelAcao && CONF.painelAcao(a) }); }
-  document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaConferir(); });
+  document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); focarOpcao({ 'data-banc': x.dataset.banc }, telaConferir()); });
   document.querySelectorAll('[data-mao]').forEach(x => x.onclick = async () => {
     const v = itens.find(y => y.k === x.dataset.mao);
     if (!(await confirmar({ titulo: 'Conferir à mão?', ok: `Conferi ${fmtCx(v.qtd - Number(CONF.lidos[v.k] || 0))}`, corpo: `<p class="note" style="margin:0">Use só quando o produto não tem código de barras. Confira com atenção: <b>${esc(v.nome || v.codigo)}</b> × ${v.qtd}.</p>` }))) return;
@@ -5298,7 +5332,7 @@ function telaBancada() {
     // só redesenha quando algo muda (assim dá para abrir "Como deixar a impressão automática" e copiar o atalho)
     const sig = (estado || '') + '|' + JSON.stringify(fila.map(x => [x.id, x.status, x.erro, x.tentativas, x.impresso_em]));
     if (sig === draw.sig && $('#app').dataset.tela === 'bancada' && $('.banc-fila')) return; draw.sig = sig;
-    $('#app').innerHTML = `<div class="card"><div class="chips" role="group" aria-label="Bancada">${[1, 2].map(n => `<button class="chip ${n === b ? 'on' : ''}" data-banc="${n}" aria-pressed="${n === b}">Bancada ${n}</button>`).join('')}</div>
+    $('#app').innerHTML = `<div class="card">${opcoesTela({ rotulo: 'Bancada deste computador', attr: 'data-banc', valor: b, opcoes: [1, 2].map(n => [n, 'Bancada ' + n]), cls: 'op-banc' })}
         <div class="banc-grande">${ic('caixa')} Bancada ${b}</div><div class="note" style="text-align:center">${esc(estado || 'Esperando etiquetas… deixe esta tela aberta neste computador.')}</div>
         <div class="note" style="text-align:center;margin-top:4px">Fora do expediente (antes das 8h, depois das 19h, sábado à tarde e domingo) ela confere a fila a cada 1 minuto. Pode fechar no fim do dia.</div></div>
       <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.status === 'DESCARTADA' ? ' · tirada da fila' : x.erro ? '' : ' · na fila'}</small>${x.status === 'PENDENTE' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
@@ -5306,7 +5340,7 @@ function telaBancada() {
       <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com esta opção (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão):</div>
         <div class="code" style="margin-top:8px;user-select:all">${esc(atalho)}</div>
         <div class="note" style="margin-top:8px">Clique com o botão direito na área de trabalho › Novo › Atalho, cole o texto acima e dê o nome "WMS Bancada ${b}". Feche todas as janelas do Chrome antes de abrir por ele.</div></details>`;
-    document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); telaBancada(); });
+    document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); focarOpcao({ 'data-banc': x.dataset.banc }, telaBancada()); });
     document.querySelectorAll('[data-rei]').forEach(x => x.onclick = async () => { try { await call('marcarImpressa', { id: +x.dataset.rei, reimprimir: true }); toast('Vai imprimir de novo', 'ok'); ciclo(); } catch (e) { toast(e.message, 'bad'); } });
   };
   // Uma passada na fila. Tudo o que é do mesmo pedido (etiqueta + DANFE) sai num trabalho de impressão só,
@@ -5535,10 +5569,11 @@ function nomeLegivel(n) {
 }
 const DICA = `<div class="m3dica mp-dica">${ic('map-pin')}<p>Toque numa prateleira do mapa ou procure um produto para ver o que tem nela.</p></div>`;
 // Onde guardar na prateleira: inteira, posição A (1ª metade do caminho) ou B (2ª). cod = endereço (para o ícone da metade), se já se sabe.
-const escolhaPos = (cod, atual, attr) => { const n = cod ? posN(cod) : 2;
-  const ops = n > 2 ? [['', 'Inteira'], ...letrasDe(cod).map(x => [x, x])] : [['', 'Inteira'], ['A', 'A · 1ª metade'], ['B', 'B · 2ª metade']];
-  return `<span class="metades${n > 2 ? ' muitas' : ''}" role="group" aria-label="Onde guardar na prateleira">${ops
-  .map(([v, t]) => `<button type="button" ${attr}="${v}" class="${atual === v ? 'on' : ''}" aria-pressed="${atual === v}"${v && cod && n > 2 ? ` title="${ladoTxt(cod, v)}"` : ''}>${v && cod ? posIc(cod, v) + ' ' : ''}${t}${v && cod && n <= 2 ? ` (${ladoTxt(cod, v)})` : ''}</button>`).join('')}</span>`; };
+// Cartões no estilo dos Filtros: "Inteira" na linha toda e as posições lado a lado, com o desenho da metade. mais: atributos extras (ex.: produto).
+const escolhaPos = (cod, atual, attr, rotulo = 'Onde guardar na prateleira', mais = '') => { const n = cod ? posN(cod) : 2;
+  const ops = n > 2 ? letrasDe(cod).map(x => [x, x, '', { icT: posIc(cod, x), title: ladoTxt(cod, x) }])
+    : ['A', 'B'].map((x, i) => [x, x, [`${i ? '2ª' : '1ª'} metade`, ...(cod ? [ladoTxt(cod, x)] : [])], cod ? { icT: posIc(cod, x) } : {}]);
+  return opcoesTela({ rotulo, attr, mais, valor: atual, colunas: n > 2 ? 3 : 2, pc: n > 2 ? Math.min(n, 4) : 0, cls: 'op-pos', opcoes: [['', 'Inteira', n > 2 ? 'a prateleira toda' : 'sem dividir', { larga: true }], ...ops] }); };
 // Produto sem endereço: guardar ali mesmo (Onde fica e busca do Mapa), sem ir para "Sem endereço"
 const formGuardar = () => `<div class="guardar"><div class="g-tit">${ic('map-pin')}<span><b>Este produto ainda não tem endereço.</b><br>Bipe a etiqueta da prateleira ou digite o endereço para guardar.</span></div>
   <div style="margin:4px 0 8px"><div class="note">Guardar na prateleira:</div>${escolhaPos('', '', 'data-gp')}</div>
@@ -5549,7 +5584,7 @@ function ligarGuardar(produtoId, depois) {
   const en = $('#gEnd'), qt = $('#gQtd'), ok = $('#gOk'); if (!en) return;
   let pos = '';
   document.querySelectorAll('[data-gp]').forEach(b => b.onclick = () => {
-    pos = b.dataset.gp; document.querySelectorAll('[data-gp]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    pos = b.dataset.gp; marcarOpcao(b);
   });
   const guardar = async () => {
     const t = en.value.trim(); if (!t) { toast('Bipe ou digite o endereço', 'bad'); return en.focus(); }
@@ -5609,7 +5644,7 @@ async function endOnde(box) {
     const p = c.produtos.find(x => x.id === E.sel); if (!p) return '';
     return `<div class="pt-det" aria-live="polite"><div class="pt-det-top"><b>${esc(nomeLegivel(p.nome))}</b><small>${esc(p.codigo)} · ${p.principal ? 'endereço principal' : 'reserva'}${p.outros.length ? ' · também em ' + p.outros.map(o => esc(o.codigo)).join(', ') : ''}</small></div>
       <label class="qtdend">Quantidade nesta prateleira <input type="number" inputmode="numeric" min="0" data-qtd="${esc(p.id)}" value="${p.quantidade === null || p.quantidade === undefined ? '' : p.quantidade}" placeholder="—"></label>
-      <div class="pt-campo"><span class="pt-cl">Lugar na prateleira</span><span class="metades${posN(c.endereco) > 2 ? ' muitas' : ''}" role="group" aria-label="Lugar de ${esc(p.codigo)} na prateleira">${[['', 'Inteira'], ...(posN(c.endereco) > 2 ? letrasDe(c.endereco).map(x => [x, x]) : [['A', `A (${ladoTxt(c.endereco, 'A')})`], ['B', `B (${ladoTxt(c.endereco, 'B')})`]])].map(([v, t]) => `<button type="button" data-met="${esc(p.id)}" data-v="${v}" class="${p.metade === v ? 'on' : ''}" aria-pressed="${p.metade === v}"${v && posN(c.endereco) > 2 ? ` title="${ladoTxt(c.endereco, v)}"` : ''}>${v ? posIc(c.endereco, v) + ' ' : ''}${t}</button>`).join('')}</span></div>
+      <div class="pt-campo"><span class="pt-cl">Lugar na prateleira</span>${escolhaPos(c.endereco, p.metade, 'data-v', `Lugar de ${p.codigo} na prateleira`, `data-met="${esc(p.id)}"`)}</div>
       <button type="button" class="pt-tira" data-tira="${esc(p.id)}">${ic('x')} Tirar desta prateleira</button></div>`;
   }
   function draw() {
@@ -5656,7 +5691,7 @@ async function endOnde(box) {
     document.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { E.posicao = b.dataset.slot; draw(); const i = $('#cod'); if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
     document.querySelectorAll('[data-abre]').forEach(b => b.onclick = () => { E.produto = null; lido(b.dataset.abre); });
     const pp = $('#pp'); if (pp) pp.onchange = () => { E.principal = pp.checked; };
-    document.querySelectorAll('[data-gpos]').forEach(b => b.onclick = () => { E.posicao = b.dataset.gpos; draw(); });
+    document.querySelectorAll('[data-gpos]').forEach(b => b.onclick = () => { E.posicao = b.dataset.gpos; focarOpcao({ 'data-gpos': b.dataset.gpos }, draw()); });
     const fecha = $('#fecha'); if (fecha) fecha.onclick = () => { E.endereco = null; E.conteudo = null; E.principal = false; E.posicao = ''; E.sel = null; draw(); };
     const fechap = $('#fechap'); if (fechap) fechap.onclick = () => { E.produto = null; draw(); };
     document.querySelectorAll('[data-tira]').forEach(b => b.onclick = async () => {
@@ -5669,7 +5704,7 @@ async function endOnde(box) {
       await acao(box, async () => { E.conteudo = await call('posicoesEndereco', { endereco: E.endereco, posicoes: +v }); NPOS[E.endereco] = E.conteudo.posicoes; toast(`${E.endereco} agora tem ${E.conteudo.posicoes} posições`, 'ok'); }); draw();
     };
     document.querySelectorAll('[data-met]').forEach(b => b.onclick = async () => {
-      await acao(box, async () => { E.conteudo = await call('metadeEndereco', { produtoId: b.dataset.met, endereco: E.endereco, posicao: b.dataset.v }); toast('Lugar na prateleira salvo', 'ok'); }); draw();
+      await acao(box, async () => { E.conteudo = await call('metadeEndereco', { produtoId: b.dataset.met, endereco: E.endereco, posicao: b.dataset.v }); toast('Lugar na prateleira salvo', 'ok'); }); focarOpcao({ 'data-met': b.dataset.met, 'data-v': b.dataset.v }, draw());
     });
     document.querySelectorAll('[data-qtd]').forEach(i => {
       const salva = () => { const v = i.value.trim(); if (v === String(i.defaultValue)) return;
@@ -6988,14 +7023,14 @@ async function telaAdmin(aba) {
             <div><label for="gp">Prateleiras</label><input id="gp" type="number" inputmode="numeric" value="5"></div>
             <div><label for="gn">Níveis</label><input id="gn" type="number" inputmode="numeric" value="3"></div></div>
           <p class="note" style="margin-top:6px">Prateleiras em cada lado da rua (da frente para o fundo) e níveis de altura em cada uma.</p>
-          <label>Lados</label><div class="chips"><button class="chip on" data-lado="LA">LA · esquerdo</button><button class="chip on" data-lado="LB">LB · direito</button></div>
+          <label id="gladosl">Lados</label>${opcoesTela({ rotuloId: 'gladosl', attr: 'data-lado', multi: true, valor: ['LA', 'LB'], opcoes: [['LA', 'LA', 'esquerdo'], ['LB', 'LB', 'direito']] })}
           <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn" id="gok">Criar endereços</button></section>` : ''}
         ${libera ? `<section class="adsec"><h3>Produtos sem estoque</h3><p class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</p>
           <button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button></section>` : ''}`;
       const lados = () => [...document.querySelectorAll('[data-lado].on')].map(b => b.dataset.lado);
       const prev = () => { const r = +$('#gr').value, p = +$('#gp').value, n = +$('#gn').value, ls = lados();
         $('#gprev').innerHTML = r > 0 && p > 0 && n > 0 && ls.length ? `Vai criar ${ls.length * p * n} endereços: <span class="end">R${r}-${ls[0]}-P1-1</span> até <span class="end">R${r}-${ls[ls.length - 1]}-P${p}-${n}</span>.` : 'Preencha rua, prateleiras, níveis e pelo menos um lado.'; };
-      if (cria) { document.querySelectorAll('[data-lado]').forEach(b => b.onclick = () => { b.classList.toggle('on'); prev(); });
+      if (cria) { document.querySelectorAll('[data-lado]').forEach(b => b.onclick = () => { marcarOpcao(b, !b.classList.contains('on')); prev(); });
         ['#gr', '#gp', '#gn'].forEach(s => $(s).oninput = prev); prev(); }
       if (libera) $('#lsaldo').onclick = () => acao($('#lsaldo'), async () => { const r = await call('liberarSemSaldo');
         toast(r.liberados.length ? `Liberados: ${r.liberados.map(x => x.codigo + ' (' + x.enderecos.join(', ') + ')').join('; ')}` : 'Nenhum produto sem estoque nos endereços', 'ok'); E.lista = null; ENDS_ROTA = null; });
