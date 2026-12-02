@@ -332,12 +332,8 @@ body.com-lateral #app[data-tela=separar].sep-largo .sep-dir:has(.lote-flut){padd
 .num{display:block;font:500 clamp(22px,6.4vw,30px)/1.15 var(--mono);white-space:nowrap;letter-spacing:-.03em;margin:2px 0 4px}
 .barra{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin-top:12px}.barra i{display:block;height:100%;width:0;background:var(--acc-text);transition:width .5s cubic-bezier(.22,1,.36,1)}
 /* configurações */
-.cores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.cores button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);border-radius:var(--r-md);font:inherit;font-size:13px;font-weight:500;cursor:pointer;min-height:44px;transition:border-color var(--m-out) ease}
-.cores button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.cores .bola{width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center}
-.cores .bola .i{width:18px;height:18px;stroke-width:3}
-@media (hover:hover){.dc:hover{border-color:var(--hover-line)}.cores button:hover{border-color:var(--hover-line)}}
+.op-cor{width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+@media (hover:hover){.dc:hover{border-color:var(--hover-line)}}
 .dc:active{transform:scale(.99);transition-duration:var(--m-press)}
 .i{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .i.fill{fill:currentColor;stroke:none}
@@ -2265,7 +2261,7 @@ function trocarTema() {
 }
 $('#tema').onclick = trocarTema;
 const CORES = [['verde', 'Verde', '#dafa9c', '#0f0f0f'], ['branco', 'Branco', '#ffffff', '#0f0f0f'], ['preto', 'Preto', '#0f0f0f', '#ffffff'],
-  ['laranja', 'Laranja Smart', '#ff4e00', '#ffffff'], ['azul', 'Azul', '#2563eb', '#ffffff'], ['rosa', 'Roxo / rosa', '#c026d3', '#ffffff']];
+  ['laranja', 'Laranja Smart', '#ff4e00', '#ffffff'], ['azul', 'Azul', '#2563eb', '#ffffff'], ['rosa', 'Roxo / rosa', '#c026d3', '#ffffff']];
 const corAtual = () => document.documentElement.getAttribute('data-cor') || 'verde';
 function mudarCor(c) { if (c === 'verde') document.documentElement.removeAttribute('data-cor'); else document.documentElement.setAttribute('data-cor', c); store.set('wms_cor', c); }
 $('#back').innerHTML = ic('chevron-left');
@@ -3237,7 +3233,7 @@ function telaConfig() {
   const draw = () => {
     const t = temaAtual(), c = corAtual();
     $('#app').innerHTML = `<div class="card"><h3 id="cftml">Tema</h3>${opcoesTela({ rotuloId: 'cftml', attr: 'data-tm', valor: t, opcoes: [['claro', 'Claro', '', { ic: ic('sol') }], ['escuro', 'Escuro', '', { ic: ic('lua') }]] })}</div>
-      <div class="card"><h3>Cor dos botões</h3><div class="cores">${CORES.map(([k, nome, bg, fg]) => `<button class="${k === c ? 'on' : ''}" data-cx="${k}" aria-pressed="${k === c}"><span class="bola" style="background:${bg};color:${fg}">${k === c ? ic('check') : ''}</span>${nome}</button>`).join('')}</div>
+      <div class="card"><h3 id="corT">Cor dos botões</h3><div id="cores">${opcoesTela({ rotuloId: 'corT', attr: 'data-cx', valor: c, colunas: 2, pc: 3, opcoes: CORES.map(([k, nome, bg]) => [k, nome, '', { ic: `<span class="op-cor" style="background:${bg}" aria-hidden="true"></span>` }]) })}</div>
         <button class="btn" type="button" tabindex="-1">Exemplo de botão</button>
         <div class="note" style="margin-top:10px">O tema e a cor valem só para este aparelho. Cada celular ou computador guarda a sua escolha.</div></div>
       <div class="card"><h3>Bancada de expedição</h3><div class="note">Este celular confere na bancada escolhida, e a etiqueta sai no PC dela.</div>
@@ -3259,7 +3255,7 @@ function telaConfig() {
           : Notification.permission === 'denied' ? '<div class="note" style="margin-top:8px">As notificações foram bloqueadas neste navegador. Libere nas configurações do site (cadeado ao lado do endereço).</div>'
           : '<button class="btn sec" id="notif">Permitir notificações neste aparelho</button>'}</div>`;
     document.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { mudarTema(b.dataset.tm); focarOpcao({ 'data-tm': b.dataset.tm }, draw()); });
-    document.querySelectorAll('.cores [data-cx]').forEach(b => b.onclick = () => { mudarCor(b.dataset.cx); draw(); pintarMenu(); });
+    document.querySelectorAll('#cores [data-cx]').forEach(b => b.onclick = () => { mudarCor(b.dataset.cx); focarOpcao({ 'data-cx': b.dataset.cx }, draw()); pintarMenu(); });
     document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.bc); focarOpcao({ 'data-bc': b.dataset.bc }, draw()); });
     { const mb = $('#modobanc'); if (mb) mb.onclick = () => ir('bancada'); }
     $('#cfsom').onchange = e => { store.set('wms_som', e.target.checked ? null : '0'); if (e.target.checked) som('ok'); };
