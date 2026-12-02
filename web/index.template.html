@@ -1940,6 +1940,9 @@ html[data-theme=dark] .btn:disabled{opacity:.62}
 .cx3d-corpo>*{flex-shrink:0}
 .cx3d-palco{height:clamp(300px,52vh,480px)}
 
+/* filtro de período: faixa de dias */
+.fl-faixa{display:flex;gap:10px;flex-wrap:wrap}.fl-faixa label{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px}
+.fl-faixa input[type=date]{min-height:48px;padding:0 12px;border:1.5px solid var(--line,#d0d5dd);border-radius:12px;font:inherit;font-weight:600;background:var(--card,#fff);color:inherit}
 /* câmera: aviso do que foi lido, em cima da imagem */
 .cam-abrindo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 16px var(--font);opacity:.85;pointer-events:none}
 .cam-painel .cp-lista{display:flex;flex-direction:column;gap:3px;max-height:34vh;overflow-y:auto;overscroll-behavior:contain}
@@ -2685,23 +2688,30 @@ function filtroBtn(id, resumo, ativo) {
 }
 function abrirFiltros(grupos, aoMudar) {
   let d = $('#filtros'); if (!d) { d = document.createElement('dialog'); d.id = 'filtros'; d.setAttribute('aria-labelledby', 'filtrost'); document.body.appendChild(d); }
-  const st = Object.fromEntries(grupos.map(g => [g.id, g.multi ? new Set(g.valor) : g.valor]));
-  const saida = () => Object.fromEntries(grupos.map(g => [g.id, g.multi ? [...st[g.id]] : st[g.id]]));
+  const st = Object.fromEntries(grupos.map(g => [g.id, g.multi ? new Set(g.valor) : g.tipo === 'faixa' ? { ...g.valor } : g.valor]));
+  const saida = () => Object.fromEntries(grupos.map(g => [g.id, g.multi ? [...st[g.id]] : g.tipo === 'faixa' ? { ...st[g.id] } : st[g.id]]));
+  const muda = () => { const o = aoMudar(saida()); if (o) Object.assign(st, o); }; // quem recebe pode devolver valores para a janela mostrar (ex.: escolher datas desmarca o "Últimos 30 dias")
   const fechar = () => { d.classList.add('saindo'); setTimeout(() => { d.classList.remove('saindo'); d.close(); }, 180); };
   const draw = () => {
     d.innerHTML = `<div class="mv-cab"><h2 id="filtrost">Filtros</h2><button type="button" class="mv-x" id="ffecha" aria-label="Fechar">${ic('x')}</button></div>
-      <div class="fl-corpo">${grupos.map(g => `<div class="fl-g"><h3>${esc(g.titulo)}</h3>${g.multi ? '<div class="note">Pode marcar mais de uma.</div>' : ''}
+      <div class="fl-corpo">${grupos.map(g => g.tipo === 'faixa' ? `<div class="fl-g"><h3>${esc(g.titulo)}</h3><div class="note">${esc(g.nota || 'Escolha o primeiro e o último dia.')}</div>
+        <div class="fl-faixa"><label>De<input type="date" data-ff="de" value="${esc(st[g.id].de || '')}" max="${esc(g.max || '')}"></label><label>Até<input type="date" data-ff="ate" value="${esc(st[g.id].ate || '')}" max="${esc(g.max || '')}"></label></div></div>`
+        : `<div class="fl-g"><h3>${esc(g.titulo)}</h3>${g.multi ? '<div class="note">Pode marcar mais de uma.</div>' : ''}
         <div class="fl-ops" role="${g.multi ? 'group' : 'radiogroup'}" aria-label="${esc(g.titulo)}">${(typeof g.opcoes === 'function' ? g.opcoes() : g.opcoes).map(([v, t, n]) => {
           const on = g.multi ? (v === '' ? !st[g.id].size : st[g.id].has(v)) : st[g.id] === v;
           return `<button type="button" class="fl-op${on ? ' on' : ''}" role="${g.multi ? 'checkbox' : 'radio'}" aria-checked="${on}" data-fg="${esc(g.id)}" data-fv="${esc(v)}">
             <span class="fl-mk">${on ? ic('check') : ''}</span><span class="fl-t">${esc(t)}</span>${n !== undefined && n !== null ? `<span class="fl-n">${n}</span>` : ''}</button>`; }).join('')}</div></div>`).join('')}</div>
       <div class="fl-pe"><button type="button" class="btn sec" id="flimpa">Limpar</button><button type="button" class="btn" id="flok">Pronto</button></div>`;
     $('#ffecha').onclick = fechar; $('#flok').onclick = fechar;
-    $('#flimpa').onclick = () => { grupos.forEach(g => { st[g.id] = g.multi ? new Set(g.padrao || []) : g.padrao; }); aoMudar(saida()); draw(); };
+    $('#flimpa').onclick = () => { grupos.forEach(g => { st[g.id] = g.multi ? new Set(g.padrao || []) : g.tipo === 'faixa' ? { ...g.padrao } : g.padrao; }); muda(); draw(); };
+    d.querySelectorAll('[data-ff]').forEach(i => i.onchange = () => {
+      const g = grupos.find(x => x.tipo === 'faixa'), f = st[g.id]; f[i.dataset.ff] = i.value;
+      if (f.de && f.ate && f.de > f.ate) { toast('A data inicial não pode ser depois da final.', 'bad'); return; }
+      if (f.de && f.ate) { muda(); draw(); const nb = d.querySelector(`[data-ff="${i.dataset.ff}"]`); if (nb) nb.focus(); } });
     d.querySelectorAll('[data-fg]').forEach(b => b.onclick = () => {
       const g = grupos.find(x => x.id === b.dataset.fg), v = b.dataset.fv;
       if (g.multi) { const s_ = st[g.id]; if (v === '') s_.clear(); else s_.has(v) ? s_.delete(v) : s_.add(v); } else st[g.id] = v;
-      aoMudar(saida()); draw();
+      muda(); draw();
       const nb = d.querySelector(`[data-fg="${CSS.escape(g.id)}"][data-fv="${CSS.escape(v)}"]`); if (nb) nb.focus();
     });
   };
@@ -2813,7 +2823,7 @@ async function telaHome() {
       put('dUso', ud.fora ? `${ud.rot}: <b>${n(ud.wms)} de ${n(ud.total)}</b> ${ud.total === 1 ? 'pedido passou' : 'pedidos passaram'} pelo WMS (${ud.pct}%)`
         : `${ud.rot}: <b>${ud.total === 1 ? 'o pedido passou' : `todos os ${n(ud.total)} pedidos passaram`}</b> pelo WMS`);
       cu.classList.toggle('baixo', ud.pct < 80); cu.hidden = false;
-      cu.onclick = () => { S.indFoco = 'uso'; S.indDias = 7; ir('indic'); };
+      cu.onclick = () => { S.indFoco = 'uso'; S.indDias = 7; S.indDe = S.indAte = null; ir('indic'); };
     }
     caberHome();
   }).catch(e => { const el = $('#dInd'); if (el) { el.removeAttribute('aria-busy'); el.innerHTML = `<p class="note ind-erro">Não consegui carregar os números agora: ${esc(String(e.message || e).slice(0, 80))}</p>`; } });
@@ -6063,16 +6073,18 @@ function feriados(ano) {
 // dia que não conta na média: domingo ou feriado (devolve o motivo; '' = dia de trabalho)
 const diaParado = iso => { const dt = new Date(iso + 'T12:00:00Z'); if (dt.getUTCDay() === 0) return 'domingo'; return feriados(dt.getUTCFullYear())[iso] || ''; };
 async function telaIndic() {
-  const dias = S.indDias || 30;
+  const dias = S.indDias || 30, faixa = !!(S.indDe && S.indAte);
   $('#app').innerHTML = esqueleto();
-  let r; try { r = await call('indicadores', { dias }); } catch (e) { return mostrarErro($('#app'), e, telaIndic); }
+  let r; try { r = await call('indicadores', faixa ? { de: S.indDe, ate: S.indAte } : { dias }); } catch (e) { return mostrarErro($('#app'), e, telaIndic); }
   const n = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   const sp = r.separacao, ct = r.contagem, en = r.enderecos;
   const pct = (a, b) => b ? Math.round(a / b * 100) : null;
   // % de acerto: só dá 100 quando é tudo mesmo (199 de 200 mostra 99%, não "100%, Todas. Ótimo!")
   const pctOk = (a, b) => b ? (a >= b ? 100 : Math.min(99, Math.round(a / b * 100))) : null;
   const vazio = t => `<div class="ix-vazio">${t}</div>`;
-  const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7), hojeSP = diaSP();
+  const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7), dma = d => dm(d) + '/' + d.slice(0, 4), hojeSP = diaSP();
+  const fimMs = Date.parse(r.ate + 'T15:00:00Z'); // último dia do período (meio-dia em Brasília)
+  const perNome = faixa ? `de ${dma(r.de)} a ${dma(r.ate)}` : r.dias === 1 ? 'hoje' : `nos últimos ${r.dias} dias`;
   // cores com o mesmo sentido em todos os blocos: verde bom, amarelo atenção, vermelho ruim (limites 90/70)
   const corU = p => p >= 90 ? 'ix-bom' : p >= 70 ? 'ix-med' : 'ix-ruim';
   const dezU = (p, o = 'pedidos') => { const k = Math.round(p / 10), ped = o === 'pedidos';
@@ -6080,7 +6092,7 @@ async function telaIndic() {
   const fmtPct = v => v > 0 && v < 1 ? '<1%' : Math.round(v) + '%';
   // ---- pedidos separados por dia (horário de Brasília), sem o período vazio antes da 1ª separação
   const mapa = Object.fromEntries(sp.porDia.map(x => [x.dia, x.n])), ds = [];
-  for (let i = r.dias - 1; i >= 0; i--) { const d = diaSP(Date.now() - i * 864e5); ds.push([d, mapa[d] || 0]); }
+  for (let i = r.dias - 1; i >= 0; i--) { const d = diaSP(fimMs - i * 864e5); ds.push([d, mapa[d] || 0]); }
   // corta só quando o 1º pedido separado pelo WMS (de todos os tempos, vem do servidor) cai dentro do período;
   // um domingo ou dia sem pedido no começo da janela não é "começo". O desenho mostra no mínimo 7 dias.
   const iniS = sp.primeiroDia && sp.primeiroDia > ds[0][0] ? ds.findIndex(([d]) => d >= sp.primeiroDia) : 0;
@@ -6249,7 +6261,7 @@ async function telaIndic() {
       <div class="ix-abcs">${r.abc.slice(0, verAbc).map(abcLinha).join('')}</div>
       ${r.abc.length > verAbc ? `<button type="button" class="fx-link ix-mais" id="abcmais">Ver mais ${Math.min(10, r.abc.length - verAbc)} de ${r.abc.length} ${ic('chevron-down')}</button>`
         : r.abc.length > 8 ? `<button type="button" class="fx-link ix-mais" id="abcmenos">Ver menos</button>` : ''}
-      <p class="note ix-dica">Conta as unidades e caixas separadas pelo WMS ${r.dias === 1 ? 'hoje' : `nos últimos ${r.dias} dias`}; pedido que saiu por fora não entra. A = os produtos que mais saem, até somar cerca de 80% do volume: ficam melhor até a P2 e no nível 1 ou 2.${r.totalProdutos > r.abc.length ? ` A lista mostra os ${r.abc.length} que mais saem.` : ''} Toque num produto para ver os detalhes.</p>`;
+      <p class="note ix-dica">Conta as unidades e caixas separadas pelo WMS ${perNome}; pedido que saiu por fora não entra. A = os produtos que mais saem, até somar cerca de 80% do volume: ficam melhor até a P2 e no nível 1 ou 2.${r.totalProdutos > r.abc.length ? ` A lista mostra os ${r.abc.length} que mais saem.` : ''} Toque num produto para ver os detalhes.</p>`;
   // ---- contagens: quanto bateu e onde errou (filme em caixas)
   const verDiv = S.indDiv || 8, nDiv = ct.produtosComDiferenca ?? ct.divergentes.length;
   const totPend = ct.divergentes.reduce((a, x) => a + (x.pendentes || 0), 0);
@@ -6278,7 +6290,7 @@ async function telaIndic() {
   const us = r.uso || { total: 0, wms: 0, fora: 0, aberto: 0, porDia: [], porTransp: [], foraLista: [] };
   const usPct = (w, f) => pctOk(w, w + f), usoP = usPct(us.wms, us.fora);
   const mapaU = Object.fromEntries(us.porDia.map(x => [x.dia, x])), dsU = [];
-  for (let i = r.dias - 1; i >= 0; i--) { const d = diaSP(Date.now() - i * 864e5); dsU.push([d, mapaU[d] || { total: 0, wms: 0, fora: 0, aberto: 0 }]); }
+  for (let i = r.dias - 1; i >= 0; i--) { const d = diaSP(fimMs - i * 864e5); dsU.push([d, mapaU[d] || { total: 0, wms: 0, fora: 0, aberto: 0 }]); }
   // o indicador só começou a contar em 26/11/2026: o gráfico começa no 1º dia com pedido (no mínimo 7 dias), sem um mês vazio na frente
   // corta só quando o 1º pedido que entrou na separação (de todos os tempos, vem do servidor) cai dentro do período
   const iniU = us.primeiroDia && us.primeiroDia > dsU[0][0] ? dsU.findIndex(([d]) => d >= us.primeiroDia) : 0;
@@ -6316,8 +6328,8 @@ async function telaIndic() {
         <div class="ix-d"><div class="ix-dn"><b>#${esc(x.numero)} · ${esc(nomeCliente(x.cliente))}</b><small>${esc([transpCurta(x.transportadora, x.cliente), `saiu ${fdt(x.saiuEm)}`].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>
         ${us.foraLista.length > (S.indFora || 6) ? `<button type="button" class="fx-link ix-mais" id="foramais">Ver mais ${us.foraLista.length - (S.indFora || 6)} ${ic('chevron-down')}</button>` : ''}`}</div></div>
       <p class="note ix-dica">Conta pelo dia em que o pedido entrou na separação (chegou numa situação "a separar" no Bling). Por fora: saiu dessa situação no Bling sem ser separado aqui, por exemplo conferido direto no Checkout. Cancelado não conta.</p>`;
-  const perTxt = `${comecouS ? `Desde ${dm(comecouS)}, quando a separação pelo WMS começou` : `${dm(ds[0][0])} a ${dm(hojeSP)}`} · <b>${plural(uteis, 'dia de trabalho', 'dias de trabalho')}</b>`;
-  $('#app').innerHTML = `<div class="ix-topo">${filtroBtn('ixPer', dias === 1 ? 'Hoje' : `Últimos ${dias} dias`, dias !== 30)}
+  const perTxt = `${comecouS ? `Desde ${dm(comecouS)}, quando a separação pelo WMS começou` : `${dm(ds[0][0])} a ${dm(r.ate)}`} · <b>${plural(uteis, 'dia de trabalho', 'dias de trabalho')}</b>`;
+  $('#app').innerHTML = `<div class="ix-topo">${filtroBtn('ixPer', faixa ? `${dm(r.de)} a ${dm(r.ate)}` : dias === 1 ? 'Hoje' : `Últimos ${dias} dias`, faixa || dias !== 30)}
       <p class="ix-pertxt">${perTxt}</p></div>
     <div class="ix-kpis">${kpis}</div>
     ${cartao('Uso do WMS', us.total ? `<b>${n(us.total)}</b> ${us.total === 1 ? 'pedido' : 'pedidos'}` : '', usoCorpo, 'ix-larga', 'ixUso')}
@@ -6332,8 +6344,11 @@ async function telaIndic() {
       ${cartao('Contagens', ct.total ? `<b>${n(ct.total)}</b> ${ct.total === 1 ? 'contagem' : 'contagens'}` : '', divs)}
     </div></div>`;
   const manter = f => { const y = scrollY; f(); telaIndic().then(() => scrollTo(0, y)); };
-  $('#ixPer').onclick = () => abrirFiltros([{ id: 'dias', titulo: 'Período', opcoes: [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']], valor: String(dias), padrao: '30' }],
-    e => { S.indDias = Number(e.dias); S.indAbc = 8; S.indDiv = 8; telaIndic(); });
+  $('#ixPer').onclick = () => abrirFiltros([{ id: 'dias', titulo: 'Período', opcoes: [['1', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']], valor: faixa ? '' : String(dias), padrao: '30' },
+      { id: 'faixa', tipo: 'faixa', titulo: 'Ou escolha uma faixa de dias', nota: 'Do primeiro ao último dia, inclusive (até 1 ano).', valor: { de: faixa ? S.indDe : '', ate: faixa ? S.indAte : '' }, padrao: { de: '', ate: '' }, max: hojeSP }],
+    e => { const f = e.faixa || {};
+      if (f.de && f.ate && (f.de !== S.indDe || f.ate !== S.indAte)) { S.indDe = f.de; S.indAte = f.ate; S.indAbc = 8; S.indDiv = 8; telaIndic(); return { dias: '' }; }
+      if (e.dias && (S.indDe || Number(e.dias) !== dias)) { S.indDe = S.indAte = null; S.indDias = Number(e.dias); S.indAbc = 8; S.indDiv = 8; telaIndic(); return { faixa: { de: '', ate: '' } }; } });
   const am = $('#abcmais'); if (am) am.onclick = () => manter(() => { S.indAbc = verAbc + 10; });
   const amn = $('#abcmenos'); if (amn) amn.onclick = () => { S.indAbc = 8; telaIndic(); };
   const fm = $('#foramais'); if (fm) fm.onclick = () => manter(() => { S.indFora = 20; });
@@ -6348,7 +6363,7 @@ async function telaIndic() {
     confirmar({ titulo: esc(nomeCurto(x.nome)), ok: 'Fechar', corpo: `<p class="u-frase" style="margin:0 0 10px"><b class="u-pct">${pos}º</b><span>que mais sai<small>${fmtPct(fat(x))} de tudo o que foi separado</small></span></p>
       <dl class="resumo"><dt>Nome</dt><dd>${esc(x.nome)}</dd><dt>SKU</dt><dd><span class="sku">${esc(x.codigo)}</span></dd>
       <dt>Classe</dt><dd><span class="cls ${x.classe}">${x.classe}</span> ${({ A: 'faz parte dos 80% do volume', B: 'faz parte dos 15% seguintes', C: 'sai pouco' })[x.classe]}</dd>
-      <dt>Separado</dt><dd><b>${n(x.qtd)}</b> ${unA(x)} em ${plural(x.pedidos, 'pedido', 'pedidos')} (${r.dias === 1 ? 'hoje' : `últimos ${r.dias} dias`})</dd>
+      <dt>Separado</dt><dd><b>${n(x.qtd)}</b> ${unA(x)} em ${plural(x.pedidos, 'pedido', 'pedidos')} (${faixa ? perNome : r.dias === 1 ? 'hoje' : `últimos ${r.dias} dias`})</dd>
       <dt>Endereço</dt><dd>${x.endereco ? `<span class="end">${esc(x.endereco)}</span>` : '<span class="err">sem endereço</span>'}</dd></dl>
       ${longe(x) ? `<div class="atencao">${ic('alerta')}<span>Sai muito e está longe (depois da P2 ou acima do nível 2). Vale trazer para perto da entrada.</span></div>` : ''}
       ${x.classe === 'A' && !x.endereco ? `<div class="atencao erro">${ic('alerta')}<span>Sai muito e não tem endereço: a separação confirma à mão. Guarde numa prateleira perto da entrada (Endereços › Sem endereço).</span></div>` : ''}` });

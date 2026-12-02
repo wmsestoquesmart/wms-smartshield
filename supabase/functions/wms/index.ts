@@ -577,10 +577,19 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // ---- indicadores (admin): separação, acurácia das contagens, curva ABC, saídas e ocupação dos endereços
   async function indicadores(d) {
-    const dias = [1, 7, 30, 90].includes(Number(d && d.dias)) ? Number(d.dias) : 30;
-    // janela em dias inteiros de Brasília (de 00:00 de hoje − (dias−1) até agora): é o mesmo período que o gráfico mostra
-    const desde = `((date_trunc('day', now() at time zone 'America/Sao_Paulo') - interval '${dias - 1} days') at time zone 'America/Sao_Paulo')`;
-    const seps = await q(`select pedido_id, numero, usuario, itens, lidos, sem_endereco, iniciado_em, separado_em from separacoes where status='SEPARADO' and separado_em >= ${desde}`);
+    // janela em dias inteiros de Brasília: os períodos prontos (hoje, 7, 30, 90 dias) terminam hoje; a faixa escolhida (de, ate) vai de um dia a outro, inclusive
+    const hojeBR = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }), ehDia = x => /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) && !isNaN(Date.parse(x + 'T12:00:00Z'));
+    const dia = (x, n) => new Date(Date.parse(x + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+    let de, ate;
+    if (d && d.de && d.ate) {
+      if (!ehDia(d.de) || !ehDia(d.ate)) erro('Datas inválidas.');
+      de = String(d.de); ate = String(d.ate); if (ate > hojeBR) ate = hojeBR; if (de > ate) erro('A data inicial não pode ser depois da final.');
+      if ((Date.parse(ate) - Date.parse(de)) / 864e5 > 365) erro('Escolha uma faixa de até 1 ano.');
+    } else { const n = [1, 7, 30, 90].includes(Number(d && d.dias)) ? Number(d.dias) : 30; ate = hojeBR; de = dia(hojeBR, -(n - 1)); }
+    const dias = Math.round((Date.parse(ate) - Date.parse(de)) / 864e5) + 1;
+    const desde = `('${de}'::date::timestamp at time zone 'America/Sao_Paulo')`, fim = `(('${ate}'::date + 1)::timestamp at time zone 'America/Sao_Paulo')`;
+    const jan = col => `${col} >= ${desde} and ${col} < ${fim}`;
+    const seps = await q(`select pedido_id, numero, usuario, itens, lidos, sem_endereco, iniciado_em, separado_em from separacoes where status='SEPARADO' and ${jan('separado_em')}`);
     // 1º dia (Brasília) com pedido separado pelo WMS, de todos os tempos: a tela só diz "começou em" quando ele cai dentro do período
     const primeiroDia = (await q(`select to_char(min(separado_em) at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') d from separacoes where status='SEPARADO'`))[0].d || null;
     const porDia = {}, porPessoa = {}, qtdProd = new Map(); let tempos = [];
@@ -619,7 +628,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const lA = abc.filter(x => x.classe === 'A'), aLonge = x => x.endereco && (x.prof > 2 || x.nivel > 2);
     Object.assign(abcResumo.A, { sem: lA.filter(x => !x.endereco).length, longe: lA.filter(aLonge).length, perto: lA.filter(x => x.endereco && !aLonge(x)).length });
     // contagem substituída por uma recontagem não entra (senão o mesmo produto conta duas vezes)
-    const cont = await q(`select codigo, nome, diferenca, status from contagens where data >= ${desde} and status not in ('REJEITADO','SUBSTITUIDO')`);
+    const cont = await q(`select codigo, nome, diferenca, status from contagens where ${jan('data')} and status not in ('REJEITADO','SUBSTITUIDO')`);
     const div = {}, totC = {};
     cont.forEach(c => { totC[c.codigo] = (totC[c.codigo] || 0) + 1; });
     cont.filter(c => Number(c.diferenca)).forEach(c => { const x = div[c.codigo] = div[c.codigo] || { codigo: c.codigo, nome: c.nome, vezes: 0, soma: 0, pendentes: 0 };
@@ -627,8 +636,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     Object.values(div).forEach(x => { x.total = totC[x.codigo]; });
     const lstDiv = Object.values(div).sort((a, b) => b.vezes - a.vezes || Math.abs(b.soma) - Math.abs(a.soma));
     const saidas = await q(`select motivo, tipo, count(*)::int as vezes, sum(quantidade)::float as unidades, coalesce(sum(valor_total),0)::float as valor from movimentos
-                            where data >= ${desde} and status='OK' and tipo in ('SAIDA','BRINDE') group by motivo, tipo order by unidades desc`);
-    const entradas = (await q(`select count(*)::int n, coalesce(sum(quantidade),0)::float un, coalesce(sum(valor_total),0)::float valor from movimentos where data >= ${desde} and status='OK' and tipo='ENTRADA'`))[0];
+                            where ${jan('data')} and status='OK' and tipo in ('SAIDA','BRINDE') group by motivo, tipo order by unidades desc`);
+    const entradas = (await q(`select count(*)::int n, coalesce(sum(quantidade),0)::float un, coalesce(sum(valor_total),0)::float valor from movimentos where ${jan('data')} and status='OK' and tipo='ENTRADA'`))[0];
     const totEnd = (await q('select count(*)::int n from enderecos'))[0].n, ocup = (await q('select count(distinct endereco)::int n from produto_enderecos'))[0].n;
     const semEnd = (await precisamEndereco()).length; // a mesma regra da lista "Sem endereço"
     // "tirou" separado pelo motivo que o histórico grava: à mão, zerou na separação, limpeza do saldo zerado, separação desfeita
@@ -636,13 +645,13 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                                         when acao='TIROU' and obs like 'acabou na separação%' then 'TIROU_ACABOU'
                                         when acao='TIROU' and obs like 'a separação não foi confirmada%' then 'TIROU_DESFEZ'
                                         else acao end as acao, count(*)::int n
-                            from endereco_historico where data >= ${desde} group by 1`);
+                            from endereco_historico where ${jan('data')} group by 1`);
     // itens pegos sem prateleira: o produto já foi guardado depois? (caixa sem endereço próprio vale pelo filme)
     const topSE = [...semEndP.values()].sort((a, b) => b.vezes - a.vezes);
     const endSE = await enderecosDe([...new Set(topSE.flatMap(x => [x.produtoId, x.endProduto]).filter(Boolean))]);
     topSE.forEach(x => { const l = endSE[x.produtoId] || endSE[x.endProduto] || [], e = l.find(y => y.principal) || l[0];
       x.temEndereco = !!e; x.endereco = e ? e.completo : ''; delete x.endProduto; });
-    return { dias, uso: await usoDoWms(dias),
+    return { dias, de, ate, uso: await usoDoWms(desde, fim),
       semEndereco: { linhas: semEndLinhas, pedidos: semEndPedidos, total: totLinhas, produtosTotal: topSE.length, aindaSem: topSE.filter(x => !x.temEndereco).length, produtos: topSE.slice(0, 8) },
       separacao: { pedidos: seps.length, primeiroDia, unidades: Object.values(porPessoa).reduce((a, p) => a + p.unidades, 0), tempoMedio: media(tempos),
         lote: Object.values(inicios).some(v => v > 1),
@@ -656,13 +665,13 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // Uso do WMS: dos pedidos que entraram na separação em cada dia (horário de Brasília), quantos foram separados pelo WMS,
   // quantos saíram das situações "a separar" no Bling sem passar por ele e quantos ainda estão na lista. Por dia e por transportadora.
-  async function usoDoWms(dias) {
-    // dias inteiros de Brasília, como em indicadores()
-    const desdeDias = `((date_trunc('day', now() at time zone 'America/Sao_Paulo') - make_interval(days => $1::int - 1)) at time zone 'America/Sao_Paulo')`;
+  async function usoDoWms(desde, fim) {
+    // a mesma janela de dias inteiros de Brasília de indicadores()
+    const jan = `criado_em >= ${desde} and criado_em < ${fim}`;
     const rs = await q(`select to_char(criado_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia, coalesce(transportadora, '') as t,
         case when numero_loja ~ '^2000[0-9]{12}$' then 'ML' when numero_loja ~* '^[0-9]{6}[A-Z0-9]{8}$' then 'SH' else '' end as k, min(numero_loja) as loja,
         case when status = 'SEPARADO' then 'wms' when saiu_sem_wms and saiu_situacao is distinct from 'JANELA' then 'fora' else 'aberto' end as e, count(*)::int as n
-      from separacoes where criado_em >= ${desdeDias} group by 1, 2, 3, 5`, [dias]);
+      from separacoes where ${jan} group by 1, 2, 3, 5`);
     const primeiroDia = (await q(`select to_char(min(criado_em) at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') d from separacoes`))[0].d || null;
     const zero = () => ({ total: 0, wms: 0, fora: 0, aberto: 0 }), porDia = new Map(), porTransp = new Map(), tot = zero();
     for (const r of rs) {
@@ -671,7 +680,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       porDia.set(r.dia, d); porTransp.set(t, x);
     }
     const fora = await q(`select numero, numero_loja, cliente, transportadora, criado_em, saiu_em from separacoes
-      where saiu_sem_wms and saiu_situacao is distinct from 'JANELA' and criado_em >= ${desdeDias} order by saiu_em desc limit 20`, [dias]);
+      where saiu_sem_wms and saiu_situacao is distinct from 'JANELA' and ${jan} order by saiu_em desc limit 20`);
     return { ...tot, primeiroDia, porDia: [...porDia.values()].sort((a, b) => a.dia.localeCompare(b.dia)), porTransp: [...porTransp.values()].sort((a, b) => b.total - a.total),
       foraLista: fora.map(r => ({ numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, transportadora: transpMarket(r.transportadora, r.numero_loja), entrouEm: r.criado_em, saiuEm: r.saiu_em })) };
   }

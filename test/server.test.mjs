@@ -993,6 +993,22 @@ await t('indicadores: separação, contagens, ABC e endereços', async () => {
   assert.ok(r.contagem.total >= 1); assert.ok(r.enderecos.total >= 1);
   assert.match((await api('indicadores', {}, op.sessao)).erro, /administradores/);
 });
+await t('indicadores: faixa de dias escolhida (de, ate), inclusive, sem passar de hoje', async () => {
+  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const dia = n => new Date(Date.parse(hoje + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const todos = ok(await api('indicadores', { dias: 30 }, adm.sessao));
+  const f = ok(await api('indicadores', { de: dia(-29), ate: hoje }, adm.sessao));
+  assert.equal(f.dias, 30); assert.equal(f.de, dia(-29)); assert.equal(f.ate, hoje);
+  assert.equal(f.separacao.pedidos, todos.separacao.pedidos, 'a mesma janela dá o mesmo resultado dos 30 dias');
+  const um = ok(await api('indicadores', { de: hoje, ate: hoje }, adm.sessao)); assert.equal(um.dias, 1);
+  const fut = ok(await api('indicadores', { de: dia(-2), ate: dia(40) }, adm.sessao)); assert.equal(fut.ate, hoje); assert.equal(fut.dias, 3);
+  const velho = ok(await api('indicadores', { de: dia(-200), ate: dia(-100) }, adm.sessao));
+  assert.equal(velho.separacao.pedidos, 0, 'faixa no passado sem pedidos'); assert.equal(velho.uso.total, 0); assert.equal(velho.dias, 101);
+  assert.match((await api('indicadores', { de: hoje, ate: dia(-3) }, adm.sessao)).erro, /inicial/);
+  assert.match((await api('indicadores', { de: '2026-13-45', ate: hoje }, adm.sessao)).erro, /inválidas/);
+  assert.match((await api('indicadores', { de: dia(-400), ate: hoje }, adm.sessao)).erro, /1 ano/);
+  assert.match((await api('indicadores', { de: "2026-01-01'; drop table x;--", ate: hoje }, adm.sessao)).erro, /inválidas/);
+});
 await t('pedidos atrasados: não conferidos há mais que o limite; o que saiu da lista no Bling não conta', async () => {
   await sql`insert into separacoes(pedido_id, numero, cliente, data, status, criado_em) values
     ('A1','9001','Atrasado Um', (now() - interval '3 days')::date, 'ABERTO', now() - interval '3 days'),
