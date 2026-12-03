@@ -1906,7 +1906,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 #espera b{font-size:17px;line-height:1.35;font-weight:600}#espera .esp-nf{font-size:14px;color:var(--mute)}
 #espera .esp-demora{font-size:14.5px;font-weight:600;color:var(--warn)}
 @media (prefers-reduced-motion:reduce){#espera .esp-roda{animation-duration:2.4s}}
-.cf-chk{list-style:none;margin:14px 0 6px;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
+.cf-chk{list-style:none;margin:14px 0 6px;padding:0;width:100%;box-sizing:border-box;align-self:stretch;display:flex;flex-direction:column;gap:8px;text-align:left}
 .cf-chk li{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card2)}
 .cf-chk li svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--sucesso)}.cf-chk li span{display:flex;flex-direction:column;gap:1px;min-width:0}
 .cf-chk li b{font-size:15px}.cf-chk li small{font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}
@@ -5011,11 +5011,15 @@ async function telaConferir() {
     const aSit = tira(/situa[çc][ãa]o no bling/i), aBr = tira(/brinde/i), aPl = tira(/planilha/i);
     const chk = (ok, t, sub, extra) => `<li class="${ok === null ? 'na' : ok ? 'ok' : 'falhou'}">${ic(ok === false ? 'alerta' : 'check')}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}${extra || ''}</span></li>`;
     const imprime = !f.repetido && (f.etiqueta || f.danfe);
+    // Shopee e Mercado Livre não têm brinde nem planilha: no lugar, o nome do cliente (primeiro) e os itens do pedido
+    const mkt = f.semDanfe || /^(Shopee|Mercado Livre)$/.test(grupoTransp(P.transportadora || f.transportadora, P.cliente)); // P já vem com Shopee/Mercado Livre reconhecidos pelo número da loja
+    const itensTxt = itens.map(v => `${fmtCx(v.qtd)}${v.qtd % 1 ? ' cx' : '×'} ${esc(nomeCurto(v.nome || v.codigo))}${juntando ? ` (#${esc(v.ped || P.numero)})` : ''}`).join('<br>');
     const checks = f.repetido ? '' : `<ul class="cf-chk" aria-label="O que foi feito">
+        ${mkt ? chk(true, 'Nome do cliente', esc(nomeCliente(P.cliente)) || '—') : ''}
         ${chk(!aSit, 'Situação no Bling', aSit ? esc(aSit) : 'mudou para conferido')}
         ${chk(bom, 'Impressão', `${saiu}${f.etiqueta || f.danfe ? ` · bancada ${f.bancada}` : ''}`, imprime ? '<small class="cf-imp" id="cfimp" aria-live="polite"></small>' : '')}
-        ${chk(aBr ? false : CONF.brindeOk ? true : null, 'Brinde', aBr ? esc(aBr) : CONF.brindeOk ? 'baixado no Bling' : 'sem brinde')}
-        ${chk(aPl ? false : true, 'Planilha', aPl ? esc(aPl) : 'PEDIDO PRONTO')}</ul>`;
+        ${mkt ? chk(true, 'Itens do pedido', itensTxt || '—') : `${chk(aBr ? false : CONF.brindeOk ? true : null, 'Brinde', aBr ? esc(aBr) : CONF.brindeOk ? 'baixado no Bling' : 'sem brinde')}
+        ${chk(aPl ? false : true, 'Planilha', aPl ? esc(aPl) : 'PEDIDO PRONTO')}`}</ul>`;
     const prox = !SEP.lote && ((SEP.cache || {}).pedidos || []).find(x => x.status === 'SEPARADO' && !x.conferidoEm && x.id !== P.id && !(f.juntos || []).some(j => j.id === x.id));
     $('#app').innerHTML = `<section class="cf-fim ${bom ? 'ok' : 'alerta'}" aria-labelledby="cffim">
         <span class="cf-fim-ic">${ic(bom ? 'check' : 'alerta')}</span>
