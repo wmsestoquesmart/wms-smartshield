@@ -5307,7 +5307,7 @@ async function telaConferir() {
     : br.erro ? `<section class="cf-brinde erro${CONF.brindeErroOk ? ' ok' : ''}"><div class="cf-brinde-t"><small>${ic('alerta')} Não consegui ler a planilha</small><span class="note">${esc(br.erro)}</span>
         <button type="button" class="sp-link" id="brtenta">Tentar ler de novo</button></div>
         <button class="btn${CONF.brindeErroOk ? ' sec' : ''}" id="berrok" aria-pressed="${CONF.brindeErroOk}">${CONF.brindeErroOk ? ic('check') + ' Conferi o brinde por fora' : 'Conferi o brinde por fora'}</button></section>`
-    : br.marketplace ? `<div class="cf-brinde nada"><span class="note">${ic('check')} Shopee e Mercado Livre: sem brinde da planilha.</span></div>`
+    : br.marketplace ? '' // Shopee e Mercado Livre: nada de brinde na conferência
     : br.configurada === false ? '' : `<div class="cf-brinde nada"><span class="note">${ic('check')} Sem brinde para este cliente na planilha.</span></div>`;
   // o redesenho (ex.: a resposta do brinde chegando) não apaga o número que a pessoa já digitou no "Quantas tem na mão?"
   { const velho = $('#cfn'); if (velho && CONF.mao === velho.dataset.k) CONF.maoTxt = { k: velho.dataset.k, v: velho.value, foco: document.activeElement === velho }; }
