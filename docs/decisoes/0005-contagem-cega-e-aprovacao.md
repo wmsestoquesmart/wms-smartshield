@@ -1,7 +1,7 @@
 # 0005: Contagem cega; toda diferença vai para aprovação; lança a diferença
 
 ## Situação
-Aceita. Substitui a regra anterior de ajuste automático para diferenças pequenas.
+Aceita. Substitui a regra anterior de ajuste automático para diferenças pequenas. Ajustada pela [0021](0021-aprovacao-com-contexto-e-recontagem-cega.md) (03/12/2026): valor em R$ no cartão de aprovação, só como informação, e recontagem cega.
 
 ## Data
 2026-11-17

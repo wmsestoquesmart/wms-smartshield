@@ -76,7 +76,7 @@ create table if not exists contagens (
   contado      double precision not null default 0,
   diferenca    double precision not null default 0,
   valor_dif    double precision not null default 0,
-  status       text not null,            -- OK | AJUSTADO AUTOMÁTICO | PENDENTE | APROVADO | REJEITADO
+  status       text not null,            -- OK | AJUSTADO AUTOMÁTICO | PENDENTE | APROVADO | REJEITADO | SUBSTITUIDO | ACERTO
   decidido_por text not null default '',
   decidido_em  timestamptz,
   obs          text not null default ''
@@ -377,3 +377,16 @@ update separacoes set status = 'ABERTO', usuario = '', iniciado_em = null
 -- A lista mostra "Fulano abriu há N min" e o lote não marca sozinho os pedidos reservados por outra pessoa. O status não muda.
 alter table separacoes add column if not exists aberto_por text not null default '';
 alter table separacoes add column if not exists aberto_em timestamptz;
+-- Aprovação da contagem com contexto (03/12/2026, decisão 0021): de onde veio a contagem (DIA = contagem do dia, RECONTAGEM,
+-- FALTOU = faltou na separação, PRODUTOS = "Corrigir quantidade" da aba Produtos, ACERTO = acerto de saldo), o número da contagem
+-- que esta substituiu ("contar de novo" com a anterior ainda em aprovação) e o motivo de quem mandou recontar.
+-- O acerto de saldo também vira uma contagem (status ACERTO, já lançada), para a fila da contagem cíclica.
+alter table contagens add column if not exists origem   text not null default '';
+alter table contagens add column if not exists anterior double precision;
+alter table contagens add column if not exists motivo_decisao text not null default '';
+-- Quem fez a contagem que esta substituiu (03/12/2026): o cartão de Aprovações diz "antes: N, contado por Fulano" quando foi outra
+-- pessoa, e nem quem contou nem quem foi substituído aprova a nova.
+alter table contagens add column if not exists anterior_por text not null default '';
+-- Lançamento interrompido (03/12/2026): quando a saída/entrada passou para LANCANDO (aprovada ou "tentar de novo"). Parada assim há
+-- mais de 5 min (a função caiu no meio) aparece em Aprovações › Erros para resolver como "Interrompido: confira no Bling". Nunca relança sozinho.
+alter table movimentos add column if not exists lancando_em timestamptz;

@@ -89,9 +89,14 @@ async def main():
         await pg.keyboard.type('1234'); await pg.keyboard.press('Enter')  # PIN pelo teclado do PC
         await expect(pg.locator('#dApr')).to_have_text('2')  # contagem + saída do operador
         await menu(pg, 'aprov'); await expect(pg.locator('[data-ap]')).to_have_count(2); await shot(pg, '07_aprovacoes')
+        await expect(pg.locator('.pc.conta')).to_contain_text('Contagem do dia')  # de onde veio a contagem
         await pg.locator('[data-ap]').first.click(); await expect(pg.locator('#conf')).to_contain_text('Lançar ajuste'); await pg.click('#csim')
         await expect(pg.locator('[data-ap]')).to_have_count(1)
-        await pg.click('[data-ap]'); await expect(pg.locator('#conf')).to_contain_text('Dar a baixa'); await pg.click('#csim'); await expect(pg.locator('text=Nada esperando aprovação')).to_be_visible()
+        # Recusar pede confirmação e motivo (sem motivo não recusa)
+        await pg.click('[data-rj]'); await expect(pg.locator('#conf')).to_contain_text('Recusar esta saída'); await pg.click('#csim')
+        await expect(pg.locator('#toast')).to_contain_text('Escolha o motivo'); await expect(pg.locator('#conf [data-rjm]').first).to_be_visible()
+        await pg.click('#conf [data-rjm="Quantidade errada"]'); await shot(pg, '07b_recusar_motivo'); await pg.click('#csim')
+        await expect(pg.locator('text=Nada esperando aprovação')).to_be_visible()
         await menu(pg, 'saida'); await expect(pg.locator('#hist .it').first).to_contain_text('Eduardo'); await shot(pg, '08_historico_saidas')  # admin vê de todos
         await expect(pg.locator('#histmais')).to_be_hidden()
         await pg.fill('#cod', 'CXCELHD50'); await pg.press('#cod', 'Enter')  # caixa e filme são um item só: nome da caixa, baixa em filmes
@@ -108,7 +113,7 @@ async def main():
         await expect(pg.locator('#conf')).to_contain_text('+2'); await shot(pg, '08a_entrada_confirma'); await pg.click('#csim')
         await expect(pg.locator('.saldobox .saldo')).to_have_text(str(s0 + 2)); await expect(pg.locator('#hist .it').first).to_contain_text('+2')
         await pg.click('[data-modo=acerto]'); await pg.fill('#novo', str(s0 - 1)); await expect(pg.locator('#dif')).to_contain_text('saída de 3')
-        await pg.click('#acerta'); await expect(pg.locator('#conf')).to_contain_text('saída de 3'); await pg.click('#csim')
+        await pg.click('[data-am="Inventário / conferência"]'); await pg.click('#acerta'); await expect(pg.locator('#conf')).to_contain_text('saída de 3'); await expect(pg.locator('#conf')).to_contain_text('Inventário'); await pg.click('#csim')
         await expect(pg.locator('.saldobox .saldo')).to_have_text(str(s0 - 1)); await shot(pg, '08b_acerto')
         # caixa de película: vira o filme (estoque físico)
         await pg.fill('#cod', 'CXCELHD50'); await pg.press('#cod', 'Enter')

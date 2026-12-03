@@ -572,8 +572,11 @@ await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entr
   assert.equal(B.saldo[3], s0 + 5);
   assert.equal(B.lancamentos.at(-1).operacao, 'E');
   // acerto: informa o total; lança só a diferença
-  let r = ok(await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 5 }, adm.sessao));
-  assert.equal(r.diferenca, -3); assert.equal(B.saldo[3], s0 + 2); assert.equal(B.lancamentos.at(-1).operacao, 'S');
+  assert.match((await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 5 }, adm.sessao)).erro, /motivo/, 'acerto pede o motivo');
+  assert.match((await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 5, motivo: 'Outro' }, adm.sessao)).erro, /observação/, '"Outro" pede a explicação');
+  assert.equal(B.saldo[3], s0 + 5, 'sem motivo não lança');
+  let r = ok(await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 5, motivo: 'Avaria achada', obs: 'caixa molhada' }, adm.sessao));
+  assert.equal(r.diferenca, -3); assert.match(B.lancamentos.at(-1).observacoes, /Avaria achada · caixa molhada/); assert.equal(B.saldo[3], s0 + 2); assert.equal(B.lancamentos.at(-1).operacao, 'S');
   assert.equal(B.lancamentos.at(-1).preco, 0); assert.equal(B.lancamentos.at(-1).custo, 0); // baixa vai com valor zerado
   assert.ok(B.lancamentos.every(l => l.preco === 0 && l.custo === 0), 'toda baixa e toda entrada (saída, brinde, contagem, entrada, acerto) vai com R$ 0,00');
   r = ok(await api('acertarSaldo', { produtoId: cb, saldo: s0 + 2, saldoVisto: s0 + 2 }, adm.sessao));
@@ -1180,6 +1183,38 @@ await t('recebimento pela nota do fornecedor: liga, confere bipando, guarda no e
   assert.equal(ok(await api('recebimentos', {}, op.sessao)).length, 2);
   ok(await api('excluirRecebimento', { id: r2.id }, adm.sessao));
 });
+await t('entrega parcial: entra o que chegou, a nota fica aberta (falta chegar) e o resto entra depois, sem dobrar', async () => {
+  const nfe = (chave, n, itens) => `<?xml version="1.0"?><nfeProc><NFe><infNFe Id="NFe${chave}" versao="4.00"><ide><nNF>${n}</nNF><serie>1</serie><dhEmi>2026-12-01T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+    <emit><CNPJ>11222333000144</CNPJ><xNome>FORNECEDOR &amp; CIA</xNome><enderEmit><UF>SP</UF></enderEmit></emit><dest><CNPJ>99888777000166</CNPJ><xNome>SMART</xNome></dest>
+    ${itens.map((x, i) => `<det nItem="${i + 1}"><prod><cProd>${x[0]}</cProd><cEAN>${x[1]}</cEAN><xProd>${x[2]}</xProd><uCom>UN</uCom><qCom>${x[3]}.0000</qCom></prod></det>`).join('')}
+    <total><ICMSTot><vNF>500.00</vNF></ICMSTot></total></infNFe></NFe></nfeProc>`;
+  let r = ok(await api('novoRecebimento', { xml: nfe('35261211222333000144550010000008011000008011', 801, [['C60', '7898976428323', 'CABO USB C 60W', 5]]) }, op.sessao));
+  r = ok(await api('contarRecebimento', { id: r.id, n: 1, contado: 3 }, op.sessao));
+  const s3 = B.saldo[3];
+  r = ok(await api('concluirRecebimento', { id: r.id, deixarAberto: true }, adm.sessao));
+  assert.equal(r.status, 'CONFERINDO', 'a nota fica aberta'); assert.equal(r.faltaChegar, 1);
+  assert.equal(r.itens[0].entrou, 3); assert.equal(r.itens[0].lancado, false); assert.equal(B.saldo[3], s3 + 3, 'entra só o que chegou');
+  assert.equal(ok(await api('recebimentos', {}, op.sessao)).find(x => x.id === r.id).faltaChegar, 1, 'a lista mostra "falta chegar"');
+  assert.match((await api('contarRecebimento', { id: r.id, n: 1, contado: 2 }, op.sessao)).erro, /não pode ficar menor/);
+  assert.match((await api('excluirRecebimento', { id: r.id }, adm.sessao)).erro, /não pode ser apagado/);
+  assert.match((await api('ligarItem', { id: r.id, n: 1, ignorar: true }, op.sessao)).erro, /já entrou/);
+  r = ok(await api('concluirRecebimento', { id: r.id, deixarAberto: true }, adm.sessao));
+  assert.equal(B.saldo[3], s3 + 3, 'dar entrada de novo sem nada novo não lança em dobro'); assert.equal(r.status, 'CONFERINDO');
+  // o resto chegou: bipa e dá entrada; entra só o contado a mais
+  ok(await api('contarRecebimento', { id: r.id, codigo: 'CB-1-CC' }, op.sessao));
+  r = ok(await api('contarRecebimento', { id: r.id, codigo: '7898976428323' }, op.sessao)); assert.equal(r.itens[0].contado, 5);
+  r = ok(await api('concluirRecebimento', { id: r.id, deixarAberto: true }, adm.sessao));
+  assert.equal(r.status, 'CONCLUIDO', 'chegou tudo: fecha'); assert.equal(B.saldo[3], s3 + 5, 'entra só o resto (2)');
+  const mv = (await sql`select quantidade, obs from movimentos where tipo='ENTRADA' and obs like 'NF 801 %' order by id`).map(x => [Number(x.quantidade), x.obs]);
+  assert.deepEqual(mv.map(x => x[0]), [3, 2]); assert.match(mv[0][1], /falta chegar 2/); assert.match(mv[1][1], /resto que chegou depois \(já tinham entrado 3\)/);
+  // o resto não vem: fecha a nota com falta sem lançar nada
+  r = ok(await api('novoRecebimento', { xml: nfe('35261211222333000144550010000008021000008022', 802, [['C60', '7898976428323', 'CABO USB C 60W', 4]]) }, op.sessao));
+  r = ok(await api('contarRecebimento', { id: r.id, n: 1, contado: 1 }, op.sessao));
+  r = ok(await api('concluirRecebimento', { id: r.id, deixarAberto: true }, adm.sessao)); assert.equal(r.status, 'CONFERINDO');
+  const n0 = B.lancamentos.length;
+  r = ok(await api('concluirRecebimento', { id: r.id }, adm.sessao));
+  assert.equal(r.status, 'CONCLUIDO', 'fechar com falta'); assert.equal(B.lancamentos.length, n0, 'fechar não lança nada'); assert.equal(B.saldo[3], s3 + 6);
+});
 await t('busca automática (cron) e aviso de pedido novo no celular pelo Firebase', async () => {
   const cron = async tok => (await (await http('GET', `?action=cron&token=${tok}`)).json());
   assert.equal((await cron('errado')).ok, false, 'sem o token certo não roda');
@@ -1397,9 +1432,10 @@ await t('aba Produtos: quantidade do Bling (kit pelo componente) e correção va
   const c = (await sql`select * from contagens order by data desc limit 1`)[0];
   assert.equal(c.codigo, 'CB-1-CC'); assert.match(c.obs, /aba Produtos · contei/); assert.equal((await sql`select count(*)::int n from contagens where status='PENDENTE'`)[0].n, antes + 1);
   assert.ok(ok(await api('pendentes', {}, adm.sessao)).some(x => x.id === c.id), 'aparece em Aprovações');
-  assert.equal(ok(await api('corrigirQuantidade', { produtoId: cabo.id, quantidade: B.saldo[3] }, op.sessao)).status, 'OK', 'igual ao Bling: nada a aprovar');
+  // igual ao Bling, mas substitui uma que esperava aprovação: o administrador confirma (aprovar não lança nada)
+  assert.equal(ok(await api('corrigirQuantidade', { produtoId: cabo.id, quantidade: B.saldo[3] }, op.sessao)).status, 'PENDENTE', 'substituiu uma em aprovação');
   assert.match((await api('corrigirQuantidade', { produtoId: '1', quantidade: 3 }, op.sessao)).erro, /não tem estoque próprio/);
-  await sql`delete from contagens where id=${c.id}`;
+  await sql`delete from contagens where id=${c.id} or (codigo='CB-1-CC' and status='PENDENTE' and data > ${c.data})`;
 });
 await t('nome no WMS: admin troca, a sincronização não desfaz, vazio volta ao nome do Bling', async () => {
   const cabo = ok(await api('listarProdutos', {}, adm.sessao)).produtos.find(x => x.codigo === 'CB-1-CC'), doBling = cabo.nome;
@@ -1441,9 +1477,10 @@ await t('revisão: envio único, aprovação em dois aparelhos, contagem substit
   assert.equal(c1.status, 'PENDENTE'); assert.equal(c2.status, 'PENDENTE');
   const pend = (await sql`select id, status from contagens where codigo='CB-1-CC' order by data`).slice(-2);
   assert.deepEqual(pend.map(x => x.status), ['SUBSTITUIDO', 'PENDENTE']);
-  ok(await api('acertarSaldo', { produtoId: cabo, saldo: B.saldo[3] + 1, saldoVisto: B.saldo[3] }, adm.sessao));
-  assert.match((await api('decidir', { id: pend[1].id, aprovar: true }, adm.sessao)).erro, /já foi acertado depois/);
-  ok(await api('decidir', { id: pend[1].id, aprovar: false, obs: 'recontar' }, adm.sessao));
+  ok(await api('acertarSaldo', { produtoId: cabo, saldo: B.saldo[3] + 1, saldoVisto: B.saldo[3], motivo: 'Inventário / conferência' }, adm.sessao));
+  // o acerto tira a contagem pendente de Aprovações (substituída): aprovar depois não lança a diferença de novo
+  assert.equal((await sql`select status from contagens where id=${pend[1].id}`)[0].status, 'SUBSTITUIDO');
+  assert.match((await api('decidir', { id: pend[1].id, aprovar: true }, adm.sessao)).erro, /já foi decidida/);
   // 4) PIN: 10 erros seguidos bloqueiam por 1 hora; salvar o usuário desbloqueia
   ok(await api('salvarUsuario', { nome: 'Teste PIN', pin: '7777' }, adm.sessao));
   const tu = (await sql`select id from usuarios where nome='Teste PIN'`)[0].id;
@@ -1607,6 +1644,42 @@ await t('Erros para resolver: aprovação que o Bling recusou fica na lista; ten
   er = ok(await api('errosMov', {}, adm.sessao));
   assert.ok(er.length >= 2 && er.every(x => ['SAIDA', 'ENTRADA'].includes(x.tipo) && !/^NF /.test(x.obs) && Date.now() - new Date(x.data) < 31 * 864e5), 'só saídas e entradas avulsas dos últimos 30 dias');
   ok(await api('salvarUsuario', { id: opId, permissoes: OP_PERMS }, adm.sessao));
+});
+await t('lançamento interrompido (preso em "lançando"): aparece em Erros como incerto, nunca relança sozinho; só admin relança, confirmando que conferiu', async () => {
+  const opId = op.usuario.id, cabo = await idDe('CB-1-CC');
+  ok(await api('saida', { produtoId: cabo, quantidade: 1, motivo: 'Uso interno' }, op.sessao));
+  const id = Number((await sql`select id from movimentos where status='PENDENTE' and tipo='SAIDA' order by id desc limit 1`)[0].id), pend = { id: 'M' + id };
+  // a função caiu no meio da aprovação: ficou em LANCANDO
+  await sql`update movimentos set status='LANCANDO', lancando_em=now() where id=${id}`;
+  assert.ok(!ok(await api('errosMov', {}, adm.sessao)).some(x => x.id === pend.id), 'lançando há pouco: ainda não é erro');
+  let h = ok(await api('minhasSaidas', {}, op.sessao)).find(x => String(x.id) === String(id)); assert.equal(h.preso, false);
+  await sql`update movimentos set lancando_em=now() - interval '6 minutes' where id=${id}`;
+  const e = ok(await api('errosMov', {}, adm.sessao)).find(x => x.id === pend.id);
+  assert.ok(e && e.preso && e.incerto, 'interrompido aparece em Erros para resolver como incerto'); assert.match(e.erro, /Interrompido/);
+  h = ok(await api('minhasSaidas', {}, op.sessao)).find(x => String(x.id) === String(id)); assert.equal(h.preso, true, 'no histórico: não confirmado');
+  const s = B.saldo[3], n = B.lancamentos.length;
+  assert.match((await api('tentarDeNovo', { id: pend.id }, adm.sessao)).erro, /confira no Bling/, 'sem dizer que conferiu, não relança');
+  ok(await api('salvarUsuario', { id: opId, permissoes: ['saida', 'aprov'] }, adm.sessao));
+  assert.match((await api('tentarDeNovo', { id: pend.id, conferi: true }, op.sessao)).erro, /administrador/, 'operador com "aprov" não relança interrompido');
+  ok(await api('salvarUsuario', { id: opId, permissoes: OP_PERMS }, adm.sessao));
+  assert.equal(B.lancamentos.length, n, 'nada foi para o Bling');
+  const [a, b] = await Promise.all([api('tentarDeNovo', { id: pend.id, conferi: true }, adm.sessao), api('tentarDeNovo', { id: pend.id, conferi: true }, adm.sessao)]);
+  assert.equal([a, b].filter(x => x.ok).length, 1, 'dois toques: lança uma vez só');
+  assert.equal(B.saldo[3], s - 1); assert.equal((await sql`select status from movimentos where id=${id}`)[0].status, 'OK');
+  // outro interrompido: resolvido por fora
+  ok(await api('saida', { produtoId: cabo, quantidade: 2, motivo: 'Uso interno' }, op.sessao));
+  const id2 = Number((await sql`select id from movimentos where status='PENDENTE' and tipo='SAIDA' order by id desc limit 1`)[0].id), p2 = { id: 'M' + id2 };
+  await sql`update movimentos set status='LANCANDO', lancando_em=now() - interval '1 hour' where id=${id2}`;
+  ok(await api('resolverErro', { id: p2.id }, adm.sessao));
+  assert.equal((await sql`select status from movimentos where id=${id2}`)[0].status, 'RESOLVIDO'); assert.equal(B.saldo[3], s - 1);
+  // caso do erro no histórico: acerto, recebimento e incerto
+  const mm = await sql`insert into movimentos(usuario,tipo,motivo,codigo,quantidade,obs,status,erro) values
+    ('Danilo','ENTRADA','Compra / chegada de fornecedor','CB-1-CC',2,'NF 12 · Fornecedor','ERRO','Bling 400: x'),
+    ('Danilo','ACERTO','Acerto de saldo','CB-1-CC',2,'','ERRO','Bling 400: x'),
+    ('Danilo','ENTRADA','Outro','CB-1-CC',1,'','ERRO','Bling 503: fora do ar') returning id`;
+  const ue = ok(await api('ultimosEstoque', { limite: 20 }, adm.sessao)), caso = i => ue.find(x => String(x.id) === String(mm[i].id));
+  assert.equal(caso(0).caso, 'receb'); assert.equal(caso(1).caso, 'acerto'); assert.equal(caso(2).incerto, true); assert.equal(caso(0).incerto, false);
+  await sql`update movimentos set status='RESOLVIDO' where id = any(${mm.map(x => x.id)})`;
 });
 await t('nada some depois do Concluir: pendências guardadas no pedido, tentar de novo (sem impressão em dobro), resolvido por fora', async () => {
   B.pedidos[530] = { id: 530, numero: 1030, numeroLoja: '', data: '2026-11-26', contato: { nome: 'Cliente Pendente' }, situacao: { id: 6 },
@@ -1858,7 +1931,7 @@ await t('revisão: janela da busca, erro de um pedido, item sem cadastro, guarda
 await t('histórico de contagens: período, de quem é e sem saldo para quem não vê', async () => {
   const ha = ok(await api('historicoContagens', { limite: 100 }, adm.sessao));
   assert.ok(ha.length > 0 && ha.every(x => x.saldoBling !== undefined), 'admin vê as contagens com o saldo do Bling');
-  assert.ok(!ha.some(x => x.status === 'SUBSTITUIDO'), 'substituída não aparece');
+  assert.ok(ha.some(x => x.status === 'SUBSTITUIDO'), 'a contagem substituída aparece (o número de antes não se perde)');
   const ho = ok(await api('historicoContagens', { limite: 100 }, op.sessao));
   assert.ok(ho.length > 0 && ho.every(x => x.usuario === ha.find(y => y.usuario === x.usuario).usuario && x.saldoBling === undefined && x.diferenca === undefined), 'operador sem "saldo": sem saldo nem diferença');
   await sql`update contagens set data = now() - interval '40 days' where id in (select id from contagens order by data limit 1)`;
@@ -2235,6 +2308,172 @@ await t('lugar livre sugerido: o mais perto da bancada (Rua 3) primeiro; depois 
   for (const e of posAntes) await sql`update enderecos set posicoes=${e.posicoes} where codigo=${e.codigo}`;
   if (!tinhaR3) { await sql`delete from endereco_historico where endereco='R3-LA-P1-1'`; await sql`delete from enderecos where codigo='R3-LA-P1-1'`; }
   await sql`delete from produtos where id='9199'`;
+});
+await t('aprovações com contexto: origem, observação, contar de novo (cega), R$ só com "saldo", motivo da recontagem, ninguém aprova o próprio, acerto vale como contagem', async () => {
+  const opId = op.usuario.id, permAntes = (await sql`select permissoes from usuarios where id=${opId}`)[0].permissoes;
+  const t0 = (await sql`select now() as n`)[0].n, cabo = await idDe('CB-1-CC'), s3 = B.saldo[3];
+  await sql`update contagens set status='SUBSTITUIDO' where status='PENDENTE'`; // começa sem nada em aprovação
+  await sql`update contagens set status='APROVADO' where codigo='CB-1-CC' and status='REJEITADO'`; // e sem recontagem de testes anteriores
+  await sql`delete from movimentos where status='PENDENTE'`;
+  // 1) contagem do dia com observação: o card traz a origem e a observação; o valor em R$ só para quem vê o saldo
+  const c1 = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s3 + 2, obs: 'achei atrás da caixa' }, op.sessao));
+  assert.equal(c1.status, 'PENDENTE'); assert.equal(c1.diferenca, 2, 'contagem normal: o Bling aparece depois de confirmar');
+  let p = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'CONTAGEM' && x.codigo === 'CB-1-CC');
+  assert.equal(p.origem, 'DIA'); assert.equal(p.obs, 'achei atrás da caixa'); assert.equal(p.anterior, null); assert.ok('valorDif' in p, 'admin vê o valor em R$');
+  assert.ok(p.ultima && p.ultima.contado !== undefined, 'última contagem do produto');
+  // 2) contar de novo com a anterior em aprovação: substitui, guarda o número de antes e responde sem o saldo do Bling
+  const c2 = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s3 + 1 }, op.sessao));
+  assert.equal(c2.status, 'PENDENTE'); assert.equal(c2.cega, true); assert.equal(c2.saldoBling, undefined); assert.equal(c2.diferenca, undefined);
+  p = ok(await api('pendentes', {}, adm.sessao)).filter(x => x.tipo === 'CONTAGEM' && x.codigo === 'CB-1-CC');
+  assert.equal(p.length, 1); assert.equal(p[0].anterior, s3 + 2, 'o admin vê o número de antes'); assert.equal(p[0].origem, 'DIA', 'mantém a origem');
+  const nd = ok(await api('contagemDoDia', {}, op.sessao)).find(x => x.codigo === 'CB-1-CC');
+  if (nd) assert.equal(nd.diferenca, null, 'na lista do dia, a diferença em aprovação não vai');
+  // 3) operador com Aprovações (sem "saldo"): não vê o R$ e não decide o que ele mesmo contou ou lançou
+  ok(await api('salvarUsuario', { id: opId, permissoes: [...OP_PERMS, 'aprov'] }, adm.sessao));
+  const po = ok(await api('pendentes', {}, op.sessao)).find(x => x.id === p[0].id);
+  assert.ok(po && !('valorDif' in po), 'sem "saldo", sem o valor em R$');
+  assert.match((await api('decidir', { id: p[0].id, aprovar: true }, op.sessao)).erro, /Outra pessoa precisa aprovar/);
+  assert.match((await api('decidir', { id: p[0].id, aprovar: false, obs: 'x' }, op.sessao)).erro, /Outra pessoa precisa aprovar/);
+  assert.equal(ok(await api('saida', { produtoId: cabo, quantidade: 1, motivo: 'Uso interno' }, op.sessao)).pendente, true);
+  const ms = ok(await api('pendentes', {}, op.sessao)).find(x => x.tipo === 'SAIDA' && x.usuario === op.usuario.nome);
+  assert.match((await api('decidir', { id: ms.id, aprovar: true }, op.sessao)).erro, /Outra pessoa precisa aprovar/);
+  assert.equal(B.saldo[3], s3, 'nada foi para o Bling');
+  // admin recusa com motivo: fica no lançamento e o operador vê no histórico dele
+  ok(await api('decidir', { id: ms.id, aprovar: false, obs: 'Quantidade errada · era 2' }, adm.sessao));
+  const hs = ok(await api('minhasSaidas', {}, op.sessao)).find(x => 'M' + x.id === ms.id);
+  assert.equal(hs.status, 'RECUSADO'); assert.equal(hs.erro, 'recusado por Danilo · Quantidade errada · era 2');
+  // 4) admin manda recontar com motivo: guardado e no histórico; a recontagem continua cega e chega como RECONTAGEM
+  ok(await api('decidir', { id: p[0].id, aprovar: false, obs: 'Pode ter produto em outro lugar' }, adm.sessao));
+  assert.deepEqual({ ...(await sql`select status, motivo_decisao from contagens where id=${p[0].id}`)[0] }, { status: 'REJEITADO', motivo_decisao: 'Pode ter produto em outro lugar' });
+  const hc = ok(await api('historicoContagens', { limite: 5 }, op.sessao)).find(x => x.status === 'REJEITADO' && x.codigo === 'CB-1-CC');
+  assert.equal(hc.motivo, 'Pode ter produto em outro lugar'); assert.equal(hc.origem, 'DIA');
+  const rl = ok(await api('contagemDoDia', {}, op.sessao)).find(x => x.codigo === 'CB-1-CC');
+  if (rl) assert.equal(rl.motivoRecontar, 'Pode ter produto em outro lugar', 'quem reconta vê o motivo');
+  const r3 = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s3 + 3 }, op.sessao));
+  assert.equal(r3.cega, true, 'recontagem é cega'); assert.equal(r3.saldoBling, undefined);
+  const p3 = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'CONTAGEM' && x.codigo === 'CB-1-CC');
+  assert.equal(p3.origem, 'RECONTAGEM'); assert.equal(p3.anterior, null); assert.equal(p3.ultima.status, 'REJEITADO');
+  ok(await api('decidir', { id: p3.id, aprovar: false }, adm.sessao)); // sem motivo (chamada antiga) continua valendo
+  // 5) acerto de saldo vale como contagem: pede motivo, sai da recontagem, entra no histórico e marca a data da contagem
+  await sql`update produtos set ultima_contagem=now() - interval '40 days' where id=${cabo}`;
+  const paraRecontar = async () => (await sql`select 1 from contagens c where c.codigo='CB-1-CC' and c.status='REJEITADO' and not exists (select 1 from contagens c2 where c2.codigo=c.codigo and c2.data > c.data)`).length > 0;
+  assert.ok(await paraRecontar(), 'estava para recontar');
+  assert.match((await api('acertarSaldo', { produtoId: cabo, saldo: s3 + 4, saldoVisto: s3 }, adm.sessao)).erro, /motivo/);
+  ok(await api('acertarSaldo', { produtoId: cabo, saldo: s3 + 4, saldoVisto: s3, motivo: 'Inventário / conferência' }, adm.sessao));
+  assert.equal(B.saldo[3], s3 + 4);
+  const ac = (await sql`select status, origem, diferenca, obs from contagens where codigo='CB-1-CC' order by data desc limit 1`)[0];
+  assert.deepEqual([ac.status, ac.origem, Number(ac.diferenca)], ['ACERTO', 'ACERTO', 4]); assert.match(ac.obs, /Inventário/);
+  assert.ok((await sql`select 1 from produtos where id=${cabo} and ultima_contagem > now() - interval '1 minute'`).length, 'conta como contado hoje');
+  assert.ok(!(await paraRecontar()), 'saiu da recontagem');
+  assert.ok(ok(await api('historicoContagens', { limite: 3 }, adm.sessao)).some(x => x.status === 'ACERTO' && x.codigo === 'CB-1-CC'), 'no histórico de contagens');
+  // 6) correção pela aba Produtos: origem PRODUTOS, observação sem o prefixo; acerto depois (mesmo igual ao Bling) tira de Aprovações
+  ok(await api('corrigirQuantidade', { produtoId: cabo, quantidade: B.saldo[3] + 1, obs: 'contei' }, op.sessao));
+  const p6 = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'CONTAGEM' && x.codigo === 'CB-1-CC');
+  assert.equal(p6.origem, 'PRODUTOS'); assert.equal(p6.obs, 'contei');
+  ok(await api('acertarSaldo', { produtoId: cabo, saldo: B.saldo[3], saldoVisto: B.saldo[3] }, adm.sessao)); // conferiu: igual ao Bling, sem motivo
+  assert.equal((await sql`select status from contagens where codigo='CB-1-CC' order by data desc limit 1`)[0].status, 'OK', 'igual ao Bling também conta');
+  assert.match((await api('decidir', { id: p6.id, aprovar: true }, adm.sessao)).erro, /já foi decidida/);
+  assert.ok(!ok(await api('pendentes', {}, adm.sessao)).some(x => x.id === p6.id), 'saiu de Aprovações');
+  // 7) admin pode decidir o que ele mesmo contou
+  ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: B.saldo[3] + 1 }, adm.sessao));
+  const pa = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'CONTAGEM' && x.codigo === 'CB-1-CC');
+  ok(await api('decidir', { id: pa.id, aprovar: false, obs: 'teste' }, adm.sessao));
+  // volta como estava
+  ok(await api('salvarUsuario', { id: opId, permissoes: permAntes ?? OP_PERMS }, adm.sessao));
+  await sql`delete from contagens where data >= ${t0}`;
+});
+await t('contar de novo passa pelo administrador mesmo batendo; aprovar no meio de uma contagem nova não dobra; acerto tira a pendente; quem foi substituído não aprova', async () => {
+  const opId = op.usuario.id, permAntes = (await sql`select permissoes from usuarios where id=${opId}`)[0].permissoes;
+  const t0 = (await sql`select now() as n`)[0].n, cabo = await idDe('CB-1-CC'), s = B.saldo[3];
+  await sql`update contagens set status='SUBSTITUIDO' where status='PENDENTE'`; // começa sem nada em aprovação
+  await sql`update contagens set status='APROVADO' where codigo='CB-1-CC' and status='REJEITADO'`;
+  const pend = async () => ok(await api('pendentes', {}, adm.sessao)).filter(x => x.tipo === 'CONTAGEM' && x.codigo === 'CB-1-CC');
+  // 1) o operador conta 2 a menos (vê o Bling) e conta de novo digitando o número do Bling: não fecha sozinho como OK
+  const a = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s - 2 }, op.sessao));
+  assert.equal(a.status, 'PENDENTE'); assert.equal(a.saldoBling, s);
+  const b = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s }, op.sessao));
+  assert.equal(b.status, 'PENDENTE', 'bateu, mas substituiu uma em aprovação: vai para o administrador'); assert.equal(b.cega, true);
+  let p = await pend();
+  assert.equal(p.length, 1); assert.equal(Number(p[0].diferenca), 0); assert.equal(p[0].anterior, s - 2); assert.equal(p[0].anteriorPor, op.usuario.nome);
+  // o cartão da própria pessoa (com Aprovações, sem "saldo") vem sem o número do Bling e sem a diferença
+  ok(await api('salvarUsuario', { id: opId, permissoes: [...OP_PERMS, 'aprov'] }, adm.sessao));
+  const po = ok(await api('pendentes', {}, op.sessao)).find(x => x.id === p[0].id);
+  assert.equal(po.cega, true); assert.equal(po.saldoBling, undefined); assert.equal(po.diferenca, undefined);
+  const ha = ok(await api('historicoContagens', { limite: 10 }, adm.sessao)).filter(x => x.codigo === 'CB-1-CC');
+  assert.ok(ha.some(x => x.status === 'SUBSTITUIDO' && x.contado === s - 2), 'a substituída aparece no histórico');
+  // aprovar uma que bate não lança nada
+  let n0 = B.lancamentos.length;
+  ok(await api('decidir', { id: p[0].id, aprovar: true }, adm.sessao));
+  assert.equal(B.lancamentos.length, n0, 'nada foi para o Bling'); assert.equal(B.saldo[3], s);
+  // 2) o admin contando de novo a própria contagem: bateu = OK, com o resultado completo
+  assert.equal(ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s + 1 }, adm.sessao)).status, 'PENDENTE');
+  const d = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s }, adm.sessao));
+  assert.equal(d.status, 'OK'); assert.equal(d.cega, undefined); assert.equal(d.saldoBling, s);
+  assert.equal((await pend()).length, 0);
+  // 3) contagem por cima da de outra pessoa: não herda a origem, não é cega e mostra de quem era a anterior
+  ok(await api('corrigirQuantidade', { produtoId: cabo, quantidade: s + 3, obs: 'conferi' }, adm.sessao));
+  const e = ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s + 2 }, op.sessao));
+  assert.equal(e.cega, undefined, 'contagem normal do dia: mostra o Bling'); assert.equal(e.saldoBling, s);
+  p = await pend();
+  assert.equal(p.length, 1); assert.notEqual(p[0].origem, 'PRODUTOS', 'não herda a origem de outra pessoa');
+  assert.equal(p[0].anterior, s + 3); assert.equal(p[0].anteriorPor, adm.usuario.nome);
+  // quem teve a contagem substituída não aprova a nova
+  ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s + 2 }, adm.sessao));
+  p = await pend(); assert.equal(p[0].usuario, adm.usuario.nome); assert.equal(p[0].anteriorPor, op.usuario.nome);
+  assert.match((await api('decidir', { id: p[0].id, aprovar: true }, op.sessao)).erro, /Outra pessoa precisa aprovar/);
+  // 4) acerto de saldo (mesmo igual ao Bling) tira a contagem em aprovação de Aprovações
+  ok(await api('acertarSaldo', { produtoId: cabo, saldo: s, saldoVisto: s }, adm.sessao));
+  assert.equal((await pend()).length, 0, 'saiu de Aprovações');
+  const sub = (await sql`select status, obs from contagens where id=${p[0].id}`)[0];
+  assert.equal(sub.status, 'SUBSTITUIDO'); assert.match(sub.obs, /acerto de saldo/);
+  // 5) aprovar e contar de novo ao mesmo tempo: a diferença entra uma vez só (a trava 401 vale para os dois)
+  ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s + 3 }, op.sessao));
+  const pp = (await pend())[0];
+  await Promise.all([api('decidir', { id: pp.id, aprovar: true }, adm.sessao), api('registrarContagem', { codigo: 'CB-1-CC', contado: s + 3 }, op.sessao)]);
+  const resto = (await pend()).reduce((t, x) => t + Number(x.diferenca), 0);
+  assert.equal(B.saldo[3] - s + resto, 3, 'Bling + o que espera aprovação = a diferença uma vez só');
+  // volta como estava
+  for (const x of await pend()) ok(await api('decidir', { id: x.id, aprovar: false, obs: 'teste' }, adm.sessao));
+  ok(await api('salvarUsuario', { id: opId, permissoes: permAntes ?? OP_PERMS }, adm.sessao));
+  await sql`delete from contagens where data >= ${t0}`;
+});
+await t('recebimento: item entrando no Bling não muda a contagem; entrada interrompida o admin resolve (entrou / não entrou)', async () => {
+  const nfe = (chave, n, itens) => `<?xml version="1.0"?><nfeProc><NFe><infNFe Id="NFe${chave}" versao="4.00"><ide><nNF>${n}</nNF><serie>1</serie><dhEmi>2026-12-01T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+    <emit><CNPJ>11222333000144</CNPJ><xNome>FORNECEDOR &amp; CIA</xNome><enderEmit><UF>SP</UF></enderEmit></emit><dest><CNPJ>99888777000166</CNPJ><xNome>SMART</xNome></dest>
+    ${itens.map((x, i) => `<det nItem="${i + 1}"><prod><cProd>${x[0]}</cProd><cEAN>${x[1]}</cEAN><xProd>${x[2]}</xProd><uCom>UN</uCom><qCom>${x[3]}.0000</qCom></prod></det>`).join('')}
+    <total><ICMSTot><vNF>500.00</vNF></ICMSTot></total></infNFe></NFe></nfeProc>`;
+  const marca = async (id, minutos, qtd) => sql`update recebimentos set itens = jsonb_set(jsonb_set(itens, '{0,lancando}', to_jsonb(${new Date((RELOGIO.f ? RELOGIO.f() : new Date()).getTime() - minutos * 60000).toISOString()}::text)), '{0,lancandoQtd}', to_jsonb(${qtd}::int)) where id=${id}`;
+  const s3 = B.saldo[3];
+  let r = ok(await api('novoRecebimento', { xml: nfe('35261211222333000144550010000008031000008033', 803, [['C60', '7898976428323', 'CABO USB C 60W', 4]]) }, op.sessao));
+  r = ok(await api('contarRecebimento', { id: r.id, n: 1, contado: 4 }, op.sessao));
+  // indo para o Bling agora: −, +, o campo e o bipe esperam
+  await marca(r.id, 0, 4);
+  assert.match((await api('contarRecebimento', { id: r.id, n: 1, mais: -1 }, op.sessao)).erro, /entrando no Bling agora/);
+  assert.match((await api('contarRecebimento', { id: r.id, n: 1, contado: 9 }, op.sessao)).erro, /entrando no Bling agora/);
+  assert.match((await api('contarRecebimento', { id: r.id, codigo: '7898976428323' }, op.sessao)).erro, /entrando no Bling agora/);
+  assert.match((await api('destravarRecebimento', { id: r.id, n: 1, entrou: false, conferi: true }, adm.sessao)).erro, /não está interrompido/);
+  // parado há mais de 5 min: interrompido. Dar entrada não relança sozinho; só o admin, conferindo no Bling, destrava
+  await marca(r.id, 6, 4);
+  r = ok(await api('abrirRecebimento', { id: r.id }, adm.sessao)); assert.equal(r.itens[0].preso, true);
+  assert.match((await api('contarRecebimento', { id: r.id, n: 1, contado: 3 }, op.sessao)).erro, /interrompida/);
+  r = ok(await api('concluirRecebimento', { id: r.id }, adm.sessao));
+  assert.equal(B.saldo[3], s3, 'não relança sozinho'); assert.ok(r.avisos.some(a => /Confira no Bling/.test(a)));
+  assert.ok((await api('destravarRecebimento', { id: r.id, n: 1, entrou: false, conferi: true }, op.sessao)).erro, 'operador sem "direto" não destrava');
+  assert.match((await api('destravarRecebimento', { id: r.id, n: 1, entrou: false }, adm.sessao)).erro, /Confira no Bling/);
+  // não entrou: volta a poder dar entrada, e a entrada lança
+  r = ok(await api('destravarRecebimento', { id: r.id, n: 1, entrou: false, conferi: true }, adm.sessao));
+  assert.equal(r.itens[0].preso, false); assert.equal(r.itens[0].lancando, undefined);
+  r = ok(await api('concluirRecebimento', { id: r.id }, adm.sessao));
+  assert.equal(r.status, 'CONCLUIDO'); assert.equal(B.saldo[3], s3 + 4);
+  // entrou: só registra (nada vai de novo para o Bling) e a nota fecha
+  r = ok(await api('novoRecebimento', { xml: nfe('35261211222333000144550010000008041000008044', 804, [['C60', '7898976428323', 'CABO USB C 60W', 2]]) }, op.sessao));
+  r = ok(await api('contarRecebimento', { id: r.id, n: 1, contado: 2 }, op.sessao));
+  await marca(r.id, 6, 2);
+  const n0 = B.lancamentos.length;
+  r = ok(await api('destravarRecebimento', { id: r.id, n: 1, entrou: true, conferi: true }, adm.sessao));
+  assert.equal(r.status, 'CONCLUIDO'); assert.equal(r.itens[0].entrou, 2); assert.equal(B.lancamentos.length, n0); assert.equal(B.saldo[3], s3 + 4);
+  const mv = (await sql`select quantidade, status, obs from movimentos where tipo='ENTRADA' and obs like 'NF 804 %' order by id`);
+  assert.equal(mv.length, 1); assert.equal(Number(mv[0].quantidade), 2); assert.equal(mv[0].status, 'OK'); assert.match(mv[0].obs, /interrompida/);
 });
 console.log('\nTodos os testes passaram. Chamadas ao Bling simulado:', B.calls);
 await sql.end();
