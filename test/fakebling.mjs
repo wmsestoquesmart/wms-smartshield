@@ -114,6 +114,7 @@ export async function fakeFetch(url, opt = {}) {
   }
   // nota fiscal do pedido (para a DANFE simplificada): pedido 501 e 504 têm a nota 9001, autorizada
   if (m === 'get' && (path.startsWith('/nfe/') ) && B.semEscopoNfe) return R(403, { error: { description: 'insufficient_scope' } });
+  if (m === 'get' && path === '/nfe/9002') return R(200, { data: { id: 9002, numero: '000124', situacao: 1, chaveAcesso: '', xml: '' } }); // emitida, ainda não autorizada
   if (m === 'get' && path === '/nfe/9001') return R(200, { data: { id: 9001, numero: '000123', situacao: 5, chaveAcesso: CHAVE, xml: '' } });
   if (m === 'get' && path.startsWith('/nfe/documento/' + CHAVE)) return R(200, { data: [{ nome: 'nfe.xml', conteudo: gzipSync(Buffer.from(XML_NFE)).toString('base64') }] });
   // pedidos de compra (a caminho do fornecedor): B.compras = [{id, situacao, itens}] ; B.semEscopoCompras = true -> 403

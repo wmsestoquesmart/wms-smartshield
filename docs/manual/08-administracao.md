@@ -67,6 +67,8 @@ Toque em **Salvar o acesso**. A mudança vale quando a tela da pessoa recarregar
 
 **Transportadoras na separação** (26/11/2026): na mesma janela, ligue só as transportadoras que a pessoa deve ver (Correios, Azul, Shopee, Mercado Livre, Braspress, Sem transportadora…; a lista traz também as que apareceram nos pedidos dos últimos 6 meses) e toque em **Salvar transportadoras**. A pessoa passa a ver só os pedidos delas na Separação, no Início, em Todos os separados, nos avisos de pedido atrasado e nas notificações de pedido novo do celular dela. Tudo desligado (ou **Ver todas**) quer dizer que vê todas. Vale para administrador também. Na lista de usuários aparece "· só Correios, Azul". O pedido de outra transportadora continua podendo ser aberto pelo número ou pela etiqueta (por exemplo, na conferência).
 
+**Aviso de pedido novo no celular** (03/12/2026): só chega para quem tem a tela Separação ligada. O celular fica registrado no nome de quem entrou por último; quem toca em **Sair** (ou **Trocar de pessoa**) tira o celular da lista até alguém entrar de novo. **Celular compartilhado:** em Configurações (de cada aparelho), escolha depois de quanto tempo sem uso o celular pede o PIN de novo (Não pedir, 10 min, 30 min, 1 hora; no celular fixo no WMS começa em 30 min). Sem essa escolha, o celular não pede o PIN de novo enquanto o WMS estiver aberto nele.
+
 ## Brindes (Separação › Ajustes)
 
 Liga o texto do brinde que aparece na planilha (ex.: "espátula", "2x limpa-tela") ao SKU e à quantidade. Sem essa ligação, o brinde não baixa do estoque.
@@ -76,7 +78,7 @@ Liga o texto do brinde que aparece na planilha (ex.: "espátula", "2x limpa-tela
 - Pedidos que entram na separação: escolha as situações do Bling. Sem nenhuma marcada, nenhum pedido entra.
 - Buscar pedidos dos últimos N dias, com um valor para situações em andamento e outro para finalizadas.
 - Conferência na bancada: para qual situação o pedido vai depois de conferido, a URL e o token do script da planilha PEDIDOS, a URL e o token do script da **planilha das máquinas** (02/12/2026) e liga/desliga da DANFE simplificada. Para ligar a das máquinas: abra a planilha › Extensões › Apps Script, cole o arquivo `legado/planilha-maquinas/Codigo.gs` (as instruções estão no começo dele), rode `configurar`, publique como App da Web (acesso: qualquer pessoa) e cole a URL e o token aqui.
-- Avisos: depois de quantas horas avisar pedido atrasado (padrão 24), conta de serviço do Firebase (notificações no celular) e o botão **Mandar notificação de teste**.
+- Avisos: depois de quantas horas de expediente o pedido fica atrasado (padrão 24; seg–sex 8h–19h, sábado 8h–13h), conta de serviço do Firebase (notificações no celular) e o botão **Mandar notificação de teste**.
 
 ## Medidas (Produtos › Ajustes)
 

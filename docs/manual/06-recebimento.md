@@ -24,7 +24,7 @@ Cada bipe soma 1 (ou use − e +). A tela mostra falta e sobra em cada item. Bip
 
 ## 4. Guardar
 
-O WMS sugere o endereço principal do produto. Se ele não tem endereço, sugere a prateleira vazia mais perto no caminho. A quantidade guardada soma na quantidade daquele endereço. Caixa de película sem endereço próprio vai para o endereço do filme, contada em filmes.
+O WMS sugere o endereço principal do produto. Se ele não tem endereço, sugere a prateleira vazia mais perto no caminho. A quantidade guardada soma na quantidade daquele endereço. Caixa de película sem endereço próprio vai para o endereço do filme, contada em filmes. Prateleira que já tem outro produto: o WMS pergunta em que posição vai guardar (só as livres); cheia, recusa na hora (03/12/2026).
 
 ## 5. Dar entrada no Bling (admin)
 

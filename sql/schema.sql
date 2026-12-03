@@ -364,3 +364,16 @@ alter table impressoes add constraint impressoes_status_check check (status in (
 -- pegou, faltou, por, em, contar: [SKUs que vão para a contagem do dia (caixa de película: o filme)]}]. Pedido com falta e ainda não
 -- separado aparece como "Esperando produto" na lista da Separação.
 alter table separacoes add column if not exists faltas jsonb not null default '[]';
+-- Nota fiscal conferida antes da bancada (03/12/2026): ao abrir a conferência (ou quando o pedido fica separado) o WMS olha a nota
+-- no Bling e guarda aqui {estado: ok|sem|pendente|erro, numero, msg, em, dados (a DANFE simplificada já lida, usada no Concluir)}.
+alter table separacoes add column if not exists nota jsonb;
+-- Abrir um pedido só para olhar não prende mais (03/12/2026): ele passa para "separando" na 1ª linha separada. Os que ficaram
+-- "separando" só de abrir (nada separado e sem falta registrada) voltam para "a separar". Pode rodar de novo.
+update separacoes set status = 'ABERTO', usuario = '', iniciado_em = null
+ where status = 'SEPARANDO' and not saiu_sem_wms
+   and not exists (select 1 from jsonb_each_text(lidos) x where x.value ~ '^[0-9.]+$' and x.value::numeric > 0)
+   and faltas = '[]'::jsonb;
+-- Reserva leve ao abrir (03/12/2026): quem abre o pedido para separar fica com ele por 10 min (renova a cada linha separada).
+-- A lista mostra "Fulano abriu há N min" e o lote não marca sozinho os pedidos reservados por outra pessoa. O status não muda.
+alter table separacoes add column if not exists aberto_por text not null default '';
+alter table separacoes add column if not exists aberto_em timestamptz;

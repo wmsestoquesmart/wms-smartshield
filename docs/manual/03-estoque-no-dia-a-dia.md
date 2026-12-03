@@ -17,16 +17,18 @@ Serve para o que sai do estoque sem documento no Bling: uso interno, perda, demo
 3. Confirmar.
    - Do admin, vai direto para o Bling.
    - Do operador, fica pendente em Aprovações e só vai para o Bling quando um admin aprovar. Se for recusada, aparece como recusada.
+   - **Lançou errado?** (03/12/2026) Enquanto espera aprovação, a linha do histórico tem o botão **Cancelar** (só para quem lançou e para o admin). O WMS pede confirmação; cancelada, ela sai de Aprovações, aparece no histórico como "cancelado" (com quem e quando, ao parar o dedo/mouse em cima) e nada muda no estoque. Depois é só lançar de novo do jeito certo. Já aprovada (foi para o Bling) ou recusada não dá mais para cancelar.
+   - Em Aprovações, duas saídas (ou entradas) do mesmo produto, da mesma pessoa, no mesmo dia, ganham o aviso **Parece repetida**, para o admin não aprovar as duas e baixar em dobro.
    - Quem vê o saldo do Bling também vê quanto está livre. O que está reservado para pedidos de venda em aberto o Bling não deixa tirar.
    - Antes de aceitar a saída (de admin ou de operador), o WMS confere no Bling se a quantidade cabe no saldo livre (caixa: nos filmes). Se não cabe, a saída é recusada na hora e nada fica pendente. Quem não vê o saldo recebe só "O Bling não deixa tirar agora: há pedidos de venda reservando este produto." (sem números, por causa da contagem cega); quem vê o saldo recebe quantos estão livres.
 
 O histórico de saídas fica na própria tela (o admin vê o de todos, com quem fez). O botão **Filtros** do histórico escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha), ou **Escolher os dias…**, que abre um calendário: toque no primeiro dia e depois no último (os dois contam; para um dia só, toque duas vezes nele; até 1 ano; dia depois de hoje não dá). O botão passa a mostrar a faixa, como "23/11 a 02/12". A faixa de dias não fica guardada: ao abrir a tela de novo, volta o período de antes. Erro do Bling aparece como um X. Toque nele para ver o motivo (sem números para quem não vê o saldo) e o que fazer: o admin pode tentar de novo em Aprovações › Erros para resolver. Erro resolvido por fora aparece como "resolvido".
 
-Na caixa de película, a baixa cai nos filmes (caixas × filmes por caixa), porque a caixa é um kit virtual no Bling.
+Na caixa de película, a baixa cai nos filmes (caixas × filmes por caixa), porque a caixa não tem estoque próprio no Bling (é montada com os filmes). Na tela, desde 03/12/2026, o WMS diz assim: "A caixa não tem estoque próprio" / "Este conjunto não tem estoque próprio: escolha qual peça dele lançar", em vez de "estoque virtual", "kit" e "componente".
 
 ## Entrada rápida (operador)
 
-É a saída ao contrário: soma no estoque e espera a aprovação de um admin.
+É a saída ao contrário: soma no estoque e espera a aprovação de um admin. Enquanto espera, quem lançou pode **Cancelar** no histórico, como na saída.
 
 ## Entrada e saldo (admin)
 
@@ -48,7 +50,7 @@ A caixa de película mostra quantas caixas dá para montar com os filmes, e o fi
 - **Corrigir quantidade:** você informa o que contou. Vira uma contagem e vai para Aprovações; o Bling só muda quando o admin aprova.
 - **Nome no WMS** (só admin, 01/12/2026): troca o nome que aparece em todas as telas do WMS, para quando o nome do Bling é comprido e esconde o que importa (ex.: "Tapete - Grande" e "Tapete - Pequeno"). O cadastro do Bling não muda, e sincronizar os produtos não desfaz o nome. Apagar o nome e salvar volta ao nome do Bling.
 - **Dar saída:** abre a Saída rápida já com o produto (caixa cai no filme).
-- Kit não tem correção: há um botão para abrir o componente.
+- Conjunto (caixa ou kit) não tem correção: há um botão para abrir a peça (o filme ou o acessório que forma ele).
 
 ## Valores em reais
 

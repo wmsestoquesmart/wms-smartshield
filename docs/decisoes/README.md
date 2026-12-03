@@ -25,3 +25,4 @@ Os registros 0001 a 0012 foram escritos em 23/11/2026, depois das decisões, a p
 | [0017](0017-saida-de-operador-sempre-aprovada.md) | Saída rápida de operador sempre passa por Aprovações | Aceita |
 | [0018](0018-nota-e-etiqueta-pelo-pedido-da-maquina.md) | Com máquina de recorte, a nota e a etiqueta saem sempre pelo pedido da máquina | Aceita |
 | [0019](0019-extensao-do-checkout-aposentada.md) | Extensão do Checkout aposentada; a conferência é pelo celular | Aceita |
+| [0020](0020-atraso-em-horas-de-expediente.md) | Atraso em horas de expediente; abrir o pedido não prende | Proposta |

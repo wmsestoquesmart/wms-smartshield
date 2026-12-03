@@ -1,7 +1,7 @@
 // Servidor local para testar a tela: serve web/ e responde a API com Postgres local + Bling simulado
 import http from 'node:http'; import fs from 'node:fs'; import postgres from 'postgres';
 import { criarWms, tratar } from '../supabase/functions/wms/core.js'; import { colar } from '../scripts/colar.mjs'; import { fakeFetch } from './fakebling.mjs';
-const base = 'postgres://postgres@localhost:5433/';
+const base = `postgres://postgres@localhost:${process.env.WMS_PG_PORTA || 5433}/`;
 const a = postgres(base + 'postgres', { onnotice() {} }); await a.unsafe('drop database if exists wms_ui'); await a.unsafe('create database wms_ui'); await a.end();
 const sql = postgres(base + 'wms_ui', { max: 6, onnotice() {} });
 await sql.unsafe(fs.readFileSync(new URL('../sql/schema.sql', import.meta.url), 'utf8'));

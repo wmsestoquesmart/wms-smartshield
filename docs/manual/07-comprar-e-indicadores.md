@@ -12,6 +12,10 @@ A saída por dia é a maior entre três médias: a dos últimos 90 dias, a de 12
 
 A caminho são os pedidos de compra em aberto ou em andamento no Bling. Precisa do escopo "Pedidos de Compra" no app do Bling; sem ele, a caminho fica 0 e a tela avisa.
 
+**De quando são os números** (03/12/2026): o saldo, o que está a caminho e o ritmo vêm do cálculo automático (a cada 30 min), não da hora em que a tela abre. No alto do Comprar aparece "Saldos e ritmo lidos do Bling em 03/12 14:30", em amarelo quando passou de 3 horas; **Atualizar agora** lê tudo de novo no Bling (demora um pouco).
+
+**De onde veio o ritmo**: cada produto mostra as três médias por dia (90 dias, 12 meses e ano passado, esta só com 12 meses de histórico), com a usada em negrito, e diz qual foi ("ritmo pela média do mesmo período do ano passado"). Assim dá para ver se a sugestão está puxada por um pico antigo ou por uma venda grande fora do normal. No computador, as médias ficam embaixo do nome; no celular, no fim do card.
+
 **Prazos**: prazo de chegada 180 dias, folga 45 dias, intervalo entre compras 90 dias. O admin muda na engrenagem **Ajustes** no título do Comprar, onde também fica "Recalcular agora".
 
 **Cores**
@@ -53,7 +57,7 @@ Todos os blocos seguem a mesma ordem: primeiro a resposta em frase, com o númer
 
 - **Quatro números no alto**, cada um com o que conta escrito embaixo:
   - Pedidos separados: conta no dia em que a separação terminou, com a média por dia de trabalho e quantos itens de pedido foram pegos.
-  - Tempo por pedido, em média: de abrir o pedido até pegar o último item. Não conta a conferência na bancada. No lote, cada pedido conta o tempo da viagem toda. Pedido parado mais de 4 horas fica fora da média.
+  - Tempo por pedido, em média: de abrir o pedido até pegar o último item. A espera e a conferência na bancada estão no bloco Prazo. No lote, cada pedido conta o tempo da viagem toda. Pedido parado mais de 4 horas fica fora da média.
   - % das contagens que bateram com o Bling (verde/amarelo/vermelho pelos limites 90/70).
   - Produtos sem endereço, pela mesma regra da lista Endereços › Sem endereço: verde quando é 0, amarelo até 10, vermelho acima. Tocar abre a lista Sem endereço. Embaixo, quantas prateleiras têm produto.
 - **Uso do WMS**: mostra se os pedidos estão passando pela separação do WMS.
@@ -62,6 +66,13 @@ Todos os blocos seguem a mesma ordem: primeiro a resposta em frase, com o númer
   - Pedidos por dia: uma barra por dia, pelo dia em que o pedido **entrou** na separação, com as mesmas três cores. O gráfico começa no primeiro dia com pedido, e o aviso embaixo diz desde quando conta (o histórico começa em 26/11/2026: antes o WMS apagava os pedidos que saíam da lista).
   - Por transportadora: o % de cada uma (Correios, Azul, Shopee, Mercado Livre…) em destaque, com a barra e os números embaixo (pelo WMS, por fora, na lista).
   - Últimos que saíram por fora: número, cliente, transportadora e quando saiu. Pedido cancelado não conta.
+- **Prazo** (03/12/2026): se os pedidos saem a tempo. Conta pelo dia em que o pedido entrou na separação, em **horas de expediente** (segunda a sexta 8h–19h, sábado 8h–13h; domingo não conta), como o aviso de pedido atrasado, com o mesmo limite (padrão 24 h, em Separação › Ajustes).
+  - No alto, o % dos pedidos conferidos que saíram no prazo (conferidos na bancada antes do limite), com a cor de bom/atenção/ruim.
+  - Três quadros: No prazo (verde), Atrasados (vermelho: conferidos depois do limite, mais os ainda não conferidos que já passaram dele) e Da entrada à conferência (tempo médio, dividido em "até ficar separado" e "até ser conferido").
+  - Por dia: a barra de cada dia é o volume de pedidos que entraram, na cor da marca para os que saíram no prazo, vermelha para os atrasados e cinza para os que ainda estão no prazo sem conferir.
+  - Por transportadora: o % no prazo de cada uma, quantos pedidos, quantos atrasados e o tempo médio até conferir.
+  - Os que mais demoraram: os 10 pedidos com mais horas, com o cliente, a transportadora e em que etapa está.
+  - Pedido que saiu por fora no Bling (sem passar pelo WMS) não entra.
 - **Pedidos separados por dia**: a frase mostra a média de pedidos por dia de trabalho. O gráfico conta pelo dia em que a separação **terminou**, no horário de Brasília; por isso o número pode ser diferente do Uso do WMS, que conta pelo dia em que o pedido entrou. As barras são cinza, porque o número é neutro, nem bom nem ruim. A legenda explica: pedidos do dia, linha tracejada da média (com o valor), domingo ou feriado (listrado, barra clara) e hoje (mais escura, porque o dia ainda não acabou). Hoje não entra na média, senão puxaria a média para baixo de manhã; os pedidos de hoje aparecem na frase como "até agora". O período vai da 00:00 do primeiro dia até agora, em dias inteiros de Brasília. Só quando a separação pelo WMS começou dentro do período o gráfico começa no primeiro dia com pedido separado (no mínimo 7 dias na tela) e aparece "Começou em…"; um domingo ou dia sem pedido no começo do período não corta nada. No alto, "maior dia" traz o número e a data.
 - **A média por dia conta só dias de trabalho**: ficam fora os domingos, os feriados nacionais (Ano Novo, Carnaval, Sexta-feira Santa, Tiradentes, Dia do Trabalho, Corpus Christi, Independência, N. Sra. Aparecida, Finados, Proclamação da República, Consciência Negra e Natal) e os de Cianorte (Padroeira em 13/05 e aniversário da cidade em 26/07). O 19/12 do Paraná não é feriado (Lei 18.384/2014) e conta. O WMS calcula esses feriados sozinho, todo ano. Os pedidos desses dias continuam no total.
 - **Separação por pessoa**: a frase diz quanto do total fez a pessoa que mais separou ("65% dos pedidos foram separados por Eduardo") e se a separação depende de uma pessoa só (70% ou mais) ou está bem dividida. Cada pessoa tem o % dos pedidos do período (a barra é esse mesmo %), quantos pedidos, quantos itens pegou e o tempo médio por pedido. A mais rápida ganha a etiqueta verde "mais rápido". Pedido sem o nome de quem separou (de antes do login por pessoa) aparece no fim como "Sem nome", com um "?" no lugar da letra, e não conta como pessoa na frase nem no "mais rápido". Se for a maior parte, a frase diz "N% dos pedidos estão sem o nome de quem separou".

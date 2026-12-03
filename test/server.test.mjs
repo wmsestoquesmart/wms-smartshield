@@ -4,12 +4,12 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { criarWms, tratar } from '../supabase/functions/wms/core.js';
 
-const ADMIN_URL = 'postgres://postgres@localhost:5433/postgres';
+const ADMIN_URL = `postgres://postgres@localhost:${process.env.WMS_PG_PORTA || 5433}/postgres`;
 const adm0 = postgres(ADMIN_URL, { onnotice: () => {} });
 await adm0.unsafe('drop database if exists wms_teste');
 await adm0.unsafe('create database wms_teste');
 await adm0.end();
-const sql = postgres('postgres://postgres@localhost:5433/wms_teste', { max: 6, onnotice: () => {} });
+const sql = postgres(`postgres://postgres@localhost:${process.env.WMS_PG_PORTA || 5433}/wms_teste`, { max: 6, onnotice: () => {} });
 await sql.unsafe(fs.readFileSync(new URL('../sql/schema.sql', import.meta.url), 'utf8'));
 await sql.unsafe(fs.readFileSync(new URL('../sql/schema.sql', import.meta.url), 'utf8')); // rodar 2x não quebra
 const db = {
@@ -18,7 +18,12 @@ const db = {
 };
 
 import { B, fakeFetch } from './fakebling.mjs';
-const wms = criarWms({ db, fetch: fakeFetch, sleep: async () => {}, urlFuncao: 'https://x.supabase.co/functions/v1/wms', loteMs: 1 });
+// relógio do WMS: normalmente o de verdade; RELOGIO.f troca nos testes que dependem do horário (ex.: aviso só no expediente)
+const RELOGIO = { f: null };
+const wms = criarWms({ db, fetch: fakeFetch, sleep: async () => {}, urlFuncao: 'https://x.supabase.co/functions/v1/wms', loteMs: 1, agora: () => RELOGIO.f ? RELOGIO.f() : new Date() });
+// o último instante (agora ou antes) dentro do expediente (seg–sex 8h–19h, sábado 8h–13h; Brasília): o relógio anda junto com o de verdade
+const noExpTeste = ms => { const b = new Date(ms - 3 * 3600e3), d = b.getUTCDay(), h = b.getUTCHours(); return d >= 1 && d <= 5 ? h >= 8 && h < 19 : d === 6 ? h >= 8 && h < 13 : false; };
+const relogioNoExpediente = () => { let ms = Date.now(); while (!noExpTeste(ms)) ms -= 15 * 60e3; const desl = ms - Date.now(); return () => new Date(Date.now() + desl); };
 const http = async (method, qs, body) => {
   const res = await tratar(wms, new Request('https://x.supabase.co/functions/v1/wms' + (qs || ''), { method, body: body ? JSON.stringify(body) : undefined }));
   return res;
@@ -142,6 +147,36 @@ await t('motivo "Outro" exige observação; quantidade inválida barrada', async
 await t('histórico do operador (com data)', async () => {
   const h = ok(await api('minhasSaidas', {}, op.sessao)); assert.equal(h.length, 2); assert.equal(h[0].status, 'RECUSADO'); assert.equal(h[1].status, 'OK');
   assert.ok(!isNaN(new Date(h[0].data)), 'data chega como texto válido'); assert.equal(typeof h[0].quantidade, 'number');
+});
+await t('quem lançou cancela a saída/entrada que espera aprovação; repetida ganha aviso; aprovada não cancela', async () => {
+  const id = await idDe('CB-1-CC'), saldo0 = B.saldo[3];
+  await sql`update movimentos set status='RECUSADO' where status='PENDENTE'`; // começa sem nada esperando
+  ok(await api('saida', { produtoId: id, quantidade: 3, motivo: 'Uso interno' }, op.sessao));
+  ok(await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, op.sessao)); // errou e lançou de novo
+  let pend = ok(await api('pendentes', {}, adm.sessao)).filter(x => x.tipo === 'SAIDA');
+  assert.equal(pend.length, 2); assert.ok(pend.every(x => x.repetida), 'duas do mesmo produto, mesma pessoa, mesmo dia: "parece repetida"');
+  const h = ok(await api('minhasSaidas', { limite: 5 }, op.sessao)), errada = h.find(m => m.status === 'PENDENTE' && Number(m.quantidade) === 3);
+  assert.ok(errada && errada.id, 'o histórico traz o id para cancelar');
+  ok(await api('cancelarMov', { id: errada.id }, op.sessao));
+  assert.match((await api('cancelarMov', { id: errada.id }, op.sessao)).erro, /já foi cancelado/);
+  const m = (await sql`select status, resolvido_por, resolvido_em from movimentos where id=${errada.id}`)[0];
+  assert.equal(m.status, 'CANCELADO'); assert.equal(m.resolvido_por, 'Eduardo'); assert.ok(m.resolvido_em, 'com quem e quando');
+  pend = ok(await api('pendentes', {}, adm.sessao)).filter(x => x.tipo === 'SAIDA');
+  assert.equal(pend.length, 1, 'cancelada sai de Aprovações'); assert.ok(!pend[0].repetida);
+  assert.match((await api('decidir', { id: 'M' + errada.id, aprovar: true }, adm.sessao)).erro, /já foi decidido/, 'cancelada não pode ser aprovada');
+  assert.equal(ok(await api('minhasSaidas', { limite: 5 }, op.sessao)).find(x => x.id === errada.id).status, 'CANCELADO', 'aparece no histórico como cancelada');
+  // aprovada (foi para o Bling): não cancela mais
+  ok(await api('decidir', { id: pend[0].id, aprovar: true }, adm.sessao)); assert.equal(B.saldo[3], saldo0 - 1);
+  assert.match((await api('cancelarMov', { id: pend[0].id }, op.sessao)).erro, /já foi aprovado/);
+  // a pendente de outra pessoa: só um administrador cancela
+  ok(await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, adm.sessao)); // admin lança direto (não fica pendente)
+  assert.equal(ok(await api('entrada', { produtoId: id, quantidade: 2, motivo: 'Devolução de cliente' }, op.sessao)).pendente, true);
+  const ent = (await sql`select id from movimentos where tipo='ENTRADA' and status='PENDENTE' and usuario='Eduardo' order by id desc limit 1`)[0];
+  await sql`update movimentos set usuario='Outro' where id=${ent.id}`;
+  assert.match((await api('cancelarMov', { id: ent.id }, op.sessao)).erro, /Só quem lançou/);
+  ok(await api('cancelarMov', { id: 'M' + ent.id }, adm.sessao));
+  assert.equal(B.saldo[3], saldo0 - 2, 'cancelar não mexe no Bling');
+  B.saldo[3] = saldo0; await sql`update movimentos set status='RECUSADO' where status='PENDENTE'`; // volta o Bling simulado como estava (os testes seguintes contam com ele)
 });
 await t('brinde do Checkout: token, mapa, quantidade, idempotente', async () => {
   ok(await api('salvarBrindes', { lista: [{ texto: 'Plaquinha', codigo: 'PLAQUINHA', quantidade: 1 }, { texto: 'Kit carregador', codigo: 'CB-1-CC', quantidade: 1 }] }, adm.sessao));
@@ -276,7 +311,10 @@ await t('endereço: operador guarda produto; o primeiro vira principal, os outro
 });
 await t('endereço: conteúdo, excluir só vazio e tirar o principal promove o próximo', async () => {
   const hd = await pid('FPRCEL-HD'), cb = await pid('CB-1-CC');
-  ok(await api('vincularEndereco', { produtoId: cb, endereco: 'R1-LA-P1-1' }, op.sessao));
+  // 2º produto na prateleira: sem a posição, recusa na hora (antes guardava "inteira" e a separação travava depois)
+  assert.match((await api('vincularEndereco', { produtoId: cb, endereco: 'R1-LA-P1-1' }, op.sessao)).erro, /já tem FPRCEL-HD: escolha em que posição CB-1-CC fica .R1-LA-P1-1A, R1-LA-P1-1B./);
+  ok(await api('vincularEndereco', { produtoId: cb, endereco: 'R1-LA-P1-1A' }, op.sessao));
+  assert.deepEqual(ok(await api('conteudoEndereco', { endereco: 'R1-LA-P1-1' }, op.sessao)).produtos.map(p => [p.codigo, p.metade]), [['CB-1-CC', 'A'], ['FPRCEL-HD', 'B']], 'quem já estava lá foi para a outra metade');
   const c = ok(await api('conteudoEndereco', { endereco: 'R1-LA-P1-1' }, op.sessao));
   assert.deepEqual(c.produtos.map(p => [p.codigo, p.principal]), [['CB-1-CC', true], ['FPRCEL-HD', true]]);
   assert.deepEqual(c.produtos.find(p => p.codigo === 'FPRCEL-HD').outros.map(o => o.codigo), ['R1-LB-P2-3']);
@@ -299,7 +337,7 @@ await t('contagem do dia segue o caminho pelos endereços; sem endereço fica no
 });
 await t('endereço: metade esquerda/direita; o outro produto vai para a metade oposta', async () => {
   const cb = await pid('CB-1-CC'), lp = await pid('PLAQUINHA');
-  ok(await api('vincularEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1' }, op.sessao));
+  ok(await api('vincularEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1B' }, op.sessao));
   let c = ok(await api('metadeEndereco', { produtoId: cb, endereco: 'R1-LA-P1-1', metade: 'E' }, op.sessao));
   assert.deepEqual(c.produtos.map(p => [p.codigo, p.metade]).sort(), [['CB-1-CC', 'A'], ['PLAQUINHA', 'B']]);
   c = ok(await api('metadeEndereco', { produtoId: lp, endereco: 'R1-LA-P1-1', metade: 'E' }, op.sessao));
@@ -329,16 +367,45 @@ await t('endereço com até 8 posições (A a H): só o admin muda, cada posiç�
   ok(await api('vincularEndereco', { produtoId: lp, endereco: X + 'C' }, op.sessao));
   let c = ok(await api('conteudoEndereco', { endereco: X }, op.sessao));
   assert.deepEqual(c.produtos.map(p => [p.codigo, p.metade]).sort(), [['CB-1-CC', 'G'], ['PLAQUINHA', 'C']], 'a etiqueta com letra guarda na posição');
-  ok(await api('vincularEndereco', { produtoId: lt, endereco: X }, op.sessao));
+  assert.match((await api('vincularEndereco', { produtoId: lt, endereco: X }, op.sessao)).erro, /escolha em que posição FPRCEL-HD fica/, 'sem posição: recusa');
+  assert.match((await api('vincularEndereco', { produtoId: lt, endereco: X + 'C' }, op.sessao)).erro, /posição C .* já é de PLAQUINHA/, 'posição ocupada: recusa');
+  ok(await api('vincularEndereco', { produtoId: lt, endereco: X + 'A' }, op.sessao));
   c = ok(await api('metadeEndereco', { produtoId: lt, endereco: X, posicao: 'G' }, op.sessao));
-  assert.deepEqual(c.produtos.map(p => [p.codigo, p.metade]).sort(), [['CB-1-CC', ''], ['FPRCEL-HD', 'G'], ['PLAQUINHA', 'C']], 'quem estava na G fica sem posição (troca com a antiga)');
+  assert.deepEqual(c.produtos.map(p => [p.codigo, p.metade]).sort(), [['CB-1-CC', 'A'], ['FPRCEL-HD', 'G'], ['PLAQUINHA', 'C']], 'quem estava na G troca com a antiga posição de quem chegou');
   assert.match((await api('metadeEndereco', { produtoId: cb, endereco: X, posicao: 'Z' }, op.sessao)).erro, /inválida|Posição/);
   assert.match((await api('posicoesEndereco', { endereco: X, posicoes: 2 }, adm.sessao)).erro, /Tire antes da posição/);
   assert.equal(ok(await api('etiquetas', { rua: 1 }, op.sessao)).find(x => x.codigo === X).posicoes, 8, 'as etiquetas sabem quantas posições imprimir');
   const e = ok(await api('enderecos', {}, op.sessao)).find(x => x.codigo === X);
-  assert.equal(e.posicoes, 8); assert.equal(e.metades, 'CG');
+  assert.equal(e.posicoes, 8); assert.equal(e.metades, 'ACG');
   for (const id of [cb, lp, lt]) ok(await api('desvincularEndereco', { produtoId: id, endereco: X }, op.sessao));
   assert.equal(ok(await api('posicoesEndereco', { endereco: X, posicoes: 2 }, adm.sessao)).posicoes, 2);
+});
+await t('guardar o 2º produto: escolhe a posição dele e a de quem já estava lá; prateleira cheia recusa na hora', async () => {
+  const cb = await pid('CB-1-CC'), lp = await pid('PLAQUINHA'), lt = await pid('FPRCEL-HD'), lm = await pid('CXCELHD50');
+  const Y = (await sql`select e.codigo from enderecos e where not exists (select 1 from produto_enderecos pe where pe.endereco = e.codigo) order by e.codigo desc limit 1`)[0].codigo;
+  ok(await api('posicoesEndereco', { endereco: Y, posicoes: 3 }, adm.sessao));
+  ok(await api('vincularEndereco', { produtoId: cb, endereco: Y }, op.sessao)); // vazia: guarda inteira
+  // 3 posições e quem estava lá sem posição: precisa dizer onde ele está
+  assert.match((await api('vincularEndereco', { produtoId: lp, endereco: Y + 'A' }, op.sessao)).erro, /CB-1-CC já estava em .* sem posição/);
+  assert.match((await api('vincularEndereco', { produtoId: lp, endereco: Y + 'A', outrosPos: { [cb]: 'A' } }, op.sessao)).erro, /não está livre/);
+  ok(await api('vincularEndereco', { produtoId: lp, endereco: Y + 'A', outrosPos: { [cb]: 'C' } }, op.sessao));
+  let c = ok(await api('conteudoEndereco', { endereco: Y }, op.sessao));
+  assert.deepEqual(c.produtos.map(p => [p.codigo, p.metade]).sort(), [['CB-1-CC', 'C'], ['PLAQUINHA', 'A']]);
+  assert.ok(ok(await api('historicoEndereco', { endereco: Y }, op.sessao)).some(x => x.acao === 'POSICAO' && x.codigo === 'CB-1-CC' && /posição C/.test(x.obs)), 'a posição de quem já estava fica registrada');
+  ok(await api('vincularEndereco', { produtoId: lt, endereco: Y + 'B' }, op.sessao));
+  assert.match((await api('vincularEndereco', { produtoId: lm, endereco: Y + 'B' }, op.sessao)).erro, /está cheia: já tem 3 produtos/, 'cheia: recusa na hora');
+  // o mesmo produto de novo (mudar quantidade, principal) não pergunta nada
+  ok(await api('vincularEndereco', { produtoId: lt, endereco: Y, quantidade: 5 }, op.sessao));
+  // 2 posições: quem estava lá sem posição vai para a outra sozinho
+  ok(await api('posicoesEndereco', { endereco: Y, posicoes: 3 }, adm.sessao));
+  for (const id of [cb, lp, lt]) ok(await api('desvincularEndereco', { produtoId: id, endereco: Y }, op.sessao));
+  ok(await api('posicoesEndereco', { endereco: Y, posicoes: 2 }, adm.sessao));
+  ok(await api('vincularEndereco', { produtoId: cb, endereco: Y }, op.sessao));
+  ok(await api('vincularEndereco', { produtoId: lp, endereco: Y + 'B' }, op.sessao));
+  c = ok(await api('conteudoEndereco', { endereco: Y }, op.sessao));
+  assert.deepEqual(c.produtos.map(p => [p.codigo, p.metade]).sort(), [['CB-1-CC', 'A'], ['PLAQUINHA', 'B']]);
+  assert.match((await api('vincularEndereco', { produtoId: lt, endereco: Y + 'A' }, op.sessao)).erro, /está cheia/);
+  for (const id of [cb, lp]) ok(await api('desvincularEndereco', { produtoId: id, endereco: Y }, op.sessao));
 });
 await t('separação: sem permissão de pedidos no Bling, explica o que fazer', async () => {
   B.semPermissaoPedidos = true;
@@ -366,7 +433,8 @@ await t('separação: admin escolhe as situações; puxa só os pedidos delas e 
   assert.ok(B.listasPedidos.some(p => p.endsWith('idsSituacoes[]=6&dataInicial=' + d15)), 'em andamento: 15 dias, em consulta separada');
   ok(await api('salvarSituacoes', { ids: ['6'] }, adm.sessao));
   const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao));
-  assert.equal(p.status, 'SEPARANDO');
+  assert.equal(p.status, 'ABERTO', 'abrir só para olhar não prende o pedido');
+  assert.deepEqual((await sql`select usuario, iniciado_em from separacoes where pedido_id='501'`).map(r => [r.usuario, r.iniciado_em]), [['', null]]);
   assert.equal(p.transportadora, 'Correios · SEDEX', 'transportadora e serviço do Bling');
   assert.equal(l.pedidos.find(x => x.id === '502').transportadora, '', 'sem transporte no Bling e sem planilha: vazio');
   assert.deepEqual(p.linhas.map(x => [x.codigo, x.qtd]), [['CB-1-CC', 2], ['CXCELHD50', 1]], 'caixa de película aparece como caixa (não vira 50 filmes); ordem do caminho');
@@ -378,7 +446,7 @@ await t('separação: admin escolhe as situações; puxa só os pedidos delas e 
 await t('separação: só aceita a etiqueta do endereço certo e o produto certo (metade avisada)', async () => {
   const p = ok(await api('abrirSeparacao', { pedidoId: '501' }, op.sessao)), cabo = p.linhas.find(x => x.codigo === 'CB-1-CC');
   const plq = await pid('PLAQUINHA');
-  ok(await api('vincularEndereco', { produtoId: plq, endereco: 'R1-LA-P1-1' }, op.sessao));
+  ok(await api('vincularEndereco', { produtoId: plq, endereco: 'R1-LA-P1-1B' }, op.sessao));
   ok(await api('metadeEndereco', { produtoId: cabo.produtoId, endereco: 'R1-LA-P1-1', metade: 'E' }, op.sessao));
   const sep = d => api('separarLinha', { pedidoId: '501', chave: cabo.chave, qtd: 2, ...d }, op.sessao);
   assert.match((await sep({ endereco: '', produto: 'CB-1-CC' })).erro, /Bipe a etiqueta/);
@@ -480,8 +548,16 @@ await t('saldo do Bling zerado tira o produto de todos os endereços (kit pelo s
   assert.match((await api('liberarSemSaldo', {}, op.sessao)).erro, /administradores/);
   assert.equal(ok(await api('liberarSemSaldo', {}, adm.sessao)).liberados.length, 0, 'guardado há pouco (ex.: recebimento antes da entrada no Bling) não sai');
   await sql.unsafe("update endereco_historico set data = data - interval '2 days'");
+  // prévia (a tela mostra a lista antes de confirmar): diz o que sairia e não tira nada
+  const pv = ok(await api('liberarSemSaldo', { simular: true }, adm.sessao));
+  assert.equal(pv.simular, true); assert.deepEqual(pv.liberados.map(x => x.codigo).sort(), ['CXCELHD50', 'PLAQUINHA']);
+  assert.ok(pv.liberados.every(x => x.nome && x.enderecos.length), 'com nome e endereços');
+  assert.ok(ok(await api('conteudoEndereco', { endereco: 'R1-LA-P2-2' }, op.sessao)).produtos.some(p => String(p.id) === String(plq)), 'a prévia não tirou');
+  // confirmação com a lista da prévia: só tira o que o admin viu (outro que zerou depois fica para a próxima vez)
+  const r0 = ok(await api('liberarSemSaldo', { so: ['PLAQUINHA'] }, adm.sessao));
+  assert.deepEqual(r0.liberados.map(x => x.codigo), ['PLAQUINHA'], 'só o que estava na prévia confirmada');
   const r = ok(await api('liberarSemSaldo', {}, adm.sessao));
-  assert.deepEqual(r.liberados.map(x => x.codigo).sort(), ['CXCELHD50', 'PLAQUINHA']);
+  assert.deepEqual(r.liberados.map(x => x.codigo).sort(), ['CXCELHD50']);
   assert.ok(ok(await api('conteudoEndereco', { endereco: 'R1-LB-P2-3' }, op.sessao)).produtos.length, 'FPRCEL-HD (49 em saldo) continua');
   B.saldo[4] = antes[4]; B.saldo[2] = antes[2];
 });
@@ -510,7 +586,7 @@ await t('entrada e acerto de saldo (admin): lança no Bling e registra; kit entr
   // kit virtual: sem acerto; entrada cai nos componentes
   const sk = ok(await api('saldoProduto', { produtoId: kit }, adm.sessao));
   assert.equal(sk.kit, true); assert.equal(sk.saldo, Math.floor(B.saldo[2] / 50)); assert.equal(sk.componentes[0].saldo, B.saldo[2]); assert.equal(sk.componentes[0].id, '2');
-  assert.match((await api('acertarSaldo', { produtoId: kit, saldo: 3 }, adm.sessao)).erro, /componentes/);
+  assert.match((await api('acertarSaldo', { produtoId: kit, saldo: 3 }, adm.sessao)).erro, /não tem saldo próprio/);
   const f0 = B.saldo[2];
   ok(await api('entrada', { produtoId: kit, quantidade: 2, motivo: 'Produção / montagem' }, adm.sessao));
   assert.equal(B.saldo[2], f0 + 100);
@@ -753,12 +829,108 @@ await t('situação no Bling: sem transição para a escolhida, vai para "Verifi
 await t('separado e não conferido fica na Separação depois de 24 h, marcado como atrasado', async () => {
   B.pedidos[515] = { id: 515, numero: 1015, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Loja Esquecida' }, situacao: { id: 6 }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
   ok(await api('separacao', { atualizar: true }, op.sessao));
-  await sql`update separacoes set status='SEPARADO', separado_em=now() - interval '3 days', criado_em=now() - interval '3 days' where pedido_id='515'`;
+  await sql`update separacoes set status='SEPARADO', separado_em=now() - interval '10 days', criado_em=now() - interval '10 days' where pedido_id='515'`;
   const p = ok(await api('separacao', {}, op.sessao)).pedidos.find(x => x.id === '515');
-  assert.ok(p, 'continua na lista'); assert.equal(p.atrasado, true); assert.ok(p.horas >= 71);
+  assert.ok(p, 'continua na lista'); assert.equal(p.atrasado, true); assert.ok(p.horas >= 60 && p.horas < 100, 'horas de expediente (10 dias corridos = uns 8 dias úteis): ' + p.horas);
   await sql`update separacoes set conferido_em=now() where pedido_id='515'`;
   assert.ok(!ok(await api('separacao', {}, op.sessao)).pedidos.some(x => x.id === '515'), 'conferido (separado há mais de 24 h): sai do bloco');
   delete B.pedidos[515]; await sql`delete from separacoes where pedido_id='515'`;
+});
+await t('atraso conta só horas de expediente (seg–sex 8h–19h, sábado 8h–13h, domingo não)', async () => {
+  // "agora" = segunda 30/11/2026 às 9h de Brasília (12h UTC)
+  const wms3 = criarWms({ db, fetch: fakeFetch, sleep: async () => {}, urlFuncao: 'https://x.supabase.co/functions/v1/wms', agora: () => new Date('2026-11-30T12:00:00Z') });
+  const api3 = async (acao, dados) => (await (await tratar(wms3, new Request('https://x.supabase.co/functions/v1/wms', { method: 'POST', body: JSON.stringify({ acao, dados, sessao: op.sessao }) }))).json());
+  const it = [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }];
+  B.pedidos[591] = { id: 591, numero: 1091, numeroLoja: '', data: '2026-11-27', contato: { nome: 'Loja da Sexta' }, situacao: { id: 6 }, itens: it };
+  B.pedidos[592] = { id: 592, numero: 1092, numeroLoja: '', data: '2026-11-25', contato: { nome: 'Loja da Quarta' }, situacao: { id: 6 }, itens: it };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  await sql`update config set valor='24' where chave='ATRASO_HORAS'`; await sql`insert into config(chave, valor) select 'ATRASO_HORAS', '24' where not exists (select 1 from config where chave='ATRASO_HORAS')`;
+  // sexta 17h: 2 h na sexta + 5 h no sábado + 0 no domingo + 1 h na segunda = 8 h (61 h corridas): não está atrasado
+  await sql`update separacoes set criado_em='2026-11-27T20:00:00Z' where pedido_id='591'`;
+  // quarta 8h: 11 + 11 + 11 + 5 + 0 + 1 = 39 h de expediente
+  await sql`update separacoes set criado_em='2026-11-25T11:00:00Z' where pedido_id='592'`;
+  const l = ok(await api3('separacao', {})).pedidos;
+  const sx = l.find(x => x.id === '591'), qa = l.find(x => x.id === '592');
+  assert.equal(sx.horas, 8); assert.equal(sx.atrasado, false, 'sexta à tarde não vira atrasado no fim de semana');
+  assert.equal(qa.horas, 39); assert.equal(qa.atrasado, true);
+  const a = ok(await api3('atrasados', {}));
+  assert.ok(a.pedidos.some(x => x.id === '592' && x.horas === 39)); assert.ok(!a.pedidos.some(x => x.id === '591'), 'atrasados: só quem passou do limite em horas de expediente');
+  for (const id of [591, 592]) delete B.pedidos[id]; await sql`delete from separacoes where pedido_id in ('591','592')`;
+});
+await t('abrir pedido ou lote só para olhar não prende; a 1ª linha separada passa para o nome de quem separa', async () => {
+  const it = [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }];
+  B.pedidos[593] = { id: 593, numero: 1093, numeroLoja: '', data: '2026-11-30', contato: { nome: 'Loja Olhada A' }, situacao: { id: 6 }, itens: it };
+  B.pedidos[594] = { id: 594, numero: 1094, numeroLoja: '', data: '2026-11-30', contato: { nome: 'Loja Olhada B' }, situacao: { id: 6 }, itens: it };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const st = async () => (await sql`select pedido_id, status, usuario, iniciado_em from separacoes where pedido_id in ('593','594') order by pedido_id`).map(r => [r.pedido_id, r.status, r.usuario, r.iniciado_em ? new Date(r.iniciado_em).toISOString() : null]);
+  const p = ok(await api('abrirSeparacao', { pedidoId: '593' }, op.sessao));
+  assert.equal(p.status, 'ABERTO');
+  const L = ok(await api('abrirLote', { pedidoIds: ['593', '594'] }, op.sessao));
+  assert.ok(L.inicio, 'o lote devolve o início da viagem');
+  assert.deepEqual(await st(), [['593', 'ABERTO', '', null], ['594', 'ABERTO', '', null]], 'abrir o lote e desistir não prende nenhum pedido');
+  const l0 = L.linhas[0], end = l0.enderecos.length ? { endereco: l0.enderecos[0].completo } : { semEndereco: true };
+  ok(await api('separarLote', { pedidoIds: ['593', '594'], chave: l0.chave, qtd: 1, inicio: L.inicio, ...end }, op.sessao));
+  let s1 = await st();
+  assert.deepEqual(s1.map(x => x.slice(0, 3)), [['593', 'SEPARADO', 'Eduardo'], ['594', 'ABERTO', '']], 'só o pedido que recebeu a parte passa a ser de quem separa');
+  assert.equal(s1[0][3], new Date(L.inicio).toISOString());
+  const L2 = ok(await api('separarLote', { pedidoIds: ['593', '594'], chave: l0.chave, qtd: 2, inicio: L.inicio, ...end }, op.sessao));
+  s1 = await st();
+  assert.equal(s1[1][3], s1[0][3], 'o mesmo início em todos os pedidos da viagem (o indicador reconhece o lote)');
+  assert.ok(L2.pedidos.every(x => 'usuario' in x), 'o lote diz quem está com cada pedido (a tela pergunta antes de assumir)');
+  // pedido de outra pessoa: abrir não muda o dono (a tela pergunta "Fulano está separando. Assumir?")
+  await sql`update separacoes set status='SEPARANDO', usuario='Eduardo', lidos='{}'::jsonb where pedido_id='594'`;
+  const pa = ok(await api('abrirSeparacao', { pedidoId: '594' }, adm.sessao));
+  assert.equal(pa.status, 'SEPARANDO'); assert.equal(pa.usuario, 'Eduardo', 'abrir não troca o dono');
+  // reserva leve ao abrir: quem abre para separar fica com o pedido por 10 min; o outro é avisado e o lote não toma a reserva
+  await sql`update separacoes set status='ABERTO', usuario='', aberto_por='', aberto_em=null where pedido_id='594'`;
+  const aberto = async () => (await sql`select aberto_por from separacoes where pedido_id='594'`)[0].aberto_por;
+  assert.ok(!ok(await api('abrirSeparacao', { pedidoId: '594', reservar: true }, op.sessao)).reservadoPor, 'ninguém tinha aberto');
+  assert.equal(await aberto(), 'Eduardo');
+  const r2 = ok(await api('abrirSeparacao', { pedidoId: '594', reservar: true }, adm.sessao));
+  assert.equal(r2.reservadoPor, 'Eduardo'); assert.equal(r2.reservadoMin, 0); assert.equal(r2.status, 'ABERTO', 'o status não muda');
+  assert.equal(await aberto(), 'Eduardo', 'o segundo não toma a reserva sem assumir');
+  assert.equal(ok(await api('separacao', {}, adm.sessao)).pedidos.find(x => x.id === '594').abertoPor, 'Eduardo', 'a lista mostra quem abriu');
+  assert.deepEqual(ok(await api('abrirLote', { pedidoIds: ['594'], reservar: true }, adm.sessao)).reservados.map(x => x.por), ['Eduardo'], 'o lote avisa');
+  ok(await api('reservarSeparacao', { pedidoIds: ['594'] }, adm.sessao));
+  assert.notEqual(await aberto(), 'Eduardo', 'assumiu');
+  await sql`update separacoes set aberto_em = now() - interval '11 minutes' where pedido_id='594'`;
+  assert.equal(ok(await api('separacao', {}, op.sessao)).pedidos.find(x => x.id === '594').abertoPor, '', 'depois de 10 min a reserva vence');
+  assert.ok(!ok(await api('abrirSeparacao', { pedidoId: '594', reservar: true }, op.sessao)).reservadoPor);
+  assert.equal(await aberto(), 'Eduardo');
+  for (const id of [593, 594]) delete B.pedidos[id]; await sql`delete from separacoes where pedido_id in ('593','594')`;
+});
+await t('nota do pedido olhada antes da bancada: sem nota, não autorizada e autorizada (a DANFE fica guardada para o Concluir)', async () => {
+  B.pedidos[595] = { id: 595, numero: 1095, numeroLoja: '', data: '2026-11-30', contato: { nome: 'Loja da Nota' }, situacao: { id: 6 }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const velho = s => sql`update separacoes set nota = jsonb_set(nota, '{em}', to_jsonb((now() - make_interval(secs => ${s}))::text)) where pedido_id='595'`;
+  let n = ok(await api('notaDoPedido', { pedidoId: '595' }, op.sessao));
+  assert.equal(n.estado, 'sem');
+  let c0 = B.calls; n = ok(await api('notaDoPedido', { pedidoId: '595' }, op.sessao));
+  assert.equal(n.estado, 'sem'); assert.equal(B.calls, c0, 'guardado no pedido: não pergunta ao Bling de novo antes de 1 min');
+  B.pedidos[595].notaFiscal = { id: 9002 };
+  await velho(20); c0 = B.calls; ok(await api('notaDoPedido', { pedidoId: '595' }, op.sessao)); assert.equal(B.calls, c0, 'sem forçar: espera 1 min');
+  n = ok(await api('notaDoPedido', { pedidoId: '595', forcar: true }, op.sessao));
+  assert.equal(n.estado, 'pendente'); assert.equal(n.numero, '000124'); assert.match(n.msg, /não foi autorizada/);
+  B.pedidos[595].notaFiscal = { id: 9001 }; await velho(120);
+  n = ok(await api('notaDoPedido', { pedidoId: '595' }, op.sessao));
+  assert.equal(n.estado, 'ok'); assert.equal(n.numero, '123'); assert.ok(!('dados' in n), 'a tela não recebe a DANFE inteira');
+  // Bling fora do ar: não vira aviso de nota (estado erro, a tela não mostra nada)
+  await velho(3600); B.semEscopoNfe = true;
+  assert.equal(ok(await api('notaDoPedido', { pedidoId: '595' }, op.sessao)).estado, 'erro');
+  // nota autorizada olhada há pouco: o Concluir usa a DANFE guardada (aqui o Bling recusaria as notas)
+  B.semEscopoNfe = false; await velho(120); ok(await api('notaDoPedido', { pedidoId: '595' }, op.sessao)); B.semEscopoNfe = true;
+  await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id='595'`;
+  const f = ok(await api('finalizarPedido', { pedidoId: '595', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.equal(f.danfe, true, 'DANFE saiu com o que já estava guardado: ' + f.avisos.join(' | '));
+  // a nota do pedido mudou depois de olhada (cancelada e emitida outra): o Concluir não usa a DANFE guardada
+  await sql`delete from impressoes where pedido_id='595'`;
+  await sql`update separacoes set conferido_em=null, conferido_por='', pendencias='[]'::jsonb where pedido_id='595'`;
+  await velho(120); B.semEscopoNfe = false; ok(await api('notaDoPedido', { pedidoId: '595' }, op.sessao)); B.semEscopoNfe = true;
+  B.pedidos[595].notaFiscal = { id: 9002 };
+  const f2 = ok(await api('finalizarPedido', { pedidoId: '595', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.notEqual(f2.danfe, true, 'nota trocada: não imprime a DANFE da nota antiga');
+  B.semEscopoNfe = false;
+  await sql`delete from impressoes where pedido_id='595'`; delete B.pedidos[595]; await sql`delete from separacoes where pedido_id='595'`;
 });
 await t('reabrir: devolve só o que o pedido levou; pedido conferido e produto tirado à mão não voltam', async () => {
   const cb = await pid('CB-1-CC');
@@ -1033,20 +1205,57 @@ await t('busca automática (cron) e aviso de pedido novo no celular pelo Firebas
   B.pedidos[502].transporte = { contato: { nome: 'Cell Center' }, volumes: [{ id: 9, servico: 'Shopee Xpress' }] }; // Shopee: cliente no lugar da transportadora
   B.fcm = [];
   await sql`insert into dispositivos(token, usuario, usuario_id) values('CELULAR-DE-QUEM-SAIU-abcdefghijkl', 'Saiu da empresa', 'nao-existe')`; // ficou de antes da correção
+  // fora do expediente (domingo 10h de Brasília): não toca e não perde o pedido
+  RELOGIO.f = () => new Date('2026-11-29T13:00:00Z');
+  const rDom = await cron('TOKEN-DO-CRON-0123456789');
+  assert.equal(rDom.avisos, 0, 'domingo não avisa'); assert.equal(B.fcm.length, 0);
+  assert.equal((await sql`select avisado from separacoes where pedido_id='502'`)[0].avisado, false, 'fica guardado para avisar no expediente');
+  await sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`;
+  RELOGIO.f = relogioNoExpediente();
   const r = await cron('TOKEN-DO-CRON-0123456789');
   assert.equal(r.ok, true); assert.equal(r.avisos, 1, 'avisou o pedido novo: ' + JSON.stringify(r));
   assert.equal(B.fcm.length, 1); const m = B.fcm[0];
   assert.equal(m.projeto, 'wms-smart'); assert.equal(m.token, 'TOKEN-CELULAR-1-abcdefghijkl');
+  // Shopee não fica na planilha PEDIDOS: o brinde não é procurado lá (mesmo com o nome de um lojista que tem brinde)
+  { const cli = (await sql`select cliente from separacoes where pedido_id='502'`)[0].cliente;
+    await sql`update separacoes set cliente='Loja do João' where pedido_id='502'`;
+    const bp = ok(await api('brindeDoPedido', { pedidoId: '502' }, op.sessao));
+    assert.equal(bp.marketplace, true); assert.equal(bp.brindes, ''); assert.equal(bp.maquina, null);
+    await sql`update separacoes set cliente=${cli} where pedido_id='502'`; }
   assert.match(m.notification.title, /Pedido novo #1002/); assert.match(m.notification.body, /Cell Center/);
-  assert.equal(m.data.tela, 'separar');
+  assert.equal(m.data.tela, 'separar'); assert.equal(m.data.pedidoId, '502', 'tocar abre o pedido');
   assert.equal((await sql`select transportadora from separacoes where pedido_id='502'`)[0].transportadora, 'Shopee', 'o nome do cliente não vira transportadora (e a Shopee aparece só como Shopee)'); assert.equal(m.android.notification.channel_id, 'pedidos');
   assert.equal((await sql`select count(*)::int n from dispositivos where token like 'MORTO%'`)[0].n, 0, 'celular que desinstalou sai da lista');
   const r2 = await cron('TOKEN-DO-CRON-0123456789');
   assert.equal(r2.avisos, 0, 'não avisa de novo'); assert.equal(B.fcm.length, 1);
   assert.match(r2.pulou || '', /menos de 1 min/, 'acabou de buscar: não chama o Bling de novo');
+  // vários pedidos guardados fora do expediente saem num aviso só, sem pedido (abre a lista)
+  await sql`update separacoes set avisado=false where pedido_id in ('502', (select pedido_id from separacoes where pedido_id<>'502' and status<>'SEPARADO' and not saiu_sem_wms order by numero limit 1))`;
+  const nAvisar = (await sql`select count(*)::int n from separacoes where not avisado and status<>'SEPARADO' and not saiu_sem_wms`)[0].n;
+  RELOGIO.f = () => new Date('2026-11-29T13:00:00Z'); assert.equal((await cron('TOKEN-DO-CRON-0123456789')).avisos, 0);
+  RELOGIO.f = relogioNoExpediente(); await sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`;
+  B.fcm = []; const r3 = await cron('TOKEN-DO-CRON-0123456789');
+  assert.equal(r3.avisos, 1, 'um aviso só'); assert.equal(B.fcm[0].data.pedidoId, '');
+  if (nAvisar > 1) assert.match(B.fcm[0].notification.title, new RegExp(nAvisar + ' pedidos novos'));
+  assert.equal((await sql`select count(*)::int n from separacoes where not avisado and status<>'SEPARADO' and not saiu_sem_wms`)[0].n, 0, 'nenhum ficou sem aviso');
+  // quem não tem a tela Separação não recebe o aviso de pedido novo (03/12/2026)
+  { const opId = op.usuario.id, permAntes = (await sql`select permissoes from usuarios where id=${opId}`)[0].permissoes;
+    await sql`update usuarios set permissoes='["saida"]'::jsonb where id=${opId}`;
+    await sql`update separacoes set avisado=false where pedido_id='502'`; await sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`;
+    B.fcm = []; await cron('TOKEN-DO-CRON-0123456789');
+    assert.equal(B.fcm.length, 0, 'sem a tela Separação: não toca no celular dele');
+    assert.equal((await sql`select avisado from separacoes where pedido_id='502'`)[0].avisado, true);
+    await sql`update usuarios set permissoes=${permAntes === null ? null : sql.json(permAntes)} where id=${opId}`; }
+  RELOGIO.f = null;
   // teste pela Administração
   const tt = ok(await api('testarNotificacao', {}, adm.sessao)); assert.equal(tt.enviados, 1);
   assert.match((await api('testarNotificacao', {}, op.sessao)).erro, /administradores/);
+  // Sair no celular: o aparelho sai da lista (só o de quem está saindo)
+  assert.equal(ok(await api('sairDispositivo', { token: 'TOKEN-CELULAR-1-abcdefghijkl' }, adm.sessao)).removidos, 0, 'o admin não tira o celular de outra pessoa por aqui');
+  assert.equal(ok(await api('sairDispositivo', { token: 'TOKEN-CELULAR-1-abcdefghijkl' }, op.sessao)).removidos, 1);
+  assert.equal((await sql`select count(*)::int n from dispositivos where token='TOKEN-CELULAR-1-abcdefghijkl'`)[0].n, 0, 'saiu: não recebe mais');
+  assert.match((await api('testarNotificacao', {}, adm.sessao)).erro, /Nenhum celular/);
+  ok(await api('registrarDispositivo', { token: 'TOKEN-CELULAR-1-abcdefghijkl', aparelho: 'Android' }, op.sessao)); // entrou de novo: volta
   ok(await api('salvarConfig', { fcmDesligar: true }, adm.sessao));
   assert.equal(ok(await api('config', {}, adm.sessao)).fcmProjeto, '');
 });
@@ -1076,10 +1285,28 @@ await t('indicadores: faixa de dias escolhida (de, ate), inclusive, sem passar d
   assert.match((await api('indicadores', { de: dia(-400), ate: hoje }, adm.sessao)).erro, /1 ano/);
   assert.match((await api('indicadores', { de: "2026-01-01'; drop table x;--", ate: hoje }, adm.sessao)).erro, /inválidas/);
 });
+await t('indicadores: prazo (no prazo × atrasados em horas de expediente, tempo da entrada à conferência)', async () => {
+  const lim0 = await cfg('ATRASO_HORAS');
+  ok(await api('salvarSituacoes', { ids: JSON.parse((await cfg('SEP_SITUACOES')) || '[]'), atrasoHoras: 24 }, adm.sessao));
+  // uma segunda-feira de uns 2 meses atrás (dia de Brasília)
+  let seg = new Date(Date.now() - 60 * 864e5); while (seg.getUTCDay() !== 1) seg = new Date(seg.getTime() - 864e5);
+  const d0 = seg.toISOString().slice(0, 10), d2 = new Date(seg.getTime() + 2 * 864e5).toISOString().slice(0, 10), h = (d, hh) => `${d}T${hh}:00:00-03:00`;
+  await sql`insert into separacoes(pedido_id, numero, cliente, status, transportadora, criado_em, separado_em, conferido_em) values
+    ('PZ1', '9901', 'Cliente A', 'SEPARADO', 'Correios · PAC', ${h(d0, '09')}, ${h(d0, '10')}, ${h(d0, '11')}),
+    ('PZ2', '9902', 'Cliente B', 'SEPARADO', 'Correios · PAC', ${h(d0, '09')}, ${h(d0, '12')}, ${h(d2, '15')})`;
+  const pz = ok(await api('indicadores', { de: d0, ate: d0 }, adm.sessao)).prazo;
+  assert.equal(pz.limiteHoras, 24); assert.equal(pz.entraram, 2); assert.equal(pz.conferidos, 2);
+  assert.equal(pz.noPrazo, 1, 'conferido em 2 h'); assert.equal(pz.atrasados, 1, '10 h na segunda + 11 h na terça + 7 h na quarta = 28 h de expediente');
+  assert.equal(pz.horasTotal, 15, 'média de 2 h e 28 h'); assert.equal(pz.horasSeparar, 2, 'entrada → separado: 1 h e 3 h');
+  assert.equal(pz.porDia.length, 1); assert.equal(pz.porDia[0].dia, d0); assert.equal(pz.porTransp[0].transportadora, 'Correios');
+  assert.deepEqual(pz.demorados.map(x => x.numero), ['9902']); assert.equal(pz.demorados[0].horas, 28);
+  await sql`delete from separacoes where pedido_id in ('PZ1','PZ2')`;
+  if (lim0) await sql`update config set valor=${lim0} where chave='ATRASO_HORAS'`;
+});
 await t('pedidos atrasados: não conferidos há mais que o limite; o que saiu da lista no Bling não conta', async () => {
   await sql`insert into separacoes(pedido_id, numero, cliente, data, status, criado_em) values
-    ('A1','9001','Atrasado Um', (now() - interval '3 days')::date, 'ABERTO', now() - interval '3 days'),
-    ('A2','9002','Separado Velho', (now() - interval '2 days')::date, 'SEPARADO', now() - interval '2 days'),
+    ('A1','9001','Atrasado Um', (now() - interval '6 days')::date, 'ABERTO', now() - interval '6 days'),
+    ('A2','9002','Separado Velho', (now() - interval '5 days')::date, 'SEPARADO', now() - interval '5 days'), -- 5 dias corridos: sempre mais de 24 h de expediente
     ('A3','9003','Já foi no Bling', (now() - interval '2 days')::date, 'SEPARADO', now() - interval '2 days'),
     ('A4','9004','Novo', now()::date, 'ABERTO', now()),
     ('A5','9005','Venda antiga que acabou de entrar', (now() - interval '10 days')::date, 'ABERTO', now() - interval '2 hours')`;
@@ -1112,6 +1339,10 @@ await t('comprar: 12 meses de vendas (kit vira filmes, cancelado não conta), a 
   const soma = cod => Object.values(B.pedidos).filter(p => p.situacao.id !== 12).flatMap(p => p.itens || []).filter(i => i.codigo === cod).reduce((s, i) => s + i.quantidade, 0);
   const cabo = r.produtos.find(x => x.codigo === 'CB-1-CC');
   assert.ok(Math.abs(cabo.porDia - soma('CB-1-CC') / 90) < 1e-9, 'ritmo = maior média (90 dias)');
+  // a tela mostra de onde veio o ritmo: as três médias e qual foi a usada, e de quando são os saldos
+  assert.equal(cabo.fonte, '90'); assert.ok(Math.abs(cabo.m90 - cabo.porDia) < 1e-9); assert.ok(cabo.m365 <= cabo.m90);
+  assert.ok(cabo.mSaz === null || cabo.mSaz <= cabo.m90, 'sazonal só com 12 meses completos');
+  assert.ok(r.saldosEm && Date.now() - new Date(r.saldosEm) < 60e3, 'hora em que os saldos foram lidos do Bling');
   assert.equal(cabo.saldo, B.saldo[3]); assert.ok(Math.abs(cabo.dias - B.saldo[3] / cabo.porDia) < 1e-6);
   assert.equal(cabo.caminho, 0);
   assert.equal(cabo.sugestao, Math.max(0, Math.ceil(cabo.porDia * (180 + 45 + 90) - B.saldo[3])), 'sugestão = ritmo × (prazo + folga + intervalo) − saldo');
@@ -1167,7 +1398,7 @@ await t('aba Produtos: quantidade do Bling (kit pelo componente) e correção va
   assert.equal(c.codigo, 'CB-1-CC'); assert.match(c.obs, /aba Produtos · contei/); assert.equal((await sql`select count(*)::int n from contagens where status='PENDENTE'`)[0].n, antes + 1);
   assert.ok(ok(await api('pendentes', {}, adm.sessao)).some(x => x.id === c.id), 'aparece em Aprovações');
   assert.equal(ok(await api('corrigirQuantidade', { produtoId: cabo.id, quantidade: B.saldo[3] }, op.sessao)).status, 'OK', 'igual ao Bling: nada a aprovar');
-  assert.match((await api('corrigirQuantidade', { produtoId: '1', quantidade: 3 }, op.sessao)).erro, /Kit/);
+  assert.match((await api('corrigirQuantidade', { produtoId: '1', quantidade: 3 }, op.sessao)).erro, /não tem estoque próprio/);
   await sql`delete from contagens where id=${c.id}`;
 });
 await t('nome no WMS: admin troca, a sincronização não desfaz, vazio volta ao nome do Bling', async () => {
@@ -1437,6 +1668,8 @@ await t('nada some depois do Concluir: pendências guardadas no pedido, tentar d
     const g = ok(await api('finalizarPedido', { pedidoId: id, bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
     assert.equal(g.pendencias, 0, id + ': ' + g.avisos.join(' | '));
   }
+  // sobras de testes anteriores na bancada 2 não contam: o teste mede a espera do que for mandado para ela
+  await sql`update impressoes set na_fila_em=now() where status='PENDENTE' and bancada=2`;
   // batimento da bancada: a tela Bancada consultando a fila grava quando foi vista
   ok(await api('filaImpressao', { bancada: 2 }, op.sessao));
   await sql`update config set valor=(now() - interval '6 minutes')::text where chave='BANC_VISTO_1'`;
@@ -1473,9 +1706,11 @@ await t('endereçar sem tarefa extra: regra "precisa de endereço", sugestão, g
   assert.deepEqual(l.map(p => p.codigo), ['CB-1-CC', 'FPRCEL-HD', 'PLAQUINHA', 'TAPETE-01']);
   assert.equal(l.find(p => p.codigo === 'FPRCEL-HD').nome, 'CAIXA DE PELÍCULA PARA CELULAR TRANSPARENTE 50UN', 'filme aparece como a caixa');
   assert.equal(l.find(p => p.codigo === 'PLAQUINHA').kit, 'KIT-2-PLQ', 'componente desligado: diz de qual kit');
-  // a sugestão é a prateleira vazia mais perto no caminho, uma diferente para cada produto
+  // a sugestão é a prateleira vazia mais perto da bancada (aqui só há a Rua 1: a ordem do caminho), uma diferente para cada produto;
+  // quem mais sai (ritmo do Comprar) fica com a mais perto
   const vazios = (await sql`select e.codigo from enderecos e order by e.rua, e.prof, e.lado, e.nivel limit 4`).map(x => x.codigo);
-  assert.deepEqual(l.map(p => p.sugestao), vazios);
+  const rit = new Map((await sql`select produto_id, por_dia from ritmo`).map(r => [r.produto_id, Number(r.por_dia) || 0]));
+  assert.deepEqual([...l].sort((a, b) => (rit.get(b.id) || 0) - (rit.get(a.id) || 0)).map(p => p.sugestao), vazios);
   // o Início e os Indicadores contam com a mesma regra
   assert.equal(ok(await api('indicadores', { dias: 7 }, adm.sessao)).enderecos.produtosSemEndereco, 4);
   // caixa principal guardada inteira cobre o filme
@@ -1505,6 +1740,13 @@ await t('endereçar sem tarefa extra: regra "precisa de endereço", sugestão, g
   assert.equal(JSON.stringify((await sql`select sem_endereco from separacoes where pedido_id='540'`)[0].sem_endereco), '{}', 'não conta como confirmado sem endereço');
   const h = ok(await api('historicoEndereco', { endereco: X }, op.sessao));
   assert.ok(h.some(x => x.acao === 'GUARDOU' && x.codigo === 'PLAQUINHA' && /na separação \(pedido 1040\)/.test(x.obs)), 'o histórico diz que foi na separação');
+  // prateleira de 4 posições com um produto sem posição marcada: a separação não tem como dizer onde ele está, então recusa claro
+  const Z = l.find(x => x.codigo === 'TAPETE-01').sugestao;
+  ok(await api('posicoesEndereco', { endereco: Z, posicoes: 4 }, adm.sessao));
+  ok(await api('vincularEndereco', { produtoId: cb.id, endereco: Z }, op.sessao));
+  assert.match((await sep(lmp, { endereco: Z + 'C' })).erro, /CB-1-CC sem posição marcada.*Não está em prateleira/);
+  ok(await api('desvincularEndereco', { produtoId: cb.id, endereco: Z }, op.sessao));
+  ok(await api('posicoesEndereco', { endereco: Z, posicoes: 2 }, adm.sessao));
   r = ok(await sep(lmp, { endereco: l.find(x => x.codigo === 'TAPETE-01').sugestao }));
   assert.equal(r.linhas.find(x => x.codigo === 'TAPETE-01').separado, 2);
   assert.equal(r.linhas.find(x => x.codigo === 'TAPETE-01').enderecos.length, 1, 'prateleira vazia: guarda direto');
@@ -1965,6 +2207,34 @@ await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);
   assert.equal((await (await http('GET', '')).json()).app, 'wms-smart-shield');
   assert.equal((await http('OPTIONS', '')).headers.get('Access-Control-Allow-Origin'), '*');
+});
+await t('lugar livre sugerido: o mais perto da bancada (Rua 3) primeiro; depois as posições livres de prateleiras divididas', async () => {
+  const guardados = await sql`select * from produto_enderecos`, posAntes = await sql`select codigo, posicoes from enderecos`;
+  const tinhaR3 = posAntes.some(e => e.codigo === 'R3-LA-P1-1');
+  await sql`delete from produto_enderecos`;
+  ok(await api('gerarEnderecos', { rua: 3, profundidades: 1, niveis: 1, lados: ['LA'] }, adm.sessao));
+  let l = ok(await api('semEndereco', {}, op.sessao)); assert.ok(l.length >= 2);
+  const rit = new Map((await sql`select produto_id, por_dia from ritmo`).map(r => [r.produto_id, Number(r.por_dia) || 0]));
+  const ord = () => [...l].sort((a, b) => (rit.get(b.id) || 0) - (rit.get(a.id) || 0));
+  assert.equal(ord()[0].sugestao, 'R3-LA-P1-1', 'a Rua 3 (bancada) vem antes da Rua 1');
+  // todas as prateleiras com um produto na posição A: sugere as posições livres, com a letra (a da Rua 3 tem 3 posições: B e C)
+  await sql`insert into produtos(id,codigo,nome,situacao,visivel) values ('9199','OCUPA-A','Ocupa a posição A','A',false) on conflict (id) do nothing`;
+  await sql`insert into produto_enderecos(produto_id, endereco, metade) select '9199', codigo, 'A' from enderecos`;
+  await sql`update enderecos set posicoes=3 where codigo='R3-LA-P1-1'`;
+  await sql`update produto_enderecos set metade='' where endereco='R1-LA-P1-1'`; // produto sem posição marcada: não dá para saber o que está livre
+  l = ok(await api('semEndereco', {}, op.sessao));
+  assert.deepEqual(ord().slice(0, 2).map(p => p.sugestao), ['R3-LA-P1-1B', 'R3-LA-P1-1C']);
+  assert.ok(l.every(p => /[B-H]$/.test(p.sugestao) || !p.sugestao), 'só posições livres');
+  assert.ok(!l.some(p => p.sugestao.startsWith('R1-LA-P1-1')), 'prateleira com produto sem posição não é sugerida');
+  // guardar na posição sugerida funciona ("Já guardei")
+  const p0 = ord()[0]; ok(await api('vincularEndereco', { produtoId: p0.id, endereco: p0.sugestao }, op.sessao));
+  assert.equal((await sql`select metade from produto_enderecos where produto_id=${p0.id} and endereco='R3-LA-P1-1'`)[0].metade, 'B');
+  // volta como estava
+  await sql`delete from produto_enderecos`;
+  for (const g of guardados) await sql`insert into produto_enderecos ${sql(g)}`;
+  for (const e of posAntes) await sql`update enderecos set posicoes=${e.posicoes} where codigo=${e.codigo}`;
+  if (!tinhaR3) { await sql`delete from endereco_historico where endereco='R3-LA-P1-1'`; await sql`delete from enderecos where codigo='R3-LA-P1-1'`; }
+  await sql`delete from produtos where id='9199'`;
 });
 console.log('\nTodos os testes passaram. Chamadas ao Bling simulado:', B.calls);
 await sql.end();
