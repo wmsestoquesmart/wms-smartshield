@@ -18,7 +18,7 @@ A resposta é `{ok: true, r}` ou `{ok: false, erro}`. `erro: 'SESSAO'` quer dize
 | Produtos | `listarProdutos`, `corrigirQuantidade`, `ritmoProduto` |
 | Endereços | `enderecos`, `conteudoEndereco`, `vincularEndereco`, `desvincularEndereco`, `historicoEndereco`, `semEndereco`, `metadeEndereco`, `quantidadeEndereco`, `etiquetas` |
 | Separação | `separacao`, `abrirSeparacao`, `separarLinha`, `concluirSeparacao`, `abrirLote`, `separarLote`, `atrasados` |
-| Conferência e bancada | `acharPedido`, `brindeDoPedido`, `finalizarPedido`, `filaImpressao`, `arquivoEtiqueta`, `marcarImpressa`, `falhaImpressao`, `reimprimirEtiqueta` |
+| Conferência e bancada | `brindeDoPedido`, `finalizarPedido`, `filaImpressao`, `arquivoEtiqueta`, `marcarImpressa`, `falhaImpressao`, `reimprimirEtiqueta` |
 | Recebimento | `recebimentos`, `novoRecebimento`, `abrirRecebimento`, `ligarItem`, `contarRecebimento`, `guardarRecebimento` |
 
 **Só admin**
@@ -27,7 +27,8 @@ A resposta é `{ok: true, r}` ou `{ok: false, erro}`. `erro: 'SESSAO'` quer dize
 |---|---|
 | Aprovações | `pendentes`, `decidir` (id de contagem, ou `M<id>` para saída/entrada de operador; `aprovar: true/false`) |
 | Usuários e brindes | `usuarios`, `salvarUsuario`, `removerUsuario`, `brindes`, `salvarBrindes` |
-| Configuração | `config`, `salvarConfig`, `urlBling`, `urlMe`, `situacoesVenda`, `salvarSituacoes`, `testarNotificacao` |
+| Configuração | `config` (traz também `saude`: situação do Bling, da busca automática, do Melhor Envio e os produtos novos), `salvarConfig`, `urlBling`, `urlMe`, `situacoesVenda`, `salvarSituacoes`, `testarNotificacao` |
+| Saúde das integrações | `saude` (o mesmo `saude` do `config`), `saudeVisto` (`produtosNovos: true` limpa a lista de produtos novos) |
 | Produtos | `produtosAdmin`, `marcarProdutos`, `sincronizar` (`etapa`: `inicio`, `lote`; a tela repete até `fim`) |
 | Endereços | `gerarEnderecos`, `excluirEndereco`, `liberarSemSaldo` |
 | Estoque | `saldoProduto`, `acertarSaldo` |
@@ -39,10 +40,12 @@ A resposta é `{ok: true, r}` ou `{ok: false, erro}`. `erro: 'SESSAO'` quer dize
 
 | Ação | Quem chama | Token | Faz |
 |---|---|---|---|
-| `cron` | pg_cron do Supabase (job `wms-pedidos`, a cada 2 min) | `config.CRON_TOKEN` | busca pedidos no Bling (pula se alguém atualizou há menos de 1 min), avisa pedido novo pelo Firebase e avança um passo do cálculo de Comprar |
+| `cron` | pg_cron do Supabase (job `wms-pedidos`, a cada 2 min) | `config.CRON_TOKEN` | grava `CRON_VISTO` (sinal de vida); busca pedidos no Bling (pula se alguém atualizou há menos de 1 min) e avisa pedido novo pelo Firebase; quando a busca pula, avança um passo do Comprar; de madrugada (antes das 6h) reveza com a sincronização dos produtos (`vezDosProdutos`/`produtosPasso`, uma vez por dia); avisa os admins de problema novo nas integrações (`avisarSaude`, mesmo com o Bling desconectado); limpeza diária. Se a busca falha, responde `{ok: false, erro}` em vez de dar erro |
 | `ping` | extensão | da extensão | testa a conexão |
 | `brinde` | extensão (`pedido`, `cliente`, `texto`) | da extensão | interpreta o texto (`, ; + / e`, quantidades `2x`, `x2`, `2un`), liga ao SKU pela tabela `brindes` e dá baixa. Idempotente por pedido + cliente + texto |
 | `separacao` | extensão (`pedido`, `pedidoId`) | da extensão | diz se o pedido está SEPARADO, para travar ou liberar a conferência no Checkout |
+
+A extensão foi aposentada em 03/12/2026 ([decisão 0019](../decisoes/0019-extensao-do-checkout-aposentada.md)); `ping`, `brinde` e `separacao` continuam respondendo caso um PC ainda a tenha. `acharPedido` (o antigo "Bipar o pedido") saiu do servidor na mesma data.
 
 ## Outros GET
 

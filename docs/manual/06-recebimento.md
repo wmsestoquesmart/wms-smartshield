@@ -2,6 +2,8 @@
 
 Aqui você confere o que chegou do fornecedor contra a nota fiscal dele, guarda nas prateleiras e dá entrada no Bling.
 
+Quem vê: o administrador e quem tem a tela **Recebimento** ligada em Administração › Usuários (desde 03/12/2026 ela não vem mais ligada para o operador).
+
 ## 1. Abrir a nota
 
 Em **Recebimento**, escolha o arquivo XML da NF-e do fornecedor.

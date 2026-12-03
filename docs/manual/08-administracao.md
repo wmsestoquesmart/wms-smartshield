@@ -1,11 +1,13 @@
 # Administração (admin)
 
-Menu **Administração**, com seis abas.
+Menu **Administração**, com duas abas: **Integrações** e **Usuários**. As outras seções desta página abrem pela engrenagem **Ajustes** de cada tela (veja abaixo).
 
 > **Onde fica cada ajuste (24/11/2026):** a Administração ficou só com o que é geral para o WMS funcionar, Integrações e Usuários. O resto abre pelo botão **⚙ Ajustes** ao lado do título da própria tela (só administrador):
-> - Separação › Ajustes: Pedidos e bancada e Brindes.
+> - Separação › Ajustes: Pedidos e bancada (situações, bancada, planilhas, DANFE, avisos e Firebase) e Brindes.
 > - Contagem do dia › Ajustes: produtos contados por dia (antes "Regras").
 > - Produtos › Ajustes: sincronizar com o Bling, ligar/desligar produtos no WMS e Medidas.
+> - Endereços › Ajustes: criar endereços e liberar os sem estoque.
+> - Comprar › Ajustes: prazos da compra e recalcular.
 >
 > As seções abaixo continuam valendo; só mudou o caminho.
 
@@ -15,7 +17,7 @@ Menu **Administração**, com seis abas.
 
 1. No app privado "WMS Smart Shield" da Área do Integrador do Bling, cole o link de redirecionamento que esta aba mostra.
 2. Cole aqui o Client ID e o Client Secret do app e clique em **Salvar credenciais**.
-3. **Conectar ao Bling** abre o Bling para autorizar. Ao voltar, a tela mostra "Conectado".
+3. **Conectar ao Bling** abre o Bling para autorizar. Ao voltar, aparece o aviso "Bling conectado" e o selo mostra "Funcionando".
 4. Sempre que um escopo novo for ligado no app do Bling, clique em **Reconectar ao Bling**.
 
 Escopos que o app do Bling precisa ter:
@@ -35,11 +37,21 @@ Use de preferência o token pessoal. No Melhor Envio, vá em Integrações › P
 
 Também dá para ligar por aplicativo do Melhor Envio (Client ID, Secret e callback). Nesse caso o token dura 30 dias e o WMS renova sozinho.
 
-**Extensão do Checkout**: mostra a URL do WMS e o Token para colar nas configurações da extensão.
+**Extensão do Checkout**: aposentada em 03/12/2026 ([decisão 0019](../decisoes/0019-extensao-do-checkout-aposentada.md)). A conferência é pelo celular, e o quadro com a URL e o token saiu desta aba.
+
+**Quando uma integração cai** (03/12/2026): o selo de cada integração mostra se ela está **Funcionando** de verdade, e não só se um dia foi conectada.
+
+- **Bling:** se o Bling recusar a renovação da conexão (ou responder "sem acesso" mesmo depois de renovar), o selo vira **Parou** em vermelho, com a hora e o motivo. Embaixo aparece a última vez que o Bling respondeu.
+- **Melhor Envio:** se o token vencer ou for revogado, o selo vira **Parou**. Gere outro token no painel do Melhor Envio e cole aqui.
+- **Busca automática de pedidos** (Separação › Ajustes › Avisos): fica verde só se está rodando. Vira vermelha se o agendamento do Supabase não chamar o WMS há mais de 10 minutos (o projeto pode ter sido pausado) ou se a busca falhar 3 vezes seguidas.
+- O **Início do administrador** mostra uma faixa vermelha com o problema e o botão **Abrir Integrações**. Com o Firebase ligado, os celulares dos administradores recebem **uma** notificação quando o problema começa (não repete a cada 2 minutos; volta a avisar só se resolver e cair de novo).
+- O aviso some sozinho quando a integração volta a responder.
 
 ## Produtos
 
 - **Sincronizar produtos agora** traz os produtos e detalhes do Bling. Vai em lotes; deixe a tela aberta até terminar.
+- **Sozinho** (03/12/2026): o WMS sincroniza todos os produtos toda madrugada (entre 0h e 6h, em pedaços, revezando com a busca de pedidos). Se alguém sincronizou à mão nas últimas 20 horas, pula aquele dia. E quando um pedido traz um produto que o WMS ainda não conhece (cadastrado no Bling depois da última sincronização), o WMS busca só ele no Bling na hora e a linha do pedido já aparece com o cadastro. SKU que não existe no Bling é tentado de novo só depois de 6 horas.
+- Produto novo que chega assim aparece no **Início do administrador** ("N produtos novos chegaram do Bling desligados"), com **Ver os produtos** e **Já vi**.
 - Ligue e desligue produtos um por um ou com "Ligar/Desligar os N filtrados". Só os ligados aparecem na busca e na contagem. A exceção é o filme de uma caixa ligada, que aparece na busca mesmo desligado.
 - Produto novo chega desligado. Sincronizar não muda o que você escolheu.
 
@@ -48,35 +60,34 @@ Também dá para ligar por aplicativo do Melhor Envio (Client ID, Secret e callb
 Criar, trocar PIN, tornar admin, desativar. Sempre precisa existir ao menos um admin ativo. Ao **remover ou desativar** alguém, os celulares registrados no nome dessa pessoa param de receber os avisos de pedido novo (02/12/2026: antes continuavam recebendo, com o nome do cliente). Celular de usuário que não existe mais ou está desativado também não recebe.
 
 **O que cada pessoa pode ver e fazer** (24/11/2026): toque no usuário e, em "O que pode ver e fazer", ligue ou desligue:
-- Telas: Separação, Recebimento, Saída rápida, Entrada, Contagem do dia, Endereços, Produtos, Comprar, Indicadores e Aprovações (quem tem Aprovações também aprova).
+- Telas: Separação, Recebimento, Saída rápida, Entrada, Contagem do dia, Endereços, Produtos, Comprar, Indicadores e Aprovações (quem tem Aprovações também aprova). Para quem vai contar ou receber mercadoria, ligue Contagem do dia ou Recebimento.
 - Ações: *Lançar direto no Bling* (entrada sem esperar aprovação, acertar saldo, dar entrada do recebimento; a saída rápida de operador **sempre vai para Aprovações**, mesmo com esta ação), *Ver o saldo do Bling* (na saída, na entrada e na aba Produtos; a contagem continua cega), *Excluir endereços e imprimir etiquetas* (também libera os endereços sem estoque) e *Criar endereços* (cria as ruas em Endereços › Ajustes). Essas duas últimas são separadas: dá para deixar alguém criar sem poder excluir. Quem tem uma delas vê a engrenagem **Ajustes** em Endereços, só com o que a permissão libera.
 
-Toque em **Salvar o acesso**. A mudança vale quando a tela da pessoa recarregar. **Voltar ao padrão** devolve o acesso padrão do operador (Separação, Recebimento, Saída, Entrada, Contagem, Endereços e Produtos, sem as ações). O administrador pode tudo e não tem essas chaves. O servidor também confere: mesmo que alguém tente abrir uma tela pelo endereço, sem a permissão não consegue. O Início acompanha: sem Entrada ou Saída rápida, os botões Nova entrada e Nova saída somem; sem Separação, some o quadro de pedidos para separar.
+Toque em **Salvar o acesso**. A mudança vale quando a tela da pessoa recarregar. **Voltar ao padrão** devolve o acesso padrão do operador (Separação, Saída, Entrada, Endereços e Produtos, sem as ações; 03/12/2026: Contagem do dia e Recebimento saíram do padrão porque estavam sem uso, e quem já tinha o acesso escolhido à mão continua com ele). O administrador pode tudo e não tem essas chaves. O servidor também confere: mesmo que alguém tente abrir uma tela pelo endereço, sem a permissão não consegue. O Início acompanha: sem Entrada ou Saída rápida, os botões Nova entrada e Nova saída somem; sem Separação, some o quadro de pedidos para separar.
 
 **Transportadoras na separação** (26/11/2026): na mesma janela, ligue só as transportadoras que a pessoa deve ver (Correios, Azul, Shopee, Mercado Livre, Braspress, Sem transportadora…; a lista traz também as que apareceram nos pedidos dos últimos 6 meses) e toque em **Salvar transportadoras**. A pessoa passa a ver só os pedidos delas na Separação, no Início, em Todos os separados, nos avisos de pedido atrasado e nas notificações de pedido novo do celular dela. Tudo desligado (ou **Ver todas**) quer dizer que vê todas. Vale para administrador também. Na lista de usuários aparece "· só Correios, Azul". O pedido de outra transportadora continua podendo ser aberto pelo número ou pela etiqueta (por exemplo, na conferência).
 
-## Brindes
+## Brindes (Separação › Ajustes)
 
-Liga o texto do brinde que aparece na planilha/Checkout (ex.: "espátula", "2x limpa-tela") ao SKU e à quantidade. Sem essa ligação, o brinde não baixa do estoque.
+Liga o texto do brinde que aparece na planilha (ex.: "espátula", "2x limpa-tela") ao SKU e à quantidade. Sem essa ligação, o brinde não baixa do estoque.
 
-## Separação
+## Separação (Separação › Ajustes › Pedidos e bancada)
 
 - Pedidos que entram na separação: escolha as situações do Bling. Sem nenhuma marcada, nenhum pedido entra.
 - Buscar pedidos dos últimos N dias, com um valor para situações em andamento e outro para finalizadas.
 - Conferência na bancada: para qual situação o pedido vai depois de conferido, a URL e o token do script da planilha PEDIDOS, a URL e o token do script da **planilha das máquinas** (02/12/2026) e liga/desliga da DANFE simplificada. Para ligar a das máquinas: abra a planilha › Extensões › Apps Script, cole o arquivo `legado/planilha-maquinas/Codigo.gs` (as instruções estão no começo dele), rode `configurar`, publique como App da Web (acesso: qualquer pessoa) e cole a URL e o token aqui.
 - Avisos: depois de quantas horas avisar pedido atrasado (padrão 24), conta de serviço do Firebase (notificações no celular) e o botão **Mandar notificação de teste**.
 
-## Medidas
+## Medidas (Produtos › Ajustes)
 
 Medida (comprimento × largura × altura, em mm) e peso (g) de cada produto. O WMS usa isso para escolher a caixa de envio, montar a caixa em 3D e somar o peso.
 
 - Em cima fica **Vendidos sem medida**: produtos dos pedidos dos últimos 30 dias que ainda não têm medida. Toque em **Cadastrar**, meça o produto já embalado, do jeito que vai na caixa, e salve. Objeto redondo (rolo, tubo): deixe uma das medidas em 0.
-- Embaixo fica **Com medida**: tudo o que já tem medida, com busca. "padrão" é o cadastro que veio da extensão; "do WMS" foi cadastrado aqui. Tocar corrige, e o que é cadastrado aqui vale mais que o padrão.
+- Embaixo fica **Com medida**: tudo o que já tem medida, com busca. "padrão" é o cadastro que já vem no WMS; "do WMS" foi cadastrado aqui. Tocar corrige, e o que é cadastrado aqui vale mais que o padrão.
 - Filme avulso (folhas soltas) não precisa de medida: entra como as caixas de película dele.
 - Só o administrador cadastra, e a medida vale na hora para todos os aparelhos.
-- A extensão do Checkout ainda usa as medidas dela (do Chrome da expedição).
 
-## Regras
+## Contagem (Contagem do dia › Ajustes)
 
 Produtos contados por dia (padrão 8). A tela mostra em quantos dias o ciclo completo passa por todos os produtos ligados. Em "Como o WMS decide" há um resumo das regras da contagem.
 

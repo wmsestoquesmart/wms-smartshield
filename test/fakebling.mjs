@@ -92,8 +92,8 @@ export async function fakeFetch(url, opt = {}) {
   const path = url.replace('https://api.bling.com.br/Api/v3', ''), m = (opt.method || 'GET').toLowerCase();
   if (m === 'get' && path.startsWith('/depositos')) return R(200, { data: [{ id: 8, padrao: false }, { id: 9, padrao: true }] });
   if (m === 'get' && path.startsWith('/produtos?')) {
-    const pg = Number((path.match(/pagina=(\d+)/) || [])[1] || 1);
-    return R(200, { data: pg === 1 ? Object.values(B.produtos).map(p => ({ id: p.id, codigo: p.codigo })) : [] });
+    const pg = Number((path.match(/pagina=(\d+)/) || [])[1] || 1), cods = [...path.matchAll(/codigos\[\]=([^&]*)/g)].map(x => decodeURIComponent(x[1]));
+    return R(200, { data: pg === 1 ? Object.values(B.produtos).filter(p => !cods.length || cods.includes(p.codigo)).map(p => ({ id: p.id, codigo: p.codigo })) : [] });
   }
   let mm;
   if (m === 'get' && (path.startsWith('/pedidos/vendas') || path.startsWith('/situacoes')) && B.semPermissaoPedidos) return R(403, { error: { description: 'insufficient_scope' } });
@@ -126,6 +126,7 @@ export async function fakeFetch(url, opt = {}) {
   }
   if (m === 'get' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)$/)) && (B.erroPedido || []).includes(+mm[1])) return R(400, { error: { description: 'pedido com problema' } });
   if (m === 'get' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)$/))) return B.pedidos[mm[1]] ? R(200, { data: B.pedidos[mm[1]] }) : R(404, { error: { description: 'pedido' } });
+  if (m === 'get' && (mm = path.match(/^\/produtos\/(\d+)$/)) && (B.prod404 || []).includes(mm[1])) return R(404, { error: { description: 'Produto não encontrado' } });
   if (m === 'get' && (mm = path.match(/^\/produtos\/(\d+)$/))) return R(200, { data: B.produtos[mm[1]] });
   if (m === 'get' && path.startsWith('/estoques/saldos')) {
     const ids = [...path.matchAll(/idsProdutos\[\]=(\d+)/g)].map(x => x[1]);

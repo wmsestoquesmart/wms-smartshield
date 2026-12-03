@@ -7,7 +7,7 @@ Aceita
 2026-11-16
 
 ## Contexto
-A primeira versão (`legado/apps-script-fase1/`) rodava em Google Apps Script, com uma planilha fazendo papel de banco. Era lenta, não tinha transações (o brinde e o token do Bling precisam de trava) e era difícil de testar. O volume é pequeno, cerca de 100 pedidos/dia, então o custo tinha de ficar perto de zero.
+A primeira versão (`legado/apps-script-fase1/`, apagada do repositório em 03/12/2026; fica no histórico do Git) rodava em Google Apps Script, com uma planilha fazendo papel de banco. Era lenta, não tinha transações (o brinde e o token do Bling precisam de trava) e era difícil de testar. O volume é pequeno, cerca de 100 pedidos/dia, então o custo tinha de ficar perto de zero.
 
 ## Decisão
 - O servidor roda numa Supabase Edge Function (`wms`) com o Postgres do mesmo projeto, região us-east-1, plano Free.

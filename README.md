@@ -6,7 +6,7 @@ WMS interno da Smart Shield. O estoque oficial continua no Bling; o WMS cuida do
 - Endereços: onde cada produto fica, mapa e etiquetas.
 - Contagem cíclica cega, em que toda diferença vai para a aprovação do admin.
 - Saída e entrada rápida, recebimento pela NF-e do fornecedor, Produtos, Comprar e Indicadores.
-- Brinde automático pela extensão do Checkout do Bling.
+- Brinde automático na conferência do pedido pelo celular (a extensão do Checkout do Bling foi aposentada em 03/12/2026).
 
 - Tela: https://wms-smartshield.vercel.app (Vercel, publica sozinha a cada push na `main`)
 - App Android: https://wms-smartshield.vercel.app/WMS-Smart-Shield.apk

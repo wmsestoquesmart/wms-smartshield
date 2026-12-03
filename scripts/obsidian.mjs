@@ -23,7 +23,7 @@ const TELAS = [
   { n: 'Separar pedido', quem: 'todos', o: 'Um pedido (ou lote) com a rota no mapa: bipa a etiqueta do endereço e confirma a quantidade de cada linha. Mostra a caixa de envio em 3D.', t: ['separacoes', 'produto_enderecos', 'endereco_historico'], i: [], m: '02-separacao-e-expedicao', l: ['Caixa de envio 3D'] },
   { n: 'Conferir na bancada', quem: 'todos', o: 'Bipa cada produto, confirma o brinde da planilha e conclui: muda a situação no Bling, pede etiqueta e DANFE, baixa o brinde e marca PEDIDO PRONTO. Mostra o que deu certo em cada parte.', t: ['separacoes', 'impressoes', 'movimentos', 'envios'], i: ['Bling', 'Melhor Envio', 'Planilha PEDIDOS'], m: '02-separacao-e-expedicao', d: ['0012-mesma-caixa', '0015-protecoes-contra-lancamento-em-dobro'], l: ['Bancada (impressão)', 'Caixa de envio 3D'] },
   { n: 'Bancada (impressão)', quem: 'PC da bancada', o: 'Imprime a fila de etiquetas de envio e DANFE simplificadas (PDF e ZPL da Shopee). Cada etiqueta é reservada pelo PC que imprime.', t: ['impressoes'], i: ['Bling', 'Melhor Envio'], m: '02-separacao-e-expedicao' },
-  { n: 'Caixa de envio 3D', quem: 'todos', o: 'Escolhe a menor caixa (11 a 55) onde cabe o pedido e mostra a montagem passo a passo; dá para ver o pedido nas outras caixas e o que ficaria de fora.', t: ['medidas'], i: ['Extensão do Chrome'], m: '02-separacao-e-expedicao' },
+  { n: 'Caixa de envio 3D', quem: 'todos', o: 'Escolhe a menor caixa (11 a 55) onde cabe o pedido e mostra a montagem passo a passo; dá para ver o pedido nas outras caixas e o que ficaria de fora.', t: ['medidas'], i: [], m: '02-separacao-e-expedicao' },
   { n: 'Recebimento', quem: 'todos (dar entrada: admin)', o: 'Lê o XML da nota do fornecedor, confere o que chegou (falta/sobra), sugere onde guardar e dá entrada no Bling da quantidade contada.', t: ['recebimentos', 'fornecedor_itens', 'movimentos', 'produto_enderecos'], i: ['Bling'], m: '06-recebimento' },
   { n: 'Saída rápida', quem: 'todos (operador vai para aprovação)', o: 'Saída sem nota no Bling: uso interno, perda, demonstração, brinde avulso. Mostra quanto está livre no Bling.', t: ['movimentos'], i: ['Bling'], m: '03-estoque-no-dia-a-dia', d: ['0004-operador-nao-lanca-direto', '0006-lancamentos-com-valor-zero'] },
   { n: 'Entrada e saldo', quem: 'admin', o: 'Entrada no Bling (compra, devolução…) e acerto de saldo, que lança só a diferença.', t: ['movimentos'], i: ['Bling'], m: '03-estoque-no-dia-a-dia' },
@@ -33,9 +33,9 @@ const TELAS = [
   { n: 'Produtos', quem: 'todos', o: 'Lista dos produtos com o saldo do Bling (só para quem pode ver o saldo), endereço e "Corrigir quantidade", que vira contagem.', t: ['produtos', 'contagens', 'medidas'], i: ['Bling'], m: '03-estoque-no-dia-a-dia', d: ['0013-produto-principal', '0014-filme-sempre-em-caixa'] },
   { n: 'Comprar', quem: 'admin', o: 'Agente de compra: ritmo de saída de 12 meses, o que está a caminho, quando pedir e quanto (fornecedor na China, ~7 meses).', t: ['vendas', 'ritmo'], i: ['Bling', 'Supabase (cron)'], m: '07-comprar-e-indicadores' },
   { n: 'Indicadores', quem: 'admin', o: 'Pedidos por dia de trabalho, tempo médio, contagens certas, endereços ocupados, curva ABC e saídas sem nota.', t: ['separacoes', 'contagens', 'movimentos', 'endereco_historico'], i: [], m: '07-comprar-e-indicadores' },
-  { n: 'Administração', quem: 'admin', o: 'Integrações (Bling, Melhor Envio, extensão) e Usuários com as permissões de cada um.', t: ['usuarios', 'config', 'oauth_states'], i: ['Bling', 'Melhor Envio', 'Extensão do Chrome'], m: '08-administracao' },
+  { n: 'Administração', quem: 'admin', o: 'Integrações (Bling, Melhor Envio, busca automática) e Usuários com as permissões de cada um.', t: ['usuarios', 'config', 'oauth_states'], i: ['Bling', 'Melhor Envio'], m: '08-administracao' },
   { n: 'Ajustes', quem: 'admin', o: 'Engrenagem no título de cada tela: Separação (situações, bancada, brindes), Contagem (produtos por dia), Produtos (sincronizar, ligar/desligar, medidas) e Comprar (prazos).', t: ['config', 'brindes', 'medidas', 'produtos'], i: ['Bling', 'Firebase'], m: '08-administracao' },
-  { n: 'Configurações', quem: 'todos', o: 'Tema, cor dos botões, bancada deste aparelho, notificações e baixar o app.', t: ['dispositivos'], i: ['App Android', 'Firebase'], m: '01-primeiros-passos' },
+  { n: 'Configurações', quem: 'todos', o: 'Tema, bancada deste aparelho, notificações e baixar o app.', t: ['dispositivos'], i: ['App Android', 'Firebase'], m: '01-primeiros-passos' },
 ];
 const INTEG = [
   { n: 'Bling', o: 'ERP e estoque oficial (API v3). O WMS lê produtos, saldos e pedidos e lança entradas e saídas (sempre com valor zero).', d: ['0001-bling-e-o-estoque-oficial', '0006-lancamentos-com-valor-zero'] },
@@ -47,10 +47,10 @@ const INTEG = [
   { n: 'Melhor Envio', o: 'Etiquetas de Azul, Latam e outras compradas no Melhor Envio (token pessoal).', d: ['0011-melhor-envio-por-token-pessoal'] },
   { n: 'Firebase', o: 'Notificação de pedido novo e de pedido atrasado nos celulares com o app.' },
   { n: 'Planilha PEDIDOS', o: 'Planilha Google com a fase de cada pedido, brindes e forma de envio (Apps Script).' },
-  { n: 'Extensão do Chrome', o: 'Calculadora de caixa no Checkout do Bling: caixa em 3D, brinde, trava de pedido não separado. O cálculo de caixa é o mesmo da tela.' },
+  { n: 'Extensão do Chrome', o: 'Aposentada (decisão 0019): a conferência é feita no WMS. Só o código do cálculo de caixa (extensao/src) continua, porque a tela usa.', d: ['0019-extensao-do-checkout-aposentada'] },
   { n: 'App Android', o: 'App WMS (Capacitor) que abre a tela da Vercel, com câmera e notificações; atualiza sozinho.', d: ['0010-app-android-capacitor'] },
 ];
-const LIGA = { 'Supabase (função wms)': ['Bling', 'Supabase (banco)', 'Melhor Envio', 'Firebase', 'Planilha PEDIDOS'], 'Supabase (cron)': ['Supabase (função wms)'], 'Vercel': ['Supabase (função wms)'], 'App Android': ['Vercel'], 'GitHub': ['Vercel', 'App Android', 'Supabase (banco)'], 'Extensão do Chrome': ['Supabase (função wms)', 'Planilha PEDIDOS', 'Bling'] };
+const LIGA = { 'Supabase (função wms)': ['Bling', 'Supabase (banco)', 'Melhor Envio', 'Firebase', 'Planilha PEDIDOS'], 'Supabase (cron)': ['Supabase (função wms)'], 'Vercel': ['Supabase (função wms)'], 'App Android': ['Vercel'], 'GitHub': ['Vercel', 'App Android', 'Supabase (banco)'] };
 const TABELAS = {
   usuarios: 'Pessoas, PIN (com hash), admin e permissões.', sessoes: 'Sessões abertas (6 h sem uso).', tentativas: 'Erros de PIN e bloqueio que cresce.',
   produtos: 'Cópia dos produtos do Bling (nome, SKU, GTIN, kit, ligado no WMS). O saldo NÃO fica aqui.', movimentos: 'Saídas, entradas, acertos, ajustes e brindes (com status e ids do Bling).',

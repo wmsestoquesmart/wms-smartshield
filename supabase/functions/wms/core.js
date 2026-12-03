@@ -80,7 +80,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // telas do menu e ações sensíveis. Sem escolha salva (null), vale o padrão do operador.
   const PERM_TELAS = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos', 'ritmo', 'indic', 'aprov'];
   const PERM_ACOES = ['direto', 'saldo', 'enderecos', 'criarEnd'];
-  const PERM_PADRAO = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'];
+  // Contagem e Recebimento saíram do padrão em 03/12/2026 (estavam sem uso): o admin liga para quem for usar
+  const PERM_PADRAO = ['separar', 'saida', 'estoque', 'end', 'produtos'];
   const transpDe = r => Array.isArray(r.transportadoras) && r.transportadoras.length ? r.transportadoras.map(String) : null;
   const permsDe = r => r.admin ? [...PERM_TELAS, ...PERM_ACOES]
     : (Array.isArray(r.permissoes) ? r.permissoes.filter(k => PERM_TELAS.includes(k) || PERM_ACOES.includes(k)) : PERM_PADRAO.slice());
@@ -161,7 +162,6 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       temSecret: !!(await cfgGet('BLING_CLIENT_SECRET')),
       blingConectado: !!(await cfgGet('BLING_REFRESH')),
       urlApp: urlFuncao,
-      tokenExtensao: await tokenExtensao(),
       produtos: (await q('select count(*)::int n from produtos'))[0].n,
       produtosVisiveis: (await q('select count(*)::int n from produtos where visivel'))[0].n,
       ultimaSync: (await cfgGet('ULTIMA_SYNC')) || '',
@@ -176,6 +176,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       fcmProjeto: await (async () => { try { return JSON.parse((await cfgGet('FCM_CONTA')) || '{}').project_id || ''; } catch (e) { return ''; } })(),
       celulares: (await q('select count(*)::int n from dispositivos'))[0].n,
       ultimaBuscaPedidos: (await cfgGet('SEP_SYNC')) || '',
+      saude: await saudeIntegracoes(),
     });
   }
   async function salvarConfig(d) {
@@ -192,8 +193,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.meClientSecret) await cfgSet('ME_CLIENT_SECRET', String(d.meClientSecret).trim());
     // token pessoal (Melhor Envio › Integrações › Permissões de acesso › Gerar novo token): não renova, vale até a data que o painel mostrar
     if (d.meToken) { const t = String(d.meToken).trim().replace(/^Bearer\s+/i, ''); if (t.length < 20) erro('Token do Melhor Envio inválido.');
-      await cfgSet('ME_ACCESS', t); await cfgSet('ME_REFRESH', 'PESSOAL'); await cfgSet('ME_EXPIRA', Date.now() + 3650 * 86400000); }
-    if (d.meDesconectar) for (const k of ['ME_ACCESS', 'ME_REFRESH', 'ME_EXPIRA']) await cfgSet(k, '');
+      await cfgSet('ME_ACCESS', t); await cfgSet('ME_REFRESH', 'PESSOAL'); await cfgSet('ME_EXPIRA', Date.now() + 3650 * 86400000); await integracaoOk('ME'); }
+    if (d.meDesconectar) for (const k of ['ME_ACCESS', 'ME_REFRESH', 'ME_EXPIRA', 'ME_FALHA']) await cfgSet(k, '');
     // Firebase: o JSON da conta de serviço (Configurações do projeto › Contas de serviço › Gerar nova chave privada)
     if (d.fcmConta) { let c; try { c = JSON.parse(String(d.fcmConta)); } catch (e) { erro('Cole o conteúdo inteiro do arquivo .json da conta de serviço.'); }
       if (!c || c.type !== 'service_account' || !c.client_email || !c.private_key || !c.project_id) erro('Esse JSON não é de uma conta de serviço do Firebase.');
@@ -240,8 +241,17 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await cfgSet('ME_ACCESS', body.access_token, qq);
     if (body.refresh_token) await cfgSet('ME_REFRESH', body.refresh_token, qq);
     await cfgSet('ME_EXPIRA', Date.now() + (Number(body.expires_in || 2592000) - 3600) * 1000, qq);
+    await integracaoOk('ME');
     return body.access_token;
   }
+  // ---- Saúde das integrações: guarda a falha de verdade (renovação recusada, 401 depois de renovar, busca automática com erro)
+  // em config <QUAL>_FALHA = {desde, em, msg, n}; o Início e Integrações mostram, e o cron avisa os admins no celular uma vez.
+  const jsonDe = t => { try { const v = typeof t === 'string' ? JSON.parse(t || '{}') : t; return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
+  async function falhaIntegracao(qual, msg) {
+    try { const a = jsonDe(await cfgGet(qual + '_FALHA')), ag = agora().toISOString();
+      await cfgSet(qual + '_FALHA', JSON.stringify({ desde: a.desde || ag, em: ag, msg: String(msg || '').slice(0, 300), n: (Number(a.n) || 0) + 1 })); } catch (e) { /* não atrapalha o erro original */ }
+  }
+  async function integracaoOk(qual) { try { if (await cfgGet(qual + '_FALHA')) await cfgSet(qual + '_FALHA', ''); } catch (e) { /* idem */ } }
   async function meToken() {
     const rf = await cfgGet('ME_REFRESH'); if (!rf) erro('Melhor Envio não conectado.');
     const exp = Number((await cfgGet('ME_EXPIRA')) || 0), at = await cfgGet('ME_ACCESS');
@@ -251,17 +261,20 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       await travar(qq, 202);
       if (Date.now() < Number((await cfgGet('ME_EXPIRA', qq)) || 0)) return cfgGet('ME_ACCESS', qq);
       return meTokenRequest({ grant_type: 'refresh_token', refresh_token: await cfgGet('ME_REFRESH', qq) }, qq);
-    });
+    }).catch(async e => { if (/recusou/.test(e.message)) await falhaIntegracao('ME', e.message); throw e; });
   }
   async function me(metodo, caminho, corpo, tentativa = 0) {
     const opt = { method: metodo.toUpperCase(), headers: { Authorization: 'Bearer ' + (await meToken()), Accept: 'application/json', 'User-Agent': await meAgente() } };
     if (corpo) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(corpo); }
     const r = await fetch(ME_URL + '/api/v2/me' + caminho, opt), txt = await r.text();
-    if (r.status === 401 && (await cfgGet('ME_REFRESH')) === 'PESSOAL') erro('o token do Melhor Envio venceu ou foi revogado. Gere outro no painel e cole em Administração › Bling.');
+    if (r.status === 401 && (await cfgGet('ME_REFRESH')) === 'PESSOAL') { await falhaIntegracao('ME', 'O token pessoal venceu ou foi revogado.');
+      erro('o token do Melhor Envio venceu ou foi revogado. Gere outro no painel e cole em Administração › Integrações.'); }
     if (r.status === 401 && tentativa < 1) { await cfgSet('ME_EXPIRA', 0); return me(metodo, caminho, corpo, 1); }
+    if (r.status === 401) await falhaIntegracao('ME', 'O Melhor Envio recusou o acesso mesmo depois de renovar (401).');
     if (r.status === 429 && tentativa < 3) { await sleep(1200 * (tentativa + 1)); return me(metodo, caminho, corpo, tentativa + 1); }
     let body = txt; try { body = txt ? JSON.parse(txt) : {}; } catch (e) { /* texto puro (ex.: link) */ }
     if (r.status >= 300) erro((body && (body.message || body.error)) || ('erro ' + r.status));
+    await integracaoOk('ME'); // respondeu: a conexão está boa
     return body;
   }
   // Etiqueta do Melhor Envio deste pedido: busca pelo CPF/CNPJ do destinatário da nota e confere pela chave da NF-e.
@@ -303,6 +316,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await cfgSet('BLING_ACCESS', body.access_token, qq);
     if (body.refresh_token) await cfgSet('BLING_REFRESH', body.refresh_token, qq);
     await cfgSet('BLING_EXPIRA', Date.now() + (Number(body.expires_in || 3600) - 120) * 1000, qq);
+    await integracaoOk('BLING');
     return body.access_token;
   }
   async function accessToken() {
@@ -315,7 +329,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const exp2 = Number((await cfgGet('BLING_EXPIRA', qq)) || 0);
       if (Date.now() < exp2) return cfgGet('BLING_ACCESS', qq);
       return tokenRequest({ grant_type: 'refresh_token', refresh_token: await cfgGet('BLING_REFRESH', qq) }, qq);
-    });
+    }).catch(async e => { if (/recusou/.test(e.message)) await falhaIntegracao('BLING', e.message); throw e; });
   }
   async function bling(metodo, caminho, corpo, tentativa = 0) {
     const opt = { method: metodo.toUpperCase(), headers: { Authorization: 'Bearer ' + (await accessToken()), 'enable-jwt': '1', Accept: 'application/json' } };
@@ -323,6 +337,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const r = await fetch(BLING_API + caminho, opt);
     const txt = await r.text();
     if (r.status === 401 && tentativa < 1) { await cfgSet('BLING_EXPIRA', 0); return bling(metodo, caminho, corpo, 1); }
+    if (r.status === 401) await falhaIntegracao('BLING', 'O Bling recusou o acesso mesmo depois de renovar (401).');
     if (r.status === 429 && tentativa < 3) { await sleep(1200 * (tentativa + 1)); return bling(metodo, caminho, corpo, tentativa + 1); }
     let body = {}; try { body = txt ? JSON.parse(txt) : {}; } catch (e) { /* resposta não-JSON */ }
     if (r.status >= 300) {
@@ -363,23 +378,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const inicio = Date.now();
     const todos = JSON.parse((await cfgGet('SYNC_TODOS')) || '[]');
     let fila = JSON.parse((await cfgGet('SYNC_FILA')) || '[]');
+    const anotar = !!(await cfgGet('ULTIMA_SYNC')); // na 1ª sincronização tudo é novo: não vira aviso
     let feitosAgora = 0; // cada lote avança pelo menos um produto, mesmo se o banco estiver lento
     while (fila.length && (feitosAgora++ === 0 || Date.now() - inicio < loteMs)) {
       const id = fila[0];
       const det = (await bling('get', '/produtos/' + id)).data;
-      if (det) {
-        const est = det.estrutura || null;
-        const custo = (det.fornecedor && Number(det.fornecedor.precoCusto)) || 0;
-        await q(`insert into produtos(id,codigo,nome,gtin,gtin_embalagem,formato,tipo_estoque,componentes,valor,situacao,atualizado_em)
-                 values($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb,$9,$10,now())
-                 on conflict (id) do update set codigo=excluded.codigo, nome=coalesce(nullif(produtos.nome_wms, ''), excluded.nome), nome_bling=excluded.nome, gtin=excluded.gtin, gtin_embalagem=excluded.gtin_embalagem,
-                   formato=excluded.formato, tipo_estoque=excluded.tipo_estoque, componentes=excluded.componentes, valor=excluded.valor,
-                   situacao=excluded.situacao, atualizado_em=now()`,
-          [String(det.id), String(det.codigo || '').trim(), String(det.nome || '').trim(), String(det.gtin || '').trim(), String(det.gtinEmbalagem || '').trim(),
-           det.formato || 'S', est ? est.tipoEstoque || '' : '',
-           JSON.stringify(est && est.componentes ? est.componentes.map(c => ({ id: String(c.produto.id), q: Number(c.quantidade) })) : []),
-           custo > 0 ? custo : Number(det.preco || 0), det.situacao || 'A']);
-      }
+      if (det) await gravarProduto(det, anotar);
       fila = fila.slice(1);
       await cfgSet('SYNC_FILA', JSON.stringify(fila));
     }
@@ -388,6 +392,85 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       await cfgSet('ULTIMA_SYNC', agora().toISOString());
     }
     return { total: todos.length, feitos: todos.length - fila.length, restantes: fila.length, fim: !fila.length };
+  }
+  // grava o cadastro do Bling (produto novo chega DESLIGADO: visivel = false por padrão; sincronizar não muda a escolha).
+  // anotar: produto que não existia entra na lista "produtos novos" do Início do admin.
+  async function gravarProduto(det, anotar = true) {
+    const est = det.estrutura || null;
+    const custo = (det.fornecedor && Number(det.fornecedor.precoCusto)) || 0;
+    const r = await q(`insert into produtos(id,codigo,nome,gtin,gtin_embalagem,formato,tipo_estoque,componentes,valor,situacao,atualizado_em)
+             values($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb,$9,$10,now())
+             on conflict (id) do update set codigo=excluded.codigo, nome=coalesce(nullif(produtos.nome_wms, ''), excluded.nome), nome_bling=excluded.nome, gtin=excluded.gtin, gtin_embalagem=excluded.gtin_embalagem,
+               formato=excluded.formato, tipo_estoque=excluded.tipo_estoque, componentes=excluded.componentes, valor=excluded.valor,
+               situacao=excluded.situacao, atualizado_em=now()
+             returning (xmax::text = '0') as novo`,
+      [String(det.id), String(det.codigo || '').trim(), String(det.nome || '').trim(), String(det.gtin || '').trim(), String(det.gtinEmbalagem || '').trim(),
+       det.formato || 'S', est ? est.tipoEstoque || '' : '',
+       JSON.stringify(est && est.componentes ? est.componentes.map(c => ({ id: String(c.produto.id), q: Number(c.quantidade) })) : []),
+       custo > 0 ? custo : Number(det.preco || 0), det.situacao || 'A']);
+    const novo = !!(r[0] && r[0].novo);
+    if (novo && anotar) {
+      const ids = listaIds(await cfgGet('PROD_NOVOS')).filter(x => x !== String(det.id)); ids.push(String(det.id));
+      await cfgSet('PROD_NOVOS', JSON.stringify(ids.slice(-100)));
+    }
+    return novo;
+  }
+  const listaIds = t => { try { const v = JSON.parse(t || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } };
+  // Produto que o pedido traz e o WMS não conhece (cadastrado no Bling depois da última sincronização): busca só ele na hora,
+  // pelo SKU (ou pelo id, no componente de kit "ID 123"). Poucos por vez e cada SKU no máximo a cada 6 h (SKU que não existe no Bling).
+  async function buscarDesconhecidos(inicio = Date.now()) {
+    const rs = await q(`select distinct trim(x->>'codigo') as codigo from separacoes s,
+        jsonb_array_elements(case when jsonb_typeof(s.itens) = 'array' then s.itens else '[]'::jsonb end) x
+      where s.status <> 'SEPARADO' and not s.saiu_sem_wms and coalesce(x->>'produtoId', '') = '' and coalesce(trim(x->>'codigo'), '') <> ''`);
+    if (!rs.length) return 0;
+    const tentados = jsonDe(await cfgGet('PROD_BUSCADOS')), ag = agora().getTime(), quando = c => Date.parse(tentados[c] || '') || 0;
+    const fila = rs.map(r => r.codigo).filter(c => ag - quando(c) > 6 * 3600000).slice(0, 5);
+    let achou = 0;
+    try {
+      for (const c of fila) {
+        if (Date.now() - inicio > 18000) break;
+        tentados[c] = agora().toISOString();
+        // erro do Bling num SKU (404 de um id apagado, 400 de um código estranho): esse espera as 6 h e os outros seguem
+        try {
+          const mid = c.match(/^ID (\d+)$/);
+          const ids = mid ? [mid[1]] : ((await bling('get', '/produtos?codigos[]=' + encodeURIComponent(c) + '&limite=100')).data || [])
+            .filter(p => sku(p.codigo) === sku(c)).map(p => String(p.id));
+          for (const id of ids.slice(0, 3)) {
+            const det = (await bling('get', '/produtos/' + id)).data; if (!det) continue;
+            await gravarProduto(det); achou++;
+            // kit novo: os componentes que o WMS ainda não tem também
+            for (const comp of (det.estrutura && det.estrutura.componentes) || []) {
+              const cid = String(comp.produto && comp.produto.id || ''); if (!cid || (await q('select 1 from produtos where id=$1', [cid])).length) continue;
+              const dc = (await bling('get', '/produtos/' + cid)).data; if (dc) { await gravarProduto(dc); achou++; }
+            }
+          }
+        } catch (e) { /* segue para o próximo */ }
+      }
+    } finally {
+      for (const k of Object.keys(tentados)) if (ag - quando(k) > 2 * 86400000) delete tentados[k];
+      await cfgSet('PROD_BUSCADOS', JSON.stringify(tentados));
+    }
+    return achou;
+  }
+  // Sincronização completa sozinha: 1×/dia de madrugada (0h às 6h de Brasília), em pedaços. Pula o dia se alguém
+  // sincronizou à mão nas últimas 20 h. Reveza com a busca de pedidos (as duas juntas passariam do limite de CPU do plano Free).
+  const horaSP = () => Number(agora().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hour12: false })) % 24;
+  async function vezDosProdutos() {
+    if (horaSP() >= 6) return false;
+    if ((await cfgGet('PROD_AUTO_DIA')) === hoje()) return false;
+    const ult = Date.parse((await cfgGet('ULTIMA_SYNC')) || '') || 0;
+    if (!(await cfgGet('PROD_AUTO_FASE')) && agora().getTime() - ult < 20 * 3600000) { await cfgSet('PROD_AUTO_DIA', hoje()); return false; }
+    const vez = (await cfgGet('PROD_AUTO_VEZ')) !== '1'; await cfgSet('PROD_AUTO_VEZ', vez ? '1' : '0');
+    return vez;
+  }
+  async function produtosPasso() {
+    if ((await cfgGet('PROD_AUTO_FASE')) !== 'lote') { // 1º pedaço: só a lista do Bling
+      const r = await sincronizar({}); await cfgSet('PROD_AUTO_FASE', 'lote');
+      if (r.total) return r;
+    }
+    const r = await sincronizar({ etapa: 'lote' });
+    if (r.fim) { await cfgSet('PROD_AUTO_FASE', ''); await cfgSet('PROD_AUTO_DIA', hoje()); }
+    return r;
   }
   async function produtos(where = '', params = []) {
     const rs = await q('select * from produtos ' + where, params);
@@ -713,7 +796,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   async function enderecoExiste(t) {
     const e = lerEndereco(t); if (!e) erro('Endereço inválido. Use o formato R1-LA-P2-3 (rua, lado LA/LB, profundidade, nível).');
-    if (!(await q('select 1 from enderecos where codigo=$1', [e.codigo])).length) erro(`O endereço ${e.codigo} não está cadastrado. Um administrador cria em Endereços › Mapa.`);
+    if (!(await q('select 1 from enderecos where codigo=$1', [e.codigo])).length) erro(`O endereço ${e.codigo} não está cadastrado. Um administrador cria em Endereços › Ajustes (engrenagem no título da tela).`);
     return e;
   }
   async function conteudoEndereco(d) {
@@ -1124,7 +1207,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const g = new Set(TRANSP_PADRAO); for (const r of rs) g.add(grupoTransp(transpMarket(r.transportadora, r.numero_loja), r.cliente));
     return [...g].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   }
-  const SEM_PERMISSAO = 'O app do Bling ainda não pode ler pedidos de venda. Na Área do Integrador do Bling, ligue o escopo "Pedidos de Venda" no app "WMS Smart Shield" e depois toque em Reconectar ao Bling (Administração › Bling).';
+  const SEM_PERMISSAO = 'O app do Bling ainda não pode ler pedidos de venda. Na Área do Integrador do Bling, ligue o escopo "Pedidos de Venda" no app "WMS Smart Shield" e depois toque em Reconectar ao Bling (Administração › Integrações).';
   const comPermissao = async fn => { try { return await fn(); } catch (e) { if (/^Bling 403/.test(String(e.message))) erro(SEM_PERMISSAO); throw e; } };
   const lista = v => Array.isArray(v) ? v : JSON.parse(v || '[]');
   const objeto = v => v && typeof v === 'object' ? v : JSON.parse(v || '{}');
@@ -1231,7 +1314,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   async function sincronizarPedidos() {
     const sits = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]');
-    if (!sits.length) erro('Um administrador precisa escolher em Administração › Separação quais situações do Bling são "a separar".');
+    if (!sits.length) erro('Um administrador precisa escolher nos Ajustes da Separação (engrenagem no título da tela Separação) quais situações do Bling são "a separar".');
     return comPermissao(async () => {
       // Situação de pedido finalizado (Atendido, Verificado...) guarda o histórico inteiro: dela só vêm os pedidos
       // dos últimos N dias (padrão 3). As em andamento (ex.: "Em separação") vêm de um prazo maior (padrão 15),
@@ -1267,6 +1350,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
           [id, String(det.numero || ''), String(det.numeroLoja || ''), String((det.contato && det.contato.nome) || ''), det.data || null,
            JSON.stringify(await linhasDoPedido(det)), JSON.stringify(vendidosDoPedido(det)), transpMarket(await transporteDe(det), det.numeroLoja)]);
       }
+      // item que o WMS não conhece (produto cadastrado no Bling depois da última sincronização): busca só ele, já, e refaz as linhas
+      try { if (Date.now() - inicio < 15000) await buscarDesconhecidos(inicio); } catch (e) { /* Bling fora: tenta na próxima */ }
       for (const r of await q("select * from separacoes where status <> 'SEPARADO' and not saiu_sem_wms")) await refazerLinhas(r);
       if (!faltam) {
         // voltou para uma situação "a separar": volta para a lista
@@ -1309,7 +1394,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       else await q('update separacoes set saiu_situacao=$2 where pedido_id=$1', [r.pedido_id, aSeparar.has(sit) ? 'JANELA' : sit]);
     }
   }
-  // Pedidos atrasados: ainda não conferidos na bancada e esperando há mais que o limite (Administração › Separação).
+  // Pedidos atrasados: ainda não conferidos na bancada e esperando há mais que o limite (Ajustes da Separação).
   // A espera conta de quando o pedido entrou na separação (chegou numa situação marcada), não da data da venda:
   // pedido de venda que fica aberto dias antes de ir para separar não nasce atrasado.
   async function atrasados(lim = 50) {
@@ -1426,14 +1511,6 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       usuario: r.usuario, separadoEm: r.separado_em, conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, linhas, vendidos: vend, confere, juntos };
   }
   // ---- expedição pelo celular (substitui o Checkout do Bling)
-  // bipar o pedido: número do pedido, número da loja (marketplace) ou o id do Bling
-  async function acharPedido(d) {
-    const t = String(d.termo || '').trim().replace(/^#/, ''); if (!t) erro('Bipe ou digite o número do pedido.');
-    const r = (await q(`select pedido_id from separacoes where not saiu_sem_wms and (pedido_id=$1 or numero=$1 or (numero_loja <> '' and upper(numero_loja)=upper($1)))
-                        order by (status = 'SEPARADO') limit 1`, [t]))[0];
-    if (!r) erro(`O pedido ${t} não está na lista de separação. Toque em "Atualizar do Bling" e confira se ele está numa situação "a separar".`);
-    return { id: r.pedido_id };
-  }
   // planilha PEDIDOS (a mesma ponte que a extensão usa): brinde e forma de envio do cliente, e marcar PEDIDO PRONTO
   // qual = 'maq': a planilha separada das máquinas de recorte (outro script, a FASE fica na coluna E); sem isso, a PEDIDOS
   async function planilha(acao, nome, qual, extra) {
@@ -1795,12 +1872,72 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return t;
   }
   async function cron() {
-    if (!(await cfgGet('BLING_REFRESH'))) return { ok: true, pulou: 'Bling não conectado' };
-    const r = await cronSeparacao();
-    // a busca dos pedidos e o Comprar não rodam na mesma vez (o plano Free corta a função com ~2 s de CPU)
-    if (r.pulou) { try { r.ritmo = await ritmoPasso(25000); } catch (e) { r.ritmo = { erro: e.message }; } }
+    await cfgSet('CRON_VISTO', agora().toISOString()); // sinal de vida do agendamento (Integrações mostra se parou)
+    if (!(await cfgGet('BLING_REFRESH'))) {
+      const r0 = { ok: true, pulou: 'Bling não conectado' };
+      try { r0.saude = await avisarSaude(); } catch (e) { r0.saude = { erro: e.message }; }
+      return r0;
+    }
+    let r;
+    // de madrugada, a sincronização dos produtos reveza com a busca dos pedidos; nenhuma das duas roda junto com o Comprar
+    // (o plano Free corta a função com ~2 s de CPU)
+    if (await vezDosProdutos().catch(() => false)) {
+      try { r = { ok: true, produtos: await produtosPasso() }; } catch (e) { r = { ok: true, produtos: { erro: e.message } }; }
+    } else {
+      try { r = await cronSeparacao(); } catch (e) { r = { ok: false, erro: e.message }; }
+      if (r.pulou) { try { r.ritmo = await ritmoPasso(25000); } catch (e) { r.ritmo = { erro: e.message }; } }
+    }
+    try { r.saude = await avisarSaude(); } catch (e) { r.saude = { erro: e.message }; }
     try { await limpezaDiaria(); } catch (e) { r.limpeza = e.message; }
     return r;
+  }
+  // Situação das integrações para o admin (Início, Integrações, Ajustes da Separação).
+  // Bling "falha": renovação recusada ou 401 depois de renovar, sem busca bem-sucedida depois. Busca "parada": o agendamento
+  // não chama o WMS há mais de 10 min; "falha": 3 erros seguidos ou 10 min sem conseguir buscar.
+  const SAUDE_MIN = 10;
+  async function saudeIntegracoes() {
+    const ms = t => Date.parse(t || '') || 0, ag = agora().getTime(), lim = SAUDE_MIN * 60000;
+    const conectado = !!(await cfgGet('BLING_REFRESH')), meCon = !!(await cfgGet('ME_REFRESH'));
+    const sits = listaIds(await cfgGet('SEP_SITUACOES')).length;
+    const sep = (await cfgGet('SEP_SYNC')) || '', visto = (await cfgGet('CRON_VISTO')) || '';
+    const fb = jsonDe(await cfgGet('BLING_FALHA')), fs = jsonDe(await cfgGet('BUSCA_FALHA')), fm = jsonDe(await cfgGet('ME_FALHA'));
+    const bling = !conectado ? { estado: 'desconectado' }
+      : fb.em && ms(fb.em) > ms(sep) ? { estado: 'falha', desde: fb.desde, em: fb.em, msg: fb.msg || '', n: Number(fb.n) || 1 }
+      : { estado: 'ok', ultima: sep };
+    let busca;
+    if (!conectado || !sits) busca = { estado: 'desligada', motivo: !conectado ? 'O Bling não está conectado.' : 'Faltam as situações "a separar".' };
+    else if (!visto) busca = { estado: 'nunca', ultima: sep };
+    else if (ag - ms(visto) > lim) busca = { estado: 'parada', desde: visto, ultima: sep };
+    else if (fs.em && ms(fs.em) > ms(sep) && ((Number(fs.n) || 0) >= 3 || ag - ms(fs.desde) > lim)) busca = { estado: 'falha', desde: fs.desde, msg: fs.msg || '', n: Number(fs.n) || 1, ultima: sep };
+    else busca = { estado: 'ok', ultima: sep };
+    const me = !meCon ? { estado: 'desconectado' } : fm.em ? { estado: 'falha', desde: fm.desde, em: fm.em, msg: fm.msg || '' } : { estado: 'ok' };
+    const idsNovos = listaIds(await cfgGet('PROD_NOVOS'));
+    const novos = idsNovos.length ? (await q('select id, codigo, nome from produtos where id = any($1::text[]) and not visivel order by codigo', [idsNovos])) : [];
+    return { bling, busca, me, produtos: { ultimaSync: (await cfgGet('ULTIMA_SYNC')) || '', novos: novos.map(p => ({ id: p.id, codigo: p.codigo, nome: p.nome })) } };
+  }
+  async function saudeVisto(d) {
+    if (d && d.produtosNovos) await cfgSet('PROD_NOVOS', '[]');
+    return saudeIntegracoes();
+  }
+  // Problema novo numa integração: notificação no celular dos admins, uma vez (volta a avisar só depois de resolver e cair de novo)
+  async function avisarSaude() {
+    const s = await saudeIntegracoes(), probs = [];
+    const semBling = s.bling.estado === 'falha' && (s.bling.n >= 3 || s.busca.estado === 'falha');
+    if (semBling) probs.push(['bling', 'O WMS perdeu a conexão com o Bling', 'Um administrador precisa reconectar em Administração › Integrações.']);
+    else if (s.busca.estado === 'falha') probs.push(['busca', 'A busca de pedidos no Bling está falhando', s.busca.msg || 'Abra o WMS para ver o motivo.']);
+    if (s.me.estado === 'falha') probs.push(['me', 'O Melhor Envio parou de responder', (s.me.msg ? s.me.msg + ' ' : '') + 'As etiquetas dele não vão sair até reconectar.']);
+    const chave = probs.map(p => p[0]).join(','), antes = (await cfgGet('SAUDE_AVISO')) || '';
+    if (chave === antes) return { problemas: chave, avisou: 0 };
+    // sem o Firebase não marca como avisado: quando o admin configurar, o problema que continua ainda avisa
+    if (!(await cfgGet('FCM_CONTA'))) return { problemas: chave, avisou: 0 };
+    await cfgSet('SAUDE_AVISO', chave);
+    const novos = probs.filter(p => !antes.split(',').includes(p[0]));
+    if (!novos.length) return { problemas: chave, avisou: 0 };
+    const adms = await q('select id, nome from usuarios where ativo and admin'), ids = new Set(adms.map(a => a.id)), nomes = new Set(adms.map(a => a.nome));
+    const msg = novos.length === 1 ? { titulo: novos[0][1], texto: novos[0][2], tela: 'home' }
+      : { titulo: 'Problemas nas integrações do WMS', texto: novos.map(p => p[1]).join(' · '), tela: 'home' };
+    const r = await notificarTodos(dev => (dev.usuario_id ? ids.has(dev.usuario_id) : nomes.has(dev.usuario)) ? msg : null);
+    return { problemas: chave, avisou: r.enviados };
   }
   // uma vez por dia: apaga o que não serve mais (impressões antigas, envios repetidos, vendas de mais de 400 dias, sessões vencidas)
   async function limpezaDiaria() {
@@ -1819,7 +1956,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     // alguém acabou de atualizar (ou o agendamento anterior ainda roda): não repete
     const ult = Date.parse((await cfgGet('SEP_SYNC')) || '') || 0;
     if (agora().getTime() - ult < 60000) return { ok: true, pulou: 'atualizado há menos de 1 min', avisos: await avisarNovos() };
-    const s = await sincronizarPedidos();
+    let s;
+    try { s = await sincronizarPedidos(); } catch (e) { await falhaIntegracao('BUSCA', e.message); throw e; }
+    await integracaoOk('BUSCA'); await integracaoOk('BLING'); // buscou no Bling: a conexão está boa
     return { ok: true, faltam: s.faltam, avisos: await avisarNovos() };
   }
   // ---- Comprar (antes "Vai acabar"): ritmo de saída pelos pedidos de venda do Bling (12 meses, para pegar a sazonalidade),
@@ -2050,7 +2189,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const b64url = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const b64urlTxt = s => b64url(new TextEncoder().encode(s));
   async function contaFcm() {
-    const t = await cfgGet('FCM_CONTA'); if (!t) erro('Firebase ainda não configurado (Administração › Separação › Notificações).');
+    const t = await cfgGet('FCM_CONTA'); if (!t) erro('Firebase ainda não configurado (Ajustes da Separação › Pedidos e bancada).');
     return JSON.parse(t);
   }
   async function tokenFcm() {
@@ -2080,7 +2219,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${c.project_id}/messages:send`, { method: 'POST',
         headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: { token: d.token, notification: { title: msg.titulo, body: msg.texto },
-          data: { tela: 'separar', pedidoId: String(msg.pedidoId || '') },
+          data: { tela: msg.tela || 'separar', pedidoId: String(msg.pedidoId || '') },
           android: { priority: 'high', notification: { channel_id: 'pedidos', sound: 'default', default_vibrate_timings: true, icon: 'ic_stat_wms', color: '#FF4E00' } } } }) });
       if (r.ok) { enviados++; continue; }
       const j = await r.json().catch(() => ({})), st = (j.error && j.error.status) || '';
@@ -3036,7 +3175,6 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         abrirLote: d => abrirLote(u, d),
         separarLote: d => separarLote(u, d),
         faltouNaSeparacao: d => faltouNaSeparacao(u, d),
-        acharPedido: d => acharPedido(d),
         brindeDoPedido: d => brindeDoPedido(d),
         finalizarPedido: d => finalizarPedido(u, d),
         filaImpressao: d => filaImpressao(d),
@@ -3087,6 +3225,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         vaiAcabar: d => vaiAcabar(d),
         concluirRecebimento: d => concluirRecebimento(u, d),
         testarNotificacao: () => testarNotificacao(u),
+        saude: () => saudeIntegracoes(),
+        saudeVisto: d => saudeVisto(d),
         excluirRecebimento: d => excluirRecebimento(d),
       };
       let fn = null;

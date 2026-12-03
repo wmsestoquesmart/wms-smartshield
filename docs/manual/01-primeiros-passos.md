@@ -29,10 +29,10 @@ Quem cria usuários e troca PIN é o admin, em **Administração › Usuários**
 
 ## Menu
 
-No celular, a barra de baixo tem Início, Separar, Contagem, Endereços e Mais (com o resto). No computador o menu fica fixo à esquerda.
+No celular, a barra de baixo tem Início, Separar, Contagem, Endereços e Mais (com o resto). No computador (janela com 1.100 px de largura ou mais) o menu fica fixo à esquerda e as telas abrem em colunas; numa janela menor a tela fica como no celular, centralizada (03/12/2026).
 
 - **Início:** pedidos para separar, aprovações pendentes (admin), os números dos últimos 7 dias e as últimas movimentações. O cartão **Pedidos para separar** também avisa, em vermelho, quando uma bancada está com problema, com a causa de cada uma ("Bancada 1 sem sinal há 5 min" = a tela Bancada está fechada; "Bancada 2: 1 impressão parou de tentar" = abra a Separação para tentar de novo ou tirar da fila; "Bancada 1 parada há 5 min" = a fila não anda) e quantos pedidos conferidos têm pendência, e, em amarelo, quantos pedidos estão "esperando produto"; tocar no cartão abre a Separação, onde fica o detalhe (02/12/2026). Os números (pedidos separados por dia, tempo médio por pedido, contagens certas e endereços ocupados) aparecem para quem tem acesso aos Indicadores. Em **Ver todas**, o botão **Filtros** mostra só as movimentações de Hoje, ou dos dias que você escolher em **Escolher os dias…** (abre um calendário: toque no primeiro dia e depois no último; os dois contam), e separa saídas de entradas. Esse calendário é o mesmo em todo filtro de período do WMS: históricos de saídas, de entradas e de contagens, Todos os separados e Indicadores (02/12/2026). O admin vê também a linha "Ontem: 62 de 98 pedidos passaram pelo WMS (63%)", que fica amarela abaixo de 80%; tocar nela abre o bloco Uso do WMS dos Indicadores. A contagem do dia fica no menu Contagem.
-- Separação, Recebimento, Saída rápida, Entrada rápida (operador) ou Entrada e saldo (admin), Contagem do dia, Endereços, Produtos.
+- Separação, Saída rápida, Entrada rápida (operador) ou Entrada e saldo (admin), Endereços, Produtos. Recebimento e Contagem do dia aparecem para o admin e para quem tiver essas telas ligadas em Administração › Usuários (03/12/2026).
 - Só para admin: Comprar, Indicadores, Aprovações, Administração.
 - Configurações e Sair ficam no fim do menu.
 
@@ -40,7 +40,7 @@ No celular, a barra de baixo tem Início, Separar, Contagem, Endereços e Mais (
 
 O que se escolhe aqui vale só para o aparelho em que foi escolhido.
 
-- Tema claro ou escuro e cor dos botões.
+- Tema claro ou escuro. (A escolha da cor dos botões saiu em 03/12/2026: todos os aparelhos usam o laranja da Smart.)
 - **Bancada de expedição:** 1 ou 2. O celular confere na bancada escolhida, e a etiqueta sai no PC dessa bancada.
 - **Usar este computador para imprimir as etiquetas:** transforma o PC na tela Bancada (ver [Separação e expedição](02-separacao-e-expedicao.md#bancada-impressão)).
 - **Bipes e leitor:**
@@ -53,5 +53,6 @@ O que se escolhe aqui vale só para o aparelho em que foi escolhido.
 
 - O leitor vale mesmo sem tocar no campo antes: se o cursor não está em nenhum campo, o WMS reconhece o bipe (o leitor digita muito rápido e termina com Enter) e põe o código no campo de leitura da tela. Digitar com a mão continua precisando tocar no campo. Se uma tecla do leitor atrasa no meio do código (Bluetooth), o WMS não usa o pedaço que chegou: toca o som de erro e avisa "Leitura incompleta: bipe de novo". Bipe que não acha nada (Saída, Entrada, Endereços) também toca o som de erro. Notificação de pedido novo não apaga um aviso de erro que está na tela.
 - Depois de cada bipe, certo ou errado, o campo fica vazio para o próximo. No computador o cursor volta sozinho para ele.
+- Cores (03/12/2026): **verde** = pronto ou deu certo (pedido separado, item conferido, aviso de sucesso); **laranja** = o botão principal e o que está escolhido; **vermelho** = erro; **amarelo** = atenção.
 - Aviso verde (deu certo) some sozinho. Aviso vermelho (erro) **fica** até você tocar nele ("Tocar para fechar") ou até o próximo bipe certo.
 - Com uma janela aberta (por exemplo, "Guardar" no recebimento), o aviso aparece por cima dela, não escondido atrás.

@@ -30,6 +30,7 @@ const api = async (acao, dados, sessao) => {
   if (acao === 'finalizarPedido' && dados && !dados.repete) await sql.unsafe('update separacoes set conferido_em=null where pedido_id = any($1::text[])', [[String(dados.pedidoId), ...(dados.juntos || []).map(j => String(j.pedidoId))]]);
   return (await http('POST', '', { acao, dados, sessao })).json();
 };
+const OP_PERMS = ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos']; // acesso do operador nos testes
 const ok = (r, msg) => { if (!r.ok) throw new Error((msg || '') + ' -> ' + r.erro); return r.r; };
 const cfg = async k => ((await sql`select valor from config where chave=${k}`)[0] || {}).valor;
 let passo = 0; const t = async (nome, fn) => { passo++; await fn(); console.log(`✓ ${passo}. ${nome}`); };
@@ -46,6 +47,9 @@ await t('admin cadastra operador; PIN errado bloqueia após 5', async () => {
   assert.match((await api('login', { id: ed.id, pin: '4321' })).erro, /Muitas tentativas/);
   await sql`delete from tentativas`;
   op = ok(await api('login', { id: ed.id, pin: '4321' })); assert.equal(op.usuario.admin, false);
+  // padrão do operador (03/12/2026): sem Contagem e sem Recebimento; os testes ligam as duas, como o admin faria
+  assert.deepEqual(ok(await api('eu', {}, op.sessao)).perms.sort(), ['end', 'estoque', 'produtos', 'saida', 'separar'], 'padrão sem contagem e recebimento');
+  ok(await api('salvarUsuario', { id: ed.id, permissoes: OP_PERMS }, adm.sessao));
   assert.deepEqual(ok(await api('estado')).usuarios.map(u => u.nome), ['Danilo', 'Eduardo']);
 });
 await t('operador não acessa funções de admin', async () => { assert.match((await api('pendentes', {}, op.sessao)).erro, /administradores/); });
@@ -141,8 +145,8 @@ await t('histórico do operador (com data)', async () => {
 });
 await t('brinde do Checkout: token, mapa, quantidade, idempotente', async () => {
   ok(await api('salvarBrindes', { lista: [{ texto: 'Plaquinha', codigo: 'PLAQUINHA', quantidade: 1 }, { texto: 'Kit carregador', codigo: 'CB-1-CC', quantidade: 1 }] }, adm.sessao));
-  const tok = await cfg('TOKEN_EXTENSAO');
   assert.equal((await (await http('GET', '?action=brinde&token=errado')).json()).ok, false);
+  const tok = await cfg('TOKEN_EXTENSAO'); // criado na 1ª chamada externa (a tela não mostra mais)
   assert.equal((await (await http('GET', '?action=ping&token=' + tok)).json()).app, 'wms');
   const qs = '?' + new URLSearchParams({ action: 'brinde', token: tok, pedido: '10321', cliente: 'CBA LTDA', texto: '2x Plaquinha, Kit carregador + Caneta' });
   const [r, r2] = await Promise.all([http('GET', qs).then(x => x.json()), http('GET', qs).then(x => x.json())]); // clique duplo
@@ -538,11 +542,10 @@ await t('API pública do banco fica fechada (RLS ligado em todas as tabelas)', a
   const semRls = await sql`select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity`;
   assert.deepEqual(semRls, []);
 });
-await t('expedição no celular: bipar o pedido, brinde da planilha, conferir, etiqueta na bancada e situação no Bling', async () => {
+await t('expedição no celular: brinde da planilha, conferir, etiqueta na bancada e situação no Bling', async () => {
   ok(await api('salvarConfig', { sitConferido: '9', planilhaUrl: 'https://planilha.example/exec', planilhaToken: 'TKP' }, adm.sessao));
-  assert.equal(ok(await api('acharPedido', { termo: '1001' }, op.sessao)).id, '501');
-  assert.equal(ok(await api('acharPedido', { termo: 'ml-77' }, op.sessao)).id, '501', 'número da loja, sem diferenciar maiúscula');
-  assert.match((await api('acharPedido', { termo: '9999' }, op.sessao)).erro, /não está na lista/);
+  // a busca antiga "Bipar o pedido" (acharPedido) saiu do servidor em 03/12/2026: a tela não chamava mais
+  assert.ok((await api('acharPedido', { termo: '1001' }, op.sessao)).erro, 'acharPedido não existe mais');
   const br = ok(await api('brindeDoPedido', { pedidoId: '501' }, op.sessao));
   assert.equal(br.brindes, '2x limpa telas'); assert.equal(br.envio, 'SEDEX');
   // pedido 504 (já separado): 2 caixas; a etiqueta da caixa é o código do filme
@@ -871,7 +874,7 @@ await t('Loggi: aparece só como Loggi e imprime etiqueta + DANFE', async () => 
 await t('permissões por usuário: telas e ações que o admin liga e desliga (o servidor confere)', async () => {
   const opId = op.usuario.id, id = await idDe('CB-1-CC');
   let us = ok(await api('usuarios', {}, adm.sessao)), eu = us.find(x => x.id === opId);
-  assert.ok(eu.padrao && eu.perms.includes('saida') && !eu.perms.includes('aprov') && !eu.perms.includes('direto'), 'operador começa no padrão');
+  assert.ok(eu.perms.includes('saida') && !eu.perms.includes('aprov') && !eu.perms.includes('direto'), 'operador começa sem Aprovações e sem lançar direto');
   assert.ok(ok(await api('eu', {}, op.sessao)).perms.includes('saida'));
   assert.match((await api('pendentes', {}, op.sessao)).erro, /permissão/);
   // tira a Saída e dá Aprovações + lançar direto
@@ -900,8 +903,11 @@ await t('permissões por usuário: telas e ações que o admin liga e desliga (o
   // volta ao padrão
   eu = ok(await api('salvarUsuario', { id: opId, permissoes: null }, adm.sessao)).find(x => x.id === opId);
   assert.ok(eu.padrao && !eu.perms.includes('direto'));
+  assert.ok(!eu.perms.includes('contagem') && !eu.perms.includes('receb'), 'padrão: Contagem e Recebimento desligados');
+  assert.match((await api('recebimentos', {}, op.sessao)).erro, /não tem acesso/, 'padrão: não abre o Recebimento');
   assert.equal(ok(await api('saida', { produtoId: id, quantidade: 1, motivo: 'Uso interno' }, op.sessao)).pendente, true, 'padrão: saída espera aprovação');
   const p = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'SAIDA'); ok(await api('decidir', { id: p.id, aprovar: false }, adm.sessao));
+  ok(await api('salvarUsuario', { id: opId, permissoes: OP_PERMS }, adm.sessao));
 });
 await t('medidas: admin cadastra medida e peso; vendidos sem medida aparecem; operador não altera', async () => {
   let m = ok(await api('medidas', {}, op.sessao));
@@ -1228,7 +1234,7 @@ await t('revisão: envio único, aprovação em dois aparelhos, contagem substit
   assert.match((await api('recebimentos', {}, op2.sessao)).erro, /não tem acesso/);
   assert.match((await api('listarProdutos', {}, op2.sessao)).erro, /não tem acesso/);
   ok(await api('contagemDoDia', {}, op2.sessao));
-  ok(await api('salvarUsuario', { id: eu, nome: 'Eduardo', ativo: true, permissoes: null }, adm.sessao));
+  ok(await api('salvarUsuario', { id: eu, nome: 'Eduardo', ativo: true, permissoes: OP_PERMS }, adm.sessao));
   // 7) recebimento: + e − somam no servidor
   // 8) brinde: texto mais longo ganha; texto curto não liga; quantidade alta não baixa
   ok(await api('salvarBrindes', { lista: [{ texto: 'Limpa tela', codigo: 'PLAQUINHA', quantidade: 1 }, { texto: 'Limpa tela 500', codigo: 'LIMPATELA250', quantidade: 1 }, { texto: 'UV', codigo: 'CB-1-CC', quantidade: 1 }] }, adm.sessao));
@@ -1256,9 +1262,8 @@ await t('uso do WMS: pedido que sai da lista sem passar pelo WMS fica marcado (f
   assert.ok(r521 && r521.saiu_sem_wms && r521.saiu_em, 'saiu por fora: fica guardado e marcado');
   assert.equal(r521.saiu_situacao, '9', 'guarda a situação do Bling');
   assert.equal((await sql`select count(*)::int n from separacoes where pedido_id='522'`)[0].n, 0, 'cancelado é apagado (não conta como "saiu por fora")');
-  // fora de todas as listas: abrir, achar, atrasados, lote, mesma caixa, extensão
+  // fora de todas as listas: abrir, atrasados, lote, mesma caixa, extensão
   assert.match((await api('abrirSeparacao', { pedidoId: '521' }, op.sessao)).erro, /saiu da lista/);
-  assert.match((await api('acharPedido', { termo: '1021' }, op.sessao)).erro, /não está na lista/);
   assert.match((await api('abrirLote', { pedidoIds: ['521'] }, op.sessao)).erro, /saiu da lista/);
   await sql`update separacoes set criado_em = now() - interval '3 days' where pedido_id='521'`;
   assert.ok(!ok(await api('atrasados', {}, op.sessao)).pedidos.some(x => x.id === '521'), 'não vira atrasado');
@@ -1370,7 +1375,7 @@ await t('Erros para resolver: aprovação que o Bling recusou fica na lista; ten
   await sql`insert into movimentos(usuario,tipo,motivo,codigo,quantidade,chave,status,erro) values ('Checkout','BRINDE','Brinde de pedido','CB-1-CC',1,'k1','ERRO','x')`;
   er = ok(await api('errosMov', {}, adm.sessao));
   assert.ok(er.length >= 2 && er.every(x => ['SAIDA', 'ENTRADA'].includes(x.tipo) && !/^NF /.test(x.obs) && Date.now() - new Date(x.data) < 31 * 864e5), 'só saídas e entradas avulsas dos últimos 30 dias');
-  ok(await api('salvarUsuario', { id: opId, permissoes: null }, adm.sessao));
+  ok(await api('salvarUsuario', { id: opId, permissoes: OP_PERMS }, adm.sessao));
 });
 await t('nada some depois do Concluir: pendências guardadas no pedido, tentar de novo (sem impressão em dobro), resolvido por fora', async () => {
   B.pedidos[530] = { id: 530, numero: 1030, numeroLoja: '', data: '2026-11-26', contato: { nome: 'Cliente Pendente' }, situacao: { id: 6 },
@@ -1761,7 +1766,7 @@ await t('faltou na prateleira: grava o que pegou, registra a falta, põe na cont
   // operador sem a tela Separação não registra falta
   ok(await api('salvarUsuario', { id: op.usuario.id, permissoes: ['saida'] }, adm.sessao));
   assert.match((await api('faltouNaSeparacao', { pedidoId: '563', chave: lc.chave, qtd: 0 }, op.sessao)).erro, /não tem acesso/);
-  ok(await api('salvarUsuario', { id: op.usuario.id, permissoes: null }, adm.sessao));
+  ok(await api('salvarUsuario', { id: op.usuario.id, permissoes: OP_PERMS }, adm.sessao));
   for (const id of [560, 561, 562, 563]) delete B.pedidos[id];
   await sql`delete from separacoes where pedido_id in ('560','561','562','563')`;
   await sql`delete from produto_enderecos where endereco=${E}`;
@@ -1857,6 +1862,104 @@ await t('faixa de dias (de, ate) nos históricos e nos separados: as duas pontas
   assert.equal((await sql`select count(*)::int n from contagens where codigo like 'FX-%'`)[0].n, 4);
   assert.equal((await sql`select count(*)::int n from separacoes where pedido_id like 'FX-%'`)[0].n, 4);
   await sql`delete from movimentos where codigo like 'FX-%'`; await sql`delete from contagens where codigo like 'FX-%'`; await sql`delete from separacoes where pedido_id like 'FX-%'`;
+});
+await t('saúde das integrações: Bling recusado e busca falhando viram aviso (uma notificação só, para os admins)', async () => {
+  const cron = async () => (await (await http('GET', '?action=cron&token=TOKEN-DO-CRON-0123456789')).json());
+  const hojeSP = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  await sql`insert into config(chave, valor) values('PROD_AUTO_DIA', ${hojeSP}) on conflict (chave) do update set valor=excluded.valor`; // sem a sincronização da madrugada aqui
+  const velho = () => sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`;
+  // Firebase de novo (o teste do cron desligou) e um celular do admin
+  const { generateKeyPairSync, createPublicKey } = await import('node:crypto');
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  B.fcmPublica = await crypto.subtle.importKey('spki', createPublicKey(privateKey).export({ type: 'spki', format: 'der' }), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  ok(await api('salvarConfig', { fcmConta: JSON.stringify({ type: 'service_account', project_id: 'wms-smart', client_email: 'fcm@wms-smart.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' }) }, adm.sessao));
+  ok(await api('registrarDispositivo', { token: 'TOKEN-CELULAR-ADMIN-abcdefghijkl' }, adm.sessao));
+  assert.equal(ok(await api('saude', {}, adm.sessao)).bling.estado, 'ok');
+  assert.match((await api('saude', {}, op.sessao)).erro, /administradores/);
+  // o Bling recusa a renovação (ex.: app mexido no Bling): 3 rodadas da busca automática falham
+  await sql`update config set valor='ERRADO' where chave='BLING_CLIENT_SECRET'`; await sql`update config set valor='0' where chave='BLING_EXPIRA'`;
+  B.fcm = [];
+  for (let i = 0; i < 3; i++) { await velho(); const r = await cron(); assert.equal(r.ok, false, 'a busca falhou'); assert.match(r.erro, /recusou/); }
+  const s = ok(await api('saude', {}, adm.sessao));
+  assert.equal(s.bling.estado, 'falha'); assert.match(s.bling.msg, /recusou/); assert.equal(s.busca.estado, 'falha');
+  assert.equal(ok(await api('config', {}, adm.sessao)).saude.bling.estado, 'falha', 'Integrações também recebe');
+  assert.equal(B.fcm.length, 1, 'avisou uma vez: ' + JSON.stringify(B.fcm.map(m => m.notification)));
+  assert.equal(B.fcm[0].token, 'TOKEN-CELULAR-ADMIN-abcdefghijkl', 'só o celular do admin'); assert.equal(B.fcm[0].data.tela, 'home');
+  await velho(); await cron(); await velho(); await cron();
+  assert.equal(B.fcm.length, 1, 'não repete a cada 2 min');
+  // reconectou (credencial certa): a próxima busca funciona e o aviso some
+  await sql`update config set valor='SEC' where chave='BLING_CLIENT_SECRET'`;
+  await velho(); const r = await cron(); assert.equal(r.ok, true, JSON.stringify(r));
+  const s2 = ok(await api('saude', {}, adm.sessao));
+  assert.equal(s2.bling.estado, 'ok'); assert.equal(s2.busca.estado, 'ok'); assert.equal(await cfg('SAUDE_AVISO'), '');
+  // o agendamento parou de chamar o WMS
+  await sql`update config set valor='2000-01-01T00:00:00Z' where chave='CRON_VISTO'`;
+  assert.equal(ok(await api('saude', {}, adm.sessao)).busca.estado, 'parada');
+  await sql`update config set valor=${new Date().toISOString()} where chave='CRON_VISTO'`;
+  // Melhor Envio: falha guardada aparece; token novo limpa
+  await sql`insert into config(chave, valor) values('ME_FALHA', '{"desde":"2026-12-01T10:00:00Z","em":"2026-12-01T10:00:00Z","msg":"O token pessoal venceu","n":1}') on conflict (chave) do update set valor=excluded.valor`;
+  await sql`insert into config(chave, valor) values('ME_REFRESH', 'PESSOAL') on conflict (chave) do update set valor=excluded.valor`;
+  assert.equal(ok(await api('saude', {}, adm.sessao)).me.estado, 'falha');
+  ok(await api('salvarConfig', { meEmail: 'a@b.com', meToken: 'MEAT-0123456789abcdef' }, adm.sessao));
+  assert.equal(ok(await api('saude', {}, adm.sessao)).me.estado, 'ok');
+  ok(await api('salvarConfig', { meDesconectar: true, fcmDesligar: true }, adm.sessao));
+  await sql`delete from dispositivos where token='TOKEN-CELULAR-ADMIN-abcdefghijkl'`;
+  // sem o Firebase o problema não fica marcado como avisado (avisa quando o admin configurar)
+  await sql`insert into config(chave, valor) values('ME_REFRESH', 'PESSOAL') on conflict (chave) do update set valor=excluded.valor`;
+  await sql`insert into config(chave, valor) values('ME_FALHA', '{"desde":"2026-12-01T10:00:00Z","em":"2026-12-01T10:00:00Z","msg":"venceu","n":1}') on conflict (chave) do update set valor=excluded.valor`;
+  await sql`delete from config where chave='SAUDE_AVISO'`;
+  await velho(); const r3 = await cron(); assert.equal(r3.saude.problemas, 'me', JSON.stringify(r3));
+  assert.equal((await cfg('SAUDE_AVISO')) || '', '', 'não gravou SAUDE_AVISO sem Firebase');
+  // Bling desconectado: o cron sai cedo, mas ainda confere a saúde
+  const refr = await cfg('BLING_REFRESH'); await sql`delete from config where chave='BLING_REFRESH'`;
+  const r4 = await cron(); assert.equal(r4.pulou, 'Bling não conectado'); assert.equal(r4.saude.problemas, 'me', JSON.stringify(r4));
+  await sql`insert into config(chave, valor) values('BLING_REFRESH', ${refr}) on conflict (chave) do update set valor=excluded.valor`;
+  await sql`delete from config where chave in ('ME_REFRESH', 'ME_FALHA', 'SAUDE_AVISO')`;
+});
+await t('produto novo no Bling: o pedido que traz ele busca o cadastro na hora (chega desligado)', async () => {
+  const cron = async () => (await (await http('GET', '?action=cron&token=TOKEN-DO-CRON-0123456789')).json());
+  B.produtos[7] = { id: 7, codigo: 'TAPETE-NOVO', nome: 'TAPETE DE CORTE NOVO', formato: 'S', situacao: 'A', preco: 40 };
+  B.pedidos[509] = { id: 509, numero: 1009, numeroLoja: '', data: '2026-11-18', contato: { nome: 'Produto novo' }, situacao: { id: 6 },
+    itens: [{ codigo: 'TAPETE-NOVO', descricao: 'TAPETE', quantidade: 1, produto: { id: 7 } }] };
+  await sql`delete from produtos where id='7'`; await sql`delete from config where chave in ('PROD_BUSCADOS', 'PROD_NOVOS')`;
+  await sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`;
+  const r = await cron(); assert.equal(r.ok, true, JSON.stringify(r));
+  const p = (await sql`select visivel from produtos where id='7'`)[0]; assert.ok(p, 'buscou o produto no Bling'); assert.equal(p.visivel, false, 'chega desligado');
+  const it = (await sql`select itens from separacoes where pedido_id='509'`)[0].itens; assert.equal(it[0].produtoId, '7', 'a linha do pedido já tem o cadastro');
+  const s = ok(await api('saude', {}, adm.sessao)); assert.deepEqual(s.produtos.novos.map(x => x.codigo), ['TAPETE-NOVO'], 'aparece no Início do admin');
+  assert.deepEqual(ok(await api('saudeVisto', { produtosNovos: true }, adm.sessao)).produtos.novos, []);
+  // SKU que não existe no Bling: tenta uma vez e espera 6 h
+  B.pedidos[509].itens[0] = { codigo: 'NAO-EXISTE', descricao: 'SEM CADASTRO', quantidade: 1, produto: { id: 999 } }; await sql`delete from separacoes where pedido_id='509'`;
+  await sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`; await cron();
+  const busc = JSON.parse(await cfg('PROD_BUSCADOS')); assert.ok(busc['NAO-EXISTE'], 'anotou a tentativa');
+  // erro do Bling num SKU (componente "ID 998" apagado: 404) não trava os outros e também espera as 6 h
+  B.prod404 = ['998']; B.produtos[11] = { id: 11, codigo: 'ESPATULA-NOVA', nome: 'ESPATULA NOVA', formato: 'S', situacao: 'A', preco: 5 };
+  await sql`delete from produtos where id='11'`; await sql`delete from config where chave='PROD_BUSCADOS'`;
+  B.pedidos[509].itens = [{ codigo: 'ID 998', descricao: 'COMPONENTE APAGADO', quantidade: 1, produto: { id: 998 } }, { codigo: 'ESPATULA-NOVA', descricao: 'ESPATULA', quantidade: 1, produto: { id: 11 } }];
+  await sql`delete from separacoes where pedido_id='509'`; await sql`update config set valor='2000-01-01T00:00:00Z' where chave='SEP_SYNC'`;
+  assert.equal((await cron()).ok, true);
+  const busc2 = JSON.parse(await cfg('PROD_BUSCADOS'));
+  assert.ok(busc2['ID 998'], 'anotou a tentativa que deu erro: ' + JSON.stringify(busc2)); assert.ok(busc2['ESPATULA-NOVA'], 'seguiu para o próximo');
+  assert.ok((await sql`select 1 from produtos where id='11'`).length, 'buscou o outro produto mesmo com o erro');
+  delete B.prod404; delete B.produtos[11]; await sql`delete from produtos where id='11'`;
+  delete B.pedidos[509]; await sql`delete from separacoes where pedido_id='509'`;
+});
+await t('sincronização dos produtos sozinha, de madrugada, em pedaços revezando com a busca', async () => {
+  const hojeSP = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const wms2 = criarWms({ db, fetch: fakeFetch, sleep: async () => {}, urlFuncao: 'https://x.supabase.co/functions/v1/wms', loteMs: 60000, agora: () => new Date(hojeSP + 'T07:00:00Z') }); // 4h em Brasília
+  const cron2 = async () => (await (await tratar(wms2, new Request('https://x.supabase.co/functions/v1/wms?action=cron&token=TOKEN-DO-CRON-0123456789'))).json());
+  B.produtos[8] = { id: 8, codigo: 'ESTILETE-NOVO', nome: 'ESTILETE NOVO', formato: 'S', situacao: 'A', preco: 9 };
+  await sql`delete from produtos where id='8'`; await sql`update produtos set visivel=true where id='3'`;
+  await sql`update config set valor='2000-01-01T00:00:00Z' where chave='ULTIMA_SYNC'`;
+  await sql`delete from config where chave in ('PROD_AUTO_DIA', 'PROD_AUTO_FASE', 'PROD_AUTO_VEZ', 'PROD_NOVOS')`;
+  const rodadas = [];
+  for (let i = 0; i < 8 && (await cfg('PROD_AUTO_DIA')) !== hojeSP; i++) rodadas.push(await cron2());
+  assert.equal(await cfg('PROD_AUTO_DIA'), hojeSP, 'terminou: ' + JSON.stringify(rodadas));
+  assert.ok(rodadas.some(r => !r.produtos), 'a busca dos pedidos rodou no meio (reveza)');
+  assert.equal((await sql`select visivel from produtos where id='8'`)[0].visivel, false, 'produto novo chega desligado');
+  assert.equal((await sql`select visivel from produtos where id='3'`)[0].visivel, true, 'sincronizar não muda a escolha');
+  assert.ok(JSON.parse(await cfg('PROD_NOVOS')).includes('8'), 'avisa o produto novo');
+  for (let i = 0; i < 3; i++) assert.ok(!(await cron2()).produtos, 'no mesmo dia não sincroniza de novo');
 });
 await t('pedido inválido e GET simples', async () => {
   const r = await tratar(wms, new Request('https://x/wms', { method: 'POST', body: 'lixo' })); assert.equal((await r.json()).ok, false);

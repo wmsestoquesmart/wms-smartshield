@@ -1,6 +1,10 @@
-# Extensão do Chrome "Calculadora de caixa"
+# Extensão do Chrome "Calculadora de caixa" (aposentada)
 
-Fica instalada no Chrome do PC da expedição e funciona dentro do Checkout e da Nota Fiscal do Bling. A versão oficial é a deste repositório (2.6.1 ou mais nova).
+> **Aposentada em 03/12/2026** ([decisão 0019](../decisoes/0019-extensao-do-checkout-aposentada.md)). A conferência é pelo celular (Separação › Cheguei na bancada: conferir), que já mostra o brinde, dá a baixa, marca PEDIDO PRONTO na planilha, mostra a caixa em 3D e imprime. Se o PC da expedição ainda tiver a extensão, remova em `chrome://extensions`, para o brinde não baixar pelos dois caminhos. Esta página fica só como registro.
+
+**O resto desta página é só registro de como ela funcionava.** Não instale, não atualize e não configure a extensão de novo.
+
+Ficava instalada no Chrome do PC da expedição e funcionava dentro do Checkout e da Nota Fiscal do Bling. A última versão foi a 2.6.1.
 
 ## O que ela faz
 
@@ -10,7 +14,7 @@ Fica instalada no Chrome do PC da expedição e funciona dentro do Checkout e da
 - Trava a conferência de pedido que ainda não foi separado no WMS. O aviso tem "Fechar e sair do pedido", que recarrega o Checkout vazio. Se o WMS estiver fora do ar, ela só avisa, sem travar. Dá para desligar em ⚙ › WMS › Separação.
 - Marca PEDIDO PRONTO na planilha quando a conferência chega a 100%.
 
-Com a expedição pelo celular (conferência na bancada pelo WMS), o Checkout do Bling deixa de ser necessário. A extensão continua valendo para quem ainda confere por lá.
+Com a expedição pelo celular (conferência na bancada pelo WMS), o Checkout do Bling deixou de ser usado, e a extensão também. Tudo o que ela fazia o WMS faz na conferência.
 
 ## Caixas (C × L × A em mm)
 
@@ -24,12 +28,12 @@ Com a expedição pelo celular (conferência na bancada pelo WMS), o Checkout do
 
 A separação do WMS usa a mesma regra para mostrar a caixa de cada pedido.
 
-## Configuração (⚙ da extensão)
+## Configuração (⚙ da extensão) — só registro
 
 - Planilha: URL e token do script da planilha PEDIDOS.
-- WMS: URL e token, copiados de Administração › Integrações › Extensão.
+- WMS: URL e token (o quadro que mostrava esses dados em Administração › Integrações saiu com a aposentadoria).
 
-## Atualizar sem perder as configurações
+## Atualizar sem perder as configurações — só registro
 
 1. Substitua os arquivos **na mesma pasta** que o Chrome já carrega.
 2. Em `chrome://extensions`, clique em **recarregar** na extensão.

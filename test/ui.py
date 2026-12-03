@@ -39,7 +39,7 @@ async def main():
         await expect(np.locator('#toast')).to_contain_text('Bling conectado'); await shot(np, '02_volta_bling')
         assert 'bling=' not in np.url, 'limpa a URL depois de mostrar o aviso'
         await np.close()
-        await pg.click('[data-t=bling]'); await expect(pg.locator('.ok', has_text='Conectado').first).to_be_visible()
+        await pg.click('[data-t=bling]'); await expect(pg.locator('.ok', has_text=re.compile('Conectado|Funcionando')).first).to_be_visible()
         assert await pg.locator('[data-t]').count() == 2, 'Administração só com Integrações e Usuários'
         await menu(pg, 'produtos'); await pg.click('#titcfg'); await expect(pg.locator('#ttl')).to_have_text('Ajustes dos Produtos'); await pg.click('#sync'); await expect(pg.locator('#toast')).to_contain_text('6 produtos sincronizados', timeout=60000)
         await expect(pg.locator('text=Última sincronização com o Bling')).to_be_visible(); await shot(pg, '03_sync')
@@ -53,6 +53,8 @@ async def main():
         await pg.click('#afil'); await pg.click('#filtros [data-fv=on]'); await pg.click('#flok'); await pg.wait_for_timeout(300); await expect(pg.locator('[data-pid]')).to_have_count(6)
         await menu(pg, 'admin'); await pg.click('[data-t=users]'); await pg.fill('#nn', 'Eduardo'); await pg.fill('#np', '4321'); await pg.click('#add')
         await expect(pg.locator('.urow', has_text='Eduardo')).to_be_visible()
+        # Contagem e Recebimento não vêm mais no padrão do operador (03/12/2026): o admin liga para o Eduardo contar
+        await pg.evaluate("(async () => { const e = (await call('usuarios')).find(u => u.nome === 'Eduardo'); await call('salvarUsuario', { id: e.id, permissoes: ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'] }); })()")
         await menu(pg, 'separar'); await pg.click('#titcfg'); await expect(pg.locator('#ttl')).to_have_text('Ajustes da Separação'); await shot(pg, '04a_ajustes_separacao')
         await pg.click('[data-t=brindes]'); await pg.click('#mais')
         await pg.fill('td input[data-k=texto]', 'Plaquinha'); await pg.fill('td input[data-k=codigo]', 'PLAQUINHA'); await pg.click('#salvar')
@@ -125,13 +127,12 @@ async def main():
         await pg.click('.pl-b[data-baia="R1-LA-P1"]'); await expect(pg.locator('#plp .pl-niv')).to_have_count(2)
         await expect(pg.locator('#plp')).to_contain_text('5 un'); await shot(pg, '09b_mapa_planta')
         # recarregar a página mantém a sessão
-        await menu(pg, 'config'); await pg.click('[data-cx=azul]'); await pg.click('[data-cx=laranja]')
-        await pg.click('#ttl'); assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'tocar fora não desfaz a cor'
+        # cor única (03/12/2026): sem escolha de cor em Configurações; o botão é o laranja da marca
+        await menu(pg, 'config'); await expect(pg.locator('#cores')).to_have_count(0)
+        assert await pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()") == '#ff4e00', 'botão laranja'
         await pg.click('#marca'); await expect(pg.locator('#dSep')).to_be_visible()
         await expect(pg.locator('#dMov')).to_contain_text('Cabo USB-C'); await expect(pg.locator('[data-go=estoque]')).to_be_visible()  # Início: últimas entradas
-        assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja'
         await pg.reload(); await expect(pg.locator('#dApr')).to_be_visible()
-        assert await pg.evaluate("document.documentElement.dataset.cor") == 'laranja', 'a cor escolhida fica salva'
         print('erros no navegador:', errs)
         assert not errs, errs
         await b.close()

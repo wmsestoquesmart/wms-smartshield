@@ -1,11 +1,11 @@
 # Arquitetura
 
 ```
- celulares (app Android)        PC da bancada (Chrome, #bancada)      PC da expedição (Chrome + extensão)
-        │                                │                                      │
-        └──────────── tela (index.html, Vercel) ────────────┘          GET ?action=brinde|separacao
-                              │ POST {acao, dados, sessao}                        │
-                              ▼                                                   ▼
+ celulares (app Android)        PC da bancada (Chrome, #bancada)
+        │                                │
+        └──────────── tela (index.html, Vercel) ────────────┘
+                              │ POST {acao, dados, sessao}
+                              ▼
               Supabase Edge Function "wms" (us-east-1) ◄──── pg_cron a cada 2 min (GET ?action=cron)
                  │                │                 │                 │
           Postgres (Supabase)   Bling API v3   Melhor Envio    Firebase (FCM)   Planilha PEDIDOS (Apps Script)
@@ -19,8 +19,7 @@
 | Servidor | `supabase/functions/wms/core.js` + `wrapper.ts` | `supabase/functions/wms/index.ts` (gerado) | Supabase Edge Function `wms`, Verify JWT desligado |
 | Banco | `sql/schema.sql` | colado no SQL Editor | Supabase Postgres, projeto `xxfingldqplbralrrvtt` |
 | App Android | `app/` (Capacitor 7) | APK montado pelo GitHub Actions (`.github/workflows/apk.yml`) | celulares; abre a tela da Vercel |
-| Extensão | `extensao/src/` | `extensao/dist/` (esbuild) | Chrome do PC da expedição |
-| WMS antigo | `legado/apps-script-fase1/` | — | substituído, só referência |
+| Extensão (aposentada, decisão 0019) | `extensao/src/` | `extensao/dist/` (esbuild) | não é mais usada; `src/` fica porque o build da tela usa |
 | Script da planilha | `legado/planilha-pedidos/` | Apps Script da planilha PEDIDOS | Google |
 
 ## Como o servidor é montado
@@ -40,7 +39,7 @@
 - Todas as tabelas têm RLS ligado e nenhuma política. A API pública do Supabase não lê nada; só a função, com conexão direta, lê e grava.
 - Login por PIN com SHA-256 + salt (`config.SALT`). 5 erros bloqueiam por 5 min. A sessão dura 6 h e se renova a cada chamada.
 - Segredos (Client Secret do Bling, tokens do Melhor Envio, conta de serviço do Firebase, token da planilha) ficam só na tabela `config`, colados pelo admin na tela. Nunca no repositório.
-- Chamadas externas (`GET ?action=`) exigem token: `CRON_TOKEN` para o cron, o token da extensão para o resto.
+- Chamadas externas (`GET ?action=`) exigem token: `CRON_TOKEN` para o cron. `ping`, `brinde` e `separacao` ainda aceitam o `TOKEN_EXTENSAO` (da extensão aposentada, decisão 0019); a tela não mostra mais esse token.
 
 ## Limites que moldam o código
 

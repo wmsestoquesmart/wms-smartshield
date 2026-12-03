@@ -11,7 +11,7 @@ O WMS não guarda saldo oficial. As quantidades por endereço são auxiliares e 
 | `usuarios` | nome, hash do PIN, `admin`, `ativo` |
 | `sessoes` | token da sessão e quando expira |
 | `tentativas` | erros de PIN por usuário e até quando está bloqueado |
-| `config` | chave/valor: credenciais e tokens (Bling, Melhor Envio, Firebase, planilha), `SALT`, `CRON_TOKEN`, situações da separação, prazos de compra, produtos por dia etc. |
+| `config` | chave/valor: credenciais e tokens (Bling, Melhor Envio, Firebase, planilha), `SALT`, `CRON_TOKEN`, situações da separação, prazos de compra, produtos por dia etc. Saúde das integrações: `BLING_FALHA`, `ME_FALHA`, `BUSCA_FALHA` (última falha, `{desde, em, msg, n}`), `CRON_VISTO` (última chamada do cron), `SAUDE_AVISO` (problemas já avisados no celular; só grava com o Firebase configurado). Produtos: `PROD_NOVOS` (ids dos produtos novos que chegaram do Bling, para o aviso do Início; `saudeVisto` limpa), `PROD_BUSCADOS` (SKU desconhecido de pedido → última tentativa no Bling, uma a cada 6 h), `PROD_AUTO_DIA`/`PROD_AUTO_FASE`/`PROD_AUTO_VEZ` (sincronização de madrugada). |
 | `oauth_states` | `state` do OAuth e para onde voltar depois de autorizar |
 | `dispositivos` | token FCM de cada celular com o app, para as notificações |
 

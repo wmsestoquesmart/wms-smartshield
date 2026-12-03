@@ -1,8 +1,10 @@
 # Contagem e aprovações
 
-## Contagem do dia (todos)
+## Contagem do dia
 
-Todo dia o WMS escolhe alguns produtos para contar (padrão 8, dá para mudar em Administração › Regras). Vai primeiro quem está há mais tempo sem contar e, no empate, o de maior valor. Entram só produtos ligados no WMS, com estoque próprio e com SKU. Caixa de película (kit virtual) nunca entra: conta-se o filme. A lista segue o caminho do estoque (rua, profundidade, lado, nível), e produto sem endereço fica no fim.
+Quem vê: o administrador e quem tem a tela **Contagem do dia** ligada em Administração › Usuários (desde 03/12/2026 ela não vem mais ligada para o operador).
+
+Todo dia o WMS escolhe alguns produtos para contar (padrão 8; o admin muda na engrenagem **Ajustes** ao lado do título Contagem do dia). Vai primeiro quem está há mais tempo sem contar e, no empate, o de maior valor. Entram só produtos ligados no WMS, com estoque próprio e com SKU. Caixa de película (kit virtual) nunca entra: conta-se o filme. A lista segue o caminho do estoque (rua, profundidade, lado, nível), e produto sem endereço fica no fim.
 
 **Faltou na separação** (02/12/2026): quando alguém registra "Faltou na prateleira" na Separação, o produto entra na lista de hoje na hora, marcado **faltou** (caixa de película: entra o filme), mesmo que o produto esteja desligado no WMS (ex.: componente de kit). Produto sem SKU não entra. Se ele já tinha sido contado hoje, precisa contar de novo. Nos dias seguintes ele entra antes dos outros (como a recontagem) até ser contado.
 
@@ -38,5 +40,5 @@ Saída ou entrada (de operador aprovada, ou de admin direto) que o Bling recusou
 - **Tentar de novo:** lança de novo no Bling. Dois toques ao mesmo tempo lançam uma vez só. Se o Bling recusar de novo, continua na lista com o motivo novo.
 - O WMS não deixa tentar de novo em dois casos. Um é quando já houve uma saída (ou entrada) do mesmo produto depois do erro, provavelmente a mesma refeita pela Saída rápida (a tela mostra qual). O outro é quando o erro é incerto: o Bling caiu no meio, ou um kit ficou pela metade e não deu para desfazer. Nesse caso o card diz "O Bling pode ter lançado mesmo assim": confira o saldo no Bling e use **Resolvido por fora**.
 - **Resolvido por fora:** para quando o estoque já foi acertado de outro jeito (no próprio Bling, por exemplo) ou o lançamento não é mais necessário. Não lança nada; guarda quem marcou e quando.
-- O que veio do Recebimento não entra aqui (ele tem o próprio "tentar de novo" na nota), nem o brinde do Checkout.
+- O que veio do Recebimento não entra aqui (ele tem o próprio "tentar de novo" na nota), nem o brinde de pedido.
 - Quem vê: admin, ou operador com a permissão Aprovações. No Início do admin, o card Aprovações mostra "N erros para resolver".

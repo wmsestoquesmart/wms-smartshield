@@ -4,7 +4,7 @@ O caminho de um pedido: Bling → lista de separação → separar nas prateleir
 
 ## De onde vêm os pedidos
 
-O WMS busca no Bling, sozinho, a cada 2 minutos, os pedidos de venda nas situações escolhidas em **Administração › Separação**. Não tem botão de atualizar: a lista se atualiza sozinha. Pedido novo gera notificação nos celulares com o app. Se um pedido sai dessas situações no Bling antes de ser separado (cancelado, por exemplo), ele some da lista.
+O WMS busca no Bling, sozinho, a cada 2 minutos, os pedidos de venda nas situações escolhidas nos **Ajustes da Separação** (engrenagem ao lado do título Separação, só admin). Não tem botão de atualizar: a lista se atualiza sozinha. Pedido novo gera notificação nos celulares com o app. Se um pedido sai dessas situações no Bling antes de ser separado (cancelado, por exemplo), ele some da lista.
 
 ## A tela Separação
 
@@ -69,7 +69,7 @@ O botão da câmera no campo de bipe abre a câmera, e ela **fica aberta de um i
 
 ## Caixa de envio em 3D
 
-O botão **Caixa X · 3D** aparece em cada pedido na lista da Separação, no lote, no topo do Separar pedido e na conferência na bancada. Ele abre a montagem da caixa em 3D, igual à da extensão do Checkout:
+O botão **Caixa X · 3D** aparece em cada pedido na lista da Separação, no lote, no topo do Separar pedido e na conferência na bancada. Ele abre a montagem da caixa em 3D, com a mesma regra de caixas que a extensão do Checkout usava:
 
 - a caixa escolhida, com as medidas, e cada produto numa cor (a legenda embaixo diz qual é qual e quantos);
 - dá para girar com o dedo e aproximar com dois dedos;
@@ -112,7 +112,7 @@ Com tudo separado, toque **Cheguei na bancada: conferir**. A tela mostra o pedid
    - Câmera: a cada leitura aparece um aviso em cima da imagem, verde com o produto e quanto já foi conferido ("Cabo USB-C · 1 de 2") ou vermelho com o motivo ("Esse produto não é deste pedido"). O QR do Instagram da caixa é ignorado: a câmera pega o código de barras logo abaixo dele.
    - Pelo celular, a câmera da conferência lê um produto atrás do outro sem fechar; feche quando terminar. **Por cima da imagem fica a lista do pedido** (02/12/2026), com o que já foi conferido (verde), o que está pela metade (amarelo) e o que falta: dá para conferir o pedido inteiro sem sair da câmera. Quando tudo bate, aparece o botão **Fechar a câmera**. A câmera também abre mais rápido: fica ligada por 45 segundos depois de fechar (abrir de novo é na hora) e lê em resolução menor. Com a câmera aberta, o botão voltar do Android só fecha a câmera.
 5. A tela final mostra **Pedido conferido** e o que foi para a impressora (etiqueta de envio e DANFE). Dá para imprimir de novo ou mandar para a outra bancada. O WMS também:
-   - muda a situação do pedido no Bling para a escolhida em Administração › Separação. Se o Bling não deixar ir para ela (02/12/2026: pedido de venda direta em "Em separação" só pode ir para "Verificado Interno", e o Bling responde "Não há transições definidas"), o WMS tenta as outras situações "Verificado" (Interno para venda direta, Externo para loja virtual). Se mesmo assim falhar, a busca automática tenta de novo depois (até 3 vezes, uma por hora); quando der certo, o pedido sai do Checkout do Bling e a pendência fica resolvida sozinha;
+   - muda a situação do pedido no Bling para a escolhida nos Ajustes da Separação. Se o Bling não deixar ir para ela (02/12/2026: pedido de venda direta em "Em separação" só pode ir para "Verificado Interno", e o Bling responde "Não há transições definidas"), o WMS tenta as outras situações "Verificado" (Interno para venda direta, Externo para loja virtual). Se mesmo assim falhar, a busca automática tenta de novo depois (até 3 vezes, uma por hora); quando der certo, o pedido sai do Checkout do Bling e a pendência fica resolvida sozinha;
    - pega a etiqueta de envio (do Melhor Envio, se o envio for por lá; senão, do Bling). Só Correios, Melhor Envio (Azul, Latam), Loggi, Shopee e Mercado Livre têm etiqueta de envio. As outras transportadoras (Braspress, Rodonaves…) saem só com a DANFE, sem aviso. Shopee e Mercado Livre saem só com a etiqueta de envio, sem a DANFE simplificada (a etiqueta da Shopee já traz a DANFE no pé). Quando o PDF do Bling vem com a DANFE, a declaração de conteúdo ou a folha "Identificação do produto / Despache a sua venda" junto (Mercado Livre), a Bancada imprime só a página da etiqueta (28/11 e 01/12/2026). A etiqueta da Shopee vem do Bling no formato da impressora térmica (ZPL), e a Bancada converte e imprime sozinha;
    - imprime a DANFE simplificada 10 × 15 cm, se estiver ligada;
    - dá baixa do brinde no Bling;

@@ -19,7 +19,7 @@ O manual inteiro num arquivo só, para imprimir ou mandar: [Manual-do-WMS.pdf](M
 | [Recebimento](manual/06-recebimento.md): chegada de mercadoria pela nota do fornecedor | todos (dar entrada: admin) |
 | [Comprar e Indicadores](manual/07-comprar-e-indicadores.md) | admin |
 | [Administração](manual/08-administracao.md): integrações, usuários, brindes, separação, regras | admin |
-| [Extensão do Checkout](manual/09-extensao-do-checkout.md): caixa de envio, brinde, trava de separação | expedição |
+| [Extensão do Checkout](manual/09-extensao-do-checkout.md): aposentada em 03/12/2026, só registro | — |
 | [Problemas comuns](manual/10-problemas-comuns.md): o que fazer quando algo não funciona | todos |
 
 ## Documentação técnica (como funciona por dentro)
