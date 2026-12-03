@@ -125,6 +125,7 @@ button.atr-it{display:block;width:100%;text-align:left;background:none;border:0;
 .ind-linha .bar i{display:block;height:100%;background:var(--warn)}.ind-linha .v{flex:none;font-variant-numeric:tabular-nums;color:var(--mute);min-width:56px;text-align:right}
 .hist{margin-top:10px;display:flex;flex-direction:column;border-left:2px solid var(--line);padding-left:12px}
 .hist .h-it{position:relative;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--fs-sm);line-height:1.4}
+.hist .h-it.h-link{cursor:pointer}.hist .h-it.h-link:hover{background:var(--card2)}
 .hist .h-it:last-child{border-bottom:0}
 .hist .h-it::before{content:'';position:absolute;left:-17px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--h-cor,var(--mute))}
 .hist .h-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -209,7 +210,7 @@ body.com-lateral #app[data-tela=separar].sep-largo .sep-dir:has(.lote-flut){padd
 .caixa b{font:500 var(--fs-md) var(--mono)}.caixa small{font-weight:500;color:var(--mute)}.caixa.nao{background:color-mix(in srgb,var(--warn) 15%,transparent);border-color:var(--warn);color:var(--warn)}
 /* campo de pesquisa com lupa */
 .busca{position:relative;margin-top:10px}.busca .i{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mute);pointer-events:none}
-.busca input{padding-left:44px}.busca button[hidden]{display:none}.busca button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:50%;background:var(--card2);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.busca input{padding-left:44px}.busca button[hidden]{display:none}.busca button::after{content:"";position:absolute;inset:-2px;border-radius:50%}.busca button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:50%;background:var(--card2);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
 /* computador (1100 px ou mais): menu fixo à esquerda, em vidro, com as opções flutuando; o ☰ fica só no celular */
 @media (min-width:1100px){
   body.com-lateral{padding-left:276px}
@@ -227,7 +228,7 @@ body.com-lateral #app[data-tela=separar].sep-largo .sep-dir:has(.lote-flut){padd
   body.com-lateral .dash{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
   body.com-lateral .dash .larga{grid-column:span 2}
   body.com-lateral .dash .hero{grid-column:span 2}body.com-lateral .dash .meia{grid-column:span 1}body.com-lateral .dash .toda,body.com-lateral .dash .hacoes{grid-column:1/-1}
-  body.com-lateral .dash.op .hero,body.com-lateral .dash.op .hcont{grid-column:span 2}
+  body.com-lateral .dash.op .hero{grid-column:span 2}
   body.com-lateral .ola{margin-bottom:4px}body.com-lateral .ola h2{font-size:var(--fs-num)}
   /* Contagem, Separação, Saída rápida: resumo à esquerda (fica parado), lista à direita */
   body.com-lateral #app:is([data-tela=contagem],[data-tela=separar],[data-tela=saida],[data-tela=estoque]){grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
@@ -419,7 +420,6 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .abc-it{display:flex;align-items:center;gap:10px;width:100%;height:58px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .abc-n{flex:1;min-width:0;display:flex;flex-direction:column}.abc-n b{font-size:var(--fs-md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.abc-n small{font-size:var(--fs-xs);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .abc-q{flex:none;font:500 var(--fs-md) var(--mono);text-align:right}.abc-q small{font:500 var(--fs-xs) var(--font);color:var(--mute);margin-left:2px}
-.btn-mais{min-height:44px!important;padding:6px 14px!important;font-size:var(--fs-md)!important;width:auto!important;display:block;margin:10px auto 0;border-radius:var(--r-pill)}
 .sai-lista{display:flex;flex-direction:column;gap:10px}.sai-top{display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-sm)}.sai-top b small{font-weight:500;color:var(--mute)}
 .sai-bar{height:8px;border-radius:5px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;margin:4px 0 2px}.sai-bar i{display:block;height:100%;border-radius:5px;background:var(--bad)}
 .sai-it small.note{font-size:var(--fs-xs)}
@@ -498,6 +498,7 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pl-b.cheia rect{fill:var(--acc);stroke:var(--acc)}.pl-b.cheia text{fill:var(--acc-ink)}
 .pl-b.achado rect{stroke:var(--m3-achado,#1d6fe0);stroke-width:3.5}
 .pl-b.on rect{stroke:var(--ink);stroke-width:3.5}
+.pl-b circle.pl-dv{fill:var(--ink);stroke:var(--card);stroke-width:1.5}.pl-leg i.dv{border:0;background:none;display:inline-flex;align-items:center;justify-content:center}.pl-leg i.dv::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--ink)}
 .pl-b:hover rect,.pl-b:focus-visible rect{stroke:var(--ink)}
 .pl-banc rect{fill:var(--card2);stroke:var(--line2)}.pl-banc text{font:700 10px var(--font);fill:var(--mute)}
 .pl-ent{font:600 11px var(--font);fill:var(--mute)}
@@ -517,7 +518,7 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pl-um b,.pl-meia b{font-size:13.5px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
 .pl-cont:not(.div)>.pl-um{flex:1}
 .pl-cont{align-self:stretch}.pl-um small,.pl-meia small{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.pl-meia em{font:500 11px var(--mono);font-style:normal;color:var(--mute)}
+.pl-meia em{font:500 var(--fs-xs) var(--mono);font-style:normal;color:var(--mute)}
 .pl-vz{font-size:var(--fs-sm);color:var(--mute)}.pl-niv.vaz .pl-cont{opacity:.85}
 .pl-sem{grid-column:1/-1;font-size:var(--fs-xs);color:var(--warn)}
 /* Etiquetas: grade de cada lado da rua (prateleiras em colunas, níveis em linhas) */
@@ -570,9 +571,9 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
    a fileira rola para o lado dentro do desenho (cada casa com pelo menos 76 px); nunca quebra em duas linhas, que pareciam dois níveis */
 .pt-desenho.muitas{grid-template-columns:repeat(var(--npos,8),minmax(76px,1fr));overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
 .pt-desenho.muitas .pt-slot{min-width:0;min-height:110px;padding:24px 4px 6px;scroll-snap-align:start}
-.pt-desenho.muitas .pt-lb{font-size:11px;left:6px;top:6px}
+.pt-desenho.muitas .pt-lb{font-size:var(--fs-xs);left:6px;top:6px}
 .pt-desenho.muitas .pt-tile,.pt-desenho.muitas .pt-livre{min-width:0;padding:6px 5px;font-size:12px;overflow-wrap:anywhere}
-.pt-desenho.muitas .pt-tile b{font-size:12px;line-height:1.2}.pt-desenho.muitas .pt-q{font-size:11px;padding:4px 3px;overflow-wrap:normal}.pt-desenho.muitas .pt-livre small{display:none}
+.pt-desenho.muitas .pt-tile b{font-size:12px;line-height:1.2}.pt-desenho.muitas .pt-q{font-size:var(--fs-xs);padding:4px 3px;overflow-wrap:normal}.pt-desenho.muitas .pt-livre small{display:none}
 .pt-rola{display:block;margin-top:6px;font-size:var(--fs-xs);color:var(--mute)}
 @media (min-width:900px){.pt-desenho.muitas{grid-template-columns:repeat(var(--npos,8),minmax(0,1fr))}.pt-rola{display:none}}
 .pt-slot{position:relative;display:flex;flex-direction:column;gap:8px;padding:30px 10px 12px;min-height:150px}
@@ -648,6 +649,7 @@ body.com-lateral #app[data-tela=end] .pt-card,body.com-lateral #app[data-tela=en
 .se-outra:hover{color:var(--ink)}
 .se-nada{display:flex;align-items:center;gap:14px}.se-nada>span{flex:1;font-size:var(--fs-sm);color:var(--mute);line-height:1.3}
 .se-nada .btn{flex:none;width:auto;margin:0;min-height:48px;padding:0 18px}
+.se-sem{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.se-sem>summary{cursor:pointer;font-weight:700;color:var(--mute);min-height:44px;display:flex;align-items:center}.se-sem>.note{margin:4px 0 8px}
 .se-falta{margin-left:auto;font:700 var(--fs-sm) var(--font);color:var(--mute);background:var(--card2);border-radius:var(--r-pill);padding:3px 10px;font-variant-numeric:tabular-nums}
 .se-dica{margin:6px 0 4px;font-size:var(--fs-sm);line-height:1.4;color:var(--mute)}.se-dica b{color:var(--ink)}
 @media (max-width:359px){.se-alvo{flex-wrap:wrap}.se-alvo .btn{width:100%}}
@@ -676,20 +678,15 @@ body.com-lateral #app[data-tela=end] .pt-card,body.com-lateral #app[data-tela=en
 .hero:hover .hero-cta{filter:brightness(1.06)}.hero:active .hero-cta{transform:scale(.985)}
 .dash .meia{grid-column:span 1}.meia .num{font-size:clamp(28px,8vw,34px)}
 .haprov.tem{background:color-mix(in srgb,var(--warn) 12%,var(--card));border-color:color-mix(in srgb,var(--warn) 45%,transparent)}.haprov.tem .num{color:var(--warn)}
-.hcont.meia .anelbox{flex-direction:column;align-items:flex-start;gap:8px}.hcont.meia .anel{width:58px;height:58px}.hcont.meia .anel b{font-size:14px}.hcont.meia .anel b small{font-size:10px}
-.hcont.meia .num{margin:0}.hcont h3{margin-bottom:8px}
 .hacoes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .btn.hacao{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:96px;margin:0;font-size:var(--fs-lg)}.btn.hacao svg{width:28px;height:28px}
 .dash .toda{grid-column:1/-1}
-.hmov-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}.hmov-cab h3{margin:0}
-.hmov-bts{display:flex;gap:8px}.hmov-bts .btn{width:auto;margin:0;min-height:44px;padding:8px 14px;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-md)}.hmov-bts .btn svg{width:17px;height:17px}
 .mov{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.mov:last-child{border-bottom:0}
 .mov-ic{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}.mov-ic svg{width:18px;height:18px}
 .mov-ic.sai{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}.mov-ic.ent{background:color-mix(in srgb,var(--sucesso) 14%,transparent);color:var(--sucesso)}
 .mov-q{font:500 var(--fs-md) var(--mono);letter-spacing:-.02em;margin-right:4px}.mov-q.sai{color:var(--bad)}.mov-q.ent{color:var(--sucesso)}
 .mov-t{min-width:0;display:flex;flex-direction:column}.mov-t b{font-size:var(--fs-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mov-t small{color:var(--mute);font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mov-err{color:var(--bad);font-size:var(--fs-sm);font-weight:600;display:flex;align-items:center;gap:4px}.mov-err svg{width:15px;height:15px}
-@media (max-width:560px){.hmov-bts{width:100%}.hmov-bts .btn{flex:1;justify-content:center}}
 
 /* Administração › Separação: blocos com divisória, situações escolhidas em resumo, configuração recolhida */
 .adsec{max-width:760px}.adsec+.adsec{border-top:1px solid var(--line2);margin-top:24px;padding-top:22px}
@@ -712,6 +709,8 @@ button.link.perigo{color:var(--bad);margin-top:10px;min-height:44px}
 /* Administração › Usuários: lista de uma linha por pessoa + janela do usuário */
 .ucab{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.ucab h3{margin:0}
 .ulista{margin-top:8px;border-top:1px solid var(--line)}
+.cf-ver{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--fs-md)}.cf-ver>span{flex:none;color:var(--mute)}.cf-ver b{text-align:right;font-variant-numeric:tabular-nums}
+.lg-novo{margin:0 0 12px}.lg-nomef .btn{margin-top:12px}.lg-nomef .lg-msg:empty{display:none}
 .urow{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 4px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;border-radius:0;transition:background-color .15s}
 .urow:hover{background:var(--row-hover)}.urow:active{background:var(--hover-bg)}
 .uav{flex:none;width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--fs-md)}
@@ -746,7 +745,7 @@ html .feitos .card{background:var(--card);box-shadow:none;border:1px solid color
 .st.ok{background:color-mix(in srgb,var(--sucesso) 14%,transparent);color:var(--sucesso)}.st.falta{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
 /* quem está separando: nome · feitas de total, com barrinha */
 .st.prog{display:inline-flex;flex-direction:column;gap:4px;align-items:stretch;padding:5px 10px 6px;min-width:96px}.st.prog i{display:block;height:4px;border-radius:2px;background:color-mix(in srgb,var(--warn) 25%,transparent);overflow:hidden;position:relative}
-.st.prog i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--warn);border-radius:2px}
+.st.prog i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--pg);background:var(--warn);border-radius:2px}
 /* filtro de transportadora (várias ao mesmo tempo) */
 .filtro-transp{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px 4px;scrollbar-width:none}.filtro-transp::-webkit-scrollbar{display:none}
 .filtro-transp .chip{flex:none;display:inline-flex;align-items:center;gap:6px}.filtro-transp .chip svg{width:15px;height:15px}.vazio{border:1px dashed var(--line2);border-radius:var(--r-md);padding:14px 16px;color:var(--mute);font-size:var(--fs-md);line-height:1.5;margin:12px 0 4px}
@@ -875,7 +874,7 @@ td input{padding:8px;font-size:var(--fs-md);min-height:44px}
 .m3d .ctl button .i{width:20px;height:20px}
 .m3d canvas:focus-visible{outline:2px solid var(--m3-achado,#1d6fe0);outline-offset:-2px}
 .m3d .teclas{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:none;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);padding:6px 12px;font-size:var(--fs-xs);color:var(--mute);white-space:nowrap}
-.m3d .teclas kbd{font:500 11px var(--mono);padding:2px 6px;border-radius:5px;border:1px solid var(--line2);background:var(--card2);color:var(--ink)}
+.m3d .teclas kbd{font:500 var(--fs-xs) var(--mono);padding:2px 6px;border-radius:5px;border:1px solid var(--line2);background:var(--card2);color:var(--ink)}
 html body .m3wrap.cheia{position:fixed;inset:0;z-index:1000;margin:0;padding:12px;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;align-items:stretch}
 html body .m3wrap.cheia .m3d{height:auto!important;min-height:0}
 html body .m3wrap.cheia .m3info{display:block;overflow:auto;min-height:0}
@@ -973,21 +972,13 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
   #barra a,#barra button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;border:0;background:none;border-radius:var(--r-md);color:var(--mute);font:600 var(--fs-xs)/1.1 var(--font);text-decoration:none;cursor:pointer;transition:background var(--m-out) ease,color var(--m-out) ease}
   #barra .i{width:22px;height:22px}
   #barra .on{color:var(--acc-text);background:var(--acc2)}
-  #barra .badge{position:absolute;top:4px;right:calc(50% - 22px);font-size:10px;padding:1px 6px}
+  #barra .badge{position:absolute;top:4px;right:calc(50% - 22px);font-size:var(--fs-xs);padding:1px 6px}
   #barra a:active,#barra button:active{transform:scale(.95)}
   body.com-barra main{padding-bottom:120px}
   body.com-barra #toast{bottom:calc(92px + var(--sa-bottom));transform:translateX(-50%) translateY(calc(100% + 120px + var(--sa-bottom)))}
   body.com-barra #toast.on{transform:translateX(-50%)}
 }
 /* ---------- Anel de progresso da contagem (painel) */
-@property --p{syntax:'<number>';inherits:true;initial-value:0}
-.anelbox{display:flex;align-items:center;gap:16px}
-.anel{position:relative;flex:none;width:88px;height:88px;--p:0;transition:--p .7s cubic-bezier(.22,1,.36,1)}
-.anel::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--acc-text) calc(var(--p)*1%),color-mix(in srgb,var(--ink) 10%,transparent) 0);
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px))}
-.anel b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 20px/1 var(--mono);letter-spacing:-.03em}
-.anel b small{font-size:12px;color:var(--mute);margin-left:1px}
-.anelbox>div:last-child{min-width:0}.anelbox h3{margin-bottom:4px}
 /* movimento reduzido: sem deslocamento nem escala, mas a troca de estado (cor, opacidade) continua visível, curtinha */
 @media (prefers-reduced-motion:reduce){*{transition-duration:.12s!important;transition-property:color,background-color,border-color,opacity,outline-color!important;scroll-behavior:auto!important}.btn:active,.tile:active,.chip:active,.pinpad button:active{transform:none}}
 
@@ -1021,7 +1012,6 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
   .ind-kpi small,.ind-kpi span{font-size:var(--fs-sm)}.ind-kpi b{font-size:var(--fs-num)}
   .ind-tab{font-size:var(--fs-sm)}.ind-tab th{font-size:var(--fs-xs)}
   th{font-size:var(--fs-sm)}
-  .anel b{font-size:22px}.anel b small{font-size:13px}.hcont.meia .anel b{font-size:15px}.hcont.meia .anel b small{font-size:11px}
   .sitpill{font-size:var(--fs-md)}
   .estado{font-size:var(--fs-md)}.estado small{font-size:var(--fs-md)}
   #toast{font-size:var(--fs-md)}
@@ -1039,13 +1029,9 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
   .hero-chips{margin:8px 0 2px}.hchip{font-size:var(--fs-sm);padding:4px 10px}.hero small.note{font-size:var(--fs-sm)}
   .hero-cta{min-height:46px;margin-top:10px;font-size:var(--fs-md)}
   .meia .num{font-size:var(--fs-num);margin:2px 0}.meia small.note{font-size:var(--fs-sm)}
-  .hcont.meia .anelbox{flex-direction:row;align-items:center;gap:10px}.hcont.meia .anel{width:46px;height:46px}.hcont.meia .anel b{font-size:12px}.hcont.meia .anel b small{font-size:9px}
-  .hcont.meia .num{font-size:var(--fs-xl)}.hcont h3{margin-bottom:6px}
-  .hcont.larga .anelbox{gap:14px}.hcont.larga .anel{width:62px;height:62px}.hcont.larga .anel b{font-size:16px}.hcont.larga .num{font-size:var(--fs-num);margin:0}
   .btn.hacao{min-height:60px;flex-direction:row;font-size:var(--fs-md);gap:8px}.btn.hacao svg{width:22px;height:22px}.hacoes{gap:10px}
-  .hmov-cab{margin-bottom:0;flex-wrap:nowrap}.hmov-bts{width:auto!important}.hmov-bts .btn{flex:none!important;min-height:40px;padding:6px 10px;font-size:var(--fs-sm)}.so-pc{display:none}
+  .so-pc{display:none}
   .hero-linha{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px}.hero-linha .hero-chips{margin:0}
-  .hcont.meia .anelbox>div:last-child{min-width:0}.hcont.meia small.note{font-size:var(--fs-xs);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dash .meia .ir{display:none}.dash .meia h3{letter-spacing:.05em}
   .mov{padding:7px 0;gap:10px;grid-template-columns:32px minmax(0,1fr) auto}.mov-ic{width:32px;height:32px}.mov-ic svg{width:16px;height:16px}.mov-t b{font-size:var(--fs-md)}.mov-t small{font-size:var(--fs-xs)}
 }
@@ -1059,7 +1045,7 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
   #gaveta .quem{grid-column:1/-1;padding:4px 6px 10px;margin-bottom:2px}
   #gaveta .sep{display:none}
   #gaveta a{min-height:52px;border-radius:var(--r-md);background:var(--card2);font-size:var(--fs-md);padding:0 12px;gap:10px}
-  #gaveta a[data-menu=home],#gaveta a[data-menu=separar],#gaveta a[data-menu=contagem],#gaveta a[data-menu=end]{display:none}
+  #gaveta a.na-barra{display:none}
   #gaveta .fim{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 0;padding-top:8px;border-top:1px solid var(--line)}
   #gaveta .fim a{background:none}
   #barra:not([hidden]){z-index:32}#bmais.aberto{color:var(--acc-text);background:var(--acc2)}
@@ -1159,7 +1145,7 @@ button.st-rec{border:0;cursor:pointer;min-height:32px;text-decoration:underline 
 }
 @media (max-width:767px) and (max-height:700px){
   .hero .num{font-size:var(--fs-num)}.hero-un{font-size:var(--fs-md)}.hero-cta{min-height:40px;margin-top:8px;font-size:var(--fs-md)}
-  .hcont.meia .anel{width:40px;height:40px}.meia .num{font-size:var(--fs-xl)}
+  .meia .num{font-size:var(--fs-xl)}
   .ola h2{font-size:var(--fs-xl)}
 }
 @media (max-width:767px) and (max-height:680px){.hm-bts{display:none}}
@@ -1446,7 +1432,7 @@ dialog#ftdlg::backdrop{background:rgba(0,0,0,.6)}
 
 /* caixa em 3D */
 .cx3d-bt{cursor:pointer;font:inherit;border:0}.cx3d-bt:active{transform:scale(.96)}
-.cx3d-tag{font:700 10px var(--font);letter-spacing:.06em;padding:2px 5px;border-radius:5px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin-left:2px}
+.cx3d-tag{font:700 var(--fs-xs) var(--font);letter-spacing:.06em;padding:2px 5px;border-radius:5px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin-left:2px}
 .cx3d-corpo{overflow:auto;padding:4px 16px calc(16px + var(--sa-bottom));display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
 .cx3d-palco{position:relative;height:min(52vh,420px);border-radius:var(--r-md);background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);overflow:hidden;touch-action:none}
 .cx3d-palco canvas{display:block;width:100%!important;height:100%!important}
@@ -1462,16 +1448,13 @@ dialog#ftdlg::backdrop{background:rgba(0,0,0,.6)}
 .so-desk{display:none}
 @media (min-width:1100px){
   body.com-lateral .dash .meia{min-height:100%}
-  body.com-lateral .haprov #dApr2,body.com-lateral .hcont.meia .anelbox>div:last-child{margin-top:auto}
+  body.com-lateral .haprov #dApr2{margin-top:auto}
   body.com-lateral .so-desk{display:flex}
   body.com-lateral .apr-det{flex-direction:column;gap:0;margin:10px 0 14px}
   body.com-lateral .ad-l{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:var(--fs-sm);color:var(--mute)}
   body.com-lateral .ad-l:last-child{border-bottom:0}
   body.com-lateral .ad-l span{display:flex;align-items:center;gap:8px;min-width:0}.ad-l svg{width:16px;height:16px;flex:none}
   body.com-lateral .ad-l b{font:500 var(--fs-md)/1 var(--mono);color:var(--ink);white-space:nowrap}
-  body.com-lateral .hcont.meia .anelbox{flex:1;flex-direction:column;align-items:stretch;gap:12px}
-  body.com-lateral .hcont.meia .anel{align-self:center;width:clamp(130px,12.5vw,200px);height:clamp(130px,12.5vw,200px);margin:0}
-  body.com-lateral .hcont.meia .anel b{font-size:clamp(28px,2.8vw,44px)}body.com-lateral .hcont.meia .anel b small{font-size:.45em}
 }
 
 /* Separação no computador largo: pedidos em grade, transportadoras e separados na coluna da esquerda */
@@ -1798,7 +1781,7 @@ button.ix-d.u-se:hover{background:var(--card2)}button.ix-d.u-se:focus-visible{ou
 .tl li.atras .tl-d small{color:var(--bad);font-weight:700}
 .tl-p{flex:1;min-width:0;display:flex;flex-direction:column}.tl-p b{font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tl-p small{font-size:var(--fs-xs);color:var(--mute)}
 /* Comprar no computador: números no alto e lista com a barra de quanto o estoque dura */
-.rk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .rk-t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:14px 16px;border:1.5px solid transparent;border-radius:var(--r-md);background:var(--card2);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
 .rk-t span{font-size:var(--fs-sm);font-weight:700}.rk-t b{font:700 var(--fs-num)/1.1 var(--font);font-variant-numeric:tabular-nums}.rk-t small{font-size:var(--fs-xs);color:var(--mute)}
 .rk-agora b{color:var(--bad)}.rk-breve b{color:var(--warn)}.rk-ok b{color:var(--sucesso)}.rk-caminho b{color:var(--ink)}
@@ -1924,7 +1907,6 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 
 /* auditoria 24/11: alvos de 44 px restantes, textos mínimos de 12 px, botão desativado legível no escuro */
 .hm-bts .btn{min-height:44px}.ix-per button{min-height:44px}#brtenta{min-height:44px;display:inline-flex;align-items:center}
-.hcont.meia .anel b small{font-size:11px!important}
 .cf-brinde-t small{font-size:var(--fs-xs)}
 html[data-theme=dark] .btn:disabled{opacity:.62}
 
@@ -2019,6 +2001,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
+const VERSAO_TELA = '03/12/2026 19:09'.startsWith('__') ? 'em teste (sem build)' : '03/12/2026 19:09';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -2054,6 +2037,8 @@ const ICONES = {
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   caixa: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  carrinho: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h2l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L22 7H5.1"/>',
   casa: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   engrenagem: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
@@ -2134,8 +2119,8 @@ function histHtml(l, porProduto) {
   const n = v => v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR');
   return `<div class="hist">${l.map(h => { const [txt, cor] = HIST_ACAO[h.acao] || [h.acao.toLowerCase(), 'var(--mute)'];
     const qtd = h.qtd_antes !== null || h.qtd_depois !== null ? (h.acao === 'GUARDOU' ? (h.qtd_depois !== null ? `${n(h.qtd_depois)} un` : '') : h.acao === 'TIROU' ? (h.qtd_antes !== null && Number(h.qtd_antes) ? `tinha ${n(h.qtd_antes)}` : '') : `${n(h.qtd_antes)} → ${n(h.qtd_depois)}`) : '';
-    const alvo = porProduto ? esc(h.endereco) : esc(h.codigo || '');
-    return `<div class="h-it" style="--h-cor:${cor}"><div class="h-top"><span><span class="h-acao">${esc(h.usuario || 'Sistema')}</span> ${txt}${alvo ? ` <b>${alvo}</b>` : ''}</span><span class="h-quando">${fdata(h.data)}</span></div>
+    const ambos = porProduto === 'ambos', alvo = ambos ? [esc(h.codigo || ''), h.endereco ? `em ${esc(h.endereco)}` : ''].filter(Boolean).join(' ') : porProduto ? esc(h.endereco) : esc(h.codigo || '');
+    return `<div class="h-it${ambos && h.endereco ? ' h-link' : ''}" style="--h-cor:${cor}"${ambos && h.endereco ? ` data-hend="${esc(h.endereco)}" role="button" tabindex="0"` : ''}><div class="h-top"><span><span class="h-acao">${esc(h.usuario || 'Sistema')}</span> ${txt}${alvo ? ` <b>${alvo}</b>` : ''}</span><span class="h-quando">${fdata(h.data)}</span></div>
       ${qtd || h.obs ? `<div class="h-det">${qtd ? `<span class="h-qtd">${qtd}</span>` : ''}${qtd && h.obs ? ' · ' : ''}${esc(h.obs || '')}</div>` : ''}</div>`; }).join('')}</div>`;
 }
 // botão que abre/fecha o histórico dentro de "alvo"
@@ -2187,7 +2172,7 @@ function esqueleto(tipo) {
     : `<div class="card">${skLinha(34)}${esqLinhas(4)}</div><div class="card">${skLinha(26)}${esqLinhas(2)}</div>`;
   return `<div class="esq" role="status" aria-busy="true"><span class="sr">Carregando…</span>${corpo}</div>`;
 }
-const MUDA_END = /^(gerarEnderecos|posicoesEndereco|excluirEndereco|vincularEndereco|desvincularEndereco|metadeEndereco|quantidadeEndereco|liberarSemSaldo)$/;
+const MUDA_END = /^(gerarEnderecos|posicoesEndereco|posicoesEmLote|excluirEndereco|vincularEndereco|desvincularEndereco|metadeEndereco|quantidadeEndereco|liberarSemSaldo)$/;
 // Sem internet (03/12/2026): faixa vermelha embaixo do cabeçalho, em todas as telas, quando o aparelho fica sem rede
 // ou quando 2 chamadas seguidas ao servidor falham. Some sozinha na primeira resposta (ou quando a rede volta).
 const NET = { falhas: 0 };
@@ -2380,21 +2365,25 @@ const pode = k => !!(S.usuario && (S.usuario.admin || (S.usuario.perms || PERM_P
 function itensMenu() {
   const a = S.usuario && S.usuario.admin;
   if (!a) return [['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['receb', 'Recebimento', 'nota'], ['saida', 'Saída rápida', 'saida'], ['estoque', pode('direto') && pode('saldo') ? 'Entrada e saldo' : 'Entrada rápida', 'entrada'],
-    ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'], ['produtos', 'Produtos', 'caixa'], ['ritmo', 'Comprar', 'nota'], ['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado']]
+    ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'], ['produtos', 'Produtos', 'tag'], ['ritmo', 'Comprar', 'carrinho'], ['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado']]
     .filter(i => i[0] === 'home' || pode(i[0]));
   return [...(a ? [['#', 'Para todos']] : []), ['home', 'Início', 'casa'], ['separar', 'Separação', 'caixa'], ['receb', 'Recebimento', 'nota'], ['saida', 'Saída rápida', 'saida'], ['estoque', a ? 'Entrada e saldo' : 'Entrada rápida', 'entrada'],
-    ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'], ['produtos', 'Produtos', 'caixa'],
-    ...(a ? [['#', 'Só administrador'], ['ritmo', 'Comprar', 'nota'], ['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
+    ['contagem', 'Contagem do dia', 'contagem'], ['end', 'Endereços', 'map-pin'], ['produtos', 'Produtos', 'tag'],
+    ...(a ? [['#', 'Só administrador'], ['ritmo', 'Comprar', 'carrinho'], ['indic', 'Indicadores', 'grafico'], ['aprov', 'Aprovações', 'aprovado'], ['admin', 'Administração', 'ajustes']] : [])];
 }
+// admin: Separar, Aprovar (com o número de pendentes) e Endereços; operador padrão: Separar, Endereços e Saída
+const BARRA_ORDEM = [['separar', 'Separar', 'caixa'], ['aprov', 'Aprovar', 'aprovado'], ['end', 'Endereços', 'map-pin'], ['saida', 'Saída', 'saida'], ['contagem', 'Contagem', 'contagem'],
+  ['produtos', 'Produtos', 'tag'], ['receb', 'Receber', 'nota'], ['estoque', 'Entrada', 'entrada'], ['ritmo', 'Comprar', 'carrinho'], ['indic', 'Indicadores', 'grafico']];
+const itensBarra = () => [['home', 'Início', 'casa'], ...BARRA_ORDEM.filter(i => pode(i[0])).slice(0, 3)];
 function pintarBarra() {
   const b = $('#barra'), u = S.usuario;
   const tarefa = ['conferir', 'contar', 'pedido'].includes(S.tela); // no meio de uma tarefa a barra não aparece (um toque tirava do pedido)
   document.body.classList.toggle('quiosque', S.tela === 'bancada');
   b.hidden = !u || tarefa; document.body.classList.toggle('com-barra', !!u && !tarefa); if (!u || tarefa) { b.innerHTML = ''; return; }
   const atual = S.tela === 'contar' ? 'contagem' : S.tela === 'pedido' ? 'separar' : S.tela;
-  b.innerHTML = [['home', 'Início', 'casa'], ['separar', 'Separar', 'caixa'], ['contagem', 'Contagem', 'contagem'], ['end', 'Endereços', 'map-pin']].filter(i => i[0] === 'home' || pode(i[0]))
-    .map(([k, t, i]) => `<a href="#" data-barra="${k}" class="${k === atual ? 'on' : ''}"${k === atual ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></a>`).join('')
-    + `<button type="button" id="bmais" class="${['home', 'separar', 'contagem', 'end'].includes(atual) ? '' : 'on'}" aria-label="Mais opções" aria-controls="gaveta" aria-expanded="false">${ic('menu')}<span>Mais</span>${S.npend ? `<span class="badge">${S.npend}</span>` : ''}</button>`;
+  const itens = itensBarra(), naBarra = itens.map(i => i[0]), aprNaBarra = naBarra.includes('aprov');
+  b.innerHTML = itens.map(([k, t, i]) => `<a href="#" data-barra="${k}" class="${k === atual ? 'on' : ''}"${k === atual ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span>${k === 'aprov' && S.npend ? `<span class="badge" aria-label="${S.npend} esperando">${S.npend}</span>` : ''}</a>`).join('')
+    + `<button type="button" id="bmais" class="${naBarra.includes(atual) ? '' : 'on'}" aria-label="Mais opções" aria-controls="gaveta" aria-expanded="false">${ic('menu')}<span>Mais</span>${S.npend && !aprNaBarra ? `<span class="badge">${S.npend}</span>` : ''}</button>`;
   b.querySelectorAll('[data-barra]').forEach(a => a.onclick = e => { e.preventDefault(); fecharMenu(); S.hist = []; if (S.tela === a.dataset.barra) return render(); ir(a.dataset.barra, false); });
   $('#bmais').onclick = () => $('#gaveta').classList.contains('on') ? fecharMenu() : abrirMenu();
 }
@@ -2407,9 +2396,9 @@ function pintarMenu() {
       qb.setAttribute('aria-label', `Usando como ${u.nome}. Trocar de pessoa`); qb.title = 'Trocar de pessoa'; qb.onclick = trocarPessoa; } }
   document.body.classList.toggle('com-lateral', !!u); // no computador o menu fica fixo (CSS)
   m.style.display = u ? '' : 'none'; if (!u) { fecharMenu(); g.innerHTML = ''; return; }
-  const atual = S.tela === 'contar' ? 'contagem' : S.tela === 'pedido' ? 'separar' : S.tela;
+  const atual = S.tela === 'contar' ? 'contagem' : S.tela === 'pedido' ? 'separar' : S.tela, naBarra = itensBarra().map(i => i[0]); // no celular o que já está na barra de baixo não repete no Mais
   g.innerHTML = `<div class="quem"><span class="av">${esc((u.nome || '?').trim().charAt(0).toUpperCase())}</span><span><b>${esc(u.nome)}</b><small>${u.admin ? 'Administrador' : 'Usuário'}</small></span></div>
-    ${itensMenu().map(i => i === '-' ? '<div class="sep"></div>' : i[0] === '#' ? `<div class="grp" role="presentation">${esc(i[1])}</div>` : `<a href="#" data-menu="${i[0]}" class="${i[0] === atual ? 'on' : ''}"${i[0] === atual ? ' aria-current="page"' : ''}>${ic(i[2])}<span>${i[1]}</span>${i[0] === 'aprov' && S.npend ? `<span class="badge">${S.npend}</span>` : ''}</a>`).join('')}
+    ${itensMenu().map(i => i === '-' ? '<div class="sep"></div>' : i[0] === '#' ? `<div class="grp" role="presentation">${esc(i[1])}</div>` : `<a href="#" data-menu="${i[0]}" class="${i[0] === atual ? 'on' : ''}${naBarra.includes(i[0]) ? ' na-barra' : ''}"${i[0] === atual ? ' aria-current="page"' : ''}>${ic(i[2])}<span>${i[1]}</span>${i[0] === 'aprov' && S.npend ? `<span class="badge">${S.npend}</span>` : ''}</a>`).join('')}
     <div class="fim"><a href="#" data-menu="config" class="${atual === 'config' ? 'on' : ''}"${atual === 'config' ? ' aria-current="page"' : ''}>${ic('engrenagem')}<span>Configurações</span></a><a href="#" id="msair">${ic('sair')}<span>Sair</span></a></div>`;
   g.querySelectorAll('[data-menu]').forEach(a => a.onclick = e => { e.preventDefault(); fecharMenu(); zerarNav(); if (S.tela === a.dataset.menu) return render(); ir(a.dataset.menu, false); });
   $('#msair').onclick = e => { e.preventDefault(); fecharMenu(); sair({ dispositivo: true }); };
@@ -2547,13 +2536,20 @@ async function reabrirOnde() {
 
 // ============================================================ login
 let EST = null;
+// O código deste aparelho (wms_aparelho, dado pelo servidor ao entrar com o PIN certo) faz a tela de entrar mostrar os nomes para tocar.
+// Aparelho sem código (novo, ou com os dados do navegador apagados) digita o nome na primeira vez.
+async function lerEstado() {
+  const e = await call('estado', { aparelho: store.get('wms_aparelho') || '' });
+  if (e.aparelho) store.set('wms_aparelho', e.aparelho);
+  return e;
+}
 async function iniciar() {
   try {
     pintarRede();
-    EST = await call('estado');
+    EST = await lerEstado();
     if (!EST.temUsuarios) { S.tela = 'setup'; return render(); }
     if (S.sessao) { try { S.usuario = await call('eu'); } catch (e) { S.usuario = null; }
-      if (S.usuario) { setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); marcarUso();
+      if (S.usuario) { setTimeout(vigiarVersaoTela, 5000); setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); marcarUso();
         if (await reabrirOnde()) return;
         S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; return render(); } }
     S.tela = 'login'; render();
@@ -2593,22 +2589,27 @@ function caberLogin() {
 addEventListener('resize', () => { clearTimeout(caberLogin.t); caberLogin.t = setTimeout(caberLogin, 120); });
 function telaLogin() {
   const ultimo = store.get('wms_ultimo') || '';
-  let sel = EST.usuarios.length === 1 ? EST.usuarios[0].id : '', pin = '', msg = '', ocupado = false;
+  const fechada = !!EST.listaFechada; // aparelho que ainda não entrou: digita o nome (a lista de nomes só vai para aparelho conhecido)
+  let sel = !fechada && EST.usuarios.length === 1 ? EST.usuarios[0].id : '', pin = '', msg = '', ocupado = false, nomeDig = '', nmsg = '';
   const us = [...EST.usuarios].sort((a, b) => (b.id === ultimo) - (a.id === ultimo) || a.nome.localeCompare(b.nome));
   const h = new Date().getHours(), saud = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   const dia = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   const simbolo = ($('#tpl-simbolo') || {}).innerHTML || '';
-  const u = () => EST.usuarios.find(x => x.id === sel);
+  const u = () => fechada ? (sel ? { id: '', nome: nomeDig } : null) : EST.usuarios.find(x => x.id === sel);
+  const passoNome = anim => `<section class="lg-passo${anim ? ' entra' : ''}" aria-labelledby="lgq"><h2 id="lgq">Quem vai entrar?</h2>
+      <p class="note lg-novo">Primeira vez neste aparelho: digite o seu nome como está no cadastro. Nas próximas vezes é só tocar no nome.</p>
+      <form id="lgnf" class="lg-nomef" novalidate><label for="lgnome">Seu nome</label><input id="lgnome" autocomplete="username" autocapitalize="words" enterkeyhint="next" value="${esc(nomeDig)}">
+        <div class="lg-msg" role="alert">${nmsg ? ic('alerta') + esc(nmsg) : ''}</div><button class="btn" type="submit">Continuar</button></form></section>`;
   const pontos = () => [0, 1, 2, 3, 4, 5].map(i => `<i class="${i < pin.length ? 'f' : ''}${i >= 4 ? ' opc' : ''}"></i>`).join('');
   const draw = (anim) => {
     const x = u();
     $('#app').innerHTML = `<div class="lg">
       <div class="lg-topo"><span class="lg-simb">${simbolo}</span><div><h1>${saud}</h1><div class="note">${esc(dia.charAt(0).toUpperCase() + dia.slice(1))}</div></div></div>
-      ${!x ? `<section class="lg-passo${anim ? ' entra' : ''}" aria-labelledby="lgq"><h2 id="lgq">Quem vai entrar?</h2>
+      ${!x && fechada ? passoNome(anim) : !x ? `<section class="lg-passo${anim ? ' entra' : ''}" aria-labelledby="lgq"><h2 id="lgq">Quem vai entrar?</h2>
           <div class="lg-us">${us.map(p => `<button type="button" class="lg-u" data-u="${p.id}">${avatar(p.nome)}<span class="lg-nm">${esc(p.nome)}</span>${p.id === ultimo ? '<span class="lg-ult">último acesso</span>' : ''}</button>`).join('')}</div></section>`
       : `<section class="lg-passo lg-pin${anim ? ' entra' : ''}" aria-labelledby="lgo">
           <div class="lg-quem">${avatar(x.nome, 'gr')}<div><h2 id="lgo">Olá, ${esc(x.nome.split(' ')[0])}</h2><div class="note">Digite seu PIN</div></div>
-            ${EST.usuarios.length > 1 ? '<button type="button" class="chip lg-troca" id="lgtroca">Trocar</button>' : ''}</div>
+            ${fechada || EST.usuarios.length > 1 ? '<button type="button" class="chip lg-troca" id="lgtroca">Trocar</button>' : ''}</div>
           <div class="lg-dots${msg ? ' erro' : ''}" id="lgdots" role="img" aria-label="${pin.length} de 4 a 6 números digitados">${pontos()}</div>
           <div class="lg-msg" id="lgmsg" role="alert">${msg ? ic('alerta') + esc(msg) : ''}</div>
           <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}
@@ -2618,6 +2619,10 @@ function telaLogin() {
     document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { sel = b.dataset.u; pin = ''; msg = ''; draw(true); });
     document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tecla(b.dataset.k));
     const t = $('#lgtroca'); if (t) t.onclick = () => { sel = ''; pin = ''; msg = ''; draw(true); };
+    const nf = $('#lgnf'); if (nf) {
+      nf.onsubmit = e => { e.preventDefault(); nomeDig = $('#lgnome').value.trim(); if (!nomeDig) { nmsg = 'Digite o seu nome.'; return draw(); } nmsg = ''; sel = '1'; pin = ''; msg = ''; draw(true); };
+      if (!TOQUE) $('#lgnome').focus();
+    }
     caberLogin();
   };
   // atualiza só os pontos e botões (sem redesenhar a tela a cada número)
@@ -2639,8 +2644,10 @@ function telaLogin() {
   const entrar = async () => {
     if (pin.length < 4) { msg = 'O PIN tem de 4 a 6 números.'; return miolo(); }
     ocupado = true; miolo();
-    try { const r = await call('login', { id: sel, pin }); store.set('wms_ultimo', sel); entrou(r); }
+    try { const r = await call('login', fechada ? { nome: nomeDig, pin, aparelho: store.get('wms_aparelho') || '' } : { id: sel, pin, aparelho: store.get('wms_aparelho') || '' });
+      store.set('wms_ultimo', r.usuario.id); entrou(r); }
     catch (e) {
+      if (fechada && /Não achei|mais de um usuário/.test(e.message)) { ocupado = false; pin = ''; msg = ''; sel = ''; nmsg = e.message; return draw(true); } // nome errado: volta para digitar
       ocupado = false; pin = ''; msg = /PIN incorreto/i.test(e.message) ? 'PIN incorreto. Tente de novo.' : e.message; miolo(); vibrate([60, 40, 60]);
       const d = $('#lgdots'); if (d) { d.classList.remove('treme'); void d.offsetWidth; d.classList.add('treme'); }
     }
@@ -2789,7 +2796,7 @@ async function vigiarVersaoTela() {
   const livre = (['home', 'separar', 'login'].includes(S.tela) || (S.tela === 'bancada' && !BANC_RODANDO)) && !document.querySelector('dialog[open]') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !SEP.escolher;
   if (livre) location.reload();
 }
-function entrou(r) { setTimeout(vigiarVersaoTela, 5000); setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; marcarUso();
+function entrou(r) { if (r.aparelho) store.set('wms_aparelho', r.aparelho); setTimeout(vigiarVersaoTela, 5000); setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; marcarUso();
   // a mesma pessoa entrou de novo (ex.: o celular pediu o PIN depois de parado): volta ao pedido em que estava
   reabrirOnde().then(volta => { if (!volta) ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }); }
 
@@ -3108,6 +3115,7 @@ async function telaHome() {
   const sk = '<span class="sk sk-l" style="width:60%"></span><span class="sk ind-sk"></span>';
   const ind = pode('indic') ? `<section class="card toda hind" aria-labelledby="indT"><div class="hm-cab"><h3 id="indT">Últimos 7 dias</h3><button type="button" class="hm-ver" data-go="indic">Ver indicadores ${ic('chevron-right')}</button></div>
       <div class="ind-grid" id="dInd" aria-busy="true">${[1, 2, 3, 4].map(() => `<div class="ind">${sk}</div>`).join('')}</div></section>` : '';
+  const cardApr = `<button class="card dc larga haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><div class="apr-det so-desk" id="dAprDet"></div><small class="note" id="dApr2">&nbsp;</small></button>`;
   $('#app').innerHTML = `<div class="ola"><h2>Olá, ${esc((u.nome || '').split(' ')[0])}</h2><div class="note">${hoje}</div></div>
   ${EST && !EST.bling ? `<div class="card alerta"><b class="pend">Bling ainda não conectado.</b><div class="note">${u.admin ? 'Abra o menu › Administração › Integrações.' : 'Peça para um administrador conectar.'}</div></div>` : ''}
   ${u.admin ? '<div id="dSaude"></div>' : ''}
@@ -3116,8 +3124,8 @@ async function telaHome() {
       <div class="hero-num"><span class="num" id="dSep">…</span><span class="hero-un" id="dSepUn"></span></div>
       <div class="hero-linha"><div class="hero-chips" id="dSepChips"></div><small class="note" id="dSep2">&nbsp;</small></div>
       <span class="hero-cta" id="dSepCta">Separar pedidos ${ic('chevron-right')}</span></button>` : ''}
-    ${u.admin ? `<button class="card dc larga haprov" data-go="aprov" id="cApr">${ir_}<h3>Aprovações</h3><span class="num" id="dApr">…</span><div class="apr-det so-desk" id="dAprDet"></div><small class="note" id="dApr2">&nbsp;</small></button>${ind}`
-      : `${ind}${pode('estoque') || pode('saida') ? `<div class="hacoes larga">${pode('estoque') ? `<button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button>` : ''}${pode('saida') ? `<button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button>` : ''}</div>` : ''}`}
+    ${u.admin ? `${cardApr}${ind}`
+      : `${pode('aprov') ? cardApr : ''}${ind}${pode('estoque') || pode('saida') ? `<div class="hacoes larga">${pode('estoque') ? `<button class="btn sec hacao" data-go="estoque">${ic('entrada')}<span>Nova entrada</span></button>` : ''}${pode('saida') ? `<button class="btn sec hacao" data-go="saida">${ic('saida')}<span>Nova saída</span></button>` : ''}</div>` : ''}`}
     ${u.admin ? `<button class="card toda huso" id="cUso" hidden>${ic('grafico')}<span id="dUso"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<button class="card toda hritmo" id="cRit" data-go="ritmo" hidden>${ic('alerta')}<span id="dRit"></span>${ic('chevron-right')}</button>` : ''}
     ${u.admin ? `<div class="card toda hmov"><div class="hm-cab"><h3>Últimas movimentações</h3><button type="button" class="hm-ver" id="verMov">Ver todas ${ic('chevron-right')}</button></div>
@@ -3171,9 +3179,10 @@ async function telaHome() {
     }
     caberHome();
   }).catch(e => { const el = $('#dInd'); if (el) { el.removeAttribute('aria-busy'); el.innerHTML = `<p class="note ind-erro">Não consegui carregar os números agora: ${esc(String(e.message || e).slice(0, 80))}</p>`; } });
-  if (!u.admin) return;
-  call('saude').then(s => { const el = $('#dSaude'); if (el) { el.innerHTML = avisosSaude(s); ligarSaude(el); caberHome(); } }).catch(() => {});
-  Promise.all([call('pendentes'), call('errosMov').catch(() => [])]).then(([p, er]) => {
+  if (u.admin) call('saude').then(s => { const el = $('#dSaude'); if (el) { el.innerHTML = avisosSaude(s); ligarSaude(el); caberHome(); } }).catch(() => {});
+  if (pode('aprov')) Promise.all([call('pendentes'), call('errosMov').catch(() => [])]).then(([p0, er]) => {
+    // quem não é admin não aprova o que ele mesmo lançou ou contou: conta só o que espera por ele (como na tela Aprovações)
+    const p = u.admin ? p0 : p0.filter(x => !(x.usuario === u.nome || (x.tipo === 'CONTAGEM' && x.anteriorPor === u.nome)));
     S.npend = p.length; put('dApr', String(p.length)); pintarMenu();
     const txtEr = er.length ? `<b class="err">${plural(er.length, 'erro', 'erros')} para resolver</b>` : '';
     put('dApr2', (p.length ? (p.length === 1 ? 'ajuste esperando você' : 'ajustes esperando você') : txtEr ? '' : `${ic('check')} Nada esperando`) + (p.length && txtEr ? ' · ' : '') + txtEr);
@@ -3185,6 +3194,7 @@ async function telaHome() {
     const lin = (t, v, ic_) => `<div class="ad-l"><span>${ic(ic_)}${t}</span><b>${v}</b></div>`;
     put('dAprDet', lin('Contagens com diferença', nc, 'check') + lin('Saídas de operadores', ns, 'saida') + lin('Entradas de operadores', ne, 'entrada') + (er.length ? lin('Erros para resolver', er.length, 'alerta') : '') + lin('Esperando há', ha, 'clock'));
   }).catch(e => falha('dApr', e));
+  if (!u.admin) return;
   call('vaiAcabar').then(r => {
     const n = r.comprarAgora, c = $('#cRit'); if (!c || !n) return;
     put('dRit', `<b>${plural(n, 'produto', 'produtos')}</b> para comprar agora`); c.hidden = false; caberHome();
@@ -3397,31 +3407,48 @@ function telaEstoque() {
           e => { perHist = e.per; if (!ehFaixa(perHist)) store.set('wms_ent_per', perHist); limHist = 15; historico(); }); }
       const h = await call('ultimosEstoque', { limite: limHist, ...perArgs(perHist) }); const el = $('#hist'); if (!el) return;
       el.innerHTML = h.length ? h.map(linhaEntrada).join('') : `<div class="note">${perHist ? 'Nenhuma entrada nesse período.' : 'Nenhuma ainda.'}</div>`;
-      if (perHist && perHist !== 'hoje' && limHist >= 100 && h.length >= 100) el.insertAdjacentHTML('beforeend', '<p class="note" style="text-align:center">Mostrando as 100 mais novas ' + (ehFaixa(perHist) ? 'desses dias' : 'do período') + '. Para ver as outras, escolha menos dias.</p>');
-      const mais = $('#histmais'); if (mais) { mais.style.display = h.length < limHist || limHist >= 100 ? 'none' : ''; mais.onclick = () => { limHist = Math.min(100, limHist + 30); historico(); }; }
+      fimHist(el, h, limHist, n => { limHist = n; historico(); });
     } catch (e) { histErro($('#hist'), e, historico); }
   }
   draw();
 }
 
 // ============================================================ configurações (deste aparelho)
+// Configurações › Versão: versão do app instalada e se tem nova (versao-app.json, publicado junto com o APK)
+async function versaoDoApp(CP) {
+  const el = $('#cfapp'), nota = $('#cfappnota'), bt = $('#baixaapp'); if (!el) return;
+  const oferecer = (txt, v) => { if (!bt) return; bt.hidden = false; bt.textContent = txt; bt.onclick = () => baixarAtualizacao(CP, v); };
+  if (!CP || !CP.App) { el.textContent = 'versão antiga'; if (nota) nota.textContent = 'Este app é de antes da atualização automática. Baixe a versão nova.'; return oferecer('Baixar a versão nova do app'); }
+  let info; try { info = await CP.App.getInfo(); } catch (e) { el.textContent = 'não consegui ler'; return; }
+  el.textContent = `${info.version || '?'}${info.build ? ' (nº ' + info.build + ')' : ''}`;
+  try {
+    const r = await fetch('versao-app.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = await r.json(), nova = Number(v.versao) > (Number(info.build) || 0);
+    if (!$('#cfapp')) return;
+    if (nota) nota.innerHTML = nova ? `<b class="pend">Tem versão nova do app: ${esc(String(v.nome || v.versao))}.</b> Ela baixa aqui mesmo e o Android pede para instalar por cima. Nada se perde.` : `<span class="ok">${ic('check')} O app está em dia.</span>`;
+    if (nova) oferecer('Atualizar o app agora', v.nome || v.versao);
+  } catch (e) { /* sem internet: fica só a versão instalada */ }
+}
 function telaConfig() {
   const draw = () => {
     const t = temaAtual();
-    $('#app').innerHTML = `<div class="card"><h3 id="cftml">Tema</h3>${opcoesTela({ rotuloId: 'cftml', attr: 'data-tm', valor: t, opcoes: [['claro', 'Claro', '', { ic: ic('sol') }], ['escuro', 'Escuro', '', { ic: ic('lua') }]] })}
-        <div class="note" style="margin-top:10px">O tema vale só para este aparelho. Cada celular ou computador guarda a sua escolha.</div></div>
-      <div class="card"><h3>Bancada de expedição</h3><div class="note">Este celular confere na bancada escolhida, e a etiqueta sai no PC dela.</div>
+    const noApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    $('#app').innerHTML = `<div class="card"><h3>Bancada de expedição</h3><div class="note">Este celular confere na bancada escolhida, e a etiqueta sai no PC dela.</div>
         ${opcoesTela({ rotulo: 'Bancada de expedição', attr: 'data-bc', valor: bancadaAtual(), opcoes: [1, 2].map(n => [n, 'Bancada ' + n]) })}
         ${TOQUE ? '' : '<button class="btn sec" id="modobanc">Usar este computador para imprimir as etiquetas</button>'}</div>
+      <div class="card"><h3>Versão</h3>
+        <div class="cf-ver"><span>Tela do WMS</span><b>${esc(VERSAO_TELA)}</b></div>
+        <div class="cf-ver"><span>App Android</span><b id="cfapp">${noApp ? 'lendo…' : 'não instalado'}</b></div>
+        <div class="note" id="cfappnota" style="margin-top:6px">${noApp ? '' : 'Este aparelho abriu o WMS pelo navegador. Instale o WMS como app no celular: abre direto, com a câmera liberada. Na primeira vez o Android pede para permitir "instalar apps desconhecidos".'}</div>
+        ${noApp ? '<button class="btn" id="baixaapp" style="margin-top:10px" hidden>Atualizar o app</button>'
+          : `<a class="btn sec" id="baixaapp" href="WMS-Smart-Shield.apk" download style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ic('entrada')} Baixar o app (APK)</a>`}
+        <button class="btn sec" id="recarregar" style="margin-top:10px">Atualizar a tela agora</button>
+        <div class="note" style="margin-top:6px">A tela também se atualiza sozinha quando sai versão nova, assim que estiver no Início ou na Separação.</div></div>
       <div class="card"><h3>Bipes e leitor</h3>
         <label class="ucheck" style="margin-top:4px"><input type="checkbox" id="cfsom" ${somLigado() ? 'checked' : ''}><span><b>Som nos bipes</b><small>Bip curto quando a leitura dá certo, som grave duplo quando dá errado e três notas quando o pedido fica pronto.</small></span></label>
         <button class="btn sec" id="cfsomt" type="button" style="margin-top:8px" ${window.AudioContext || window.webkitAudioContext ? '' : 'disabled'}>${window.AudioContext || window.webkitAudioContext ? 'Ouvir os sons' : 'Este aparelho não toca som pela tela'}</button>
         <label class="ucheck"><input type="checkbox" id="cfleitor" ${leitorLigado() ? 'checked' : ''}><span><b>Este aparelho tem leitor</b><small>Celular com leitor de código de barras (embutido ou Bluetooth): o campo de leitura fica sempre pronto para o bipe, sem abrir o teclado. Para digitar, toque no campo.</small></span></label>
         <div class="note" style="margin-top:8px">Valem só para este aparelho.</div></div>
-      <div class="card"><h3>App Android</h3><div class="note">Instale o WMS como app no celular (abre direto, com a câmera liberada). Na primeira vez o Android pede para permitir "instalar apps desconhecidos".</div>
-        <a class="btn sec" id="baixaapp" href="${window.Capacitor ? API + (API.includes('?') ? '&' : '?') + 'baixar=apk' : 'WMS-Smart-Shield.apk'}" ${window.Capacitor ? '' : 'download'} style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px">${ic('entrada')} Baixar o app (APK)</a></div>
-      <div class="card"><h3>Atualizar a tela</h3><div class="note">Pega a versão mais nova do WMS sem sair da conta. O WMS também faz isso sozinho quando sai versão nova, assim que a tela estiver no Início ou na Separação.</div>
-        <button class="btn sec" id="recarregar" style="margin-top:10px">Atualizar a tela agora</button></div>
       ${S.usuario && S.usuario.admin ? `<div class="card"><h3 id="cftrv">Celular compartilhado</h3><div class="note">Quando várias pessoas usam este aparelho, o WMS pede o PIN de novo depois de um tempo sem ninguém tocar nem bipar. Assim ninguém separa ou confere no nome de outra pessoa. Vale só para este aparelho.${QUIOSQUE_ON ? ' Celular fixo no WMS: começa em 30 minutos.' : ''}</div>
         ${opcoesTela({ rotuloId: 'cftrv', attr: 'data-trv', valor: String(travaMin()), opcoes: [['0', 'Não pedir'], ['10', '10 min'], ['30', '30 min'], ['60', '1 hora']] })}
         <div class="note" style="margin-top:8px">Para trocar na hora, toque no nome no topo da tela: "Trocar de pessoa".</div></div>` : ''}
@@ -3430,7 +3457,9 @@ function telaConfig() {
         ${!('Notification' in window) ? '<div class="note" style="margin-top:8px">Este aparelho não aceita notificação de página: o aviso aparece só dentro do WMS.</div>'
           : Notification.permission === 'granted' ? `<div class="ok" style="margin-top:8px;font-weight:700">${ic('check')} Notificações permitidas neste aparelho</div>`
           : Notification.permission === 'denied' ? '<div class="note" style="margin-top:8px">As notificações foram bloqueadas neste navegador. Libere nas configurações do site (cadeado ao lado do endereço).</div>'
-          : '<button class="btn sec" id="notif">Permitir notificações neste aparelho</button>'}</div>`;
+          : '<button class="btn sec" id="notif">Permitir notificações neste aparelho</button>'}</div>
+      <div class="card"><h3 id="cftml">Aparência</h3>${opcoesTela({ rotuloId: 'cftml', attr: 'data-tm', valor: t, opcoes: [['claro', 'Claro', '', { ic: ic('sol') }], ['escuro', 'Escuro', '', { ic: ic('lua') }]] })}
+        <div class="note" style="margin-top:10px">O tema vale só para este aparelho. Cada celular ou computador guarda a sua escolha.</div></div>`;
     document.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { mudarTema(b.dataset.tm); focarOpcao({ 'data-tm': b.dataset.tm }, draw()); });
     document.querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { store.set('wms_bancada', b.dataset.bc); focarOpcao({ 'data-bc': b.dataset.bc }, draw()); });
     document.querySelectorAll('[data-trv]').forEach(b => b.onclick = () => { store.set('wms_trava', b.dataset.trv); marcarUso(); focarOpcao({ 'data-trv': b.dataset.trv }, draw());
@@ -3439,8 +3468,8 @@ function telaConfig() {
     $('#cfsom').onchange = e => { store.set('wms_som', e.target.checked ? null : '0'); if (e.target.checked) som('ok'); };
     $('#cfsomt').onclick = () => { som('ok', true); setTimeout(() => som('erro', true), 700); setTimeout(() => som('fim', true), 1600); };
     $('#cfleitor').onchange = e => { store.set('wms_leitor', e.target.checked ? '1' : null); };
-    const ba = $('#baixaapp'), CP = window.Capacitor && window.Capacitor.Plugins;
-    if (ba && CP && CP.Filesystem && CP.FileOpener) ba.onclick = e => { e.preventDefault(); baixarAtualizacao(CP); }; // no app: baixa e instala sem sair
+    const CP = window.Capacitor && window.Capacitor.Plugins;
+    if (noApp) versaoDoApp(CP);
     const nb = $('#notif'); if (nb) nb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} draw(); };
     $('#recarregar').onclick = () => location.reload();
     cardQuiosque();
@@ -3800,8 +3829,7 @@ function telaSaida() {
           e => { perHist = e.per; if (!ehFaixa(perHist)) store.set('wms_sai_per', perHist); limHist = 15; historico(); }); }
       const h = await call('minhasSaidas', { limite: limHist, ...perArgs(perHist) }); const el = $('#hist'); if (!el) return;
       el.innerHTML = h.length ? h.map(linhaSaida).join('') : `<div class="note">${perHist ? 'Nenhuma saída nesse período.' : 'Nenhuma ainda.'}</div>`;
-      if (perHist && perHist !== 'hoje' && limHist >= 100 && h.length >= 100) el.insertAdjacentHTML('beforeend', '<p class="note" style="text-align:center">Mostrando as 100 mais novas ' + (ehFaixa(perHist) ? 'desses dias' : 'do período') + '. Para ver as outras, escolha menos dias.</p>');
-      const mais = $('#histmais'); if (mais) { mais.style.display = h.length < limHist || limHist >= 100 ? 'none' : ''; mais.onclick = () => { limHist = Math.min(100, limHist + 30); historico(); }; }
+      fimHist(el, h, limHist, n => { limHist = n; historico(); });
     } catch (e) { histErro($('#hist'), e, historico); }
   }
   draw();
@@ -3845,6 +3873,14 @@ const contarDeNovo = x => confirmar({ titulo: 'Contar de novo?', ok: 'Contar de 
   corpo: `<p style="margin:0">A contagem de <b>${esc(x.nome)}</b> ainda espera o administrador. Se você contou ou digitou errado, conte de novo: <b>a nova substitui a anterior</b>.</p>
     <p class="note" style="margin:10px 0 0">${S.usuario.admin ? 'A contagem de antes sai de Aprovações.' : 'A nova vai para o administrador conferir, mesmo que bata com o Bling. Ele vê o número de antes e quem contou.'}${pode('saldo') ? '' : ' O saldo do Bling não aparece desta vez.'}</p>` });
 // Histórico de contagens (com o filtro de período dos outros históricos). Sem a permissão "saldo", sem o saldo do Bling nem a diferença.
+// Fim dos históricos (entradas, saídas, contagens): "Mostrando N de M" quando não veio tudo e "Ver mais" de 50 em 50 até HIST_MAX
+// (o servidor manda em cada linha quantas o período tem ao todo, total_lista)
+const HIST_MAX = 1000;
+function fimHist(el, h, lim, recarrega) {
+  const tot = h.length ? Number(h[0].total_lista) || h.length : 0, mais = $('#histmais');
+  if (tot > h.length) el.insertAdjacentHTML('beforeend', `<p class="note" style="text-align:center">Mostrando ${h.length} de ${tot}.${lim >= HIST_MAX ? ' Para ver as outras, escolha menos dias no filtro.' : ''}</p>`);
+  if (mais) { mais.style.display = tot > h.length && lim < HIST_MAX ? '' : 'none'; mais.onclick = () => recarrega(Math.min(HIST_MAX, lim + 50)); }
+}
 let HC_LIM = 15, HC_FAIXA = null; // HC_FAIXA: faixa de dias escolhida no filtro (não fica guardada; ao abrir a tela de novo vale o período pronto)
 async function histContagens() {
   const per = HC_FAIXA || store.get('wms_cont_per') || '';
@@ -3861,8 +3897,7 @@ async function histContagens() {
   el.innerHTML = h.length ? h.map(x => `<div class="it"><span><b>${esc(x.codigo)}</b> <small class="note">${esc(x.nome || '')}</small><br>
       <small class="note">contado ${qtdCx(x.contado, x)}${x.saldoBling !== undefined ? ` · Bling ${qtdCx(x.saldoBling, x)}` : ''}${dif(x)} · ${esc(x.usuario)} · ${fdata(x.data)}${ORIG[x.origem] && x.status !== 'ACERTO' ? ' · ' + ORIG[x.origem] : ''}</small>${x.status === 'REJEITADO' ? `<br><small class="note"><b>Recontar${x.decididoPor ? ' (pedido por ' + esc(x.decididoPor) + ')' : ''}:</b> ${esc(x.motivo || 'sem motivo escrito')}</small>` : ''}</span>${stH(x)}</div>`).join('')
     : `<div class="note">${per ? 'Nenhuma contagem nesse período.' : 'Nenhuma ainda.'}</div>`;
-  if (per && per !== 'hoje' && HC_LIM >= 100 && h.length >= 100) el.insertAdjacentHTML('beforeend', '<p class="note" style="text-align:center">Mostrando as 100 mais novas ' + (ehFaixa(per) ? 'desses dias' : 'do período') + '. Para ver as outras, escolha menos dias.</p>');
-  const mais = $('#histmais'); if (mais) { mais.style.display = h.length < HC_LIM || HC_LIM >= 100 ? 'none' : ''; mais.onclick = () => { HC_LIM = Math.min(100, HC_LIM + 30); histContagens(); }; }
+  fimHist(el, h, HC_LIM, n => { HC_LIM = n; histContagens(); });
 }
 function telaContar() {
   const x = ITEM; if (!x) return ir('contagem', false);
@@ -4043,8 +4078,10 @@ function folhasHtml(lista) {
   }
   return out.join('');
 }
-function imprimirEtiquetas(enderecos) {
-  const lista = etiquetasDe(enderecos);
+// so (opcional): { 'R3-LA-P1-2': ['C', 'D'] } imprime só essas posições (ex.: as etiquetas novas depois de aumentar as posições)
+// porPos: sempre uma etiqueta por posição (a pessoa escolheu A, B… na janela), mesmo com "Uma etiqueta por posição" desmarcado
+function imprimirEtiquetas(enderecos, so, porPos) {
+  const lista = etiquetasDe(enderecos, porPos ? true : E.etqAB !== false).filter(x => !so || (so[x.codigo] || []).includes(x.pos));
   if (!lista.length) return toast('Nenhuma etiqueta para imprimir', 'bad');
   let el = $('#impressao'); if (!el) { el = document.createElement('div'); el.id = 'impressao'; document.body.appendChild(el); }
   el.innerHTML = folhasHtml(lista);
@@ -4593,10 +4630,10 @@ function linhaSeparado(p) {
       ${quem ? `<small class="pf-quem">${quem}</small>` : ''}</div>
     ${p.conferidoEm ? `<span class="pf-st ok">${ic('check')} Conferido</span>` : `<span class="pf-st falta">${ic('clock')} Falta conferir</span>`}</div>`;
 }
-// todos os pedidos separados (últimos 90 dias; mais antigos pela busca, até 18 meses): busca, filtro e separados por dia; tocar abre o pedido
+// todos os pedidos separados (abre com 30 dias; 90 dias e faixas de datas pelo filtro; mais antigos pela busca, até 18 meses): busca, filtro e separados por dia; tocar abre o pedido
 async function verSeparados() {
   let d = $('#seps'); if (!d) { d = document.createElement('dialog'); d.id = 'seps'; d.setAttribute('aria-labelledby', 'sepst'); document.body.appendChild(d); }
-  let l = null, filtro = 'todos', transp = (() => { try { const v = JSON.parse(store.get('wms_seps_transp') || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } })(), termo = '', ver = 120, antigos = null, per = ['hoje', '7', '30', '90'].includes(store.get('wms_seps_per')) ? store.get('wms_seps_per') : '90', lfx = null; // antigos = { termo, lista } da busca no histórico; lfx = { k, l } pedidos da faixa de dias (vêm do servidor)
+  let l = null, filtro = 'todos', transp = (() => { try { const v = JSON.parse(store.get('wms_seps_transp') || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } })(), termo = '', ver = 120, antigos = null, per = ['hoje', '7', '30', '90'].includes(store.get('wms_seps_per')) ? store.get('wms_seps_per') : '30', lfx = null, lDias = 0; // lDias = quantos dias vieram em l (30 ou 90) // antigos = { termo, lista } da busca no histórico; lfx = { k, l } pedidos da faixa de dias (vêm do servidor)
   d.innerHTML = `<div class="mv-cab"><div><h2 id="sepst">Pedidos separados</h2><div class="note" id="sepsper"></div></div><button type="button" class="mv-x" id="sepsx" aria-label="Fechar">${ic('x')}</button></div>
     <div class="seps-busca"><label class="sr" for="sepsq">Procurar pedido</label><div class="busca" style="margin:0">${ic('lupa')}<input id="sepsq" type="search" placeholder="Pedido ou cliente" autocomplete="off"></div><span id="sepsfb"></span></div>
     <div class="mv-lista" id="sepsl">${esqLinhas(4)}</div>`;
@@ -4605,13 +4642,15 @@ async function verSeparados() {
   const diaDe = x => { const t = new Date(x).toDateString(); return t === new Date().toDateString() ? 'Hoje' : t === new Date(Date.now() - 864e5).toDateString() ? 'Ontem'
     : (s => s.charAt(0).toUpperCase() + s.slice(1))(new Date(x).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', ...(new Date(x).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })); };
   const nomes = { todos: 'Todos', conf: 'Conferidos', falta: 'Falta conferir' };
-  // período: a lista já vem com 90 dias; o filtro corta aqui mesmo (mais antigos só pela busca)
+  // período: a lista vem com 30 dias (ou 90, quando escolhido); hoje e 7 dias cortam aqui mesmo (mais antigos pela busca ou pela faixa de dias)
+  // 90 dias de pedidos (~9 mil) não cabem numa resposta: por isso abre com 30
   const PERS = [['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
-  const noPer = (p, k = per) => { if (k === '90') return true; const t = new Date(p.separadoEm);
+  const noPer = (p, k = per) => { if (k === String(lDias)) return true; const t = new Date(p.separadoEm);
     return k === 'hoje' ? t.toDateString() === new Date().toDateString() : t.getTime() > Date.now() - Number(k) * 864e5; };
   // os pedidos do período: os prontos cortam a lista de 90 dias aqui mesmo; a faixa de dias vem do servidor (pode ser mais antiga que 90 dias)
   const chFx = f => f.de + '|' + f.ate;
-  const doPer = () => ehFaixa(per) ? (lfx && lfx.k === chFx(per) ? lfx.l : null) : l ? l.filter(p => noPer(p)) : null;
+  const doPer = () => ehFaixa(per) ? (lfx && lfx.k === chFx(per) ? lfx.l : null) : l && Number(per === 'hoje' ? 1 : per) <= lDias ? l.filter(p => noPer(p)) : null;
+  const carregaBase = async dias => { const r = await call('separados', { dias }); l = Array.isArray(r) ? r : (r.lista || []); lDias = dias; barra(); draw(); };
   const carregaFx = async () => { const f = per, k = chFx(f);
     try { const r = await call('separados', { de: f.de, ate: f.ate }); if (!ehFaixa(per) || chFx(per) !== k) return; lfx = Array.isArray(r) ? { k, l: r } : { k, l: r.lista || [], cortou: !!r.cortou, desde: r.desde }; barra(); draw(); }
     catch (e) { if (ehFaixa(per) && chFx(per) === k) mostrarErro($('#sepsl'), e, () => { $('#sepsl').innerHTML = esqLinhas(4); carregaFx(); }); } };
@@ -4621,16 +4660,17 @@ async function verSeparados() {
     return c ? dmBR(diaSP(new Date(c).getTime()), new Date(c).getFullYear() !== new Date().getFullYear()) : ''; };
   const barra = () => { const fx = ehFaixa(per), perNome = fx ? faixaTxt(per) : PERS.find(x => x[0] === per)[1];
     $('#sepsper').textContent = cortado() ? `${perNome} · só os 5.000 mais novos` : fx ? `${perNome} · ${plural(diasFaixa(per), 'dia', 'dias')}` : `${perNome} · mais antigos pela busca ou escolhendo os dias no filtro`;
-    $('#sepsfb').innerHTML = filtroBtn('sepsfil', [per === '90' ? '' : perNome, filtro === 'todos' ? '' : nomes[filtro], transp.join(', ')].filter(Boolean).join(' · '), filtro !== 'todos' || per !== '90' || transp.length > 0);
+    $('#sepsfb').innerHTML = filtroBtn('sepsfil', [per === '30' ? '' : perNome, filtro === 'todos' ? '' : nomes[filtro], transp.join(', ')].filter(Boolean).join(' · '), filtro !== 'todos' || per !== '30' || transp.length > 0);
     $('#sepsfil').onclick = () => abrirFiltros([
-      { id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: PERS.map(([k, t]) => [k, t, !l ? null : l.filter(p => noPer(p, k)).length]), valor: per, padrao: '90', min: diaMais(diaSP(), -547), nota: 'O primeiro e o último dia contam. Até 1 ano por vez; o WMS guarda os separados por 18 meses.' },
+      { id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: PERS.map(([k, t]) => [k, t, !l || Number(k === 'hoje' ? 1 : k) > lDias ? null : l.filter(p => noPer(p, k)).length]), valor: per, padrao: '30', min: diaMais(diaSP(), -547), nota: 'O primeiro e o último dia contam. Até 1 ano por vez; o WMS guarda os separados por 18 meses.' },
       { id: 'st', titulo: 'Conferência', opcoes: () => { const dl = doPer(); return Object.entries(nomes).map(([k, t]) => [k, t, !dl ? null : k === 'todos' ? dl.length : dl.filter(p => !!p.conferidoEm === (k === 'conf')).length]); }, valor: filtro, padrao: 'todos' },
       { id: 'tr', titulo: 'Transportadora', multi: true, opcoes: () => { const tem = doPer(), dl = tem || [], c = {}; dl.forEach(p => { const g = gp(p); c[g] = (c[g] || 0) + 1; });
           const nomesT = [...new Set([...Object.keys(c), ...transp])].sort((a, b) => (c[b] || 0) - (c[a] || 0) || a.localeCompare(b)); return [['', 'Todas', tem ? dl.length : null], ...nomesT.map(g => [g, g, tem ? c[g] || 0 : null])]; }, valor: transp, padrao: [] }],
       e => { const fx = ehFaixa(e.per), mudou = fx !== ehFaixa(per) || (fx ? chFx(e.per) !== chFx(per) : e.per !== per); per = e.per; filtro = e.st; transp = e.tr; store.set('wms_seps_transp', transp.length ? JSON.stringify(transp) : null);
         if (!fx) store.set('wms_seps_per', per); // a faixa de dias não fica guardada: ao reabrir, volta o período pronto
         if (mudou) ver = 120; barra();
-        if (fx && mudou) { lfx = null; $('#sepsl').innerHTML = esqLinhas(4); carregaFx(); } else draw(); }); };
+        if (fx && mudou) { lfx = null; $('#sepsl').innerHTML = esqLinhas(4); carregaFx(); }
+        else if (!fx && per === '90' && lDias < 90) { $('#sepsl').innerHTML = esqLinhas(4); carregaBase(90).catch(e => mostrarErro($('#sepsl'), e, () => verSeparados())); } else draw(); }); };
   const draw = () => {
     const bl = doPer(); if (!bl) return;
     const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), t = n(termo.trim().replace(/^#/, ''));
@@ -4647,7 +4687,8 @@ async function verSeparados() {
     const buscou = antigos && antigos.termo === termo.trim();
     if (t && !buscou) h += `<button type="button" class="btn sec seps-antigo" id="sepsant">${ic('lupa')} Procurar "${esc(termo.trim())}" nos mais antigos</button>`;
     else if (buscou && !antigos.lista.length) h += '<p class="note seps-nota">Nada com esse termo nos \u00faltimos 18 meses.</p>';
-    $('#sepsl').innerHTML = h || `<div class="vazio">${t ? `Nenhum pedido separado com "${esc(termo.trim())}".` : per === '90' ? 'Nenhum pedido separado aqui.' : 'Nenhum pedido separado nesse período.'}</div>`;
+    else if (buscou && antigos.lista.length >= 100) h += '<p class="note seps-nota">Mostrando os 100 mais novos com esse termo. Para achar um mais antigo, procure pelo n\u00famero do pedido.</p>';
+    $('#sepsl').innerHTML = h || `<div class="vazio">${t ? `Nenhum pedido separado com "${esc(termo.trim())}".` : per === '30' ? 'Nenhum pedido separado aqui.' : 'Nenhum pedido separado nesse período.'}</div>`;
     const vm = $('#sepsmais'); if (vm) vm.onclick = () => { ver += 120; draw(); };
     const ba = $('#sepsant'); if (ba) ba.onclick = async () => { const tt = termo.trim();
       try { busy(ba, true); const r = await call('separados', { termo: tt }); antigos = { termo: tt, lista: r }; if (termo.trim() === tt) draw(); }
@@ -4659,7 +4700,7 @@ async function verSeparados() {
   };
   $('#sepsq').oninput = e => { termo = e.target.value; ver = 120; draw(); };
   barra(); d.showModal();
-  try { l = await call('separados', { dias: 90 }); barra(); draw(); } catch (e) { mostrarErro($('#sepsl'), e, () => verSeparados()); }
+  try { await carregaBase(per === '90' ? 90 : 30); } /* cortado no teto: { lista, cortou } (o aviso vem de cortado()) */ catch (e) { mostrarErro($('#sepsl'), e, () => verSeparados()); }
 }
 // Quando a lista da Separação chegou do servidor (SEP.em) e se a última tentativa falhou (SEP.falhou: sem internet)
 function pintarIdadeSep() {
@@ -4675,7 +4716,7 @@ async function telaSeparar(atualizar) {
     try { r = SEP.cache = await call('separacao', { atualizar: !!atualizar }); } catch (e) { return mostrarErro($('#app'), e, () => telaSeparar(atualizar)); } }
   // situação: separado já conferido na bancada, separado esperando a conferência, quem está separando (com barrinha) ou a separar
   const st = p => p.status === 'SEPARADO' ? (p.conferidoEm ? `<span class="st ok">${ic('check')} conferido</span>` : '<span class="st falta">falta conferir</span>')
-    : p.status === 'SEPARANDO' ? `<span class="st and prog"><span>${esc(p.usuario)} · ${p.feitas} de ${p.linhas}</span><i style="--p:${p.linhas ? Math.round(p.feitas / p.linhas * 100) : 0}%"></i></span>` : '<span class="st">a separar</span>';
+    : p.status === 'SEPARANDO' ? `<span class="st and prog"><span>${esc(p.usuario)} · ${p.feitas} de ${p.linhas}</span><i style="--pg:${p.linhas ? Math.round(p.feitas / p.linhas * 100) : 0}%"></i></span>` : '<span class="st">a separar</span>';
   const todosAbertos = r.pedidos.filter(p => p.status !== 'SEPARADO'), feitos = r.pedidos.filter(p => p.status === 'SEPARADO');
   // filtro por transportadora (pode marcar várias; fica guardado neste aparelho)
   const gp = p => grupoTransp(p.transportadora, p.cliente);
@@ -5308,6 +5349,7 @@ async function telaConferir() {
     // as quatro coisas que o Concluir faz, cada uma com ✓ ou o que deu errado
     const av = [...(f.avisos || [])], tira = re => { const i = av.findIndex(a => re.test(a)); return i < 0 ? '' : av.splice(i, 1)[0]; };
     const aSit = tira(/situa[çc][ãa]o no bling/i), aBr = tira(/brinde/i), aPl = tira(/planilha/i);
+    const na = f.naoSeAplica || {}; // não configurado / não se aplica: cinza, sem o visto verde
     const chk = (ok, t, sub, extra) => `<li class="${ok === null ? 'na' : ok ? 'ok' : 'falhou'}">${ic(ok === false ? 'alerta' : 'check')}<span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}${extra || ''}</span></li>`;
     const imprime = !f.repetido && (f.etiqueta || f.danfe);
     // Shopee e Mercado Livre não têm brinde nem planilha: no lugar, o nome do cliente (primeiro) e os itens do pedido
@@ -5315,10 +5357,10 @@ async function telaConferir() {
     const itensTxt = itens.map(v => `${fmtCx(v.qtd)}${v.qtd % 1 ? ' cx' : '×'} ${esc(nomeCurto(v.nome || v.codigo))}${juntando ? ` (#${esc(v.ped || P.numero)})` : ''}`).join('<br>');
     const checks = f.repetido ? '' : `<ul class="cf-chk" aria-label="O que foi feito">
         ${mkt ? chk(true, 'Nome do cliente', esc(nomeCliente(P.cliente)) || '—') : ''}
-        ${chk(!aSit, 'Situação no Bling', aSit ? esc(aSit) : 'mudou para conferido')}
+        ${chk(aSit ? false : na.situacao ? null : true, 'Situação no Bling', aSit ? esc(aSit) : na.situacao ? esc(na.situacao) : 'mudou para conferido')}
         ${chk(bom, 'Impressão', `${saiu}${f.etiqueta || f.danfe ? ` · bancada ${f.bancada}` : ''}`, imprime ? '<small class="cf-imp" id="cfimp" aria-live="polite"></small>' : '')}
         ${mkt ? chk(true, 'Itens do pedido', itensTxt || '—') : `${chk(aBr ? false : CONF.brindeOk ? true : null, 'Brinde', aBr ? esc(aBr) : CONF.brindeOk ? 'baixado no Bling' : 'sem brinde')}
-        ${chk(aPl ? false : true, 'Planilha', aPl ? esc(aPl) : 'PEDIDO PRONTO')}`}</ul>`;
+        ${chk(aPl ? false : na.planilha ? null : true, 'Planilha', aPl ? esc(aPl) : na.planilha ? esc(na.planilha) : 'PEDIDO PRONTO')}`}</ul>`;
     const prox = !SEP.lote && ((SEP.cache || {}).pedidos || []).find(x => x.status === 'SEPARADO' && !x.conferidoEm && x.id !== P.id && !(f.juntos || []).some(j => j.id === x.id));
     $('#app').innerHTML = `<section class="cf-fim ${bom ? 'ok' : 'alerta'}" aria-labelledby="cffim">
         <span class="cf-fim-ic">${ic(bom ? 'check' : 'alerta')}</span>
@@ -5662,23 +5704,35 @@ function telaBancada() {
   clearTimeout(BANC_TIMER);
   if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) { // celular não imprime a fila (ficaria marcada como impressa)
     $('#app').innerHTML = `<div class="card"><h3>A Bancada é só no computador</h3><p class="note">Abra o WMS no Chrome do PC da bancada e escolha "Usar este computador para imprimir as etiquetas" em Configurações.</p></div>`; return; }
-  const b = bancadaAtual(); let fila = [];
+  if (!pode('separar')) { $('#app').innerHTML = '<div class="card"><h3>Sem acesso à Bancada</h3><p class="note">A Bancada imprime as etiquetas da Separação. Peça a um administrador para ligar a tela Separação para você.</p></div>'; return; }
+  // lista da tela: 30 por vez ("Ver mais") e busca por número do pedido ou cliente (7 dias). A fila PENDENTE vem sempre, para imprimir.
+  const b = bancadaAtual(); let fila = [], lim = 30, busca = '';
   const atalho = `"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --kiosk-printing ${location.origin}${location.pathname}#bancada`;
   const draw = (estado) => {
     if (S.tela !== 'bancada') return;
     // só redesenha quando algo muda (assim dá para abrir "Como deixar a impressão automática" e copiar o atalho)
-    const sig = (estado || '') + '|' + JSON.stringify(fila.map(x => [x.id, x.status, x.erro, x.tentativas, x.impresso_em]));
+    const sig = (estado || '') + '|' + busca + '|' + lim + '|' + JSON.stringify(fila.map(x => [x.id, x.status, x.erro, x.tentativas, x.impresso_em, x.na_lista, x.total]));
     if (sig === draw.sig && $('#app').dataset.tela === 'bancada' && $('.banc-fila')) return; draw.sig = sig;
+    const vis = fila.filter(x => x.na_lista || (!busca && x.status === 'PENDENTE')), naLista = fila.filter(x => x.na_lista).length, tot = fila.length ? Number(fila[0].total) || 0 : 0;
+    // a busca não perde o foco nem o cursor quando a fila redesenha a tela
+    const fb = document.activeElement && document.activeElement.id === 'bbusca' ? document.activeElement.selectionStart : null;
+    const digitado = fb !== null ? document.activeElement.value : busca; // o que está sendo digitado (a busca ainda espera 400 ms) não some
     $('#app').innerHTML = `<div class="card">${opcoesTela({ rotulo: 'Bancada deste computador', attr: 'data-banc', valor: b, opcoes: [1, 2].map(n => [n, 'Bancada ' + n]), cls: 'op-banc' })}
         <div class="banc-grande">${ic('caixa')} Bancada ${b}</div><div class="note" style="text-align:center">${esc(estado || 'Esperando etiquetas… deixe esta tela aberta neste computador.')}</div>
         <div class="note" style="text-align:center;margin-top:4px">Fora do expediente (antes das 8h, depois das 19h, sábado à tarde e domingo) ela confere a fila a cada 1 minuto. Pode fechar no fim do dia.</div></div>
-      <div class="card"><h3>Etiquetas das últimas 12 horas</h3><div class="banc-fila">${fila.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.status === 'DESCARTADA' ? ' · tirada da fila' : x.erro ? '' : ' · na fila'}</small>${x.status === 'PENDENTE' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
-          <button class="chip nw" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || '<div class="note">Nenhuma etiqueta ainda.</div>'}</div></div>
+      <div class="card"><h3>${busca ? 'Impressões dos últimos 7 dias' : 'Etiquetas das últimas 12 horas'}</h3>
+        <input id="bbusca" type="search" aria-label="Procurar pedido" autocomplete="off" placeholder="Procurar: número do pedido ou cliente" value="${esc(digitado)}" style="margin-bottom:8px">
+        <div class="banc-fila">${vis.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.status === 'DESCARTADA' ? ' · tirada da fila' : x.erro ? '' : ' · na fila'}</small>${x.status === 'PENDENTE' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
+          <button class="chip nw" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || `<div class="note">${busca ? `Nada com "${esc(busca)}" nos últimos 7 dias.` : 'Nenhuma etiqueta ainda.'}</div>`}</div>
+        ${tot > naLista ? `<p class="note" style="text-align:center;margin-top:8px">Mostrando ${naLista} de ${tot}.</p>${lim < 600 ? '<button class="btn sec" id="bancmais">Ver mais</button>' : ''}` : ''}</div>
       <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com esta opção (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão):</div>
         <div class="code" style="margin-top:8px;user-select:all">${esc(atalho)}</div>
         <div class="note" style="margin-top:8px">Clique com o botão direito na área de trabalho › Novo › Atalho, cole o texto acima e dê o nome "WMS Bancada ${b}". Feche todas as janelas do Chrome antes de abrir por ele.</div></details>`;
     document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); focarOpcao({ 'data-banc': x.dataset.banc }, telaBancada()); });
     document.querySelectorAll('[data-rei]').forEach(x => x.onclick = async () => { try { await call('marcarImpressa', { id: +x.dataset.rei, reimprimir: true }); toast('Vai imprimir de novo', 'ok'); ciclo(); } catch (e) { toast(e.message, 'bad'); } });
+    const bb = $('#bbusca'); if (fb !== null) { bb.focus(); try { bb.setSelectionRange(fb, fb); } catch (e) { /* tipo search sem cursor */ } }
+    bb.oninput = () => { clearTimeout(draw.tb); draw.tb = setTimeout(() => { busca = bb.value.trim(); lim = 30; ciclo(); }, 400); };
+    const bm = $('#bancmais'); if (bm) bm.onclick = () => { lim = Math.min(600, lim + 30); ciclo(); };
   };
   // Uma passada na fila. Tudo o que é do mesmo pedido (etiqueta + DANFE) sai num trabalho de impressão só,
   // e entre um pedido e outro espera a impressora receber. Uma que falha ou trava não segura as outras.
@@ -5690,7 +5744,7 @@ function telaBancada() {
     try {
       if (document.hidden && Date.now() - (ciclo.ult || 0) < 30000) { BANC_RODANDO = false; BANC_TIMER = setTimeout(ciclo, 5000); return; } // janela escondida: pergunta menos
       ciclo.ult = Date.now();
-      fila = await call('filaImpressao', { bancada: b });
+      fila = await call('filaImpressao', { bancada: b, limite: lim, busca });
       const pend0 = fila.filter(y => y.status === 'PENDENTE' && (y.tentativas || 0) < 3).sort((x, y) => Number(x.id) - Number(y.id)), grupos = [], pend = [];
       for (const x of pend0) { try { if ((await call('reservarImpressao', { id: x.id, dev: DEV_ID })).ok) pend.push(x); } catch (e) { /* tenta na próxima volta */ } } // outro aparelho já está imprimindo esta
       trabalhou = pend.length > 0;
@@ -5785,7 +5839,7 @@ async function telaRecebNota() {
         ${fim || i.lancado ? '' : `<div class="step"><button data-rmenos="${i.n}" aria-label="Menos um">${ic('minus')}</button><input id="rc${i.n}" type="number" inputmode="numeric" min="${entrou(i)}" value="${i.contado}" aria-label="Quantidade contada de ${esc(i.codigo)}"><button data-rmais="${i.n}" aria-label="Mais um">${ic('plus')}</button></div>`}</div>
       ${i.porCaixa ? `<div class="note">${nf(i.contado)} ${i.contado === 1 ? 'caixa' : 'caixas'} = ${nf(i.contado * i.porCaixa)} filmes ${esc(i.filme)}</div>` : ''}
       <div class="rguarda">${i.guardado.length ? `<div class="note">${ic('check')} Guardado: ${i.guardado.map(g => `${nf(g.qtd)} em <b>${esc(g.endereco)}</b>`).join(', ')}</div>` : ''}
-        ${i.guardou < i.contado && !fim ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span>Guardar ${nf(i.contado - i.guardou)} em ${i.sugestao ? `<span class="end">${esc(i.sugestao)}</span>${i.sugestaoVazia ? ` <small class="note">(${/[A-H]$/.test(i.sugestao) ? 'posição livre' : 'prateleira vazia'} mais perto da bancada)</small>` : i.enderecos.length > 1 ? ' <small class="note">(principal)</small>' : ''}` : '<span class="note">nenhum lugar livre: escolha uma prateleira</span>'}</span>
+        ${i.guardou < i.contado && !fim ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span>Guardar ${nf(i.contado - i.guardou)} em ${i.sugestao ? `<span class="end">${esc(i.sugestao)}</span>${i.ficava && i.ficava === i.sugestao ? ` <small class="note">(onde ficava antes de zerar no Bling)</small>` : i.sugestaoVazia ? ` <small class="note">(${/[A-H]$/.test(i.sugestao) ? 'posição livre' : 'prateleira vazia'} mais perto da bancada)</small>` : i.enderecos.length > 1 ? ' <small class="note">(principal)</small>' : ''}` : '<span class="note">nenhum lugar livre: escolha uma prateleira</span>'}</span>
           <button class="btn sec" data-guardar="${i.n}" style="width:auto">${ic('map-pin')} Guardar</button></div>` : ''}</div>`}
       ${i.erro ? `<div class="err" style="margin-top:6px">${ic('alerta')} ${esc(i.erro)}</div>` : ''}
       ${i.preso ? `<div class="err" style="margin-top:6px">${ic('alerta')} <b>Entrada interrompida: confira no Bling.</b> A conexão caiu no meio da entrada de ${nf(emVoo(i))} ${esc(i.codigo)}, e o WMS não sabe se entrou. Veja no Bling o histórico de estoque de ${esc(i.codigo)}.</div>
@@ -5940,13 +5994,14 @@ async function acao(el, fn) { try { busy(el, true); await fn(); } catch (e) { to
 
 function telaEnd() {
   // Etiquetas (imprimir) só para o admin
-  const abas = { mapa: 'Mapa', onde: 'Prateleiras', sem: 'Sem endereço', ...(pode('enderecos') ? { etq: 'Etiquetas' } : {}) };
+  const abas = { mapa: 'Mapa', onde: 'Prateleiras', sem: 'Sem endereço', hist: 'O que mudou', ...(pode('enderecos') ? { etq: 'Etiquetas' } : {}) };
   if (!abas[E.aba]) E.aba = 'mapa';
   guardaAbas(() => { $('#app').innerHTML = `<div class="tabs">${Object.entries(abas).map(([k, v]) => `<button class="${k === E.aba ? 'on' : ''}" data-ea="${k}">${v}</button>`).join('')}</div><div id="eb"></div>`; });
   document.querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { E.aba = b.dataset.ea; telaEnd(); });
   const box = $('#eb');
   if (E.aba === 'mapa') return endMapa(box);
   if (E.aba === 'sem') return endSem(box);
+  if (E.aba === 'hist') return endHist(box);
   if (E.aba === 'etq') return endEtq(box);
   return endOnde(box);
 }
@@ -6168,7 +6223,12 @@ async function endOnde(box) {
       const v = await escolherOpcao({ titulo: 'Posições nesta prateleira', nota: 'Quantos produtos cabem lado a lado. Cada posição ganha a sua letra e a sua etiqueta.', valor: np.dataset.v,
         opcoes: [2, 3, 4, 5, 6, 7, 8].map(n => [n, n === 2 ? '2 (A e B), o padrão' : `${n} (A a ${LETRAS_POS[n - 1]})`]) });
       if (v === null || +v === +np.dataset.v) return;
-      await acao(box, async () => { E.conteudo = await call('posicoesEndereco', { endereco: E.endereco, posicoes: +v }); NPOS[E.endereco] = E.conteudo.posicoes; toast(`${E.endereco} agora tem ${E.conteudo.posicoes} posições`, 'ok'); }); draw();
+      const antes = +np.dataset.v, end = E.endereco;
+      await acao(box, async () => { E.conteudo = await call('posicoesEndereco', { endereco: end, posicoes: +v }); NPOS[end] = E.conteudo.posicoes; toast(`${end} agora tem ${E.conteudo.posicoes} posições`, 'ok'); }); draw();
+      // ganhou posições: oferece imprimir só as etiquetas novas (sem elas a separação não tem o que bipar)
+      if (NPOS[end] > antes) { const novas = LETRAS_POS.slice(antes, NPOS[end]).split('');
+        if (await confirmar({ titulo: `Imprimir as etiquetas novas (${novas.join(', ')})?`, ok: 'Imprimir', corpo: `<p class="note" style="margin:0">${esc(end)} ganhou ${plural(novas.length, 'posição', 'posições')}. Cole as etiquetas na viga, na ordem de frente.</p>` }))
+          await acao(box, async () => { const l = await call('etiquetas', { rua: +end.match(/^R(\d+)/)[1] }); imprimirEtiquetas(l.filter(x => x.codigo === end), { [end]: novas }); }); }
     };
     document.querySelectorAll('[data-met]').forEach(b => b.onclick = async () => {
       await acao(box, async () => { E.conteudo = await call('metadeEndereco', { produtoId: b.dataset.met, endereco: E.endereco, posicao: b.dataset.v }); toast('Lugar na prateleira salvo', 'ok'); }); focarOpcao({ 'data-met': b.dataset.met, 'data-v': b.dataset.v }, draw());
@@ -6182,7 +6242,13 @@ async function endOnde(box) {
     });
     if (naPrat) ligarHist($('#hist1'), $('#histbox'), { endereco: E.endereco });
     if (E.produto && !naPrat) ligarHist($('#histp'), $('#histboxp'), { produtoId: E.produto.id }, true);
-    const e1 = $('#etq1'); if (e1) e1.onclick = () => acao(box, async () => { const l = await call('etiquetas', { rua: +E.endereco.match(/^R(\d+)/)[1] }); imprimirEtiquetas(l.filter(x => x.codigo === E.endereco)); });
+    // dividida: escolhe imprimir todas ou só uma posição (quando uma etiqueta estragou)
+    const e1 = $('#etq1'); if (e1) e1.onclick = async () => { const end = E.endereco, ps = (E.conteudo || {}).produtos || [], np = posN(end);
+      let so, porPos = false;
+      if (np > 2 || ps.length > 1 || ps.some(p => p.metade)) { const ls = letrasDe(end); porPos = true;
+        const v = await escolherOpcao({ titulo: 'Quais etiquetas?', nota: 'Uma etiqueta por posição.', valor: 'todas', opcoes: [['todas', `Todas (${ls.join(', ')})`], ...ls.map(x => [x, `Só a ${x}`])] });
+        if (v === null) return; if (v !== 'todas') so = { [end]: [v] }; }
+      acao(box, async () => { const l = await call('etiquetas', { rua: +end.match(/^R(\d+)/)[1] }); imprimirEtiquetas(l.filter(x => x.codigo === end), so, porPos); }); };
     const exc = $('#exc'); if (exc) exc.onclick = async () => { if (!await confirmar({ titulo: `Excluir ${E.endereco}?`, perigo: true, ok: 'Excluir', corpo: '<p>A prateleira some do mapa e a etiqueta impressa dela deixa de valer.</p>' })) return;
       await acao(box, async () => { await call('excluirEndereco', { endereco: E.endereco }); toast(E.endereco + ' excluído', 'ok'); store.set('wms_prat_rec', JSON.stringify(pratRec().filter(x => x.k !== 'e:' + E.endereco))); E.endereco = null; E.conteudo = null; }); draw(); };
     const muda = async (fn, msg) => { await acao(box, async () => { const r = await fn(); E.produto.enderecos = r.enderecos; toast(msg, 'ok'); }); draw(); };
@@ -6218,14 +6284,18 @@ async function endMapa(box) {
   const ruas = [...new Set(l.map(e => e.rua))].sort((a, b) => a - b);
   // baias: rua + lado + prateleira, com os níveis dela
   const baias = {}; l.forEach(e => { const k = `R${e.rua}-${e.lado}-P${e.prof}`; (baias[k] = baias[k] || { k, rua: e.rua, lado: e.lado, prof: e.prof, niveis: [] }).niveis.push(e); });
-  Object.values(baias).forEach(b => { b.niveis.sort((a, c) => c.nivel - a.nivel); b.ocup = b.niveis.filter(n => n.produtos).length; });
+  // nível dividido (03/12/2026): mais de 2 posições ou produtos com posição marcada. Ele só fica "cheio" com todas as posições ocupadas.
+  const dividido = n => Number(n.posicoes) > 2 || !!String(n.metades || '');
+  const lugares = n => dividido(n) ? Math.max(2, Number(n.posicoes) || 2) : 1, ocupados = n => !n.produtos ? 0 : dividido(n) ? Math.min(lugares(n), Math.max(1, new Set(String(n.metades || '')).size)) : 1;
+  Object.values(baias).forEach(b => { b.niveis.sort((a, c) => c.nivel - a.nivel); b.ocup = b.niveis.filter(n => n.produtos).length;
+    b.cheios = b.niveis.filter(n => n.produtos && ocupados(n) >= lugares(n)).length; b.livres = b.niveis.reduce((s, n) => s + (n.produtos && dividido(n) ? lugares(n) - ocupados(n) : 0), 0); b.div = b.niveis.some(dividido); });
   const maxP = Math.max(...l.map(e => e.prof)), passo = 2 * PL.W + PL.CORR + PL.GAP;
   const xR = r => PL.PAD + ruas.indexOf(r) * passo, xL = (r, ld) => xR(r) + (ld === 'LA' ? 0 : PL.W + PL.CORR);
   const yP = p => PL.PAD + 18 + (maxP - p) * PL.H; // P1 embaixo, perto da entrada
   const base = PL.PAD + 18 + maxP * PL.H, larg = PL.PAD * 2 + ruas.length * passo - PL.GAP, alt = base + 74;
   const rb = ruas.includes(RT.RUA_BANC) ? RT.RUA_BANC : ruas[Math.min(ruas.length - 1, 2)];
   const achados = new Set(E.plAchados || []), sel = E.pl;
-  const cor = b => b.ocup === 0 ? 'vazia' : b.ocup === b.niveis.length ? 'cheia' : 'parte';
+  const cor = b => b.ocup === 0 ? 'vazia' : b.cheios === b.niveis.length ? 'cheia' : 'parte';
   let svg = `<svg class="pl-svg" viewBox="0 0 ${larg} ${alt}" style="min-width:${Math.round(larg * .7)}px;max-width:${Math.round(larg * 1.25)}px" role="group" aria-label="Planta do armazém vista de cima">`;
   ruas.forEach(r => { const cx = xR(r) + PL.W + PL.CORR / 2;
     svg += `<rect x="${xR(r) + PL.W + 3}" y="${PL.PAD + 18}" width="${PL.CORR - 6}" height="${maxP * PL.H}" rx="4" class="pl-corr"/>`;
@@ -6233,19 +6303,20 @@ async function endMapa(box) {
     ['LA', 'LB'].forEach(ld => { if (!Object.values(baias).some(b => b.rua === r && b.lado === ld)) return;
       svg += `<text x="${xL(r, ld) + PL.W / 2}" y="${base + 14}" class="pl-lado" text-anchor="middle">${ld}</text>`; }); });
   Object.values(baias).forEach(b => { const x = xL(b.rua, b.lado), y = yP(b.prof), on = sel === b.k, ach = achados.has(b.k);
-    svg += `<g class="pl-b ${cor(b)}${on ? ' on' : ''}${ach ? ' achado' : ''}" data-baia="${b.k}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${b.k}: ${b.ocup} de ${b.niveis.length} níveis com produto${ach ? ', tem o produto procurado' : ''}">
-      <rect x="${x + 2}" y="${y + 2}" width="${PL.W - 4}" height="${PL.H - 4}" rx="5"/><text x="${x + PL.W / 2}" y="${y + PL.H / 2 + 4}" text-anchor="middle">${b.prof}</text></g>`; });
+    svg += `<g class="pl-b ${cor(b)}${on ? ' on' : ''}${ach ? ' achado' : ''}" data-baia="${b.k}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${b.k}: ${b.ocup} de ${b.niveis.length} níveis com produto${b.div ? ', tem nível dividido em posições' : ''}${b.livres ? `, ${b.livres} ${b.livres === 1 ? 'posição livre' : 'posições livres'}` : ''}${ach ? ', tem o produto procurado' : ''}">
+      <rect x="${x + 2}" y="${y + 2}" width="${PL.W - 4}" height="${PL.H - 4}" rx="5"/><text x="${x + PL.W / 2}" y="${y + PL.H / 2 + 4}" text-anchor="middle">${b.prof}</text>${b.div ? `<circle class="pl-dv" cx="${x + PL.W - 7}" cy="${y + 8}" r="3.5"/>` : ''}</g>`; });
   // entrada e bancadas (embaixo, na rua das bancadas)
   const xb = xR(rb) + PL.W + PL.CORR / 2;
   svg += `<g class="pl-banc"><rect x="${xb - 52}" y="${base + 26}" width="44" height="22" rx="5"/><text x="${xb - 30}" y="${base + 41}" text-anchor="middle">B1</text>
     <rect x="${xb + 8}" y="${base + 26}" width="44" height="22" rx="5"/><text x="${xb + 30}" y="${base + 41}" text-anchor="middle">B2</text></g>
     <text x="${PL.PAD}" y="${alt - 8}" class="pl-ent">${'↑'} entrada · P1 é a prateleira da frente</text></svg>`;
-  const ocup = l.filter(e => e.produtos).length;
+  // lugares: nível inteiro conta 1; nível dividido conta cada posição (livres = posições sem produto em nível dividido)
+  const totLug = l.reduce((s, e) => s + lugares(e), 0), ocup = l.reduce((s, e) => s + ocupados(e), 0);
   box.innerHTML = `<div class="pl-tela"><div class="card pl-card">
       <div class="pl-busca"></div>
-      <div class="pl-resumo"><span><b>${ocup}</b> de ${l.length} lugares com produto</span><button type="button" class="link" id="pl3d">${ic('caixa')} Ver em 3D</button></div>
+      <div class="pl-resumo"><span><b>${ocup}</b> de ${totLug} lugares com produto${totLug > l.length ? ' <small class="note">(nível dividido conta cada posição)</small>' : ''}</span><button type="button" class="link" id="pl3d">${ic('caixa')} Ver em 3D</button></div>
       <div class="pl-rolar">${svg}</div>
-      <div class="pl-leg"><span><i class="cheia"></i>todos os níveis com produto</span><span><i class="parte"></i>alguns</span><span><i class="vazia"></i>vazia</span>${achados.size ? '<span><i class="achado"></i>tem o produto procurado</span>' : ''}</div></div>
+      <div class="pl-leg"><span><i class="cheia"></i>todos os níveis e posições com produto</span><span><i class="parte"></i>alguns (ou posição livre)</span><span><i class="vazia"></i>vazia</span>${Object.values(baias).some(b => b.div) ? '<span><i class="dv"></i>tem nível dividido em posições</span>' : ''}${achados.size ? '<span><i class="achado"></i>tem o produto procurado</span>' : ''}</div></div>
     <div class="pl-painel" id="plp" aria-live="polite"></div></div>`;
   const painel = $('#plp');
   // no celular o painel fica embaixo da planta: rola até ele (no computador ele já está ao lado)
@@ -6265,12 +6336,12 @@ async function endMapa(box) {
     if (E.pl !== k) return; // tocou em outra enquanto carregava
     const nome = p => `<b title="${esc(nomeLegivel(p.nome))}">${esc(nomeCurto(p.nome))}</b>${p.quantidade !== null && p.quantidade !== undefined ? `<small>${fmtN(p.quantidade)} un</small>` : ''}`;
     const nivel = (n, c) => { const ps = c.produtos, np = posN(c.endereco), div = ps.length > 1 || ps.some(p => p.metade);
-      // com mais de 2 posições: só as ocupadas, na ordem em que se vê de frente
-      const ordem = np > 2 ? (ehLB(c.endereco) ? letrasDe(c.endereco).reverse() : letrasDe(c.endereco)).filter(x => ps.some(p => p.metade === x))
+      // com mais de 2 posições: todas, na ordem em que se vê de frente (a sem produto aparece como "livre")
+      const ordem = np > 2 ? (ehLB(c.endereco) ? letrasDe(c.endereco).reverse() : letrasDe(c.endereco))
         : ['A', 'B'].sort((a, x) => (metFisica(c.endereco, a) === 'E' ? -1 : 1) - (metFisica(c.endereco, x) === 'E' ? -1 : 1));
       const meio = !ps.length ? '<span class="pl-vz">vazia</span>' : !div ? `<span class="pl-um">${nome(ps[0])}</span>`
         : ordem.map(pos => { const p = ps.find(x => POSICAO[x.metade] === pos); return `<span class="pl-meia"><em>${pos}</em>${p ? nome(p) : '<span class="pl-vz">livre</span>'}</span>`; }).join('')
-          + (ps.some(p => !p.metade) ? `<span class="pl-sem">sem metade: ${ps.filter(p => !p.metade).map(p => esc(p.codigo)).join(', ')}</span>` : '');
+          + (ps.some(p => !p.metade) ? `<span class="pl-sem">sem posição: ${ps.filter(p => !p.metade).map(p => esc(p.codigo)).join(', ')}</span>` : '');
       return `<button type="button" class="pl-niv${nivelFoco === n.nivel ? ' foco' : ''}${ps.length ? '' : ' vaz'}" data-pln="${esc(n.codigo)}" aria-label="Nível ${n.nivel}, ${n.codigo}: abrir em Prateleiras">
         <span class="pl-n">N${n.nivel}</span><span class="pl-cont${div ? ' div' : ''}${np > 2 && div ? ' muitas' : ''}">${meio}</span>${ic('seta-dir')}</button>`; };
     painel.innerHTML = `<div class="card">${cab}<div class="pl-frente">${b.niveis.map((n, i) => nivel(n, cs[i])).join('')}</div>
@@ -6753,7 +6824,7 @@ async function endEtq(box) {
         <div class="eg-rua"><h3 class="eg-tit">Rua ${rua}</h3><span><button type="button" class="link" id="erua">${marcado(daRua) ? 'Desmarcar a rua' : 'Marcar a rua toda'}</button>${cheiosRua.length ? ` · <button type="button" class="link" id="echeios">Só as com produto</button>` : ''}</span></div>
         ${lado('A')}${lado('B')}
         <div class="eg-leg"><span><i class="eg-cel on">${ic('check')}</i> marcada</span><span><i class="eg-cel cheio"><i></i></i> com produto</span><span><i class="eg-cel"></i> vazia</span></div>
-        <label class="pt-chk" style="margin-top:6px"><input type="checkbox" id="eab" ${E.etqAB !== false ? 'checked' : ''}><span>Etiquetas <b>A e B</b> em todos os lugares (com um produto só, qualquer uma serve na separação)</span></label></div>
+        <label class="pt-chk" style="margin-top:6px"><input type="checkbox" id="eab" ${E.etqAB !== false ? 'checked' : ''}><span>Uma etiqueta por posição em todos os lugares (<b>A e B</b>, ou mais onde o lugar tem mais posições; com um produto só, qualquer uma serve na separação)</span></label></div>
       ${etqs.length ? `<div class="card"><h3>Prévia da primeira folha</h3><div class="previa" id="eprev">${folhasHtml(etqs.slice(0, 7))}</div>
         <p class="note so-pc" style="margin-top:10px;text-align:center">Na janela de impressão: impressora térmica, 100 × 150 mm (retrato), margens "Nenhuma", escala 100%.</p></div>` : ''}
       <div class="lote-flut etq-flut" role="region" aria-label="Etiquetas marcadas"><div class="lf-n" aria-live="polite"><b>${etqs.length || 'Nenhuma'}</b><span>${etqs.length ? `${etqs.length === 1 ? 'etiqueta' : 'etiquetas'} · ${plural(sel.size, 'lugar', 'lugares')}` : 'etiqueta marcada'}</span></div>
@@ -6773,17 +6844,46 @@ async function endEtq(box) {
   draw();
 }
 
+// "O que mudou" (03/12/2026): todas as mudanças nas prateleiras do dia (ou de uma faixa de dias), com filtro por pessoa e por tipo.
+// Tocar numa linha abre a prateleira em Prateleiras.
+async function endHist(box) {
+  const hoje = new Date().toLocaleDateString('en-CA');
+  const f = E.histF = E.histF || { de: hoje, ate: hoje, usuario: '', tipo: '' };
+  box.innerHTML = esqueleto();
+  // deu erro (ex.: faixa recusada): o "Tentar de novo" e a volta à aba abrem em hoje, para a aba não ficar presa no erro
+  let r; try { r = await call('historicoEndereco', { geral: true, ...f }); } catch (e) { E.histF = null; return mostrarErro(box, e, () => endHist(box)); }
+  const TIPOS = [['', 'Tudo'], ['GUARDOU', 'Guardou'], ['TIROU', 'Tirou à mão'], ['ZERADO', 'Saldo zerado no Bling'], ['SEPAROU', 'Separação'], ['ACERTO', 'Quantidade, posição ou principal'], ['MAPA', 'Criou ou excluiu endereço']];
+  const pessoas = r.pessoas.filter(p => p.nome);
+  if (f.usuario && !pessoas.some(p => p.nome === f.usuario)) pessoas.unshift({ nome: f.usuario, n: 0 });
+  const dia = x => new Date(x + 'T12:00:00').toLocaleDateString('pt-BR');
+  box.innerHTML = `<div class="card"><div class="feitos-cab"><h3>O que mudou nas prateleiras</h3><span class="se-falta">${r.linhas.length}${r.mais ? '+' : ''}</span></div>
+    <div class="trio"><div><label for="hde">De</label><input id="hde" type="date" max="${hoje}" value="${esc(f.de)}"></div><div><label for="hate">Até</label><input id="hate" type="date" max="${hoje}" value="${esc(f.ate)}"></div>
+      <div><label for="hquem">Pessoa</label><select id="hquem"><option value="">Todas</option>${pessoas.map(p => `<option value="${esc(p.nome)}"${p.nome === f.usuario ? ' selected' : ''}>${esc(p.nome)}${p.n ? ` (${p.n})` : ''}</option>`).join('')}</select></div></div>
+    <label for="htipo" style="margin-top:8px">Tipo</label><select id="htipo">${TIPOS.map(([v, t]) => `<option value="${v}"${v === f.tipo ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <p class="note" style="margin-top:8px">${r.de === r.ate ? (r.de === hoje ? 'Hoje' : dia(r.de)) : `De ${dia(r.de)} até ${dia(r.ate)}`}${r.mais ? ' · mostrando as 500 mais novas' : ''}. Toque numa mudança para abrir a prateleira.</p>
+    <div id="hlista">${histHtml(r.linhas, 'ambos')}</div></div>`;
+  const muda = () => { let de = $('#hde').value || hoje; const ate = $('#hate').value || hoje;
+    // no máximo 1 ano de faixa (o servidor recusa mais que isso): o De anda junto
+    const min = new Date(new Date(ate + 'T12:00:00').getTime() - 365 * 86400000).toLocaleDateString('en-CA');
+    if (de < min) { de = min; toast('Faixa de no máximo 1 ano: ajustei o "De".'); }
+    Object.assign(f, { de: de > ate ? ate : de, ate, usuario: $('#hquem').value, tipo: $('#htipo').value }); endHist(box); };
+  ['#hde', '#hate', '#hquem', '#htipo'].forEach(s => { $(s).onchange = muda; });
+  box.querySelectorAll('[data-hend]').forEach(x => { x.onclick = () => abrirEnd('onde', { endereco: x.dataset.hend, posicao: null, principal: false, conteudo: null, produto: null, resultados: [], sel: null, dividir: null, maisOps: undefined, ajAberto: false });
+    x.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); x.click(); } }; });
+}
 async function endSem(box) {
   box.innerHTML = esqueleto();
   let l; try { l = await call('semEndereco'); } catch (e) { return mostrarErro(box, e, () => endSem(box)); }
   const sem = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
   // cada produto com o lugar livre mais perto da bancada (uma prateleira vazia ou, sem elas, uma posição livre de prateleira dividida;
   // um diferente para cada um, e quem mais sai fica com o mais perto) e "Já guardei"
+  // sem estoque no Bling (saldo 0 no último cálculo do Comprar): fica num grupo à parte, sem sugestão e fora do "faltam N" (decisão 0022)
   const item = (p, i) => `<div class="se-it" data-id="${esc(p.id)}"><button type="button" class="se-c" data-s="${i}" aria-label="Escolher a prateleira de ${esc(p.nome)}"><b>${esc(nomeCurto(p.nome))}</b>
-      <small><span class="note">${esc(p.codigo)}</span>${p.kit ? `<span class="note">faz parte de ${esc(p.kit)}</span>` : ''}</small></button>
-      ${p.sugestao ? `<div class="se-alvo"><div class="se-pos"><span class="end" aria-label="Prateleira ${esc(p.sugestao)}">${ic('map-pin')}${esc(p.sugestao)}</span><small>${/[A-H]$/.test(p.sugestao) ? 'posição livre' : 'vazia'}, mais perto da bancada · <button type="button" class="se-outra" data-s="${i}">usar outra</button></small></div><button type="button" class="btn" data-g="${i}">Já guardei</button></div>`
+      <small><span class="note">${esc(p.codigo)}</span>${p.kit ? `<span class="note">faz parte de ${esc(p.kit)}</span>` : ''}${p.ultimo ? `<span class="note">ficava em ${esc(p.ultimo)}</span>` : ''}</small></button>
+      ${p.semEstoque ? `<div class="se-nada"><span>Sem estoque no Bling agora: guarde quando chegar.</span></div>` : p.sugestao ? `<div class="se-alvo"><div class="se-pos"><span class="end" aria-label="Prateleira ${esc(p.sugestao)}">${ic('map-pin')}${esc(p.sugestao)}</span><small>${p.ultimo && p.ultimo === p.sugestao ? 'onde ficava antes de zerar' : `${/[A-H]$/.test(p.sugestao) ? 'posição livre' : 'vazia'}, mais perto da bancada`} · <button type="button" class="se-outra" data-s="${i}">usar outra</button></small></div><button type="button" class="btn" data-g="${i}">Já guardei</button></div>`
         : `<div class="se-nada"><span>Nenhuma prateleira ou posição livre agora.</span><button type="button" class="btn sec" data-s="${i}">Escolher prateleira</button></div>`}</div>`;
-  box.innerHTML = `<div class="card"><div class="feitos-cab"><h3>Produtos sem endereço</h3><span class="se-falta" id="sefalta" ${l.length ? '' : 'hidden'}>faltam ${l.length}</span></div>
+  const faltam = () => l.filter(p => !p.semEstoque).length;
+  box.innerHTML = `<div class="card"><div class="feitos-cab"><h3>Produtos sem endereço</h3><span class="se-falta" id="sefalta" ${faltam() ? '' : 'hidden'}>faltam ${faltam()}</span></div>
     <p class="se-dica">Leve o produto até a prateleira indicada e toque em <b>Já guardei</b>. A separação passa a buscar o produto ali.</p>
     ${l.length ? `<div class="busca">${ic('lupa')}<input id="sbusca" type="search" placeholder="Pesquisar por nome ou SKU" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar produto sem endereço" value="${esc(E.semBusca || '')}"><button type="button" id="slimpa" aria-label="Limpar pesquisa" hidden>${ic('x')}</button></div>` : ''}
     <div id="slista"></div></div>`;
@@ -6791,8 +6891,11 @@ async function endSem(box) {
     const termo = sem($('#sbusca') ? $('#sbusca').value : '').trim(), partes = termo.split(/\s+/).filter(Boolean);
     E.semBusca = $('#sbusca') ? $('#sbusca').value : '';
     const achados = l.map((p, i) => [p, i]).filter(([p]) => partes.every(x => sem(p.codigo + ' ' + p.nome + ' ' + (p.nomeFilme || '')).includes(x)));
+    const ja = achados.filter(([p]) => !p.semEstoque), depois = achados.filter(([p]) => p.semEstoque);
     $('#slista').innerHTML = !l.length ? `<div class="note ok">${ic('check')} Todos os produtos têm endereço.</div>`
-      : achados.length ? achados.map(([p, i]) => item(p, i)).join('') : `<div class="note">Nenhum produto sem endereço com "${esc(E.semBusca)}".</div>`;
+      : achados.length ? (ja.length ? ja.map(([p, i]) => item(p, i)).join('') : !faltam() ? `<div class="note ok">${ic('check')} Todos os produtos com estoque têm endereço.</div>` : '')
+        + (depois.length ? `<details class="se-sem"${!ja.length ? ' open' : ''}><summary>Sem estoque no momento (${depois.length})</summary><p class="note">O saldo do Bling está zerado (conta de até 30 minutos atrás). Eles voltam para a lista de cima quando o estoque chegar.</p>${depois.map(([p, i]) => item(p, i)).join('')}</details>` : '')
+      : `<div class="note">Nenhum produto sem endereço com "${esc(E.semBusca)}".</div>`;
     if ($('#slimpa')) $('#slimpa').hidden = !termo;
     document.querySelectorAll('[data-s]').forEach(el => el.onclick = () => { const p = l[+el.dataset.s]; abrirEnd('onde', { endereco: null, conteudo: null, resultados: [], produto: { id: p.id, codigo: p.codigo, nome: p.nome, enderecos: [] } }); });
     document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => acao(b, async () => {
@@ -6802,7 +6905,7 @@ async function endSem(box) {
       toast(`${p.codigo} guardado em ${g.endereco}${g.aviso ? '. ' + g.aviso : ''}`, 'ok'); vibrate([60, 40, 60]);
       // tira só esta linha (sem recarregar a tela: a rolagem e a busca ficam onde estavam)
       const row = b.closest('.se-it'); if (row) row.classList.add('sai');
-      setTimeout(() => { l = l.filter(x => x.id !== p.id); const f = $('#sefalta'); if (f) { f.textContent = `faltam ${l.length}`; f.hidden = !l.length; } filtra(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 240);
+      setTimeout(() => { l = l.filter(x => x.id !== p.id); const f = $('#sefalta'); if (f) { f.textContent = `faltam ${faltam()}`; f.hidden = !faltam(); } filtra(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 240);
     }));
   };
   const bi = $('#sbusca'); if (bi) { bi.oninput = filtra; $('#slimpa').onclick = () => { bi.value = ''; filtra(); bi.focus(); }; }
@@ -6852,14 +6955,17 @@ async function telaRitmo(recalcular, doCache) {
     RIT.r = r;
   }
   const carregando = r.lidos < r.pedidos, pct = r.pedidos ? Math.round(r.lidos / r.pedidos * 100) : 0, lead = r.prazo + r.folga;
-  const cont = { agora: 0, breve: 0, ok: 0 }; r.produtos.forEach(x => cont[x.status]++);
+  const cont = { agora: 0, breve: 0, ok: 0, semSaldo: 0 }; r.produtos.forEach(x => cont[x.status]++);
   const cam = r.produtos.filter(x => x.caminho > 0).length, qt = { ...cont, caminho: cam };
   if (RIT.filtro === null) RIT.filtro = largo ? 'todos' : 'agora';
   if (!['todos', 'marcados'].includes(RIT.filtro) && !qt[RIT.filtro]) RIT.filtro = largo ? 'todos' : cont.agora ? 'agora' : cont.breve ? 'breve' : 'todos';
   const dt = x => x ? new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   const data = x => x ? new Date(x + 'T12:00:00').toLocaleDateString('pt-BR') : '';
   const hojeStr = new Date().toLocaleDateString('en-CA');
-  const cor = { agora: 'perto', breve: 'atencao', ok: 'ok' };
+  const cor = { agora: 'perto', breve: 'atencao', ok: 'ok', semSaldo: '' };
+  // saldo não lido no Bling: sem conta, fora do Copiar e do Excel (o servidor manda status 'semSaldo' e sugestão 0)
+  const SEM_SALDO = 'Saldo não lido no Bling: toque em “Atualizar agora” no alto';
+  const paraFornecedor = l => l.filter(x => x.status !== 'semSaldo');
   const chave = x => String(x.id || x.codigo);
   { const existe = new Set(r.produtos.map(chave)); [...RIT.sel].forEach(k => { if (!existe.has(k)) RIT.sel.delete(k); }); guardarSelCompra(); }
   const marcados = () => r.produtos.filter(x => RIT.sel.has(chave(x)));
@@ -6888,16 +6994,16 @@ async function telaRitmo(recalcular, doCache) {
   const saldoLinha = `<div class="rit-saldo${saldoHoras === null || saldoHoras > 3 ? ' velho' : ''}">${ic('clock')}<span>${r.saldosEm ? `Saldos e ritmo lidos do Bling em <b>${dt(r.saldosEm)}</b>${saldoHoras > 3 ? ' (há mais de 3 horas)' : ''}` : 'Saldos ainda não lidos do Bling'}</span><button type="button" class="fx-link" id="ratual">Atualizar agora</button></div>`;
   const linhaL = x => {
     const on = RIT.sel.has(chave(x)), sem = x.diasSemCaminho, com = x.diasComCaminho, acabou = sem !== null && sem < 0.5, nome = nomeCurto(x.caixaNome || x.nome || x.codigo);
-    const mot = com === null ? 'Sem saída no período' : `${acabou ? 'Já acabou no Bling' : `Acaba em ${diasTxt(com)}`}${x.caminho ? ' (contando o que está a caminho)' : ''}; a compra leva ${mesesTxt(r.prazo)} + ${mesesTxt(r.folga)} de folga`;
+    const mot = x.status === 'semSaldo' ? SEM_SALDO : com === null ? 'Sem saída no período' : `${acabou ? 'Já acabou no Bling' : `Acaba em ${diasTxt(com)}`}${x.caminho ? ' (contando o que está a caminho)' : ''}; a compra leva ${mesesTxt(r.prazo)} + ${mesesTxt(r.folga)} de folga`;
     const ini = sem === null ? com : sem;
-    const barra = com === null ? `<div class="cv-dura">Sem saída no período</div><div class="cv-trilho">${faixa}</div>`
+    const barra = x.status === 'semSaldo' ? `<div class="cv-dura"><b>Saldo não lido no Bling</b><span> · toque em “Atualizar agora”</span></div><div class="cv-trilho">${faixa}</div>` : com === null ? `<div class="cv-dura">Sem saída no período</div><div class="cv-trilho">${faixa}</div>`
       : `<div class="cv-dura"><b>${acabou ? 'Acabou no Bling' : `Dura ${diasTxt(ini)}`}</b>${x.caminho ? `<span> · ${diasTxt(com)} com o que está a caminho</span>` : ''}</div>
         <div class="cv-trilho">${faixa}<i class="cv-est" style="width:${pd(ini)}%"></i>${x.caminho ? `<i class="cv-cam" style="left:${pd(ini)}%;width:${Math.max(0, pd(com) - pd(ini))}%"></i>` : ''}</div>`;
     const d = x.pedirAte ? ddDe(x.pedirAte) : null;
     const pedir = !x.pedirAte ? '<b class="cv-m">—</b>' : x.status === 'agora' || d < 0
       ? `<b class="neg">Pedir já</b><small>${d < 0 ? `era até ${dCurta(x.pedirAte)}` : 'hoje é o limite'}</small>`
       : `<b${x.status === 'ok' ? ' class="cv-m"' : ''}>${dCurta(x.pedirAte)}</b><small>${emTxt(d)}</small>`;
-    const comprar = x.sugestao > 0 ? `<b>${qtdUn(x, x.sugestao, false)}</b><small>${x.porCaixa ? `caixas · ${fmtN(x.sugestao)} filmes` : 'unidades'}</small>` : '<small>não precisa</small>';
+    const comprar = x.status === 'semSaldo' ? '<small>sem conta</small>' : x.sugestao > 0 ? `<b>${qtdUn(x, x.sugestao, false)}</b><small>${x.porCaixa ? `caixas · ${fmtN(x.sugestao)} filmes` : 'unidades'}</small>` : '<small>não precisa</small>';
     return `<div class="cv cv-${x.status}${on ? ' on' : ''}" data-cmp="${esc(chave(x))}" role="checkbox" aria-checked="${on}" tabindex="0" aria-label="Marcar ${esc(nome)}" title="${esc(mot)}.${x.fonte ? ' ' + esc(ritFonte(x).charAt(0).toUpperCase() + ritFonte(x).slice(1)) + '.' : ''}">
       <span class="cmp-sel" aria-hidden="true">${ic('check')}</span>
       <div class="cv-p"><b>${esc(nome)}</b><small>${esc(x.porCaixa ? x.caixa : x.codigo)} · saldo ${x.saldo === null ? '?' : qtdUn(x, x.saldo)} · sai ${qtdUn(x, x.porDia)}/dia${x.caminho ? ` · <span class="pos">a caminho ${qtdUn(x, x.caminho)}</span>` : ''}</small>${x.fonte ? `<small class="cv-fonte">${ritDet(x)}</small>` : ''}</div>
@@ -6908,20 +7014,20 @@ async function telaRitmo(recalcular, doCache) {
     const bq = RIT.busca.trim().toUpperCase();
     const l = r.produtos.filter(x => passa(x) && (!bq || (x.codigo + ' ' + x.nome + ' ' + (x.caixa || '') + ' ' + (x.caixaNome || '')).toUpperCase().includes(bq)));
     $('#rlista').innerHTML = l.map(largo ? linhaL : x => {
-      const atras = x.pedirAte && x.pedirAte < hojeStr, mot = x.diasComCaminho === null ? 'Sem saída no período'
+      const atras = x.pedirAte && x.pedirAte < hojeStr, mot = x.status === 'semSaldo' ? SEM_SALDO : x.diasComCaminho === null ? 'Sem saída no período'
         : `${x.diasSemCaminho !== null && x.diasSemCaminho < 0.5 ? 'Já acabou no Bling' : `Acaba em ${diasTxt(x.diasComCaminho)}`}${x.caminho ? ' (contando o que está a caminho)' : ''}; a compra leva ${mesesTxt(r.prazo)}`;
       const on = RIT.sel.has(chave(x));
       return `<div class="pc cmp ${cor[x.status]}${on ? ' on' : ''}" data-cmp="${esc(chave(x))}" role="checkbox" aria-checked="${on}" tabindex="0" aria-label="Marcar ${esc(nomeCurto(x.caixaNome || x.nome || x.codigo))}"><div class="pc-top"><span class="cmp-sel" aria-hidden="true">${ic('check')}</span><div class="cmp-c"><b class="pc-tit cmp-tit">${esc(nomeCurto(x.caixaNome || x.nome || x.codigo))}</b><div class="pc-sub">${esc(x.codigo)}</div></div>
-          <div class="cmp-q"><span>${x.sugestao ? qtdUn(x, x.sugestao, false) : '—'}</span><small>${x.sugestao ? (x.porCaixa ? 'caixas' : 'comprar') : 'não precisa'}</small></div></div>
+          <div class="cmp-q"><span>${x.sugestao ? qtdUn(x, x.sugestao, false) : '—'}</span><small>${x.sugestao ? (x.porCaixa ? 'caixas' : 'comprar') : x.status === 'semSaldo' ? 'sem conta' : 'não precisa'}</small></div></div>
         ${x.porCaixa ? `<div class="cmp-cx">${ic('caixa')} Em caixas de ${x.porCaixa} (${esc(x.caixa)})${x.sugestao ? ` · ${fmtN(x.sugestao)} filmes` : ''}</div>` : ''}
         <div class="pc-obs">${esc(mot)}.</div>
         <div class="pc-chips">${x.pedirAte && x.status !== 'ok' ? `<span class="pc-chip forte ${atras || x.status === 'agora' ? 'neg' : ''}">${ic('clock')} ${atras ? `Pedir já (era até ${data(x.pedirAte)})` : `Pedir até ${data(x.pedirAte)}`}</span>` : x.pedirAte ? `<span class="pc-chip">${ic('clock')} Pedir até ${data(x.pedirAte)}</span>` : ''}
           <span class="pc-chip">Saldo <b>${x.saldo === null ? '?' : qtdUn(x, x.saldo)}</b></span><span class="pc-chip">Sai <b>${qtdUn(x, x.porDia)}/dia</b></span>${x.caminho ? `<span class="pc-chip pos">${ic('caminhao')} A caminho <b>${qtdUn(x, x.caminho)}</b></span>` : ''}</div>
         ${x.fonte ? `<div class="cmp-fonte">${esc(ritFonte(x).charAt(0).toUpperCase() + ritFonte(x).slice(1))}<br><small>${ritDet(x)}</small></div>` : ''}</div>`; }).join('')
       || `<div class="vazio">${r.produtos.length ? (bq ? 'Nenhum produto com esse nome.' : RIT.filtro === 'agora' ? 'Nada para comprar agora.' : 'Nada aqui.') : r.diasHistorico < 7 ? 'Ainda montando o histórico de vendas. Volte mais tarde.' : 'Nenhum produto saiu no período.'}</div>`;
-    const nomes = { agora: 'Comprar agora', breve: 'Em breve', ok: 'Em dia', caminho: 'A caminho', marcados: 'Só os marcados', todos: 'Todos' };
+    const nomes = { agora: 'Comprar agora', breve: 'Em breve', ok: 'Em dia', semSaldo: 'Saldo não lido', caminho: 'A caminho', marcados: 'Só os marcados', todos: 'Todos' };
     $('#rfbar').innerHTML = filtroBtn('rfil', nomes[RIT.filtro], RIT.filtro !== 'todos');
-    $('#rfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Mostrar', opcoes: () => [['agora', 'Comprar agora', cont.agora], ['breve', 'Em breve', cont.breve], ['ok', 'Em dia', cont.ok], ['caminho', 'A caminho', cam], ['marcados', 'Só os marcados', marcados().length], ['todos', 'Todos', r.produtos.length]], valor: RIT.filtro, padrao: 'todos' }], e => { RIT.filtro = e.st; draw(); });
+    $('#rfil').onclick = () => abrirFiltros([{ id: 'st', titulo: 'Mostrar', opcoes: () => [['agora', 'Comprar agora', cont.agora], ['breve', 'Em breve', cont.breve], ['ok', 'Em dia', cont.ok], ...(cont.semSaldo ? [['semSaldo', 'Saldo não lido', cont.semSaldo]] : []), ['caminho', 'A caminho', cam], ['marcados', 'Só os marcados', marcados().length], ['todos', 'Todos', r.produtos.length]], valor: RIT.filtro, padrao: 'todos' }], e => { RIT.filtro = e.st; draw(); });
     // tocar no card marca ou desmarca (as caixinhas são do WMS, não as do navegador)
     $('#rlista').querySelectorAll('[data-cmp]').forEach(c => {
       const troca = () => { const k = c.dataset.cmp; RIT.sel.has(k) ? RIT.sel.delete(k) : RIT.sel.add(k); guardarSelCompra();
@@ -6934,7 +7040,7 @@ async function telaRitmo(recalcular, doCache) {
   // computador: números no alto (tocar filtra) e a lista com a barra
   const telaLarga = () => `<div class="card rit-cab rk-cab">
       <div class="rk" role="group" aria-label="Mostrar só">${[['agora', 'Comprar agora', cont.agora, `acaba antes de ${mesF(lead)}`], ['breve', 'Em breve', cont.breve, 'pedir nos próximos 30 dias'],
-        ['ok', 'Em dia', cont.ok, 'o estoque cobre a espera'], ['caminho', 'A caminho', cam, 'com pedido de compra aberto']]
+        ['ok', 'Em dia', cont.ok, 'o estoque cobre a espera'], ...(cont.semSaldo ? [['semSaldo', 'Saldo não lido', cont.semSaldo, 'sem conta: atualizar']] : []), ['caminho', 'A caminho', cam, 'com pedido de compra aberto']]
         .map(([k, t, n, sub]) => `<button type="button" class="rk-t rk-${k}" data-rk="${k}" aria-pressed="${RIT.filtro === k}"><span>${t}</span><b>${n}</b><small>${sub}</small></button>`).join('')}</div>
       <div class="rk-pe"><p class="note">A barra mostra quanto tempo o estoque dura no ritmo de saída. O traço é o limite: uma compra feita hoje chega em ${mesF(r.prazo)}, mais ${mesF(r.folga)} de folga. Barra que não passa do traço: comprar agora.</p>
         <div class="rk-leg" aria-hidden="true"><span><i class="e"></i>Estoque</span><span><i class="c"></i>A caminho</span><span><i class="l"></i>Limite para pedir</span><span><i class="b"></i>Em breve</span></div></div>
@@ -6949,6 +7055,7 @@ async function telaRitmo(recalcular, doCache) {
       <div class="cv-lista" id="rlista"></div></div>`;
   $('#app').innerHTML = (largo ? telaLarga() : `<div class="card rit-cab">
       <div class="rit-res"><span class="num">${cont.agora}</span><span>${cont.agora === 1 ? 'produto para' : 'produtos para'} <b>comprar agora</b>${cont.breve ? ` · ${cont.breve} em breve` : ''}</span></div>
+      ${cont.semSaldo ? `<div class="atencao">${ic('alerta')}<span>${plural(cont.semSaldo, 'produto está', 'produtos estão')} sem o saldo do Bling: fora da conta, da lista e do Excel até atualizar.</span></div>` : ''}
       ${saldoLinha}
       <div class="note">Vermelho: o estoque (com o que está a caminho) acaba antes de uma compra feita hoje chegar (${mesesTxt(r.prazo)} + ${mesesTxt(r.folga)} de folga). Amarelo: até 30 dias depois disso. A quantidade cobre até a próxima compra (+${mesesTxt(r.intervalo)}).</div>
       ${r.semEscopoCompras ? `<div class="atencao">${ic('alerta')}<span>Falta ligar o escopo <b>Pedidos de Compra</b> no app do Bling: enquanto isso, o que está a caminho conta como 0.</span></div>` : r.erroCompras ? `<div class="atencao">${ic('alerta')}<span>Não consegui ler os pedidos de compra: ${esc(r.erroCompras)}. A caminho conta como 0.</span></div>` : ''}
@@ -6978,9 +7085,9 @@ async function telaRitmo(recalcular, doCache) {
   $('#rexcel').onclick = async () => {
     const b = $('#rexcel'); b.disabled = true; const txt0 = b.innerHTML; b.innerHTML = `${ic('planilha')} Gerando…`;
     try {
-      const sel = marcados(), l = sel.length ? sel : r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);
-      // só o nome do produto e a quantidade de filmes (filme em filmes; outro produto em unidades)
-      const cols = ['Produto', 'Quantidade de filmes'];
+      const sel = paraFornecedor(marcados()), l = sel.length ? sel : r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);
+      // só o nome do produto e a quantidade (filme em filmes; outro produto em unidades)
+      const cols = ['Produto', 'Quantidade (unidades)'];
       const dados = l.map(x => [x.nome, x.sugestao > 0 ? Math.round(x.sugestao) : null]);
       const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
       const hoje = new Date().toLocaleDateString('pt-BR');
@@ -7005,7 +7112,7 @@ async function telaRitmo(recalcular, doCache) {
   { const ra = $('#ratual'); if (ra) ra.onclick = () => { ra.disabled = true; ra.textContent = 'Lendo o Bling…'; telaRitmo(true); }; }
   $('#rcopia').onclick = async () => {
     // marcados: só eles (com a quantidade sugerida); nada marcado: os vermelhos e amarelos, como antes
-    const sel = marcados(), l = sel.length ? sel : r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);
+    const sel = paraFornecedor(marcados()), l = sel.length ? sel : r.produtos.filter(x => x.status !== 'ok' && x.sugestao > 0);
     const semQtd = l.filter(x => !(x.sugestao > 0)).length;
     const txt = `Pedido de compra · Smart Shield · ${new Date().toLocaleDateString('pt-BR')}\n\n` + l.map(x => x.porCaixa ? (x.sugestao > 0 ? `${x.caixa} — ${fmtN(x.sugestao / x.porCaixa)} cx (${fmtN(x.sugestao)} filmes) — ${x.caixaNome}` : `${x.caixa} — ___ cx — ${x.caixaNome}`) : `${x.codigo} — ${x.sugestao > 0 ? fmtN(x.sugestao) : '___'} un — ${x.nome}`).join('\n') + `\n\nTotal: ${plural(l.length, 'item', 'itens')}`;
     try { await navigator.clipboard.writeText(txt); }
@@ -7269,7 +7376,7 @@ async function telaIndic() {
       <div class="u-t tq"><b>${n(acertos)}</b><span>Acertos</span><small>quantidade corrigida, posição A/B ou endereço principal trocado</small></div>
       <div class="u-t tn"><b>${n(tirados)}</b><span>Tirados à mão</span><small>${limpos ? `alguém tirou da prateleira (ex.: mudou de lugar); mais ${n(limpos)} ${limpos === 1 ? 'tirado' : 'tirados'} pelo sistema (saldo zerou no Bling ou separação desfeita)` : 'alguém tirou o produto da prateleira (ex.: mudou de lugar)'}</small></div></div>
     ${criou || excluiu ? `<p class="note u-nota2">Mapa: ${plural(criou, 'endereço criado', 'endereços criados')}${excluiu ? `, ${plural(excluiu, 'excluído', 'excluídos')}` : ''} no período (não entra nos números acima).</p>` : ''}
-    <p class="note ix-dica">Cada número é uma mudança registrada no histórico da prateleira (não a soma das unidades). O histórico completo fica em Endereços › Prateleiras.</p>`;
+    <p class="note ix-dica">Cada número é uma mudança registrada no histórico da prateleira (não a soma das unidades). Cada mudança, com quem fez e quando, fica em Endereços › O que mudou.</p>`;
   // ---- curva ABC: poucos produtos fazem quase tudo o que sai
   const ar = r.abcResumo || null, totAbc = ar ? ar.total : r.abc.reduce((a, x) => a + x.qtd, 0);
   const nA = ar ? ar.A.produtos : r.abc.filter(x => x.classe === 'A').length;
@@ -7289,8 +7396,9 @@ async function telaIndic() {
         <span class="ix-bar fina"><i class="c-${x.classe.toLowerCase()}" style="width:${Math.max(2, fat(x))}%"></i></span>
         <small class="u-nums">${ond(x)}<span>${plural(x.pedidos, 'pedido', 'pedidos')}</span></small></span>
       <span class="ix-abcq"><span>${n(x.qtd)}<small>${unA(x)}</small></span><em>${fmtPct(fat(x))}</em></span></button>`;
+  const pelaVenda = r.abcFonte === 'bling'; // curva pelas vendas do Bling (todos os pedidos) ou, sem histórico do período, pelo que o WMS separou
   const abc = !r.abc.length ? vazio('Sem separações no período para montar a curva.') : `
-      <p class="u-frase"><b class="u-pct">${n(nA)}</b><span>${nA === 1 ? 'produto faz' : 'produtos fazem'} ${pctA}% do que sai da prateleira<small>${pct(nA, r.totalProdutos)}% dos ${n(r.totalProdutos)} produtos separados no período. Eles devem ficar perto da entrada.</small></span></p>
+      <p class="u-frase"><b class="u-pct">${n(nA)}</b><span>${nA === 1 ? 'produto faz' : 'produtos fazem'} ${pctA}% do que sai da prateleira<small>${pct(nA, r.totalProdutos)}% dos ${n(r.totalProdutos)} produtos ${pelaVenda ? 'vendidos' : 'separados'} no período. Eles devem ficar perto da entrada.</small></span></p>
       <div class="u-prop" aria-hidden="true">${[['A', 'c-a'], ['B', 'c-b'], ['C', 'c-c']].filter(([k]) => qCl(k)).map(([k, c]) => `<i class="${c}" style="flex:${qCl(k)}"></i>`).join('')}</div>
       ${aSem + aLonge ? `<div class="u-tiles">
         <div class="u-t tw"><b>${n(aPerto)}</b><span>A perto da entrada</span><small>até a P2 e no nível 1 ou 2</small></div>
@@ -7301,7 +7409,7 @@ async function telaIndic() {
       <div class="ix-abcs">${r.abc.slice(0, verAbc).map(abcLinha).join('')}</div>
       ${r.abc.length > verAbc ? `<button type="button" class="fx-link ix-mais" id="abcmais">Ver mais ${Math.min(10, r.abc.length - verAbc)} de ${r.abc.length} ${ic('chevron-down')}</button>`
         : r.abc.length > 8 ? `<button type="button" class="fx-link ix-mais" id="abcmenos">Ver menos</button>` : ''}
-      <p class="note ix-dica">Conta as unidades e caixas separadas pelo WMS ${perNome}; pedido que saiu por fora não entra. A = os produtos que mais saem, até somar cerca de 80% do volume: ficam melhor até a P2 e no nível 1 ou 2.${r.totalProdutos > r.abc.length ? ` A lista mostra os ${r.abc.length} que mais saem.` : ''} Toque num produto para ver os detalhes.</p>`;
+      <p class="note ix-dica">${pelaVenda ? `Conta as unidades e caixas vendidas ${perNome}, pelos pedidos do Bling (os mesmos do Comprar): entra também o pedido que saiu por fora do WMS; cancelado não conta e kit vira as peças.` : `Conta as unidades e caixas separadas pelo WMS ${perNome}; pedido que saiu por fora não entra (as vendas do Bling ainda não cobrem o período todo).`} A = os produtos que mais saem, até somar cerca de 80% do volume: ficam melhor até a P2 e no nível 1 ou 2.${r.totalProdutos > r.abc.length ? ` A lista mostra os ${r.abc.length} que mais saem.` : ''} Toque num produto para ver os detalhes.</p>`;
   // ---- contagens: quanto bateu e onde errou (filme em caixas)
   const verDiv = S.indDiv || 8, nDiv = ct.produtosComDiferenca ?? ct.divergentes.length;
   const totPend = ct.divergentes.reduce((a, x) => a + (x.pendentes || 0), 0);
@@ -7432,10 +7540,10 @@ async function telaIndic() {
   if (S.indFoco === 'uso') { S.indFoco = null; const b = $('#ixUso'); if (b) b.scrollIntoView({ block: 'start' }); }
   document.querySelectorAll('[data-abc]').forEach(b => b.onclick = () => {
     const x = r.abc[+b.dataset.abc], pos = r.abc.indexOf(x) + 1;
-    confirmar({ titulo: esc(nomeCurto(x.nome)), ok: 'Fechar', corpo: `<p class="u-frase" style="margin:0 0 10px"><b class="u-pct">${pos}º</b><span>que mais sai<small>${fmtPct(fat(x))} de tudo o que foi separado</small></span></p>
+    confirmar({ titulo: esc(nomeCurto(x.nome)), ok: 'Fechar', corpo: `<p class="u-frase" style="margin:0 0 10px"><b class="u-pct">${pos}º</b><span>que mais sai<small>${fmtPct(fat(x))} de tudo o que ${pelaVenda ? 'foi vendido' : 'foi separado'}</small></span></p>
       <dl class="resumo"><dt>Nome</dt><dd>${esc(x.nome)}</dd><dt>SKU</dt><dd><span class="sku">${esc(x.codigo)}</span></dd>
       <dt>Classe</dt><dd><span class="cls ${x.classe}">${x.classe}</span> ${({ A: 'faz parte dos 80% do volume', B: 'faz parte dos 15% seguintes', C: 'sai pouco' })[x.classe]}</dd>
-      <dt>Separado</dt><dd><b>${n(x.qtd)}</b> ${unA(x)} em ${plural(x.pedidos, 'pedido', 'pedidos')} (${faixa ? perNome : r.dias === 1 ? 'hoje' : `últimos ${r.dias} dias`})</dd>
+      <dt>${pelaVenda ? 'Vendido' : 'Separado'}</dt><dd><b>${n(x.qtd)}</b> ${unA(x)} em ${plural(x.pedidos, 'pedido', 'pedidos')} (${faixa ? perNome : r.dias === 1 ? 'hoje' : `últimos ${r.dias} dias`})</dd>
       <dt>Endereço</dt><dd>${x.endereco ? `<span class="end">${esc(x.endereco)}</span>` : '<span class="err">sem endereço</span>'}</dd></dl>
       ${longe(x) ? `<div class="atencao">${ic('alerta')}<span>Sai muito e está longe (depois da P2 ou acima do nível 2). Vale trazer para perto da entrada.</span></div>` : ''}
       ${x.classe === 'A' && !x.endereco ? `<div class="atencao erro">${ic('alerta')}<span>Sai muito e não tem endereço: a separação confirma à mão. Guarde numa prateleira perto da entrada (Endereços › Sem endereço).</span></div>` : ''}` });
@@ -7607,6 +7715,13 @@ async function telaAdmin(aba) {
           <p class="note" style="margin-top:6px">Prateleiras em cada lado da rua (da frente para o fundo) e níveis de altura em cada uma.</p>
           <label id="gladosl">Lados</label>${opcoesTela({ rotuloId: 'gladosl', attr: 'data-lado', multi: true, valor: ['LA', 'LB'], opcoes: [['LA', 'LA', 'esquerdo'], ['LB', 'LB', 'direito']] })}
           <div class="note" id="gprev" style="margin-top:8px"></div><button class="btn" id="gok">Criar endereços</button></section>` : ''}
+        ${cria && ruas.length ? `<section class="adsec"><h3>Posições</h3><p class="note">Quantos produtos cabem lado a lado em cada lugar (2 = A e B, até 8 = A a H), em vários lugares de uma vez. Deixe em branco para valer em todos.</p>
+          <div class="trio"><div><label for="pzr">Rua</label><select id="pzr">${ruas.sort((a, b) => a - b).map(r => `<option value="${r}">Rua ${r}</option>`).join('')}</select></div>
+            <div><label for="pzl">Lado</label><select id="pzl"><option value="">Os dois</option><option value="LA">LA (esquerdo)</option><option value="LB">LB (direito)</option></select></div>
+            <div><label for="pzp">Prateleira</label><input id="pzp" type="number" inputmode="numeric" placeholder="todas"></div></div>
+          <div class="trio" style="margin-top:8px"><div><label for="pzn">Nível</label><input id="pzn" type="number" inputmode="numeric" placeholder="todos"></div>
+            <div><label for="pzq">Posições</label><select id="pzq">${[2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${n === 4 ? ' selected' : ''}>${n === 2 ? '2 (A e B)' : `${n} (A a ${LETRAS_POS[n - 1]})`}</option>`).join('')}</select></div></div>
+          <div class="note" id="pzprev" style="margin-top:8px"></div><button class="btn" id="pzok">Aplicar posições</button><div id="pzres" aria-live="polite"></div></section>` : ''}
         ${libera ? `<section class="adsec"><h3>Produtos sem estoque</h3><p class="note">Tira dos endereços os produtos com saldo zerado no Bling (também roda sozinho ao atualizar a separação).</p>
           <button class="btn sec" id="lsaldo">Liberar endereços sem estoque</button><div id="lsres" aria-live="polite"></div></section>` : ''}`;
       const lados = () => [...document.querySelectorAll('[data-lado].on')].map(b => b.dataset.lado);
@@ -7626,6 +7741,24 @@ async function telaAdmin(aba) {
         if (res) res.innerHTML = r.liberados.length ? `<div class="ok" style="margin-top:10px;font-weight:700">${ic('check')} ${plural(r.liberados.length, 'produto tirado', 'produtos tirados')} dos endereços</div>${listaLib(r.liberados)}`
           : `<div class="note" style="margin-top:8px">${ic('check')} Nenhum produto sem estoque nos endereços.</div>`;
         E.lista = null; ENDS_ROTA = null; });
+      if (cria && ruas.length) { // posições em lote: mostra quantos lugares mudam e, depois, oferece imprimir as etiquetas novas
+        const filtro = () => ({ rua: +$('#pzr').value, lado: $('#pzl').value || null, prof: +$('#pzp').value || null, nivel: +$('#pzn').value || null, posicoes: +$('#pzq').value });
+        const alvo = () => { const f = filtro(); return l.filter(e => e.rua === f.rua && (!f.lado || e.lado === f.lado) && (!f.prof || e.prof === f.prof) && (!f.nivel || e.nivel === f.nivel)); };
+        const pv = () => { const a = alvo(), f = filtro(), muda = a.filter(e => (Number(e.posicoes) || 2) !== f.posicoes).length;
+          $('#pzprev').innerHTML = !a.length ? 'Nenhum lugar com essa escolha.' : `${plural(a.length, 'lugar', 'lugares')} na escolha; ${muda ? `${plural(muda, 'vai mudar', 'vão mudar')} para ${f.posicoes} posições` : `todos já têm ${f.posicoes} posições`}.`; };
+        ['#pzr', '#pzl', '#pzp', '#pzn', '#pzq'].forEach(s => { $(s).oninput = pv; $(s).onchange = pv; }); pv();
+        $('#pzok').onclick = () => acao($('#pzok'), async () => {
+          const f = filtro(), a = alvo(); if (!a.length) return toast('Nenhum lugar com essa escolha.', 'bad');
+          if (!(await confirmar({ titulo: `Dar ${f.posicoes} posições a ${plural(a.length, 'lugar', 'lugares')}?`, ok: 'Aplicar', corpo: `<p class="note" style="margin:0">Rua ${f.rua}${f.lado ? ` · ${f.lado}` : ''}${f.prof ? ` · P${f.prof}` : ''}${f.nivel ? ` · nível ${f.nivel}` : ''}. Lugar com produto numa posição que deixaria de existir fica como está.</p>` }))) return;
+          const r = await call('posicoesEmLote', f); E.lista = null; ENDS_ROTA = null;
+          r.alterados.forEach(c => { NPOS[c] = r.posicoes; }); const lx = l.filter(e => r.alterados.includes(e.codigo)); lx.forEach(e => { e.posicoes = r.posicoes; });
+          const so = Object.fromEntries(r.novas.map(x => [x.codigo, x.letras])), nEtq = r.novas.reduce((s, x) => s + x.letras.length, 0);
+          $('#pzres').innerHTML = `<div class="ok" style="margin-top:10px;font-weight:700">${ic('check')} ${r.alterados.length ? `${plural(r.alterados.length, 'lugar mudou', 'lugares mudaram')} para ${r.posicoes} posições` : 'Nada mudou: os lugares já tinham essas posições'}</div>`
+            + (r.pulados.length ? `<p class="note">Ficaram como estavam (tire o produto da posição antes): ${r.pulados.map(x => `<span class="end">${esc(x.codigo)}</span> ${esc(x.motivo)}`).join('; ')}</p>` : '')
+            + (nEtq ? `<button class="btn" id="pzetq" style="margin-top:8px">${ic('nota')} Imprimir as ${plural(nEtq, 'etiqueta nova', 'etiquetas novas')}</button>` : '');
+          const be = $('#pzetq'); if (be) be.onclick = () => acao(be, async () => { const et = await call('etiquetas', { rua: f.rua }); imprimirEtiquetas(et.filter(x => so[x.codigo]), so); });
+          pv(); });
+      }
       if (cria) $('#gok').onclick = () => acao($('#gok'), async () => { const r = await call('gerarEnderecos', { rua: $('#gr').value, profundidades: $('#gp').value, niveis: $('#gn').value, lados: lados() });
         toast(r.criados ? `${r.criados} endereços criados` : 'Esses endereços já existiam', 'ok'); E.lista = null; ENDS_ROTA = null; telaAdmin('ends'); });
     } else
@@ -7657,7 +7790,7 @@ async function telaAdmin(aba) {
             <div class="campos2"><div><label for="sdiasand">Em andamento</label><div class="comund"><input id="sdiasand" type="number" inputmode="numeric" min="1" max="120" value="${v.diasAnd}"><span>dias</span></div></div>
               <div><label for="sdias">Finalizadas</label><div class="comund"><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${v.dias}"><span>dias</span></div></div></div>
             <p class="note">"Finalizadas" são Atendido, Verificado e parecidas. O limite evita trazer pedidos esquecidos nelas.</p>
-            <button class="btn" id="ssalva">Salvar</button></section>
+            <p class="note">${ic('check')} Nesta tela cada escolha é salva na hora (só a planilha e o Firebase têm botão, porque levam senha).</p></section>
 
           <section class="adsec"><h3>Conferência na bancada</h3>
             <label id="sconfl">Depois de conferido, o pedido vai para</label>
@@ -7667,13 +7800,15 @@ async function telaAdmin(aba) {
             <div class="estado ${cf.planilhaUrl && cf.temPlanilhaToken ? 'ok' : 'pend'}"><span class="et">${cf.planilhaUrl && cf.temPlanilhaToken ? ic('check') + ' Planilha PEDIDOS ligada' : ic('ponto') + ' Planilha PEDIDOS não ligada'}</span><small>Mostra o brinde do cliente e marca PEDIDO PRONTO ao concluir.</small></div>
             <details class="troca"${cf.planilhaUrl && cf.temPlanilhaToken && !mexeu(v.purl, cf.planilhaUrl, v.ptok) ? '' : ' open'}><summary>${cf.planilhaUrl ? 'Trocar a planilha' : 'Ligar a planilha'}</summary>
               <label for="purl">URL do script da planilha</label><input id="purl" value="${esc(v.purl ?? cf.planilhaUrl ?? '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-              <label for="ptok">Token${cf.temPlanilhaToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off" value="${esc(v.ptok || '')}"></details>
+              <label for="ptok">Token${cf.temPlanilhaToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="ptok" type="password" autocomplete="off" value="${esc(v.ptok || '')}">
+              <button class="btn sec" data-psalva>Salvar planilha</button></details>
             <div class="estado ${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken ? 'ok' : 'pend'}"><span class="et">${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken ? ic('check') + ' Planilha das máquinas ligada' : ic('ponto') + ' Planilha das máquinas não ligada'}</span><small>O pedido da máquina de recorte é marcado como PEDIDO PRONTO aqui (e não na PEDIDOS) depois de imprimir as etiquetas.</small></div>
             <details class="troca"${cf.planilhaMaqUrl && cf.temPlanilhaMaqToken && !mexeu(v.pmurl, cf.planilhaMaqUrl, v.pmtok) ? '' : ' open'}><summary>${cf.planilhaMaqUrl ? 'Trocar a planilha das máquinas' : 'Ligar a planilha das máquinas'}</summary>
               <label for="pmurl">URL do script da planilha das máquinas</label><input id="pmurl" value="${esc(v.pmurl ?? cf.planilhaMaqUrl ?? '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-              <label for="pmtok">Token${cf.temPlanilhaMaqToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="pmtok" type="password" autocomplete="off" value="${esc(v.pmtok || '')}"></details>
+              <label for="pmtok">Token${cf.temPlanilhaMaqToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="pmtok" type="password" autocomplete="off" value="${esc(v.pmtok || '')}">
+              <button class="btn sec" data-psalva>Salvar planilha das máquinas</button></details>
             <p class="note">Precisa dos escopos "Pedidos de Venda" (com alteração de situação), "Logísticas" e "Notas Fiscais" no app do Bling.</p>
-            <button class="btn" id="csalva">Salvar conferência</button></section>
+            </section>
 
           <section class="adsec"><h3>Avisos</h3>
             ${(() => { const b = (cf.saude && cf.saude.busca) || { estado: 'ok' }, ult = cf.ultimaBuscaPedidos ? 'Última busca: ' + fdata(cf.ultimaBuscaPedidos) + '.' : 'Ainda não buscou.';
@@ -7696,19 +7831,23 @@ async function telaAdmin(aba) {
             <label for="satraso">Avisar pedido atrasado depois de</label>
             <div class="comund" style="max-width:220px"><input id="satraso" type="number" inputmode="numeric" min="1" max="240" value="${v.atraso}"><span>horas de expediente</span></div>
             <p class="note">Conta de quando o pedido entrou na separação (chegou numa das situações marcadas no Bling), não da data da venda, e só no horário de expediente: segunda a sexta das 8h às 19h e sábado das 8h às 13h (domingo não conta). O atrasado aparece numa faixa vermelha no topo da Separação.</p>
-            <button class="btn" id="asalva">Salvar aviso</button></section>`;
+            </section>`;
         const salvarSits = async msg => {
           guardar();
           try { ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias: v.dias || 3, diasAndamento: v.diasAnd || 15, atrasoHoras: v.atraso || 24 });
             cf.atrasoHoras = v.atraso; toast(msg, 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
         };
-        $('#ssalva').onclick = () => salvarSits('Situações salvas');
-        $('#asalva').onclick = () => salvarSits('Aviso salvo');
+        // cada escolha grava na hora (antes eram três "Salvar" e a situação escolhida só valia depois de outro botão)
+        ['sdias', 'sdiasand', 'satraso'].forEach(id => { const e = $('#' + id); e.onchange = () => { if (!(+e.value >= 1)) return toast('Use um número a partir de 1', 'bad'); salvarSits('Salvo'); }; });
         $('#sitesc').onclick = () => escolherSituacoes();
         $('#sconfb').onclick = () => escolherConferido();
-        $('#csalva').onclick = async () => { guardar(); try { const n = await call('salvarConfig', { sitConferido: v.sconf, planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, planilhaMaqUrl: $('#pmurl').value, planilhaMaqToken: $('#pmtok').value, imprimirDanfe: $('#cdanfe').checked });
-          Object.assign(cf, { sitConferido: n.sitConferido, planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, planilhaMaqUrl: n.planilhaMaqUrl, temPlanilhaMaqToken: n.temPlanilhaMaqToken, imprimirDanfe: n.imprimirDanfe });
-          ['purl', 'ptok', 'pmurl', 'pmtok', 'cdanfe'].forEach(k => delete v[k]); toast('Conferência salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
+        $('#cdanfe').onchange = async () => { const ck = $('#cdanfe').checked; guardar();
+          try { const n = await call('salvarConfig', { imprimirDanfe: ck }); cf.imprimirDanfe = n.imprimirDanfe; delete v.cdanfe; toast(ck ? 'DANFE ligada: salvo' : 'DANFE desligada: salvo', 'ok'); draw(); }
+          catch (e) { delete v.cdanfe; toast(e.message, 'bad'); draw(); } };
+        // planilhas: levam token, então têm o botão delas (dentro de "Ligar/Trocar a planilha")
+        document.querySelectorAll('[data-psalva]').forEach(bt => bt.onclick = async () => { guardar(); try { const n = await call('salvarConfig', { planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, planilhaMaqUrl: $('#pmurl').value, planilhaMaqToken: $('#pmtok').value });
+          Object.assign(cf, { planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, planilhaMaqUrl: n.planilhaMaqUrl, temPlanilhaMaqToken: n.temPlanilhaMaqToken });
+          ['purl', 'ptok', 'pmurl', 'pmtok'].forEach(k => delete v[k]); toast('Planilha salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } });
         $('#fcmsalva').onclick = async () => { const t = $('#fcmconta').value.trim(); if (!t) return toast('Cole o conteúdo do arquivo .json', 'bad');
           guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmConta: t })); delete v.fcmconta; toast('Firebase ligado', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         const ft = $('#fcmteste'); if (ft) ft.onclick = async () => { ft.disabled = true; try { const r = await call('testarNotificacao'); toast(`Notificação mandada para ${r.enviados} celular${r.enviados === 1 ? '' : 'es'}`, 'ok'); } catch (e) { toast(e.message, 'bad'); } ft.disabled = false; };
@@ -7721,18 +7860,23 @@ async function telaAdmin(aba) {
         guardar();
         const r = await escolherOpcao({ titulo: 'Depois de conferido', nota: 'Situação que o pedido recebe no Bling quando a bancada conclui.', valor: v.sconf,
           opcoes: [['', 'Não mudar a situação no Bling', '', null], ...ss.map(x => [String(x.id), x.nome, '', x.cor || ''])],
-          pe: 'Depois toque em <b>Salvar conferência</b> para valer.' });
-        if (r === null) return; // fechou sem escolher: nada muda (o foco volta sozinho ao botão)
-        v.sconf = r; draw(); $('#sconfb').focus();
+          pe: 'Vale na hora: o próximo pedido concluído já vai para ela.' });
+        if (r === null || r === v.sconf) return; // fechou sem escolher: nada muda (o foco volta sozinho ao botão)
+        try { const n = await call('salvarConfig', { sitConferido: r }); cf.sitConferido = n.sitConferido; v.sconf = String(n.sitConferido || ''); toast('Salvo', 'ok'); }
+        catch (e) { toast(e.message, 'bad'); }
+        draw(); $('#sconfb').focus();
       };
       // lista das situações com caixinhas (no lugar dos 16 botões soltos), no estilo dos Filtros
       const escolherSituacoes = async () => {
         guardar();
         const r = await escolherOpcao({ titulo: 'Situações que entram', multi: true, nota: 'Marque as que significam "pronto para separar". Pode marcar mais de uma.',
           valor: ss.filter(x => x.escolhida).map(x => String(x.id)), opcoes: ss.map(x => [String(x.id), x.nome, '', x.cor || undefined]),
-          pe: `${ss.some(x => x.semNome) ? 'Situações criadas por vocês no Bling aparecem pelo número.<br>' : ''}Depois toque em <b>Salvar</b> para valer.` });
+          pe: `${ss.some(x => x.semNome) ? 'Situações criadas por vocês no Bling aparecem pelo número.<br>' : ''}Vale na hora: a próxima busca já usa estas situações.` });
+        if (!Array.isArray(r)) return; // fechou sem escolher: nada muda
+        const antes = ss.filter(x => x.escolhida).map(x => String(x.id)).sort().join(',');
         ss.forEach(x => { x.escolhida = r.includes(String(x.id)); });
-        draw(); $('#sitesc').focus(); // o botão é novo depois do draw(): devolve o foco a ele
+        if (ss.filter(x => x.escolhida).map(x => String(x.id)).sort().join(',') !== antes) await salvarSits('Situações salvas'); else draw();
+        const sb = $('#sitesc'); if (sb) sb.focus(); // o botão é novo depois do draw(): devolve o foco a ele
       };
       box().classList.remove('note'); draw();
     } else if (aba === 'bling' || aba === 'regras') {
@@ -7827,7 +7971,7 @@ async function telaAdmin(aba) {
           try {
             let r = await call('sincronizar');
             while (!r.fim) { b.textContent = `Sincronizando… ${r.feitos} de ${r.total}`; r = await call('sincronizar', { etapa: 'lote' }); }
-            toast(r.total + ' produtos sincronizados', 'ok'); CAT_BUSCA = null; EST = await call('estado'); telaAdmin('prods');
+            toast(r.total + ' produtos sincronizados', 'ok'); CAT_BUSCA = null; EST = await lerEstado(); telaAdmin('prods');
           } catch (e) { toast(e.message, 'bad'); b.disabled = false; b.textContent = 'Sincronizar produtos agora (continua de onde parou)'; }
         };
         const pf = $('#pf'); pf.oninput = () => { filtro = pf.value; const pos = pf.selectionStart; draw(); const n = $('#pf'); n.focus(); n.setSelectionRange(pos, pos); };
@@ -7853,7 +7997,7 @@ async function telaAdmin(aba) {
         const ativos = l.filter(u => u.ativo).sort(ord), desat = l.filter(u => !u.ativo).sort(ord);
         const linha = u => `<button type="button" class="urow${u.ativo ? '' : ' off'}" data-u="${esc(u.id)}" aria-label="${esc(u.nome)}: abrir opções">
             <span class="uav" aria-hidden="true">${esc((u.nome || '?').trim().charAt(0).toUpperCase())}</span>
-            <span class="unome"><b>${esc(u.nome)}${u.id === eu ? ' <span class="ueu">você</span>' : ''}</b><small>${u.admin ? 'Administrador · pode tudo' : `Operador · ${u.padrao ? 'acesso padrão' : `${plural((u.perms || []).filter(k => PERM_TELAS[k]).length, 'tela', 'telas')}${(u.perms || []).some(k => PERM_ACOES[k]) ? ' + ações' : ''}`}`}${u.transp ? ` · só ${esc(u.transp.join(', '))}` : ''}</small></span>
+            <span class="unome"><b>${esc(u.nome)}${u.id === eu ? ' <span class="ueu">você</span>' : ''}</b><small>${u.admin ? 'Administrador · pode tudo' : `Operador · ${u.padrao ? 'acesso padrão' : `${plural((u.perms || []).filter(k => PERM_TELAS[k]).length, 'tela', 'telas')}${(u.perms || []).some(k => PERM_ACOES[k]) ? ' + ações' : ''}`}`}${u.transp ? ` · só ${esc(u.transp.join(', '))}` : ''}${u.trava ? ' · <b class="err">PIN travado</b>' : ''}</small></span>
             <span class="uir" aria-hidden="true">${ic('chevron-right')}</span></button>`;
         box().innerHTML = `<div class="ad2"><section><div class="ucab"><h3>Usuários</h3><span class="note">${ativos.length} ${ativos.length === 1 ? 'ativo' : 'ativos'}</span></div>
             <div class="ulista">${ativos.map(linha).join('')}</div>
@@ -7879,6 +8023,9 @@ async function telaAdmin(aba) {
               <div><h2 id="usrt">${esc(u.nome)}</h2><div class="note">${u.admin ? 'Administrador' : 'Operador'}${souEu ? ' · você' : ''}${u.ativo ? '' : ' · desativado'}</div></div>
               <button type="button" class="ufecha" id="ufecha" aria-label="Fechar">${ic('x')}</button></div>
             ${u.ativo ? '' : `<div class="uaviso">${ic('alerta')}<span>Desativado: não consegue entrar no WMS.</span></div><button class="btn" id="uativa">Ativar de novo</button>`}
+            ${u.trava ? `<div class="uaviso">${ic('alerta')}<span>${u.trava === 'novo' ? `Alguém errou o PIN de ${esc(u.nome)} 5 vezes num aparelho que não é o dele (novo, ou onde outra pessoa entrou por último). No aparelho onde ${esc(u.nome.split(' ')[0])} entrou por último, entra normal.` : 'PIN travado depois de 5 erros seguidos num aparelho.'}</span></div><button class="btn" id="udestrava">Destravar o PIN</button>` : ''}
+            <div class="ubloco"><label for="unm">Nome</label><div class="row" style="gap:8px"><input id="unm" autocomplete="off" autocapitalize="words" value="${esc(u.nome)}"><button class="btn sec" id="unmok" style="width:auto;margin:0">Salvar</button></div>
+              <div class="note" style="margin-top:4px">O que ${esc(u.nome.split(' ')[0])} já fez passa para o nome novo. Não pode repetir o nome de outra pessoa.</div></div>
             <div class="ubloco"><label for="upin">Trocar o PIN</label><div class="row" style="gap:8px"><input id="upin" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*" placeholder="4 a 6 números"><button class="btn sec" id="upinok" style="width:auto;margin:0">Salvar</button></div></div>
             <div class="ubloco"><div class="ufunc"><span><b>Administrador</b><small>${u.admin ? 'Pode tudo no WMS, inclusive configurar.' : 'Pode só o que estiver ligado abaixo.'}</small></span>
               <button class="btn sec" id="uadm" style="width:auto;margin:0">${u.admin ? 'Tirar' : 'Tornar admin'}</button></div></div>
@@ -7891,7 +8038,7 @@ async function telaAdmin(aba) {
               <div class="pm-g" id="utr"><div class="note">carregando…</div></div>
               <div class="pm-bts"><button class="btn" id="utrsalva" disabled>Salvar transportadoras</button>${u.transp ? '<button class="btn sec" id="utrtodas">Ver todas</button>' : ''}</div></div>
             <div class="uperigo">${souEu ? '<div class="note">Você não pode remover o seu próprio usuário. Peça para outro administrador.</div>'
-              : `<button class="btn bad-o" id="urem">${ic('x')} Remover ${esc(u.nome)}</button><div class="note">O que ${esc(u.nome)} já fez continua no histórico com o nome.</div>`}</div>`;
+              : `<button class="btn bad-o" id="urem">${ic('x')} Remover ${esc(u.nome)}</button><div class="note">O que ${esc(u.nome)} já fez continua no histórico com o nome. Desativar guarda o nome para ninguém mais usar.</div>`}</div>`;
           const fechar = () => d.close();
           d.oncancel = e => { e.preventDefault(); fechar(); };
           d.onclick = e => { if (e.target === d) fechar(); }; // toque fora da janela fecha
@@ -7899,6 +8046,10 @@ async function telaAdmin(aba) {
           const ua = $('#uativa'); if (ua) ua.onclick = async () => { if (await salva({ id: u.id, ativo: true }, `${u.nome} ativado`)) fechar(); };
           $('#upinok').onclick = async () => { const p = $('#upin').value.trim(); if (!/^\d{4,6}$/.test(p)) return toast('O PIN precisa ter de 4 a 6 números.', 'bad');
             if (await salva({ id: u.id, pin: p }, `PIN de ${u.nome} trocado`)) fechar(); };
+          const udt = $('#udestrava'); if (udt) udt.onclick = async () => { try { draw(await call('destravarPin', { id: u.id })); toast(`PIN de ${u.nome} destravado`, 'ok'); fechar(); } catch (e) { toast(e.message, 'bad'); } };
+          $('#unmok').onclick = async () => { const n = $('#unm').value.trim(); if (!n) return toast('Informe o nome.', 'bad'); if (n === u.nome) return fechar();
+            if (await salva({ id: u.id, nome: n }, `${u.nome} agora é ${n}`)) { if (souEu) { S.usuario.nome = n; pintarMenu(); } fechar(); } };
+          $('#unm').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#unmok').click(); } };
           $('#upin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#upinok').click(); } };
           d.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'));
           const pms = $('#pmsalva'); if (pms) pms.onclick = async () => { const ps = [...d.querySelectorAll('[data-pm]')].filter(b => b.getAttribute('aria-checked') === 'true').map(b => b.dataset.pm);
@@ -7996,17 +8147,34 @@ async function telaAdmin(aba) {
       };
       box().classList.remove('note'); draw();
     } else if (aba === 'brindes') {
-      let l = (await call('brindes')).map(b => ({ texto: b.texto, codigo: b.codigo, quantidade: b.quantidade || 1 }));
-      const draw = () => {
-        box().innerHTML = `<h3>Brindes da planilha para o SKU</h3><div class="note">Escreva o brinde como aparece na coluna BRINDES da planilha. Ao concluir a conferência do pedido, cada item do brinde vira baixa no Bling.</div>
-          ${l.length ? `<table><tr><th>Texto na planilha</th><th>SKU no Bling</th><th>Qtd</th><th></th></tr>${l.map((b, i) => `<tr><td><input data-i="${i}" data-k="texto" value="${esc(b.texto)}"></td><td><input data-i="${i}" data-k="codigo" value="${esc(b.codigo)}"></td><td style="width:64px"><input data-i="${i}" data-k="quantidade" type="number" value="${b.quantidade}"></td><td><button class="chip" data-del="${i}" aria-label="Remover brinde">${ic('x')}</button></td></tr>`).join('')}</table>` : '<div class="vazio">Nenhum brinde cadastrado ainda. Toque em <b>+ Brinde</b> e escreva o brinde do jeito que está na planilha, com o SKU que dá baixa.</div>'}
+      // SKU escolhido da lista de produtos (digitando o nome ou o SKU) e conferido na hora; os textos da planilha que chegaram
+      // sem produto ficam num bloco em cima, para ligar com um toque
+      const [lb, semP, prods] = await Promise.all([call('brindes'), call('brindesSemProduto').catch(() => []), call('produtosAdmin').catch(() => [])]);
+      let l = lb.map(b => ({ texto: b.texto, codigo: b.codigo, quantidade: b.quantidade || 1 })), sem = semP;
+      const porSku = new Map(prods.filter(p => p.codigo).map(p => [String(p.codigo).replace(/\s+/g, '').toUpperCase(), p]));
+      const nomeSku = c => { const t = String(c || '').trim(); if (!t) return ''; const p = porSku.get(t.replace(/\s+/g, '').toUpperCase());
+        return p ? `<small class="note">${esc(p.nome)}</small>` : `<small class="err">${ic('alerta')} Esse SKU não existe nos produtos do Bling</small>`; };
+      const draw = (foco) => {
+        box().innerHTML = `<h3>Brindes da planilha para o SKU</h3><div class="note">Escreva o brinde como aparece na coluna BRINDES da planilha e escolha o produto (digite o nome ou o SKU). Ao concluir a conferência do pedido, cada item do brinde vira baixa no Bling.</div>
+          ${sem.length ? `<section class="adsec"><h3>Textos da planilha sem produto</h3><p class="note">Brindes que chegaram em pedidos conferidos e não baixaram no Bling porque não estão ligados a um produto. Do mais frequente para o menos.</p>
+            <div class="list">${sem.map((s, i) => `<div class="it"><span><b>${esc(s.texto)}</b><br><small class="note">${s.vezes} pedido${s.vezes === 1 ? '' : 's'}${s.ultimoPedido ? ` · último #${esc(s.ultimoPedido)}` : ''}${s.ultimoEm ? ' · ' + fdata(s.ultimoEm) : ''}</small></span>
+              <span class="nw"><button class="chip" data-ligar="${i}">Ligar a um produto</button> <button class="chip" data-esq="${i}" aria-label="Não é brinde: tirar da lista">${ic('x')}</button></span></div>`).join('')}</div></section>` : ''}
+          <datalist id="dlsku">${prods.filter(p => p.codigo).map(p => `<option value="${esc(p.codigo)}">${esc(p.nome)}</option>`).join('')}</datalist>
+          ${l.length ? `<table><tr><th>Texto na planilha</th><th>Produto (SKU no Bling)</th><th>Qtd</th><th></th></tr>${l.map((b, i) => `<tr><td><input data-i="${i}" data-k="texto" value="${esc(b.texto)}" aria-label="Texto na planilha"></td><td><input data-i="${i}" data-k="codigo" list="dlsku" autocomplete="off" placeholder="Nome ou SKU" value="${esc(b.codigo)}" aria-label="Produto"><div data-nome="${i}">${nomeSku(b.codigo)}</div></td><td style="width:64px"><input data-i="${i}" data-k="quantidade" type="number" value="${b.quantidade}" aria-label="Quantidade"></td><td><button class="chip" data-del="${i}" aria-label="Remover brinde">${ic('x')}</button></td></tr>`).join('')}</table>` : '<div class="vazio">Nenhum brinde cadastrado ainda. Toque em <b>+ Brinde</b> e escreva o brinde do jeito que está na planilha, com o produto que dá baixa.</div>'}
           <button class="btn sec" id="mais">+ Brinde</button><button class="btn" id="salvar">Salvar brindes</button>`;
-        document.querySelectorAll('td input').forEach(i => i.oninput = () => { l[+i.dataset.i][i.dataset.k] = i.value; });
+        document.querySelectorAll('td input').forEach(i => i.oninput = () => { l[+i.dataset.i][i.dataset.k] = i.value;
+          if (i.dataset.k === 'codigo') { const n = document.querySelector(`[data-nome="${i.dataset.i}"]`); if (n) n.innerHTML = nomeSku(i.value); } });
         document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { l.splice(+b.dataset.del, 1); draw(); });
-        $('#mais').onclick = () => { l.push({ texto: '', codigo: '', quantidade: 1 }); draw(); };
-        $('#salvar').onclick = async () => { try { l = (await call('salvarBrindes', { lista: l })).map(b => ({ texto: b.texto, codigo: b.codigo, quantidade: b.quantidade })); draw(); toast('Brindes salvos', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
+        document.querySelectorAll('[data-ligar]').forEach(b => b.onclick = () => { const s = sem[+b.dataset.ligar];
+          if (!l.some(x => x.texto.trim().toLowerCase() === s.texto.trim().toLowerCase())) l.push({ texto: s.texto, codigo: '', quantidade: 1 });
+          draw(l.findIndex(x => x.texto.trim().toLowerCase() === s.texto.trim().toLowerCase())); });
+        document.querySelectorAll('[data-esq]').forEach(b => b.onclick = async () => { try { sem = await call('esquecerBrindeSemProduto', { texto: sem[+b.dataset.esq].texto }); draw(); } catch (e) { toast(e.message, 'bad'); } });
+        $('#mais').onclick = () => { l.push({ texto: '', codigo: '', quantidade: 1 }); draw(l.length - 1); };
+        $('#salvar').onclick = async () => { try { l = (await call('salvarBrindes', { lista: l })).map(b => ({ texto: b.texto, codigo: b.codigo, quantidade: b.quantidade }));
+          sem = await call('brindesSemProduto').catch(() => sem); draw(); toast('Brindes salvos', 'ok'); } catch (e) { toast(e.message, 'bad'); } };
+        if (foco !== undefined && foco >= 0) { const e = document.querySelector(`input[data-i="${foco}"][data-k="${l[foco].texto ? 'codigo' : 'texto'}"]`); if (e) e.focus(); }
       };
-      draw();
+      box().classList.remove('note'); draw();
     }
   } catch (e) { mostrarErro(box(), e, () => telaAdmin(aba)); }
 }

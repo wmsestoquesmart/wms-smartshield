@@ -50,12 +50,83 @@ await t('admin cadastra operador; PIN errado bloqueia após 5', async () => {
   const ed = l.find(u => u.nome === 'Eduardo');
   for (let i = 0; i < 5; i++) assert.match((await api('login', { id: ed.id, pin: '0000' })).erro, /PIN incorreto/);
   assert.match((await api('login', { id: ed.id, pin: '4321' })).erro, /Muitas tentativas/);
-  await sql`delete from tentativas`;
+  await sql`delete from tentativas_pin`;
   op = ok(await api('login', { id: ed.id, pin: '4321' })); assert.equal(op.usuario.admin, false);
   // padrão do operador (03/12/2026): sem Contagem e sem Recebimento; os testes ligam as duas, como o admin faria
   assert.deepEqual(ok(await api('eu', {}, op.sessao)).perms.sort(), ['end', 'estoque', 'produtos', 'saida', 'separar'], 'padrão sem contagem e recebimento');
   ok(await api('salvarUsuario', { id: ed.id, permissoes: OP_PERMS }, adm.sessao));
-  assert.deepEqual(ok(await api('estado')).usuarios.map(u => u.nome), ['Danilo', 'Eduardo']);
+  assert.deepEqual(ok(await api('estado', { aparelho: adm.aparelho })).usuarios.map(u => u.nome), ['Danilo', 'Eduardo']);
+});
+await t('entrar: lista de nomes só para aparelho conhecido; PIN errado de fora não trava quem usa aparelho conhecido', async () => {
+  // aparelho novo (sem código): não recebe a lista de nomes, entra digitando o nome
+  const e0 = ok(await api('estado', { aparelho: '' }));
+  assert.equal(e0.temUsuarios, true); assert.deepEqual(e0.usuarios, []); assert.equal(e0.listaFechada, true);
+  assert.ok(adm.aparelho, 'o primeiro admin ganhou o código do aparelho');
+  assert.equal(ok(await api('estado', { aparelho: adm.aparelho })).listaFechada, false);
+  assert.deepEqual(ok(await api('estado', { aparelho: 'a'.repeat(64) })).usuarios, [], 'código inventado não vale');
+  // aparelho com alguém logado (de antes desta mudança) vira conhecido e recebe o código
+  const e2 = ok(await api('estado', {}, op.sessao)); assert.ok(e2.aparelho); assert.equal(e2.usuarios.length, 2);
+  // entrar digitando o nome (sem diferenciar maiúsculas, acentos e espaços)
+  const s1 = ok(await api('login', { nome: '  eduardo ', pin: '4321' })); assert.equal(s1.usuario.nome, 'Eduardo'); assert.ok(s1.aparelho);
+  assert.match((await api('login', { nome: 'Fulano', pin: '4321' })).erro, /Não achei/);
+  // alguém de fora erra 5 vezes: o Eduardo fica travado só em aparelho novo
+  for (let i = 0; i < 5; i++) assert.match((await api('login', { nome: 'Eduardo', pin: '0000' })).erro, /PIN incorreto/);
+  assert.match((await api('login', { nome: 'Eduardo', pin: '4321' })).erro, /Muitas tentativas/);
+  assert.match((await api('login', { nome: 'Eduardo', pin: '4321', aparelho: 'b'.repeat(64) })).erro, /Muitas tentativas/, 'código inventado conta como aparelho novo');
+  assert.equal(ok(await api('usuarios', {}, adm.sessao)).find(u => u.nome === 'Eduardo').trava, 'novo');
+  // no aparelho conhecido ele entra normal; acertou, o bloqueio some
+  ok(await api('login', { nome: 'Eduardo', pin: '4321', aparelho: s1.aparelho }));
+  assert.equal(ok(await api('usuarios', {}, adm.sessao)).find(u => u.nome === 'Eduardo').trava, null);
+  // travou num aparelho conhecido: o admin destrava com um toque (operador não)
+  for (let i = 0; i < 5; i++) await api('login', { id: s1.usuario.id, pin: '0000', aparelho: s1.aparelho });
+  assert.match((await api('login', { id: s1.usuario.id, pin: '4321', aparelho: s1.aparelho })).erro, /Muitas tentativas/);
+  assert.equal(ok(await api('usuarios', {}, adm.sessao)).find(u => u.nome === 'Eduardo').trava, 'aparelho');
+  assert.ok(ok(await api('login', { id: adm.usuario.id, pin: '1234', aparelho: s1.aparelho })), 'o admin entra no mesmo aparelho');
+  assert.match((await api('destravarPin', { id: s1.usuario.id }, op.sessao)).erro, /administradores/);
+  ok(await api('destravarPin', { id: s1.usuario.id }, adm.sessao));
+  ok(await api('login', { id: s1.usuario.id, pin: '4321', aparelho: s1.aparelho }));
+});
+await t('entrar: código novo de aparelho não zera a escada do PIN de outra pessoa; tela antiga ainda vê os nomes; limpeza', async () => {
+  await sql`delete from tentativas_pin`;
+  // o operador, logado, pega um código novo a cada 5 tentativas do PIN do admin: os erros caem todos na mesma conta e a escada sobe
+  const codigo = async () => { await sql`update aparelhos set criado_em = now() - interval '2 days' where usuario_id=${op.usuario.id}`; return ok(await api('estado', { aparelho: '' }, op.sessao)).aparelho; };
+  const espera = []; // minutos de bloqueio em cada rodada
+  for (let r = 0; r < 2; r++) { const c = await codigo(); assert.ok(c);
+    for (let i = 0; i < 5; i++) assert.match((await api('login', { id: adm.usuario.id, pin: '0000', aparelho: c })).erro, /PIN incorreto/);
+    const er = (await api('login', { id: adm.usuario.id, pin: '1234', aparelho: c })).erro; assert.match(er, /Muitas tentativas/);
+    espera.push(Number((er.match(/Aguarde (\d+) minuto/) || [])[1]));
+    await sql`update tentativas_pin set ate = now() - interval '1 second' where usuario_id=${adm.usuario.id}`; } // passou o bloqueio
+  assert.ok(espera[0] <= 5 && espera[1] >= 55, '10 erros: 1 hora, mesmo com código novo (' + espera + ')');
+  assert.equal((await sql`select count(*)::int n from tentativas_pin where usuario_id=${adm.usuario.id}`)[0].n, 1, 'uma conta só (a compartilhada)');
+  // no aparelho do próprio admin (foi ele quem entrou por último nele) entra normal
+  ok(await api('login', { id: adm.usuario.id, pin: '1234', aparelho: adm.aparelho }));
+  // códigos novos por pessoa: no máximo 10 em 24 h
+  await sql`update aparelhos set criado_em = now() where usuario_id=${op.usuario.id}`;
+  const n = (await sql`select count(*)::int n from aparelhos where usuario_id=${op.usuario.id}`)[0].n;
+  for (let i = n; i < 10; i++) ok(await api('estado', { aparelho: '' }, op.sessao));
+  const e = ok(await api('estado', { aparelho: '' }, op.sessao)); assert.equal(e.aparelho, undefined, 'passou de 10 no dia: não cria mais'); assert.ok(e.usuarios.length, 'mas a lista vem (sessão válida)');
+  // tela antiga (não manda o campo aparelho) ainda recebe a lista até 31/12/2026, para não ficar presa na tela de entrar
+  const antes = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) <= '2026-12-31';
+  assert.equal(ok(await api('estado', {})).usuarios.length > 0, antes);
+  await sql`delete from tentativas_pin`;
+});
+await t('nome repetido não pode; trocar o nome leva o histórico junto', async () => {
+  assert.match((await api('salvarUsuario', { nome: 'EDUARDO', pin: '5555' }, adm.sessao)).erro, /Já existe o usuário "Eduardo"/);
+  assert.match((await api('salvarUsuario', { nome: 'Dánilo ', pin: '5555' }, adm.sessao)).erro, /Já existe/);
+  const m = ok(await api('salvarUsuario', { nome: 'Mari', pin: '5555' }, adm.sessao)).find(u => u.nome === 'Mari');
+  assert.match((await api('salvarUsuario', { id: m.id, nome: 'eduardo' }, adm.sessao)).erro, /Já existe/);
+  const sm = ok(await api('login', { id: m.id, pin: '5555' }));
+  await sql`insert into movimentos(usuario, tipo, motivo, codigo, nome, quantidade, status) values('Mari', 'SAIDA', 'Uso interno', 'X-1', 'Teste', 1, 'OK')`;
+  await sql`insert into endereco_historico(usuario, acao, endereco) values('Mari', 'GUARDOU', 'R9-LA-P1-1')`;
+  ok(await api('salvarUsuario', { id: m.id, nome: 'Mariana' }, adm.sessao));
+  assert.equal((await sql`select count(*)::int n from movimentos where usuario='Mari'`)[0].n, 0);
+  assert.equal((await sql`select count(*)::int n from movimentos where usuario='Mariana'`)[0].n, 1);
+  assert.equal((await sql`select count(*)::int n from endereco_historico where usuario='Mariana'`)[0].n, 1);
+  const sm2 = ok(await api('login', { id: m.id, pin: '5555' }));
+  assert.ok(ok(await api('minhasSaidas', {}, sm2.sessao)).some(x => x.codigo === 'X-1'), 'continua vendo as próprias saídas');
+  assert.ok(sm);
+  await sql`delete from movimentos where codigo='X-1'`; await sql`delete from endereco_historico where endereco='R9-LA-P1-1'`;
+  ok(await api('removerUsuario', { id: m.id }, adm.sessao));
 });
 await t('operador não acessa funções de admin', async () => { assert.match((await api('pendentes', {}, op.sessao)).erro, /administradores/); });
 await t('não deixa ficar sem admin', async () => { assert.match((await api('salvarUsuario', { id: adm.usuario.id, admin: false }, adm.sessao)).erro, /administrador ativo/); });
@@ -711,9 +782,9 @@ await t('separação em lote: soma os pedidos, divide a quantidade e cada pedido
   assert.match((await api('abrirLote', { pedidoIds: [] }, op.sessao)).erro, /pelo menos um/);
 });
 await t('mesmo cliente em dois pedidos (máquina com frete + acessórios): mesma caixa, só a etiqueta e a DANFE da máquina', async () => {
-  B.pedidos[511] = { id: 511, numero: 1011, numeroLoja: '', data: '2026-11-20', contato: { nome: 'G L Celulares' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+  B.pedidos[511] = { id: 511, numero: 1011, numeroLoja: '', data: '2026-11-20', contato: { nome: 'G L Celulares', numeroDocumento: '12.345.678/0001-90' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
     transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 3, servico: 'PAC' }] }, itens: [{ codigo: 'PLAQUINHA', descricao: 'MAQUINA', quantidade: 1, produto: { id: 4 } }] };
-  B.pedidos[512] = { id: 512, numero: 1012, numeroLoja: '', data: '2026-11-20', contato: { nome: 'G L Celulares' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+  B.pedidos[512] = { id: 512, numero: 1012, numeroLoja: '', data: '2026-11-20', contato: { nome: 'G L Celulares', numeroDocumento: '12345678000190' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
     itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 2, produto: { id: 3 } }] };
   B.semEtiqueta = [512]; // os acessórios não têm frete
   ok(await api('separacao', { atualizar: true }, op.sessao));
@@ -727,6 +798,7 @@ await t('mesmo cliente em dois pedidos (máquina com frete + acessórios): mesma
   const f = ok(await api('finalizarPedido', { pedidoId: '512', bancada: 1, conferidos: { 'CB-1-CC': 2 }, juntos: [{ pedidoId: '511', conferidos: { PLAQUINHA: 1 } }] }, op.sessao));
   assert.equal(f.etiqueta, true); assert.equal(f.envio, '1011', 'a etiqueta vem do pedido com frete (máquina)');
   assert.equal(f.danfes, 1); assert.deepEqual(f.juntos.map(x => x.numero), ['1011']);
+  assert.deepEqual(f.naoSeAplica, { situacao: '', planilha: '' }, 'situação escolhida e planilha ligada: nada em cinza');
   assert.ok(!f.avisos.some(a => /1012/.test(a)), 'pedido sem frete não gera aviso de etiqueta');
   const imp = await sql`select pedido_id, numero, tipo, dados from impressoes where id > ${antes} order by id`;
   assert.deepEqual(imp.map(x => x.tipo), ['ETIQUETA', 'DANFE'], 'uma etiqueta e uma DANFE');
@@ -798,6 +870,52 @@ await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo
     assert.equal(rr.resolvido, false); assert.deepEqual(B.planilhaMaq, ['done:Loja Braspress'], '"Tentar de novo" chama a planilha das máquinas, não a PEDIDOS'); }
   ok(await api('salvarConfig', { planilhaMaqUrl: '' }, adm.sessao));
   for (const id of [721, 722, 723, 724, 725, 726, 727, 728]) delete B.pedidos[id];
+});
+await t('mesma caixa: só o mesmo cliente de verdade (CPF/CNPJ; sem ele, a cidade), não só o mesmo nome', async () => {
+  const ped = (n, contato, cidade) => ({ id: n, numero: n + 1000, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Maria Celulares', ...contato }, situacao: { id: 6 },
+    transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 3, servico: 'PAC' }], ...(cidade ? { etiqueta: { municipio: cidade, uf: 'PR' } } : {}) },
+    itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] });
+  B.pedidos[531] = ped(531, { numeroDocumento: '111.111.111-11' }, 'Cianorte');
+  B.pedidos[532] = ped(532, { numeroDocumento: '222.222.222-22' }, 'Cianorte'); // homônima, outro CPF
+  B.pedidos[533] = ped(533, {}, 'Maringá');   // sem CPF: compara a cidade
+  B.pedidos[534] = ped(534, {}, 'Maringá');
+  B.pedidos[535] = ped(535, {}, 'Londrina');
+  B.pedidos[536] = ped(536, { numeroDocumento: '11111111111' }, 'Curitiba'); // mesmo CPF da 531, outra cidade: é a mesma pessoa
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const ids = [531, 532, 533, 534, 535, 536].map(String);
+  assert.equal((await sql`select cliente_doc from separacoes where pedido_id='531'`)[0].cliente_doc, '11111111111', 'guarda o CPF só com os números');
+  assert.equal((await sql`select cliente_cidade from separacoes where pedido_id='533'`)[0].cliente_cidade, 'MARINGA/PR');
+  const jn = async id => ok(await api('abrirSeparacao', { pedidoId: id }, op.sessao)).juntos.map(x => x.id).sort();
+  assert.deepEqual(await jn('531'), ['536'], 'CPF igual junta (mesmo em outra cidade); CPF diferente (homônima) não');
+  assert.deepEqual(await jn('532'), [], 'homônima com outro CPF: não pergunta "mesma caixa"');
+  assert.deepEqual(await jn('533'), ['534'], 'sem CPF: mesma cidade junta, outra cidade não');
+  assert.deepEqual(await jn('535'), [], 'sem CPF e outra cidade: não junta');
+  // o servidor confere a lista da tela: pedido de outro cliente não entra na mesma caixa (tela antiga ou chamada à mão)
+  await sql`update separacoes set status='SEPARADO' where pedido_id in ('531','532')`;
+  assert.match((await api('finalizarPedido', { pedidoId: '532', bancada: 1, conferidos: { 'CB-1-CC': 1 }, juntos: [{ pedidoId: '531', conferidos: { 'CB-1-CC': 1 } }] }, op.sessao)).erro, /não é do mesmo cliente/);
+  assert.equal((await sql`select count(*)::int n from separacoes where pedido_id in ('531','532') and conferido_em is not null`)[0].n, 0, 'nada ficou conferido');
+  await sql`update separacoes set status='ABERTO' where pedido_id in ('531','532')`;
+  // pedido antigo, buscado antes das colunas novas (null): vale só o nome, como era
+  await sql`update separacoes set cliente_doc=null where pedido_id='532'`;
+  assert.deepEqual(await jn('532'), ['531', '533', '534', '535', '536']);
+  for (const n of ids) delete B.pedidos[n]; await sql`delete from separacoes where pedido_id = any(${ids})`;
+});
+await t('pedido conferido: situação não escolhida e planilha não ligada aparecem como "não configurado", não como feito', async () => {
+  const guard = await sql`select chave, valor from config where chave in ('SIT_CONFERIDO','PLANILHA_URL')`;
+  await sql`delete from config where chave in ('SIT_CONFERIDO','PLANILHA_URL')`;
+  try {
+    B.pedidos[541] = { id: 541, numero: 1541, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Cliente Sem Config' }, situacao: { id: 6 },
+      transporte: { contato: { nome: 'Braspress' } }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+    ok(await api('separacao', { atualizar: true }, op.sessao));
+    await sql`update separacoes set status='SEPARADO' where pedido_id='541'`;
+    const f = ok(await api('finalizarPedido', { pedidoId: '541', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+    assert.match(f.naoSeAplica.situacao, /nenhuma situação escolhida/);
+    assert.match(f.naoSeAplica.planilha, /não está ligada/);
+    assert.equal(B.pedidos[541].situacao.id, 6, 'sem situação escolhida: nada muda no Bling');
+  } finally {
+    for (const g of guard) await sql`insert into config(chave, valor) values(${g.chave}, ${g.valor}) on conflict (chave) do update set valor=excluded.valor`;
+    delete B.pedidos[541]; await sql`delete from separacoes where pedido_id='541'`;
+  }
 });
 await t('mesma caixa: pedidos de Shopee e Mercado Livre nunca vão juntos (cada um sai com a etiqueta dele)', async () => {
   const ml = n => ({ id: n, numero: n + 500, numeroLoja: '2000' + String(n).padStart(12, '0'), data: '2026-11-20', contato: { nome: 'Comprador do ML' }, situacao: { id: 6 },
@@ -1484,7 +1602,7 @@ await t('revisão: envio único, aprovação em dois aparelhos, contagem substit
   // 4) PIN: 10 erros seguidos bloqueiam por 1 hora; salvar o usuário desbloqueia
   ok(await api('salvarUsuario', { nome: 'Teste PIN', pin: '7777' }, adm.sessao));
   const tu = (await sql`select id from usuarios where nome='Teste PIN'`)[0].id;
-  for (let i = 0; i < 9; i++) { await api('login', { id: tu, pin: '0000' }); await sql`update tentativas set ate = now() - interval '1 second' where usuario_id=${tu} and erros >= 5 and total < 10`; }
+  for (let i = 0; i < 9; i++) { await api('login', { id: tu, pin: '0000' }); await sql`update tentativas_pin set ate = now() - interval '1 second' where usuario_id=${tu} and erros >= 5 and total < 10`; }
   await api('login', { id: tu, pin: '0000' });
   assert.match((await api('login', { id: tu, pin: '7777' })).erro, /Aguarde (1 hora|60 minutos)/, 'bloqueio cresce');
   ok(await api('salvarUsuario', { id: tu, nome: 'Teste PIN', pin: '7777', ativo: true }, adm.sessao));
@@ -1502,12 +1620,21 @@ await t('revisão: envio único, aprovação em dois aparelhos, contagem substit
   assert.match((await api('recebimentos', {}, op2.sessao)).erro, /não tem acesso/);
   assert.match((await api('listarProdutos', {}, op2.sessao)).erro, /não tem acesso/);
   ok(await api('contagemDoDia', {}, op2.sessao));
+  // consultas que antes saíam para qualquer um (03/12/2026): ritmo do produto, separação, fila de etiquetas, contagem do dia
+  assert.match((await api('ritmoProduto', { produtoId: cabo }, op2.sessao)).erro, /não tem acesso/);
+  ok(await api('salvarUsuario', { nome: 'So Enderecos', pin: '6060', permissoes: [] }, adm.sessao));
+  const se = (await sql`select id from usuarios where nome='So Enderecos'`)[0].id;
+  ok(await api('salvarUsuario', { id: se, permissoes: ['end'] }, adm.sessao));
+  const ose = ok(await api('login', { id: se, pin: '6060' }));
+  for (const a of ['separacao', 'separados', 'atrasados', 'filaImpressao', 'arquivoEtiqueta', 'contagemDoDia']) assert.match((await api(a, { bancada: 1, id: 1 }, ose.sessao)).erro, /não tem acesso/, a);
+  ok(await api('ritmoProduto', { produtoId: cabo }, ose.sessao));
+  ok(await api('removerUsuario', { id: se }, adm.sessao));
   ok(await api('salvarUsuario', { id: eu, nome: 'Eduardo', ativo: true, permissoes: OP_PERMS }, adm.sessao));
   // 7) recebimento: + e − somam no servidor
   // 8) brinde: texto mais longo ganha; texto curto não liga; quantidade alta não baixa
-  ok(await api('salvarBrindes', { lista: [{ texto: 'Limpa tela', codigo: 'PLAQUINHA', quantidade: 1 }, { texto: 'Limpa tela 500', codigo: 'LIMPATELA250', quantidade: 1 }, { texto: 'UV', codigo: 'CB-1-CC', quantidade: 1 }] }, adm.sessao));
+  ok(await api('salvarBrindes', { lista: [{ texto: 'Limpa tela', codigo: 'PLAQUINHA', quantidade: 1 }, { texto: 'Limpa tela 500', codigo: 'CB-1-CC', quantidade: 1 }, { texto: 'UV', codigo: 'PLAQUINHA', quantidade: 1 }] }, adm.sessao)); // (o LIMPATELA250 saiu do Bling no teste da sincronização: SKU que não existe é recusado)
   const ib = await wms.interpretarBrinde('Limpa tela 500ml, Estufa UV, 30x Limpa tela');
-  assert.deepEqual(ib.itens.map(i => i.codigo), ['LIMPATELA250']); assert.equal(ib.semMapa.length, 2);
+  assert.deepEqual(ib.itens.map(i => i.codigo), ['CB-1-CC']); assert.equal(ib.semMapa.length, 2);
 });
 await t('uso do WMS: pedido que sai da lista sem passar pelo WMS fica marcado (fora das listas); cancelado é apagado', async () => {
   ok(await api('salvarSituacoes', { ids: ['6'] }, adm.sessao));
@@ -1573,10 +1700,15 @@ await t('separados: guardados por 18 meses; lista de 90 dias e busca no históri
   assert.deepEqual(ok(await api('separados', { termo: 'antigo' }, op.sessao)).map(x => x.id), ['V1'], 'busca pelo cliente em todo o histórico');
   assert.deepEqual(ok(await api('separados', { termo: '#8001' }, op.sessao)).map(x => x.id), ['V1'], 'busca pelo número');
   assert.deepEqual(ok(await api('separados', { termo: '100%' }, op.sessao)), [], '% não vira curinga');
+  // limpeza diária também tira aparelho sumido há 6 meses e tentativas de PIN velhas
+  await sql`insert into aparelhos(token, usuario_id, visto_em) values(${'f'.repeat(64)}, 'x', now() - interval '200 days')`;
+  await sql`insert into tentativas_pin(usuario_id, aparelho, erros, total, ate) values('velho', '', 5, 5, now() - interval '3 days')`;
   await sql`delete from config where chave='LIMPEZA'`; // o cron roda a limpeza uma vez por dia
   assert.equal((await (await http('GET', '?action=cron&token=TOKEN-DO-CRON-0123456789')).json()).ok, true);
   const ficou = (await sql`select pedido_id from separacoes where pedido_id in ('V1','V2','V3','V4') order by 1`).map(x => x.pedido_id);
   assert.deepEqual(ficou, ['V1', 'V2'], 'a limpeza do dia apaga só o que passou de 18 meses');
+  assert.equal((await sql`select count(*)::int n from aparelhos where token=${'f'.repeat(64)}`)[0].n, 0, 'aparelho sumido há 200 dias sai');
+  assert.equal((await sql`select count(*)::int n from tentativas_pin where usuario_id='velho'`)[0].n, 0, 'tentativa velha sai');
   await sql`delete from separacoes where pedido_id in ('V1','V2')`;
 });
 await t('saída: confere o saldo livre do Bling na hora (reservado para pedidos de venda); operador sem números', async () => {
@@ -1781,9 +1913,11 @@ await t('endereçar sem tarefa extra: regra "precisa de endereço", sugestão, g
   assert.equal(l.find(p => p.codigo === 'PLAQUINHA').kit, 'KIT-2-PLQ', 'componente desligado: diz de qual kit');
   // a sugestão é a prateleira vazia mais perto da bancada (aqui só há a Rua 1: a ordem do caminho), uma diferente para cada produto;
   // quem mais sai (ritmo do Comprar) fica com a mais perto
-  const vazios = (await sql`select e.codigo from enderecos e order by e.rua, e.prof, e.lado, e.nivel limit 4`).map(x => x.codigo);
+  // (produto que saiu de uma prateleira porque o saldo zerou volta para ela, se estiver vazia: decisão 0022)
+  const voltou = l.filter(p => p.ultimo && p.sugestao === p.ultimo), resto = l.filter(p => !voltou.includes(p));
+  const vazios = (await sql`select e.codigo from enderecos e order by e.rua, e.prof, e.lado, e.nivel limit 10`).map(x => x.codigo).filter(c => !voltou.some(p => p.sugestao === c)).slice(0, resto.length);
   const rit = new Map((await sql`select produto_id, por_dia from ritmo`).map(r => [r.produto_id, Number(r.por_dia) || 0]));
-  assert.deepEqual([...l].sort((a, b) => (rit.get(b.id) || 0) - (rit.get(a.id) || 0)).map(p => p.sugestao), vazios);
+  assert.deepEqual([...resto].sort((a, b) => (rit.get(b.id) || 0) - (rit.get(a.id) || 0)).map(p => p.sugestao), vazios);
   // o Início e os Indicadores contam com a mesma regra
   assert.equal(ok(await api('indicadores', { dias: 7 }, adm.sessao)).enderecos.produtosSemEndereco, 4);
   // caixa principal guardada inteira cobre o filme
@@ -2474,6 +2608,127 @@ await t('recebimento: item entrando no Bling não muda a contagem; entrada inter
   assert.equal(r.status, 'CONCLUIDO'); assert.equal(r.itens[0].entrou, 2); assert.equal(B.lancamentos.length, n0); assert.equal(B.saldo[3], s3 + 4);
   const mv = (await sql`select quantidade, status, obs from movimentos where tipo='ENTRADA' and obs like 'NF 804 %' order by id`);
   assert.equal(mv.length, 1); assert.equal(Number(mv[0].quantidade), 2); assert.equal(mv[0].status, 'OK'); assert.match(mv[0].obs, /interrompida/);
+});
+await t('bancada: lista com "Ver mais" (total) e busca por pedido ou cliente; a fila pendente vem sempre', async () => {
+  const ins = (numero, cliente, status, horas) => sql`insert into impressoes(pedido_id, numero, cliente, usuario, link, bancada, status, criado_em)
+    values(${'B' + numero}, ${numero}, ${cliente}, 'Teste', '', 2, ${status}, now() - make_interval(hours => ${horas}))`;
+  await sql`delete from impressoes where bancada=2`;
+  for (let i = 0; i < 35; i++) await ins(String(9000 + i), 'Cliente ' + i, 'IMPRESSA', 1);
+  await ins('9100', 'Loja Antiga do Zé', 'IMPRESSA', 30);   // mais de 12 h: só pela busca
+  await ins('9200', 'Pendente Velha', 'PENDENTE', 48);       // pendente sempre vem (é o que a bancada imprime)
+  let f = ok(await api('filaImpressao', { bancada: 2 }, op.sessao));
+  assert.equal(f.filter(x => x.na_lista).length, 30, '30 por vez'); assert.equal(f[0].total, 35, 'sabe quantas são ao todo');
+  assert.ok(f.some(x => x.numero === '9200' && x.status === 'PENDENTE'), 'a pendente antiga vem para imprimir');
+  f = ok(await api('filaImpressao', { bancada: 2, limite: 60 }, op.sessao)); assert.equal(f.filter(x => x.na_lista).length, 35, 'Ver mais');
+  f = ok(await api('filaImpressao', { bancada: 2, busca: 'zé' }, op.sessao));
+  assert.deepEqual(f.filter(x => x.na_lista).map(x => x.numero), ['9100'], 'acha pelo cliente, até 7 dias'); assert.equal(f[0].total, 1);
+  f = ok(await api('filaImpressao', { bancada: 2, busca: '#9007' }, op.sessao)); assert.deepEqual(f.filter(x => x.na_lista).map(x => x.numero), ['9007'], 'acha pelo número');
+  assert.ok(f.some(x => x.numero === '9200'), 'a busca não tira a pendente da fila de impressão');
+  await sql`delete from impressoes where bancada=2 and pedido_id like 'B9%'`;
+});
+await t('brindes: SKU que não existe é recusado ao salvar; texto sem produto fica guardado até ser ligado', async () => {
+  assert.match((await api('salvarBrindes', { lista: [{ texto: 'Espátula', codigo: 'NAOEXISTE-9', quantidade: 1 }] }, adm.sessao)).erro, /NAOEXISTE-9 não existe/);
+  const antes = ok(await api('brindes', {}, adm.sessao));
+  ok(await api('salvarBrindes', { lista: [...antes, { texto: 'Cabo extra', codigo: 'cb-1-cc', quantidade: 1 }] }, adm.sessao));
+  assert.equal(ok(await api('brindes', {}, adm.sessao)).find(b => b.texto === 'Cabo extra').nome !== '', true, 'mostra o nome do produto do SKU');
+  await sql`delete from brindes_sem_produto`;
+  // dois pedidos com "Chaveiro" sem produto ligado (o mesmo pedido de novo não conta duas vezes)
+  const tok = await cfg('TOKEN_EXTENSAO');
+  for (const [ped, txt] of [['7001', 'Chaveiro + Cabo extra'], ['7002', 'Chaveiro + Cabo extra'], ['7002', 'Chaveiro']]) {
+    const r = await (await http('GET', '?' + new URLSearchParams({ action: 'brinde', token: tok, pedido: ped, cliente: 'Cliente ' + ped, texto: txt }))).json();
+    assert.deepEqual(r.semMapa, ['Chaveiro']);
+  }
+  const l = ok(await api('brindesSemProduto', {}, adm.sessao));
+  assert.deepEqual(l.map(x => [x.texto, x.vezes, x.ultimoPedido]), [['Chaveiro', 2, '7002']]);
+  ok(await api('salvarBrindes', { lista: [...ok(await api('brindes', {}, adm.sessao)), { texto: 'Chaveiro', codigo: 'PLAQUINHA', quantidade: 1 }] }, adm.sessao));
+  assert.deepEqual(ok(await api('brindesSemProduto', {}, adm.sessao)), [], 'ligado: sai da lista');
+  await sql`insert into brindes_sem_produto(chave, texto) values('ADESIVO', 'Adesivo')`;
+  assert.deepEqual(ok(await api('esquecerBrindeSemProduto', { texto: 'adesivo' }, adm.sessao)), [], 'tirar da lista');
+});
+await t('históricos: cada linha diz quantas o período tem ao todo (mostrando N de M) e passa de 100 com "Ver mais"', async () => {
+  const s = ok(await api('minhasSaidas', { limite: 1, periodo: '90' }, adm.sessao));
+  const n = (await sql`select count(*)::int n from movimentos where tipo in ('SAIDA','BRINDE') and data > now() - interval '90 days'`)[0].n;
+  assert.equal(s.length, Math.min(1, n)); if (n) assert.equal(Number(s[0].total_lista), n);
+  const c = ok(await api('historicoContagens', { limite: 2, periodo: '90' }, adm.sessao)); if (c.length) assert.ok(c[0].total_lista >= c.length);
+  const e = ok(await api('ultimosEstoque', { limite: 500, periodo: '90' }, adm.sessao)); if (e.length) assert.equal(Number(e[0].total_lista), e.length, 'limite acima de 100 vale');
+});
+await t('endereços, Comprar e ABC (03/12/2026): sem estoque fora do "faltam", volta ao lugar de antes, posições em lote, o que mudou, saldo não lido, ABC pelas vendas', async () => {
+  const guardados = await sql`select * from produto_enderecos`, posAntes = await sql`select codigo, posicoes from enderecos`, ritAntes = await sql`select * from ritmo`;
+  try {
+    await sql`delete from produto_enderecos`;
+    // sem estoque (saldo 0 no último cálculo do Comprar): fica na lista marcado, sem sugestão, e não conta no Início/Indicadores
+    let l = ok(await api('semEndereco', {}, op.sessao)); assert.ok(l.length >= 2);
+    const alvo = l[0], n0 = ok(await api('indicadores', { dias: 7 }, adm.sessao)).enderecos.produtosSemEndereco;
+    await sql`delete from ritmo where produto_id=${alvo.id}`;
+    await sql`insert into ritmo(produto_id, codigo, nome, q30, q90, q365, qsaz, por_dia, saldo, dias, caminho, atualizado) values(${alvo.id}, ${alvo.codigo}, 'x', 0, 0, 0, 0, 1, 0, 0, 0, now())`;
+    l = ok(await api('semEndereco', {}, op.sessao));
+    const a2 = l.find(p => p.id === alvo.id); assert.equal(a2.semEstoque, true); assert.equal(a2.sugestao, '', 'sem estoque: nada para guardar');
+    assert.equal(ok(await api('indicadores', { dias: 7 }, adm.sessao)).enderecos.produtosSemEndereco, n0 - 1, 'não conta no número do Início/Indicadores');
+    // voltou a ter estoque: sugere o lugar de onde saiu quando zerou (se está vazio)
+    await sql`update ritmo set saldo=5 where produto_id=${alvo.id}`;
+    const velho = (await sql`select codigo from enderecos order by rua desc, prof desc, nivel desc limit 1`)[0].codigo;
+    await sql`insert into endereco_historico(usuario, acao, endereco, produto_id, codigo, nome, obs) values('Sistema', 'TIROU', ${velho}, ${alvo.id}, ${alvo.codigo}, 'x', 'saldo zerado no Bling')`;
+    l = ok(await api('semEndereco', {}, op.sessao));
+    const a3 = l.find(p => p.id === alvo.id); assert.equal(a3.semEstoque, false); assert.equal(a3.ultimo, velho); assert.equal(a3.sugestao, velho, 'volta ao lugar de antes');
+    assert.equal(l.filter(p => p.sugestao === velho).length, 1, 'o lugar não é sugerido para outro');
+    // dois que dividiam a prateleira e saíram quando zerou: só um ganha a volta ao lugar, o outro vai para um lugar livre
+    const b2 = l.find(p => p.id !== alvo.id && !p.semEstoque);
+    if (b2) { await sql`insert into endereco_historico(usuario, acao, endereco, produto_id, codigo, nome, obs) values('Sistema', 'TIROU', ${velho}, ${b2.id}, ${b2.codigo}, 'x', 'saldo zerado no Bling')`;
+      l = ok(await api('semEndereco', {}, op.sessao)); assert.equal(l.find(p => p.id === b2.id).ultimo, velho);
+      assert.equal(l.filter(p => p.sugestao === velho).length, 1, 'a mesma prateleira não é sugerida para os dois'); }
+    // ocupado por outro: não sugere, mas ainda diz onde ficava
+    const outro = l.find(p => p.id !== alvo.id); ok(await api('vincularEndereco', { produtoId: outro.id, endereco: velho }, adm.sessao));
+    l = ok(await api('semEndereco', {}, op.sessao)); const a4 = l.find(p => p.id === alvo.id);
+    assert.equal(a4.ultimo, velho); assert.notEqual(a4.sugestao, velho);
+    await sql`delete from produto_enderecos`;
+
+    // posições em lote: uma rua/nível inteiro; quem tem produto numa posição que sumiria fica como está; devolve as letras novas
+    const rua = (await sql`select min(rua)::int r from enderecos`)[0].r;
+    const doNivel = await sql`select codigo from enderecos where rua=${rua} and nivel=1 order by prof, lado`;
+    assert.match((await api('posicoesEmLote', { rua, nivel: 1, posicoes: 4 }, op.sessao)).erro, /administrador|permiss/i);
+    let r = ok(await api('posicoesEmLote', { rua, nivel: 1, posicoes: 4 }, adm.sessao));
+    assert.equal(r.total, doNivel.length); assert.equal(r.alterados.length, doNivel.length);
+    assert.deepEqual(r.novas[0].letras, ['C', 'D'], 'etiquetas novas: só C e D');
+    assert.ok((await sql`select posicoes from enderecos where rua=${rua} and nivel=1`).every(e => e.posicoes === 4));
+    const X = doNivel[0].codigo; ok(await api('vincularEndereco', { produtoId: alvo.id, endereco: X + 'D' }, adm.sessao));
+    r = ok(await api('posicoesEmLote', { rua, nivel: 1, posicoes: 2 }, adm.sessao));
+    assert.deepEqual(r.pulados.map(x => x.codigo), [X], 'com produto na D: fica como está'); assert.equal(r.novas.length, 0);
+    assert.match((await api('posicoesEmLote', { rua, posicoes: 9 }, adm.sessao)).erro, /2 a 8/);
+
+    // o que mudou: todas as mudanças do dia, de todos os endereços, com filtro por pessoa e tipo
+    const h = ok(await api('historicoEndereco', { geral: true }, op.sessao));
+    assert.ok(h.linhas.some(x => x.acao === 'POSICAO' && x.endereco === X), 'mudança de posição de hoje'); assert.ok(h.linhas.some(x => x.acao === 'GUARDOU'));
+    assert.ok(h.pessoas.some(p => p.nome === adm.usuario.nome || p.n > 0));
+    const hz = ok(await api('historicoEndereco', { geral: true, tipo: 'ZERADO' }, op.sessao)); assert.ok(hz.linhas.length && hz.linhas.every(x => /saldo zerado/.test(x.obs)));
+    const hp = ok(await api('historicoEndereco', { geral: true, usuario: 'ninguém-com-esse-nome' }, op.sessao)); assert.equal(hp.linhas.length, 0);
+    assert.match((await api('historicoEndereco', { geral: true, de: '2026-02-30', ate: '2026-03-01' }, op.sessao)).erro, /Datas inválidas/);
+  } finally {
+    await sql`delete from produto_enderecos`; for (const g of guardados) await sql`insert into produto_enderecos ${sql(g)}`;
+    for (const e of posAntes) await sql`update enderecos set posicoes=${e.posicoes} where codigo=${e.codigo}`;
+    await sql`delete from ritmo`; for (const x of ritAntes) await sql`insert into ritmo ${sql(x)}`;
+  }
+
+  // Comprar: saldo não lido no Bling não vira "comprar agora" nem entra na lista
+  const c0 = ok(await api('vaiAcabar', {}, adm.sessao)), um = c0.produtos.find(x => x.porDia > 0);
+  if (um) {
+    await sql`update ritmo set saldo=null, dias=null where produto_id=${um.id}`;
+    const c1 = ok(await api('vaiAcabar', {}, adm.sessao)), x = c1.produtos.find(y => y.id === um.id);
+    assert.equal(x.status, 'semSaldo'); assert.equal(x.sugestao, 0); assert.equal(x.pedirAte, null);
+    assert.equal(c1.comprarAgora, c1.produtos.filter(y => y.status === 'agora').length);
+    await sql`delete from ritmo`; for (const y of ritAntes) await sql`insert into ritmo ${sql(y)}`;
+  }
+  // ABC pelas vendas do Bling (as mesmas do Comprar) quando o histórico cobre o período: filme aparece como a caixa, em caixas
+  const ind = ok(await api('indicadores', { dias: 30 }, adm.sessao));
+  if ((await sql`select count(*)::int n from vendas where lido and data >= current_date - 29`)[0].n) {
+    assert.equal(ind.abcFonte, 'bling');
+    const cx = ind.abc.find(x => x.codigo === 'CXCELHD50'); if (cx) assert.equal(cx.porCaixa, 50, 'filme em caixas de 50');
+    assert.ok(!ind.abc.some(x => x.codigo === 'FPRCEL-HD'), 'o filme aparece pela caixa');
+    const A = ind.abcResumo.A; assert.equal(A.perto + A.longe + A.sem, A.produtos);
+  }
+  const ini = await sql`select * from config where chave='RITMO_INICIO'`;
+  await sql`delete from config where chave='RITMO_INICIO'`; // sem histórico completo: volta a contar o que o WMS separou
+  assert.equal(ok(await api('indicadores', { dias: 30 }, adm.sessao)).abcFonte, 'wms');
+  for (const x of ini) await sql`insert into config ${sql(x)}`;
 });
 console.log('\nTodos os testes passaram. Chamadas ao Bling simulado:', B.calls);
 await sql.end();

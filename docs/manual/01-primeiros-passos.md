@@ -4,13 +4,14 @@
 
 No computador, abra https://wms-smartshield.vercel.app no Chrome.
 
-No celular (Android), use o app WMS. Baixe em https://wms-smartshield.vercel.app/WMS-Smart-Shield.apk ou, já dentro do WMS, em **Configurações › Baixar o app**. Na primeira vez o Android pede para permitir "instalar apps desconhecidos". Quando sai versão nova, o próprio app avisa ao abrir e oferece baixar e instalar.
+No celular (Android), use o app WMS. Baixe em https://wms-smartshield.vercel.app/WMS-Smart-Shield.apk ou, já dentro do WMS, em **Configurações › Versão › Baixar o app**. Na primeira vez o Android pede para permitir "instalar apps desconhecidos". Quando sai versão nova, o próprio app avisa ao abrir e oferece baixar e instalar.
 
 ## Entrar
 
 1. Toque no seu nome (o último que entrou aparece primeiro).
+   - **Aparelho que nunca entrou no WMS** (celular novo, computador novo ou navegador com os dados apagados): a lista de nomes não aparece. Digite o seu nome como está no cadastro (maiúsculas e acentos não importam) e toque em **Continuar**. Depois de entrar com o PIN certo, o aparelho passa a mostrar a lista (03/12/2026). Assim os nomes da equipe não ficam abertos para quem achar o endereço do WMS na internet.
 2. Digite o seu PIN (4 a 6 dígitos). Com 6 dígitos ele entra sozinho.
-3. 5 PINs errados bloqueiam aquele usuário por 5 minutos. Se continuar errando, o bloqueio aumenta: 10 erros seguidos bloqueiam por 1 hora e 20 por 24 horas. Para desbloquear na hora, um administrador abre o usuário em Administração › Usuários e salva de novo.
+3. 5 PINs errados bloqueiam aquele usuário **naquele aparelho** por 5 minutos. Se continuar errando, o bloqueio aumenta: 10 erros seguidos bloqueiam por 1 hora e 20 por 24 horas. Erros feitos em aparelhos que nunca entraram no WMS contam à parte: quem tenta de fora não trava ninguém nos aparelhos da empresa (03/12/2026). Para destravar na hora, um administrador abre o usuário em Administração › Usuários e toca em **Destravar o PIN**.
 4. Se a internet cair no meio e aparecer "Sem conexão… pode ter ido", confira no histórico ou no Bling antes de repetir. Pode repetir sem medo: o WMS reconhece a repetição e não lança em dobro. Se o WMS não abrir, aparece **Tentar de novo** e ele tenta sozinho a cada 15 segundos.
 4. A sessão dura 6 horas sem uso. Enquanto você usa, ela se renova.
 
@@ -29,9 +30,9 @@ Quem cria usuários e troca PIN é o admin, em **Administração › Usuários**
 
 ## Menu
 
-No celular, a barra de baixo tem Início, Separar, Contagem, Endereços e Mais (com o resto). No computador (janela com 1.100 px de largura ou mais) o menu fica fixo à esquerda e as telas abrem em colunas; numa janela menor a tela fica como no celular, centralizada (03/12/2026).
+No celular, a barra de baixo tem Início, até 3 atalhos para as telas que a pessoa tem e **Mais** (com o resto). Os atalhos seguem esta ordem, pulando as telas que a pessoa não tem: Separar, Aprovar (com o número do que está esperando), Endereços, Saída, Contagem, Produtos… Para o administrador fica Início, Separar, Aprovar e Endereços; para o operador padrão, Início, Separar, Endereços e Saída (03/12/2026). Produtos tem o ícone de etiqueta de preço e Comprar o de carrinho. No computador (janela com 1.100 px de largura ou mais) o menu fica fixo à esquerda e as telas abrem em colunas; numa janela menor a tela fica como no celular, centralizada (03/12/2026).
 
-- **Início:** pedidos para separar, aprovações pendentes (admin), os números dos últimos 7 dias e as últimas movimentações. O cartão **Pedidos para separar** também avisa, em vermelho, quando uma bancada está com problema, com a causa de cada uma ("Bancada 1 sem sinal há 5 min" = a tela Bancada está fechada; "Bancada 2: 1 impressão parou de tentar" = abra a Separação para tentar de novo ou tirar da fila; "Bancada 1 parada há 5 min" = a fila não anda) e quantos pedidos conferidos têm pendência, e, em amarelo, quantos pedidos estão "esperando produto"; tocar no cartão abre a Separação, onde fica o detalhe (02/12/2026). Os números (pedidos separados por dia, tempo médio por pedido, contagens certas e endereços ocupados) aparecem para quem tem acesso aos Indicadores. Em **Ver todas**, o botão **Filtros** mostra só as movimentações de Hoje, ou dos dias que você escolher em **Escolher os dias…** (abre um calendário: toque no primeiro dia e depois no último; os dois contam), e separa saídas de entradas. Esse calendário é o mesmo em todo filtro de período do WMS: históricos de saídas, de entradas e de contagens, Todos os separados e Indicadores (02/12/2026). O admin vê também a linha "Ontem: 62 de 98 pedidos passaram pelo WMS (63%)", que fica amarela abaixo de 80%; tocar nela abre o bloco Uso do WMS dos Indicadores. A contagem do dia fica no menu Contagem.
+- **Início:** pedidos para separar, aprovações pendentes (admin e quem tem a tela Aprovações ligada; para o operador conta só o que ele pode decidir, sem os lançamentos dele, 03/12/2026), os números dos últimos 7 dias e as últimas movimentações. O cartão **Pedidos para separar** também avisa, em vermelho, quando uma bancada está com problema, com a causa de cada uma ("Bancada 1 sem sinal há 5 min" = a tela Bancada está fechada; "Bancada 2: 1 impressão parou de tentar" = abra a Separação para tentar de novo ou tirar da fila; "Bancada 1 parada há 5 min" = a fila não anda) e quantos pedidos conferidos têm pendência, e, em amarelo, quantos pedidos estão "esperando produto"; tocar no cartão abre a Separação, onde fica o detalhe (02/12/2026). Os números (pedidos separados por dia, tempo médio por pedido, contagens certas e endereços ocupados) aparecem para quem tem acesso aos Indicadores. Em **Ver todas**, o botão **Filtros** mostra só as movimentações de Hoje, ou dos dias que você escolher em **Escolher os dias…** (abre um calendário: toque no primeiro dia e depois no último; os dois contam), e separa saídas de entradas. Esse calendário é o mesmo em todo filtro de período do WMS: históricos de saídas, de entradas e de contagens, Todos os separados e Indicadores (02/12/2026). O admin vê também a linha "Ontem: 62 de 98 pedidos passaram pelo WMS (63%)", que fica amarela abaixo de 80%; tocar nela abre o bloco Uso do WMS dos Indicadores. A contagem do dia fica no menu Contagem.
 - Separação, Saída rápida, Entrada rápida (operador) ou Entrada e saldo (admin), Endereços, Produtos. Recebimento e Contagem do dia aparecem para o admin e para quem tiver essas telas ligadas em Administração › Usuários (03/12/2026).
 - Só para admin: Comprar, Indicadores, Aprovações, Administração.
 - Configurações e Sair ficam no fim do menu. **Sair** também tira o celular da lista dos avisos de pedido novo, até alguém entrar de novo nele (03/12/2026).
@@ -50,17 +51,17 @@ No celular, a barra de baixo tem Início, Separar, Contagem, Endereços e Mais (
 
 ## Configurações (de cada aparelho)
 
-O que se escolhe aqui vale só para o aparelho em que foi escolhido.
+O que se escolhe aqui vale só para o aparelho em que foi escolhido. A ordem (03/12/2026) é: Bancada, Versão, Bipes e leitor, Celular compartilhado, Celular fixo, Aviso de pedido atrasado e, por último, Aparência.
 
-- Tema claro ou escuro. (A escolha da cor dos botões saiu em 03/12/2026: todos os aparelhos usam o laranja da Smart.)
 - **Bancada de expedição:** 1 ou 2. O celular confere na bancada escolhida, e a etiqueta sai no PC dessa bancada.
+- **Versão** (03/12/2026): a versão da tela (data e hora em que ela foi publicada) e a do app Android instalado. No app, diz se ele está em dia ou se tem versão nova, com o botão **Atualizar o app agora**. Fora do app aparece **Baixar o app (APK)**. **Atualizar a tela agora** recarrega a tela sem sair da conta. Serve para saber se um celular ficou desatualizado: compare a versão da tela entre os aparelhos.
 - **Usar este computador para imprimir as etiquetas:** transforma o PC na tela Bancada (ver [Separação e expedição](02-separacao-e-expedicao.md#bancada-impressão)).
 - **Bipes e leitor:**
   - **Som nos bipes** (vem ligado): bip curto quando a leitura dá certo, som grave duplo quando dá errado e três notas subindo quando o pedido fica pronto (separação completa, conferência concluída, entrada do recebimento feita). **Ouvir os sons** toca os três para conhecer. No celular, o som sai depois do primeiro toque na tela (regra do Android e do iPhone).
   - **Este aparelho tem leitor:** para celular com leitor de código de barras (embutido ou Bluetooth). O campo de leitura fica sempre pronto para o bipe, sem abrir o teclado. Para digitar, toque no campo e o teclado aparece.
 - **Aviso de pedido atrasado:** permite a notificação do aparelho.
 - **Celular compartilhado** (só o administrador vê): depois de quanto tempo sem uso o aparelho pede o PIN de novo (ver acima).
-- **Baixar o app.**
+- **Aparência:** tema claro ou escuro (também pelo botão do sol/lua no topo). A escolha da cor dos botões saiu em 03/12/2026: todos os aparelhos usam o laranja da Smart.
 
 ## Bipes e avisos
 

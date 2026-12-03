@@ -24,7 +24,7 @@ Cada bipe soma 1 (ou use − e +). A tela mostra falta e sobra em cada item. Bip
 
 ## 4. Guardar
 
-O WMS sugere o endereço principal do produto. Se ele não tem endereço, sugere a prateleira vazia mais perto no caminho.
+O WMS sugere o endereço principal do produto. Se ele não tem endereço, sugere a prateleira vazia mais perto no caminho. Produto que saiu da prateleira porque o saldo zerou no Bling volta para o lugar de antes, se ele ainda estiver vazio ("onde ficava antes de zerar no Bling", 03/12/2026).
 
 Na janela "Guardar", **bipe a etiqueta da prateleira onde você guardou** (pelo leitor, pela câmera ao lado do campo ou digitando o endereço). Sem etiqueta, o "Guardar" não fecha a janela: pede o bipe. Se guardou exatamente na sugestão, toque no botão **"Guardei em R1-LA-P2-3"** (com o endereço sugerido). Desde 03/12/2026 a sugestão não é mais gravada sozinha quando o campo fica vazio, porque se o produto foi para outro lugar a separação mandava buscar no lugar errado. A quantidade guardada soma na quantidade daquele endereço. Caixa de película sem endereço próprio vai para o endereço do filme, contada em filmes. Prateleira que já tem outro produto: o WMS pergunta em que posição vai guardar (só as livres); cheia, recusa na hora (03/12/2026).
 

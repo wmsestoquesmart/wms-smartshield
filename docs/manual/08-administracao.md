@@ -59,6 +59,12 @@ Também dá para ligar por aplicativo do Melhor Envio (Client ID, Secret e callb
 
 Criar, trocar PIN, tornar admin, desativar. Sempre precisa existir ao menos um admin ativo. Ao **remover ou desativar** alguém, os celulares registrados no nome dessa pessoa param de receber os avisos de pedido novo (02/12/2026: antes continuavam recebendo, com o nome do cliente). Celular de usuário que não existe mais ou está desativado também não recebe.
 
+**Nome** (03/12/2026): não pode haver dois usuários com o mesmo nome (maiúsculas, acentos e espaços não contam: "Maria" e "maría" são o mesmo). Para duas pessoas com o mesmo nome, use a inicial do sobrenome ("Maria S."). Para corrigir o nome de alguém, toque no usuário e mude em **Nome**: as saídas, contagens, separações e o resto do que a pessoa já fez passam para o nome novo, e ela continua vendo tudo em "minhas". Se já existiam dois cadastros com o mesmo nome antes desta regra, trocar o nome de um deles não leva o histórico (não dá para saber de quem é cada registro). Removido libera o nome: se outra pessoa for cadastrada com ele, verá o histórico do antigo como dela; prefira **desativar** quem saiu.
+
+**PIN travado** (03/12/2026): a lista mostra "PIN travado" em quem errou o PIN 5 vezes. Toque no usuário e em **Destravar o PIN**. Quando o aviso diz que foi num aparelho que não é o dela, alguém tentou entrar de fora ou de um aparelho onde outra pessoa entrou por último: a pessoa continua entrando normal no aparelho onde ela entrou por último. Esses erros contam todos juntos, então quem tenta adivinhar o PIN de outro fica bloqueado por 1 hora e depois 24 horas, mesmo trocando de aparelho. Salvar o usuário (trocar PIN, nome ou acesso) também destrava.
+
+**Lista de nomes na tela de entrar** (03/12/2026): só aparece em aparelho que já entrou no WMS com um PIN certo. Num celular ou computador novo a pessoa digita o nome uma vez.
+
 **O que cada pessoa pode ver e fazer** (24/11/2026): toque no usuário e, em "O que pode ver e fazer", ligue ou desligue:
 - Telas: Separação, Recebimento, Saída rápida, Entrada, Contagem do dia, Endereços, Produtos, Comprar, Indicadores e Aprovações (quem tem Aprovações também aprova). Para quem vai contar ou receber mercadoria, ligue Contagem do dia ou Recebimento.
 - Ações: *Lançar direto no Bling* (entrada sem esperar aprovação, acertar saldo, dar entrada do recebimento; a saída rápida de operador **sempre vai para Aprovações**, mesmo com esta ação), *Ver o saldo do Bling* (na saída, na entrada e na aba Produtos; a contagem continua cega), *Excluir endereços e imprimir etiquetas* (também libera os endereços sem estoque) e *Criar endereços* (cria as ruas em Endereços › Ajustes). Essas duas últimas são separadas: dá para deixar alguém criar sem poder excluir. Quem tem uma delas vê a engrenagem **Ajustes** em Endereços, só com o que a permissão libera.
@@ -71,13 +77,17 @@ Toque em **Salvar o acesso**. A mudança vale quando a tela da pessoa recarregar
 
 ## Brindes (Separação › Ajustes)
 
-Liga o texto do brinde que aparece na planilha (ex.: "espátula", "2x limpa-tela") ao SKU e à quantidade. Sem essa ligação, o brinde não baixa do estoque.
+Liga o texto do brinde que aparece na planilha (ex.: "espátula", "2x limpa-tela") ao produto e à quantidade. Sem essa ligação, o brinde não baixa do estoque.
+
+- **Produto:** no campo do produto, digite o nome ou o SKU e escolha na lista. Embaixo aparece o nome do produto escolhido; se o SKU não existe nos produtos do Bling, aparece o aviso em vermelho, e o **Salvar brindes** recusa (03/12/2026). Antes o erro só aparecia dias depois, como pendência num pedido já conferido. Produto novo no Bling: sincronize os produtos antes.
+- **Textos da planilha sem produto** (03/12/2026): em cima da tabela ficam os brindes que chegaram em pedidos conferidos e não baixaram porque o texto não está ligado a nenhum produto, do mais frequente para o menos, com o último pedido. **Ligar a um produto** põe o texto na tabela para escolher o produto; o **X** tira da lista (quando não é brinde de estoque). Depois de ligado e salvo, o texto sai da lista sozinho.
 
 ## Separação (Separação › Ajustes › Pedidos e bancada)
 
+- **Cada escolha vale na hora** (03/12/2026): não há mais os botões "Salvar", "Salvar conferência" e "Salvar aviso". Escolher as situações, a situação "depois de conferido", ligar/desligar a DANFE ou mudar os dias e as horas de atraso já grava (aparece "Salvo"). Só a planilha e o Firebase têm botão, porque levam token.
 - Pedidos que entram na separação: escolha as situações do Bling. Sem nenhuma marcada, nenhum pedido entra.
 - Buscar pedidos dos últimos N dias, com um valor para situações em andamento e outro para finalizadas.
-- Conferência na bancada: para qual situação o pedido vai depois de conferido, a URL e o token do script da planilha PEDIDOS, a URL e o token do script da **planilha das máquinas** (02/12/2026) e liga/desliga da DANFE simplificada. Para ligar a das máquinas: abra a planilha › Extensões › Apps Script, cole o arquivo `legado/planilha-maquinas/Codigo.gs` (as instruções estão no começo dele), rode `configurar`, publique como App da Web (acesso: qualquer pessoa) e cole a URL e o token aqui.
+- Conferência na bancada: para qual situação o pedido vai depois de conferido, a URL e o token do script da planilha PEDIDOS, a URL e o token do script da **planilha das máquinas** (02/12/2026; cada uma com o seu botão **Salvar planilha**, dentro de "Ligar/Trocar a planilha") e liga/desliga da DANFE simplificada. Para ligar a das máquinas: abra a planilha › Extensões › Apps Script, cole o arquivo `legado/planilha-maquinas/Codigo.gs` (as instruções estão no começo dele), rode `configurar`, publique como App da Web (acesso: qualquer pessoa) e cole a URL e o token aqui.
 - Avisos: depois de quantas horas de expediente o pedido fica atrasado (padrão 24; seg–sex 8h–19h, sábado 8h–13h), conta de serviço do Firebase (notificações no celular) e o botão **Mandar notificação de teste**.
 
 ## Medidas (Produtos › Ajustes)

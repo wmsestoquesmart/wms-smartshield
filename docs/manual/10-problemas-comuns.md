@@ -13,7 +13,8 @@
 | Faixa vermelha no Início: "O WMS perdeu a conexão com o Bling", "A busca automática de pedidos parou" ou "O Melhor Envio parou de responder" | A autorização caiu, o token venceu ou o projeto do Supabase foi pausado | Administração › Integrações: reconectar (ou colar token novo do Melhor Envio). Busca parada: abrir o painel do Supabase e reativar o projeto |
 | Brinde não baixou | O texto do brinde não está ligado a um SKU | Separação › Ajustes › Brindes |
 | Celular não recebe aviso de pedido novo | App sem permissão de notificação, ou conta do Firebase não configurada | Permitir notificação no Android; Separação › Ajustes › Pedidos e bancada › Mandar notificação de teste |
-| Usuário bloqueado | 5 PINs errados (10 seguidos: 1 hora; 20: 24 horas) | Esperar, ou o admin abre o usuário em Administração › Usuários e salva de novo |
+| Usuário bloqueado | 5 PINs errados naquele aparelho (10 seguidos: 1 hora; 20: 24 horas). "PIN travado" em Usuários com o aviso de aparelho que não é o dela = alguém errou fora do aparelho onde a pessoa entrou por último; nesse aparelho ela entra normal | Esperar, entrar por outro aparelho, ou o admin abre o usuário em Administração › Usuários e toca em **Destravar o PIN** |
+| Tela de entrar pede para digitar o nome | O aparelho nunca entrou no WMS (ou os dados do navegador foram apagados) | Digite o nome como está no cadastro; depois de entrar, a lista de nomes volta a aparecer nele |
 | "Sem conexão… pode ter ido" | A internet caiu depois de mandar | Conferir no histórico ou no Bling. Repetir a mesma coisa não lança em dobro |
 | Contagem aprovada recusada com "já foi acertado depois" | O saldo do produto foi acertado ou contado de novo depois dessa contagem | Recusar e contar de novo |
 | Não acho Contagem do dia ou Recebimento no menu | Desde 03/12/2026 essas telas não vêm ligadas para o operador | O admin liga em Administração › Usuários › O que pode ver e fazer |

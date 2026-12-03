@@ -30,6 +30,8 @@ O histórico de saídas fica na própria tela (o admin vê o de todos, com quem 
 - entrada do Recebimento: abra a nota e toque em "Dar entrada no Bling" de novo;
 - erro no meio do lançamento (o Bling caiu ou a conexão caiu): **o Bling pode ter lançado mesmo assim**; confira o saldo no Bling antes de repetir.
 
+No histórico de saídas, **Ver mais** mostra as mais antigas, de 50 em 50 (até 1.000 linhas); quando não veio tudo, o fim da lista diz "Mostrando 50 de 230" (03/12/2026: antes parava em 100 sem avisar).
+
 Lançamento que ficou parado no meio (a conexão caiu depois da aprovação) aparece como **"não confirmado"** em vez do X: ninguém sabe se o Bling lançou. Não lance de novo; o admin confere no Bling e resolve em Aprovações › Erros para resolver ("Interrompido"). Enquanto está sendo lançado aparece "lançando…". Erro resolvido por fora aparece como "resolvido".
 
 Na caixa de película, a baixa cai nos filmes (caixas × filmes por caixa), porque a caixa não tem estoque próprio no Bling (é montada com os filmes). Na tela, desde 03/12/2026, o WMS diz assim: "A caixa não tem estoque próprio" / "Este conjunto não tem estoque próprio: escolha qual peça dele lançar", em vez de "estoque virtual", "kit" e "componente".
@@ -45,7 +47,7 @@ Na caixa de película, a baixa cai nos filmes (caixas × filmes por caixa), porq
 
 Entrada e acerto não mexem na quantidade das prateleiras (essa fica em Endereços › Prateleiras).
 
-O histórico de entradas (e de acertos, para o admin) fica embaixo da tela. O botão **Filtros** escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha), ou **Escolher os dias…**, com o mesmo calendário do histórico de saídas (primeiro e último dia, os dois contam). **Ver mais** mostra as mais antigas.
+O histórico de entradas (e de acertos, para o admin) fica embaixo da tela. O botão **Filtros** escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha), ou **Escolher os dias…**, com o mesmo calendário do histórico de saídas (primeiro e último dia, os dois contam). **Ver mais** mostra as mais antigas, de 50 em 50 (até 1.000 linhas); quando não veio tudo, o fim da lista diz "Mostrando 50 de 230" (03/12/2026: antes parava em 100 sem avisar).
 
 ## Produtos
 

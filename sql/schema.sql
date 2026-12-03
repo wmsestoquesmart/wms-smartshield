@@ -175,6 +175,19 @@ alter table separacoes add column if not exists saiu_situacao  text;
 -- linhas confirmadas à mão porque o produto não tem endereço (chave da linha -> quantidade)
 alter table separacoes add column if not exists sem_endereco   jsonb not null default '{}';
 create index if not exists separacoes_criado on separacoes (criado_em);
+-- "Mesma caixa?": o mesmo cliente de verdade, não só o mesmo nome (03/12/2026). CPF/CNPJ (só números) e cidade/UF da entrega,
+-- lidos do pedido no Bling. null = pedido antigo, buscado antes destas colunas (compara só o nome, como antes)
+alter table separacoes add column if not exists cliente_doc    text;
+alter table separacoes add column if not exists cliente_cidade text;
+-- Textos de brinde da planilha que chegaram sem produto ligado na aba Brindes (para o admin ligar). Uma linha por texto.
+create table if not exists brindes_sem_produto (
+  chave         text primary key,                -- texto normalizado
+  texto         text not null,
+  vezes         int not null default 1,          -- em quantos pedidos apareceu
+  ultimo_pedido text not null default '',
+  ultimo_em     timestamptz not null default now()
+);
+alter table brindes_sem_produto enable row level security;
 -- Fila de impressão das etiquetas de envio: o celular confere e a etiqueta sai no PC da bancada.
 create table if not exists impressoes (
   id          bigserial primary key,
@@ -390,3 +403,22 @@ alter table contagens add column if not exists anterior_por text not null defaul
 -- Lançamento interrompido (03/12/2026): quando a saída/entrada passou para LANCANDO (aprovada ou "tentar de novo"). Parada assim há
 -- mais de 5 min (a função caiu no meio) aparece em Aprovações › Erros para resolver como "Interrompido: confira no Bling". Nunca relança sozinho.
 alter table movimentos add column if not exists lancando_em timestamptz;
+-- Entrada mais segura (03/12/2026, decisão 0023): o aparelho que entra com o PIN certo ganha um código guardado nele. Só aparelho
+-- conhecido vê a lista de nomes na tela de entrar (os outros digitam o nome). O PIN errado trava o usuário só naquele aparelho
+-- (aparelho desconhecido = '', conta à parte): quem tenta de fora não tranca a equipe. A tabela tentativas antiga deixa de ser usada.
+create table if not exists aparelhos (
+  token      text primary key,
+  usuario_id text,
+  criado_em  timestamptz not null default now(),
+  visto_em   timestamptz not null default now()
+);
+alter table aparelhos enable row level security;
+create table if not exists tentativas_pin (
+  usuario_id text not null,
+  aparelho   text not null default '',
+  erros      int not null default 0,
+  total      int not null default 0,
+  ate        timestamptz not null default now(),
+  primary key (usuario_id, aparelho)
+);
+alter table tentativas_pin enable row level security;
