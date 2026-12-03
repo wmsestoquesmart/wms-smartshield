@@ -331,7 +331,10 @@ body.com-lateral #app[data-tela=separar].sep-largo .sep-dir:has(.lote-flut){padd
 #quem:not([hidden]) + #tema{margin-left:0}
 #quem .lg-av{width:32px;height:32px;font-size:var(--fs-md)}
 #quem .qn{display:flex;flex-direction:column;min-width:0}#quem .qn b{font-size:var(--fs-sm);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#quem .qn small{font-size:var(--fs-xs);color:var(--mute);font-weight:500}
-@media (max-width:400px){#quem{padding:0 5px;max-width:none}#quem .qn{display:none}}
+#quem[hidden]{display:none} /* na tela de entrar não aparece o círculo vazio */
+#quem{width:auto}#quem .qn{flex:0 1 auto;max-width:96px}
+/* celular: o topo não tem lugar para o nome sem empurrar o tema; fica só a bolinha com a inicial (tocar = trocar de pessoa) */
+@media (max-width:599px){#quem{padding:0 5px;max-width:none}#quem .qn{display:none}}
 @media (max-width:389px){body.com-quem #marca span{display:none}} /* celular estreito: o "WMS" sai para caber o nome (o logo fica) */
 /* sem internet (03/12/2026): faixa presa embaixo do cabeçalho, em todas as telas */
 #semnet{position:absolute;left:0;right:0;top:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 16px;background:var(--bad);color:var(--bad-ink);font:600 var(--fs-sm)/1.3 var(--font);text-align:center}
