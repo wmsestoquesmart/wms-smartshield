@@ -1508,7 +1508,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Só o pedido que tem o frete (ex.: o da máquina) imprime: a etiqueta de envio e a DANFE dele. Os outros só vão junto na caixa.
   // Só estas transportadoras têm etiqueta de envio (Correios, Melhor Envio: Azul e Latam, Shopee, Mercado Livre).
   // As outras (Braspress, Rodonaves…) saem só com a DANFE. Sem transportadora no pedido: tenta a etiqueta como antes.
-  const ETIQUETA_TRANSP = /correios|sedex|\bpac\b|mini ?envios?|melhor ?envio|\bazul\b|latam|shopee|mercado ?(livre|envios?)|loggi/i; // Loggi: etiqueta + DANFE
+  const ETIQUETA_TRANSP = /correios|sedex|\bpac\b|mini ?envios?|melhor ?envio|\bazul\b|latam|shopee|mercado ?(livre|envios?)|loggi|\bj\s*&\s*t\b/i; // Loggi e J&T: etiqueta + DANFE
   const temEtiquetaEnvio = x => !String(x.transportadora || '').trim() || ETIQUETA_TRANSP.test(x.transportadora);
   // Shopee e Mercado Livre: só a etiqueta de envio (a DANFE simplificada não é impressa)
   const SO_ETIQUETA = /shopee|mercado ?(livre|envios?)/i;
