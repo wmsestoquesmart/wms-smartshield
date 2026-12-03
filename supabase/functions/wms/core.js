@@ -1105,6 +1105,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const servCorreios = s => /sedex\s*10/i.test(s) ? 'SEDEX 10' : /sedex\s*12/i.test(s) ? 'SEDEX 12' : /sedex/i.test(s) ? 'SEDEX' : /mini\s*envio/i.test(s) ? 'Mini Envios' : /\bpac\b/i.test(s) ? 'PAC' : '';
     // só o serviço dos Correios, sem o nome (ex.: "SEDEX CONTRATO AG", "PAC CONTRATO AG"): também é Correios
     if (/correios/i.test(ps[0]) || ps.every(x => /\b(pac|sedex|mini ?envios?)\b/i.test(x))) { const sv = servCorreios(tudo); return sv ? 'Correios · ' + sv : 'Correios'; }
+    // J&T: o Bling manda "J&T EXPRESS BRAZIL LTDA. · Standard"; fica só "J&T"
+    if (/\bj\s*&\s*t\b|\bj\s*and\s*t\b/i.test(tudo)) return 'J&T';
     if (/\bazul\b/i.test(ps[0])) { const rest = ps.slice(1).join(' '), sv = /e-?commerce/i.test(rest) ? 'e-commerce' : /express/i.test(rest) ? 'Express' : rest; return sv ? 'Azul · ' + sv : 'Azul'; }
     // resto: tira repetição e deixa em letras normais quando vem tudo em MAIÚSCULAS
     const bonito = x => x === x.toUpperCase() && /[A-Z]{4}/.test(x) ? x.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()).replace(/\b(Pac|Sedex)\b/g, m => m.toUpperCase()) : x;

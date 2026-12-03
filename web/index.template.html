@@ -1661,7 +1661,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 @media (max-width:420px){.tit-cfg span{display:none}.tit-cfg{padding:0 12px}}
 
 /* Mercado Livre e Shopee: cor da marca na faixa do card e no filtro */
-.pc.t-ml,.tp-l.t-ml{--faixa:#f5d000}.pc.t-loggi,.tp-l.t-loggi{--faixa:#00b6f0}.pc.t-shopee,.tp-l.t-shopee{--faixa:#ee4d2d}
+.pc.t-ml,.tp-l.t-ml{--faixa:#f5d000}.pc.t-loggi,.tp-l.t-loggi{--faixa:#00b6f0}.pc.t-shopee,.tp-l.t-shopee{--faixa:#ee4d2d}.pc.t-jt,.tp-l.t-jt{--faixa:#e30613}
 
 /* ===== Indicadores ===== */
 .ix-per{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px}
@@ -3900,6 +3900,8 @@ function transpCurta(t, cliente) {
   const servCorreios = s => /sedex\s*10/i.test(s) ? 'SEDEX 10' : /sedex\s*12/i.test(s) ? 'SEDEX 12' : /sedex/i.test(s) ? 'SEDEX' : /mini\s*envio/i.test(s) ? 'Mini Envios' : /\bpac\b/i.test(s) ? 'PAC' : '';
   // só o serviço dos Correios, sem o nome (ex.: "SEDEX CONTRATO AG", "PAC CONTRATO AG"): também é Correios
   if (/correios/i.test(ps[0]) || ps.every(x => /\b(pac|sedex|mini ?envios?)\b/i.test(x))) { const sv = servCorreios(tudo); return sv ? 'Correios · ' + sv : 'Correios'; }
+  // J&T: o Bling manda "J&T EXPRESS BRAZIL LTDA. · Standard"; na tela fica só "J&T"
+  if (/\bj\s*&\s*t\b|\bj\s*and\s*t\b/i.test(tudo)) return 'J&T';
   if (/\bazul\b/i.test(ps[0])) { const rest = ps.slice(1).join(' '), sv = /e-?commerce/i.test(rest) ? 'e-commerce' : /express/i.test(rest) ? 'Express' : rest; return sv ? 'Azul · ' + sv : 'Azul'; }
   // resto: tira repetição e deixa em letras normais quando vem tudo em MAIÚSCULAS
   const bonito = x => x === x.toUpperCase() && /[A-Z]{4}/.test(x) ? x.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()).replace(/\b(Pac|Sedex)\b/g, m => m.toUpperCase()) : x;
@@ -3910,7 +3912,7 @@ function servicoEnvio(t, cliente) {
   const c = transpCurta(t, cliente); if (!c) return { tag: '', cor: '' };
   const tag = c.includes(' · ') ? c.split(' · ').slice(1).join(' · ') : '';
   // cor do card = cor da transportadora (a mesma usada no Bling): Azul, PAC, SEDEX, Rodonaves, Latam Cargo, Braspress
-  const cor = /mercado/i.test(c) ? 't-ml' : /shopee/i.test(c) ? 't-shopee' : /loggi/i.test(c) ? 't-loggi' : /azul/i.test(c) ? 't-azul' : /braspress/i.test(c) ? 't-braspress' : /rodonaves/i.test(c) ? 't-rodonaves' : /latam/i.test(c) ? 't-latam'
+  const cor = /mercado/i.test(c) ? 't-ml' : /shopee/i.test(c) ? 't-shopee' : /loggi/i.test(c) ? 't-loggi' : /^j&t/i.test(c) ? 't-jt' : /azul/i.test(c) ? 't-azul' : /braspress/i.test(c) ? 't-braspress' : /rodonaves/i.test(c) ? 't-rodonaves' : /latam/i.test(c) ? 't-latam'
     : /sedex/i.test(c) ? 't-sedex' : /\bpac\b/i.test(c) ? 't-pac' : /express|flex|expresso|same ?day|full/i.test(c) ? 'rapido' : 'normal';
   return { tag: tag || (cor.startsWith('t-') ? grupoTransp(t, cliente) : ''), cor };
 }
