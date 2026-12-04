@@ -1878,17 +1878,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
     return [...por.values()];
   }
-  // pedidos de cada marco: ainda não conferidos (a separar e separados esperando a bancada) e conferidos desde o limite anterior
-  // (já estão prontos: falta pedir a coleta ou levar no ponto). Uma consulta só, para não pesar no cron.
+  // pedidos de cada marco: só os ainda não conferidos (a separar e separados esperando a bancada); conferido não entra (Eduardo, 04/12/2026:
+  // pedido já feito não avisa; sem nenhum pendente, nada de alarme). Uma consulta só, para não pesar no cron.
   async function pedidosDaColeta(tab, marcos) {
     const out = new Map(marcos.map(m => [m.chave, []])); if (!marcos.length) return out;
     const rs = await q(`select numero, numero_loja, cliente, transportadora, conferido_em from separacoes where not saiu_sem_wms
-        and ((conferido_em is null and not fora_da_lista and (status <> 'SEPARADO' or separado_em > now() - interval '30 days')) or conferido_em >= $1)`,
-      [new Date(Math.min(...marcos.map(m => m.desde))).toISOString()]);
+        and conferido_em is null and not fora_da_lista and (status <> 'SEPARADO' or separado_em > now() - interval '30 days')`);
     for (const r of rs) {
       const t = transpMarket(r.transportadora, r.numero_loja), g = grupoDaColeta(tab, grupoTransp(t, r.cliente)); if (!g) continue;
-      const conf = r.conferido_em ? new Date(r.conferido_em).getTime() : 0;
-      for (const m of marcos) if (m.grupo === g.nome && (!conf || (conf >= m.desde && conf < m.em))) out.get(m.chave).push({ transportadora: t, cliente: r.cliente, conferido: !!conf });
+      for (const m of marcos) if (m.grupo === g.nome) out.get(m.chave).push({ transportadora: t, cliente: r.cliente, conferido: false });
     }
     return out;
   }

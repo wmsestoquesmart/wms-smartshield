@@ -2521,22 +2521,22 @@ await t('aviso do horário de coleta: 30 e 10 min antes (Braspress na abertura e
   const de = (ms, tok) => ms.filter(x => x.token.startsWith(tok));
   // 9h25: nenhum marco ainda (nem lê os pedidos)
   let x = await rodar('2026-12-04T12:25:00Z'); assert.equal(x.r.marcos, 0); assert.equal(x.m.length, 0);
-  // 9h31: 30 min antes das 10h. Z1 falta conferir, Z2 conferido hoje antes das 10h (falta pedir a coleta); Z4 de ontem e Z5 (saiu por fora) não contam
+  // 9h31: 30 min antes das 10h. Só Z1 falta conferir; Z2 e Z3 já conferidos NÃO contam (pedido feito não avisa, 04/12/2026); Z4 de ontem e Z5 (saiu por fora) não contam
   x = await rodar('2026-12-04T12:31:00Z');
   assert.equal(x.m.length, 1, 'só o celular do admin: o operador não vê a Zeta e o outro desligou o aviso: ' + JSON.stringify(x.m.map(m => m.token)));
   let m = x.m[0]; assert.equal(m.token, 'COL-ADMIN-abcdefghijklmnop');
-  assert.equal(m.notification.title, 'Coleta Zeta Cargas às 10:00'); assert.equal(m.notification.body, 'Faltam 29 min · 2 pedidos (1 sem conferir)');
+  assert.equal(m.notification.title, 'Coleta Zeta Cargas às 10:00'); assert.equal(m.notification.body, 'Faltam 29 min · 1 pedido (1 sem conferir)');
   assert.equal(m.android.notification.channel_id, 'coleta', 'canal com som próprio'); assert.equal(m.android.notification.sound, 'coleta');
   assert.equal(m.android.notification.default_vibrate_timings, false); assert.equal(m.android.ttl, '1740s', 'não chega depois do limite');
   assert.deepEqual([m.data.tipo, m.data.chave, m.data.tela], ['coleta', '2026-12-04|Coleta Zeta|10:00|30', 'separar']); assert.equal(m.android.notification.tag, 'coleta|2026-12-04|Coleta Zeta|10:00|30');
   // 2 min depois: o mesmo marco não repete
   x = await rodar('2026-12-04T12:33:00Z'); assert.equal(x.m.length, 0, 'uma vez só por marco');
   // 9h52: 10 min antes
-  x = await rodar('2026-12-04T12:52:00Z'); assert.equal(x.m.length, 1); assert.equal(x.m[0].notification.body, 'Faltam 8 min · 2 pedidos (1 sem conferir)');
+  x = await rodar('2026-12-04T12:52:00Z'); assert.equal(x.m.length, 1); assert.equal(x.m[0].notification.body, 'Faltam 8 min · 1 pedido (1 sem conferir)');
   assert.equal(x.m[0].data.chave, '2026-12-04|Coleta Zeta|10:00|10');
   // a tela pergunta com contar: o aviso de agora, só com os pedidos que a pessoa vê
   AG = '2026-12-04T12:53:00Z'; const al = ok(await api('coletaHoje', { contar: true }, adm.sessao)).alertas;
-  assert.deepEqual(al.map(a => [a.chave, a.total, a.semConferir, a.titulo]), [['2026-12-04|Coleta Zeta|10:00|10', 2, 1, 'Coleta Zeta Cargas às 10:00']]);
+  assert.deepEqual(al.map(a => [a.chave, a.total, a.semConferir, a.titulo]), [['2026-12-04|Coleta Zeta|10:00|10', 1, 1, 'Coleta Zeta Cargas às 10:00']]);
   assert.deepEqual(ok(await api('coletaHoje', { contar: true }, op.sessao)).alertas, [], 'o operador não vê a Zeta');
   // 13h31: a Braspress de teste (Omega) abre: "já pode pedir a coleta"; operador (só Omega) e admin recebem
   x = await rodar('2026-12-04T16:31:00Z');
@@ -2546,7 +2546,7 @@ await t('aviso do horário de coleta: 30 e 10 min antes (Braspress na abertura e
   // Na conta das 14h30: Z1 (falta conferir) e Z3 (conferido às 11h, depois da coleta das 10h); Z2 foi na coleta das 10h
   x = await rodar('2026-12-04T17:21:00Z');
   assert.equal(x.m.length, 1, JSON.stringify(x.m.map(y => y.notification))); assert.equal(x.m[0].data.chave, '2026-12-04|Coleta Zeta|14:30|10');
-  assert.equal(x.m[0].notification.body, 'Faltam 9 min · 2 pedidos (1 sem conferir)');
+  assert.equal(x.m[0].notification.body, 'Faltam 9 min · 1 pedido (1 sem conferir)');
   assert.ok(!JSON.parse(await cfg('COLETA_AVISO')).chaves.includes('2026-12-04|Coleta Zeta|14:30|30'));
   // sábado 9h31: nenhum pedido dessa coleta (Z1 conferido na sexta às 14h, foi na coleta das 14h30): não avisa, mas o marco fica feito
   await sql`update separacoes set status='SEPARADO', separado_em='2026-12-04T17:00:00Z', conferido_em='2026-12-04T17:00:00Z' where pedido_id='COL-Z1'`;
@@ -2555,8 +2555,8 @@ await t('aviso do horário de coleta: 30 e 10 min antes (Braspress na abertura e
   // o celular religou o aviso: volta a receber
   ok(await api('registrarDispositivo', { token: 'COL-SEMCOLETA-abcdefghijkl', coleta: true }, adm.sessao));
   assert.equal((await sql`select coleta from dispositivos where token='COL-SEMCOLETA-abcdefghijkl'`)[0].coleta, true);
-  // Z1 conferido na sexta às 15h (depois do último limite, 14h30): a caixa pronta vai na 1ª coleta do próximo dia (sábado 10h)
-  await sql`update separacoes set conferido_em='2026-12-04T18:00:00Z' where pedido_id='COL-Z1'`;
+  // pedido já conferido não avisa; Z1 volta a faltar conferir para testar o Google fora do ar
+  await sql`update separacoes set status='ABERTO', separado_em=null, conferido_em=null where pedido_id='COL-Z1'`;
   // 9h51 com o Google fora do ar: nada sai e o marco não fica como feito (o cron seguinte tenta de novo)
   B.fcmFora = true;
   x = await rodar('2026-12-05T12:51:00Z'); assert.equal(x.m.length, 0); assert.ok(x.r.erro, JSON.stringify(x.r));
@@ -2564,7 +2564,7 @@ await t('aviso do horário de coleta: 30 e 10 min antes (Braspress na abertura e
   // 9h59m30: voltou. Manda, e a notificação vale só os 30 s que faltam para o limite
   B.fcmFora = false;
   x = await rodar('2026-12-05T12:59:30Z'); assert.deepEqual(x.m.map(y => y.token.slice(0, 8)).sort(), ['COL-ADMI', 'COL-SEMC']);
-  assert.equal(x.m[0].notification.body, 'Faltam 1 min · 1 pedido (conferido)'); assert.equal(x.m[0].android.ttl, '30s', 'não chega depois do limite');
+  assert.equal(x.m[0].notification.body, 'Faltam 1 min · 1 pedido (1 sem conferir)'); assert.equal(x.m[0].android.ttl, '30s', 'não chega depois do limite');
   assert.ok(JSON.parse(await cfg('COLETA_AVISO')).chaves.includes('2026-12-05|Coleta Zeta|10:00|10'));
   // domingo: nenhum marco
   x = await rodar('2026-12-06T12:31:00Z'); assert.equal(x.r.marcos, 0);
