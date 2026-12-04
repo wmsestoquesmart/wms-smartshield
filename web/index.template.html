@@ -5928,7 +5928,7 @@ async function endOnde(box) {
 // ocupação dos níveis; a entrada e as bancadas ficam embaixo, como na rota da separação. Tocar abre o painel com a
 // prateleira de frente (níveis empilhados, metades A/B no lado certo). "Ver em 3D" abre o 3D de antes.
 // Criar endereços e liberar sem estoque ficam em Ajustes (engrenagem): admin ou quem tem criarEnd/enderecos.
-const PL = { W: 34, H: 40, CORR: 26, GAP: 22, PAD: 16 }; // medidas do desenho (px), não do armazém
+const PL = { W: 34, H: 40, CORR: 26, GAP: 4, PAD: 16 }; // medidas do desenho (px), não do armazém. GAP pequeno: o LB de uma rua e o LA da seguinte ficam costas com costas (04/12/2026: com 22 parecia um corredor a mais)
 async function endMapa(box) {
   if (E.vista === '3d') carregar3d().catch(() => {});
   let l = E.lista;
