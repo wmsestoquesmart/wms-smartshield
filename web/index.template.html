@@ -1390,6 +1390,7 @@ html.trocando *,html.trocando *::before,html.trocando *::after{transition:none!i
 .btn.sp-faltou{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
 .sp-ft{display:inline-flex;align-items:center;gap:3px;margin-left:6px;color:var(--warn);font-weight:700;white-space:nowrap}.sp-ft svg{width:13px;height:13px}
 .pc-esp{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:var(--r-sm);color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);font-size:var(--fs-sm);min-width:0}.pc-esp svg{width:15px;height:15px;flex:none}.pc-esp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-junto{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:var(--r-sm);color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:var(--fs-sm);font-weight:600;min-width:0}.pc-junto svg{width:15px;height:15px;flex:none}
 dialog#ftdlg{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--card);color:var(--ink);padding:20px}
 dialog#ftdlg::backdrop{background:rgba(0,0,0,.6)}
 #ftdlg h2{margin:0 0 6px;font-size:var(--fs-xl);font-weight:600;letter-spacing:-.01em}#ftdlg label{margin:14px 0 6px}
@@ -4570,6 +4571,7 @@ async function telaSeparar(atualizar) {
       ${(ci => ci ? `<div class="pc-sub com-col"><span class="pc-cli">${esc(nomeCliente(p.cliente))}</span><span class="pc-col${ci.perto ? ' atr' : ''}" title="${esc(ci.titulo)}">${ic('clock')} ${esc(ci.txt)}</span></div>`
         : `<div class="pc-sub">${esc(nomeCliente(p.cliente))}</div>`)(coletaInfo(p))}
       <div class="pc-chips linha">${caixaChip(p.vendidos, '#' + p.numero)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}<span class="pc-chip">${plural(p.linhas, 'item', 'itens')}</span>${p.atrasado ? `<span class="pc-chip atr" title="Atrasado: ${horasExpTxt(p.horas)} de expediente desde que entrou na separação">${ic('clock')} há ${horasExpTxt(p.horas)}</span>` : ''}</div>
+      ${p.junto && p.junto.length ? `<div class="pc-junto" title="Mesmo cliente: na conferência a tela pergunta se vão na mesma caixa">${ic('caixa')}<span>Vai junto com ${p.junto.map(j => '#' + esc(j.numero)).join(', ')}${p.coletaDoJunto ? ` · coleta do #${esc(p.coletaDoJunto)}` : ''}</span></div>` : ''}
       ${p.esperando ? `<div class="pc-esp" title="Faltou na prateleira">${ic('clock')}<span><b>Esperando produto</b> · faltou ${esc((p.faltando || []).join(', '))}</span></div>` : ''}
       ${!and && deOutraPessoa(p) ? `<div class="pc-info"><span>${ic('clock')} ${esc(p.abertoPor)} abriu ${p.abertoMin ? `há ${p.abertoMin} min` : 'agora há pouco'}</span></div>` : ''}
       ${and ? `<div class="pc-info"><span>${esc(p.usuario)}</span><span><b>${p.feitas}</b> de ${plural(p.linhas, 'item', 'itens')}</span></div><div class="pc-barra"><i style="width:${pct(p)}%"></i></div>` : ''}

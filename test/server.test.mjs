@@ -1033,6 +1033,15 @@ await t('horários de coleta: próxima coleta por transportadora, "passou das", 
   assert.match((await api('salvarConfig', { coletas: [{ nome: 'B', fams: ['Braspress'], horarios: [{ abre: '15:00', ate: '14:15' }] }] }, adm.sessao)).erro, /abre às" tem que ser antes/);
   assert.match((await api('salvarConfig', { coletas: [] }, op.sessao)).erro, /administrador|Só administradores/);
   const c2 = ok(await api('salvarConfig', { coletas: null }, adm.sessao)); assert.equal(c2.coletasMudou, false); assert.equal(c2.coletas[1].horarios[1].ate, '14:30');
+  // mesmo cliente (mesmo CNPJ), ex.: a máquina com o frete (Azul) e os acessórios sem horário: ficam juntos, com a coleta de quem tem o frete
+  await sql`update separacoes set cliente_doc = pedido_id where pedido_id = any(${Object.keys(TR)})`;
+  await sql`update separacoes set cliente_doc = '34761096000122' where pedido_id in ('604', '605')`;
+  await sql`update separacoes set cliente_doc = '' where pedido_id = '602'`;
+  AG = '2026-12-04T12:45:00Z'; l = await meus(); m = por(l);
+  assert.deepEqual([m[604].coleta.hora, m[604].coletaDoJunto], ['10:30', m[605].numero], 'sem horário pega a coleta do pedido com frete');
+  assert.deepEqual(m[604].junto.map(j => j.numero), [m[605].numero]); assert.deepEqual(m[605].junto.map(j => j.numero), [m[604].numero]);
+  assert.equal(m[601].junto, undefined, 'cliente diferente não junta');
+  const ids = l.filter(p => p.id !== '607').map(p => p.id); assert.equal(Math.abs(ids.indexOf('604') - ids.indexOf('605')), 1, 'lado a lado na lista');
   for (const id of Object.keys(TR)) delete B.pedidos[id]; await sql`delete from separacoes where pedido_id = any(${Object.keys(TR)})`;
 });
 await t('abrir pedido ou lote só para olhar não prende; a 1ª linha separada passa para o nome de quem separa', async () => {

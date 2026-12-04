@@ -1971,7 +1971,25 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     // Sem horário vem depois dos que têm coleta hoje e antes dos que só têm coleta em outro dia. Os separados ficam como estavam.
     const fimHoje = Math.floor((agoraMs - OFF_BR) / DIA_MS) * DIA_MS + DIA_MS + OFF_BR;
     const chaveCol = p => p.coleta ? Date.parse(p.coleta.em) : fimHoje;
-    pedidos.sort((a, b) => { const sa = a.status === 'SEPARADO' ? 1 : 0, sb = b.status === 'SEPARADO' ? 1 : 0; return sa - sb || (sa ? 0 : chaveCol(a) - chaveCol(b)); });
+    // Pedidos do mesmo cliente ainda não conferidos (mesmo CPF/CNPJ; ex.: a máquina com o frete e os acessórios sem transportadora)
+    // vão na mesma caixa: ficam lado a lado na lista, com a coleta do pedido que tem o frete, e cada um diz com quem vai junto.
+    // Shopee e Mercado Livre nunca juntam (cada um sai com a etiqueta dele).
+    const grupoDe = new Map(), ordem = new Map(pedidos.map((p, i) => [p, i]));
+    pedidos.forEach((p, i) => { const r = rs[i], doc = String(r.cliente_doc || '');
+      if (!doc || p.conferidoEm || r.fora_da_lista || ehMarket(r)) return;
+      if (!grupoDe.has(doc)) grupoDe.set(doc, []); grupoDe.get(doc).push(p); });
+    for (const g of grupoDe.values()) {
+      if (g.length < 2) continue;
+      const comCol = g.filter(p => p.coleta).sort((a, b) => chaveCol(a) - chaveCol(b))[0];
+      const lider = Math.min(...g.map(p => ordem.get(p)));
+      for (const p of g) {
+        p.junto = g.filter(x => x !== p).map(x => ({ numero: x.numero, transportadora: x.transportadora }));
+        if (!p.coleta && comCol) { p.coleta = comCol.coleta; p.passou = p.passou || comCol.passou; p.coletaDoJunto = comCol.numero; }
+        ordem.set(p, lider + ordem.get(p) / 1e6); // fica colado no primeiro do grupo
+      }
+    }
+    pedidos.sort((a, b) => { const sa = a.status === 'SEPARADO' ? 1 : 0, sb = b.status === 'SEPARADO' ? 1 : 0;
+      return sa - sb || (sa ? 0 : chaveCol(a) - chaveCol(b)) || ordem.get(a) - ordem.get(b); });
     return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, limiteHoras: lim, expediente: true, bancadas: await estadoBancadas(), pendencias: await listaPendencias(), pedidos };
   }
   // Pedidos já separados (o banco guarda 18 meses): os dos últimos N dias (até 90), os mais novos primeiro, com quem separou
