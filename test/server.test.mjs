@@ -978,6 +978,63 @@ await t('atraso conta só horas de expediente (seg–sex 8h–19h, sábado 8h–
   assert.ok(a.pedidos.some(x => x.id === '592' && x.horas === 39)); assert.ok(!a.pedidos.some(x => x.id === '591'), 'atrasados: só quem passou do limite em horas de expediente');
   for (const id of [591, 592]) delete B.pedidos[id]; await sql`delete from separacoes where pedido_id in ('591','592')`;
 });
+await t('horários de coleta: próxima coleta por transportadora, "passou das", sábado só de manhã, ordem da lista e Ajustes', async () => {
+  // relógio parado (Brasília = UTC−3): sexta 04/12/2026
+  let AG = '2026-12-04T12:45:00Z'; // sexta 9h45
+  const wms4 = criarWms({ db, fetch: fakeFetch, sleep: async () => {}, urlFuncao: 'https://x.supabase.co/functions/v1/wms', agora: () => new Date(AG) });
+  const api4 = async (acao, dados) => (await (await tratar(wms4, new Request('https://x.supabase.co/functions/v1/wms', { method: 'POST', body: JSON.stringify({ acao, dados, sessao: op.sessao }) }))).json());
+  const it = [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }];
+  const TR = { 601: 'CORREIOS · PAC CONTRATO AG', 602: 'Shopee Xpress', 603: 'BRASPRESS TRANSPORTES URGENTES LTDA', 604: 'TRANSPORTADORA QUALQUER LTDA',
+    605: 'MELHOR ENVIO · Azul Cargo Express e-commerce', 606: 'RODONAVES TRANSPORTES E ENCOMENDAS LTDA', 607: 'CORREIOS · SEDEX' };
+  for (const id of Object.keys(TR)) B.pedidos[id] = { id: +id, numero: 1000 + +id, numeroLoja: '', data: '2026-12-04', contato: { nome: 'Loja Coleta ' + id }, situacao: { id: 6 }, itens: it };
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  for (const [id, tr] of Object.entries(TR)) await sql`update separacoes set transportadora=${tr}, criado_em='2026-12-04T10:00:00Z', status='ABERTO', separado_em=null, conferido_em=null where pedido_id=${id}`;
+  await sql`update separacoes set criado_em='2026-12-04T17:45:00Z' where pedido_id='607'`; // entrou às 14h45, depois do limite das 14h30
+  const meus = async () => ok(await api4('separacao', {})).pedidos.filter(p => TR[p.id]);
+  const por = l => Object.fromEntries(l.map(p => [p.id, p]));
+  // 9h45: cada um na coleta de hoje; Braspress com "abre às"; sem horário fica sem coleta e vai para depois
+  let l = await meus(), m = por(l);
+  assert.deepEqual([m[601].coleta.hora, m[605].coleta.hora, m[602].coleta.hora, m[603].coleta.hora, m[606].coleta.hora], ['10:00', '10:30', '11:00', '14:15', '14:30']);
+  assert.equal(m[603].coleta.abre, '13:30'); assert.equal(m[601].coleta.dia, '2026-12-04'); assert.equal(m[601].coleta.grupo, 'Correios'); assert.equal(m[605].coleta.grupo, 'Melhor Envio');
+  assert.equal(m[604].coleta, null, 'transportadora sem horário'); assert.ok(l.every(p => p.passou === null));
+  assert.equal(m[601].coleta.em, '2026-12-04T13:00:00.000Z', '10h de Brasília');
+  assert.deepEqual(l.filter(p => p.id !== '607').map(p => p.id), ['601', '605', '602', '603', '606', '604'], 'ordem da próxima coleta; sem horário no fim');
+  // 15h: o limite do dia passou sem conferir; a próxima é a de amanhã (sábado só os da manhã) ou a de segunda
+  AG = '2026-12-04T18:00:00Z'; l = await meus(); m = por(l);
+  assert.equal(m[605].coleta.hora, '16:00'); assert.equal(m[605].coleta.dia, '2026-12-04'); assert.equal(m[605].passou, '10:30');
+  assert.equal(m[601].passou, '14:30'); assert.deepEqual([m[601].coleta.dia, m[601].coleta.hora], ['2026-12-05', '10:00'], 'sábado: só o horário da manhã');
+  assert.deepEqual([m[602].coleta.dia, m[602].coleta.hora, m[602].passou], ['2026-12-05', '11:00', '11:00']);
+  assert.deepEqual([m[603].coleta.dia, m[603].coleta.hora, m[603].passou], ['2026-12-07', '14:15', '14:15'], 'Braspress não tem sábado: segunda');
+  assert.deepEqual([m[606].coleta.dia, m[606].passou], ['2026-12-07', '14:30']);
+  assert.deepEqual([m[607].coleta.dia, m[607].coleta.hora, m[607].passou], ['2026-12-05', '10:00', null], 'entrou depois do último limite: vai para o primeiro do próximo dia, sem "passou"');
+  assert.deepEqual(l.map(p => p.id), ['605', '604', '601', '607', '602', '603', '606'], 'coleta de hoje, depois sem horário, depois os dos próximos dias');
+  // separado esperando a bancada também tem coleta; conferido não
+  await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id='607'`;
+  assert.equal(por(await meus())[607].coleta.hora, '10:00');
+  await sql`update separacoes set conferido_em=now() where pedido_id='607'`;
+  assert.equal(por(await meus())[607].coleta, null, 'conferido não tem mais coleta');
+  // sábado 12h: Correios passou das 10h e vai para segunda; Braspress não tinha coleta no sábado (não "passou")
+  AG = '2026-12-05T15:00:00Z'; m = por(await meus());
+  assert.deepEqual([m[601].coleta.dia, m[601].coleta.hora, m[601].passou], ['2026-12-07', '10:00', '10:00']);
+  assert.equal(m[603].passou, null);
+  // domingo: nada passa; tudo para segunda
+  AG = '2026-12-06T15:00:00Z'; m = por(await meus());
+  assert.deepEqual([m[601].coleta.dia, m[601].passou, m[602].coleta.hora], ['2026-12-07', null, '11:00']);
+  // Ajustes da Separação: o admin troca os horários (salva na hora); horário inválido é recusado; só admin; null volta ao padrão
+  const c0 = ok(await api('config', {}, adm.sessao)); assert.equal(c0.coletasMudou, false); assert.equal(c0.coletas.length, 5);
+  const novo = JSON.parse(JSON.stringify(c0.coletas)); novo[1].horarios = [{ ate: '09:00', sab: true }]; novo[0].fams.push('Correios'); // Correios repetido: fica só no 1º grupo
+  const c1 = ok(await api('salvarConfig', { coletas: novo }, adm.sessao));
+  assert.equal(c1.coletasMudou, true); assert.ok(c1.coletas[0].fams.includes('Correios')); assert.ok(!c1.coletas[1].fams.includes('Correios'), 'transportadora só num grupo');
+  AG = '2026-12-04T12:45:00Z'; m = por(await meus());
+  assert.equal(m[601].coleta.hora, '11:00', 'Correios passou para o grupo "Levar no ponto"');
+  novo[0].fams.pop(); ok(await api('salvarConfig', { coletas: novo }, adm.sessao)); m = por(await meus());
+  assert.deepEqual([m[601].coleta.dia, m[601].coleta.hora, m[601].passou], ['2026-12-05', '09:00', '09:00'], 'novo horário vale na hora');
+  assert.match((await api('salvarConfig', { coletas: [{ nome: 'X', fams: ['Correios'], horarios: [{ ate: '25:00' }] }] }, adm.sessao)).erro, /Horário inválido em X/);
+  assert.match((await api('salvarConfig', { coletas: [{ nome: 'B', fams: ['Braspress'], horarios: [{ abre: '15:00', ate: '14:15' }] }] }, adm.sessao)).erro, /abre às" tem que ser antes/);
+  assert.match((await api('salvarConfig', { coletas: [] }, op.sessao)).erro, /administrador|Só administradores/);
+  const c2 = ok(await api('salvarConfig', { coletas: null }, adm.sessao)); assert.equal(c2.coletasMudou, false); assert.equal(c2.coletas[1].horarios[1].ate, '14:30');
+  for (const id of Object.keys(TR)) delete B.pedidos[id]; await sql`delete from separacoes where pedido_id = any(${Object.keys(TR)})`;
+});
 await t('abrir pedido ou lote só para olhar não prende; a 1ª linha separada passa para o nome de quem separa', async () => {
   const it = [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }];
   B.pedidos[593] = { id: 593, numero: 1093, numeroLoja: '', data: '2026-11-30', contato: { nome: 'Loja Olhada A' }, situacao: { id: 6 }, itens: it };
@@ -2409,6 +2466,104 @@ await t('saúde das integrações: Bling recusado e busca falhando viram aviso (
   const r4 = await cron(); assert.equal(r4.pulou, 'Bling não conectado'); assert.equal(r4.saude.problemas, 'me', JSON.stringify(r4));
   await sql`insert into config(chave, valor) values('BLING_REFRESH', ${refr}) on conflict (chave) do update set valor=excluded.valor`;
   await sql`delete from config where chave in ('ME_REFRESH', 'ME_FALHA', 'SAUDE_AVISO')`;
+});
+await t('aviso do horário de coleta: 30 e 10 min antes (Braspress na abertura e 15 min antes), uma vez por marco, só com pedido, transportadoras de cada um e celular que desligou', async () => {
+  const cron = async () => (await (await http('GET', '?action=cron&token=TOKEN-DO-CRON-0123456789')).json());
+  let AG = '2026-12-04T12:00:00Z'; RELOGIO.f = () => new Date(AG); // sexta 04/12/2026, 9h de Brasília
+  const syncAntes = await cfg('SEP_SYNC'), transpAntes = (await sql`select transportadoras from usuarios where id=${op.usuario.id}`)[0].transportadoras;
+  const permAntes = (await sql`select permissoes from usuarios where id=${op.usuario.id}`)[0].permissoes;
+  await sql`update usuarios set permissoes=${sql.json(OP_PERMS)} where id=${op.usuario.id}`;
+  // 1) os marcos do padrão (coletaHoje: a tela confere sozinha a cada minuto)
+  let h = ok(await api('coletaHoje', {}, adm.sessao)), mk = Object.fromEntries(h.marcos.map(m => [m.chave, m]));
+  assert.equal(mk['2026-12-04|Correios|10:00|30'].quando, '2026-12-04T12:30:00.000Z', '30 min antes das 10h'); assert.equal(mk['2026-12-04|Correios|10:00|30'].em, '2026-12-04T13:00:00.000Z');
+  assert.ok(mk['2026-12-04|Correios|10:00|10'] && mk['2026-12-04|Correios|14:30|30'] && mk['2026-12-04|Rodonaves|14:30|10']);
+  assert.equal(mk['2026-12-04|Braspress|14:15|abre'].quando, '2026-12-04T16:30:00.000Z', 'Braspress: às 13h30 (abre)');
+  assert.equal(mk['2026-12-04|Braspress|14:15|15'].quando, '2026-12-04T17:00:00.000Z', 'Braspress: às 14h (limite 14h15)');
+  assert.ok(!mk['2026-12-04|Braspress|14:15|30'], 'Braspress não tem o de 30 min');
+  await sql`update usuarios set transportadoras='["Braspress"]'::jsonb where id=${op.usuario.id}`;
+  assert.deepEqual([...new Set(ok(await api('coletaHoje', {}, op.sessao)).marcos.map(m => m.grupo))], ['Braspress'], 'cada um vê só as coletas das transportadoras dele');
+  AG = '2026-12-05T12:00:00Z'; h = ok(await api('coletaHoje', {}, adm.sessao)); // sábado: só os da manhã
+  assert.ok(h.marcos.some(m => m.chave === '2026-12-05|Correios|10:00|30')); assert.ok(!h.marcos.some(m => /14:30|Braspress|16:00/.test(m.chave)), 'sábado: só a manhã');
+  AG = '2026-12-06T12:00:00Z'; assert.equal(ok(await api('coletaHoje', {}, adm.sessao)).marcos.length, 0, 'domingo: nada');
+  // nome de grupo repetido (o aviso é guardado pelo nome): o segundo ganha um número
+  ok(await api('salvarConfig', { coletas: [{ nome: 'Novo grupo', fams: ['A1'], horarios: [{ ate: '10:00' }] }, { nome: 'novo grupo', fams: ['A2'], horarios: [{ ate: '11:00' }] }, { nome: 'Novo grupo', fams: ['A3'], horarios: [{ ate: '12:00' }] }] }, adm.sessao));
+  assert.deepEqual(JSON.parse(await cfg('COLETA_HORARIOS')).map(g => g.nome), ['Novo grupo', 'novo grupo 2', 'Novo grupo 3']);
+  // 2) horários de teste com transportadoras que só este teste usa (os pedidos dos outros testes não entram na conta)
+  ok(await api('salvarConfig', { coletas: [{ nome: 'Coleta Zeta', fams: ['Zeta Cargas'], horarios: [{ ate: '10:00', sab: true }, { ate: '14:30' }] },
+    { nome: 'Coleta Omega', fams: ['Omega Log'], horarios: [{ abre: '13:30', ate: '14:15' }] }] }, adm.sessao));
+  await sql`update usuarios set transportadoras='["Omega Log"]'::jsonb where id=${op.usuario.id}`;
+  const ped = (id, tr, extra = {}) => ({ pedido_id: id, numero: id.replace(/\D/g, ''), cliente: 'Loja ' + id, transportadora: tr, status: 'ABERTO', avisado: true, ...extra });
+  const linhas = [ped('COL-Z1', 'ZETA CARGAS'), ped('COL-Z2', 'ZETA CARGAS', { status: 'SEPARADO', separado_em: '2026-12-04T12:00:00Z', conferido_em: '2026-12-04T12:20:00Z' }),
+    ped('COL-Z3', 'ZETA CARGAS', { status: 'SEPARADO', separado_em: '2026-12-04T13:50:00Z', conferido_em: '2026-12-04T14:00:00Z' }),
+    ped('COL-Z4', 'ZETA CARGAS', { status: 'SEPARADO', separado_em: '2026-12-03T12:00:00Z', conferido_em: '2026-12-03T13:00:00Z' }),
+    ped('COL-Z5', 'ZETA CARGAS', { saiu_sem_wms: true }), ped('COL-O1', 'OMEGA LOG')];
+  for (const l of linhas) await sql`insert into separacoes ${sql(l)}`;
+  // Firebase e celulares: do admin (vê tudo), do operador (só Omega) e um do admin com o aviso de coleta desligado
+  const { generateKeyPairSync, createPublicKey } = await import('node:crypto');
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  B.fcmPublica = await crypto.subtle.importKey('spki', createPublicKey(privateKey).export({ type: 'spki', format: 'der' }), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  ok(await api('salvarConfig', { fcmConta: JSON.stringify({ type: 'service_account', project_id: 'wms-smart', client_email: 'fcm@wms-smart.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' }) }, adm.sessao));
+  ok(await api('registrarDispositivo', { token: 'COL-ADMIN-abcdefghijklmnop' }, adm.sessao));
+  ok(await api('registrarDispositivo', { token: 'COL-OPER-abcdefghijklmnopq' }, op.sessao));
+  ok(await api('registrarDispositivo', { token: 'COL-SEMCOLETA-abcdefghijkl', coleta: false }, adm.sessao));
+  assert.deepEqual((await sql`select token, coleta from dispositivos where token like 'COL-%' order by token`).map(r => [r.token.slice(0, 8), r.coleta]), [['COL-ADMI', true], ['COL-OPER', true], ['COL-SEMC', false]]);
+  await sql`delete from config where chave='COLETA_AVISO'`;
+  const rodar = async quando => { AG = quando; B.fcmColeta = []; await sql`update config set valor=${AG} where chave='SEP_SYNC'`; const r = await cron(); assert.ok(r.ok !== false, JSON.stringify(r)); return { r: r.coleta, m: (B.fcmColeta || []).filter(y => y.token.startsWith('COL-')) }; }; // só os celulares deste teste
+  const de = (ms, tok) => ms.filter(x => x.token.startsWith(tok));
+  // 9h25: nenhum marco ainda (nem lê os pedidos)
+  let x = await rodar('2026-12-04T12:25:00Z'); assert.equal(x.r.marcos, 0); assert.equal(x.m.length, 0);
+  // 9h31: 30 min antes das 10h. Z1 falta conferir, Z2 conferido hoje antes das 10h (falta pedir a coleta); Z4 de ontem e Z5 (saiu por fora) não contam
+  x = await rodar('2026-12-04T12:31:00Z');
+  assert.equal(x.m.length, 1, 'só o celular do admin: o operador não vê a Zeta e o outro desligou o aviso: ' + JSON.stringify(x.m.map(m => m.token)));
+  let m = x.m[0]; assert.equal(m.token, 'COL-ADMIN-abcdefghijklmnop');
+  assert.equal(m.notification.title, 'Coleta Zeta Cargas às 10:00'); assert.equal(m.notification.body, 'Faltam 29 min · 2 pedidos (1 sem conferir)');
+  assert.equal(m.android.notification.channel_id, 'coleta', 'canal com som próprio'); assert.equal(m.android.notification.sound, 'coleta');
+  assert.equal(m.android.notification.default_vibrate_timings, false); assert.equal(m.android.ttl, '1740s', 'não chega depois do limite');
+  assert.deepEqual([m.data.tipo, m.data.chave, m.data.tela], ['coleta', '2026-12-04|Coleta Zeta|10:00|30', 'separar']); assert.equal(m.android.notification.tag, 'coleta|2026-12-04|Coleta Zeta|10:00|30');
+  // 2 min depois: o mesmo marco não repete
+  x = await rodar('2026-12-04T12:33:00Z'); assert.equal(x.m.length, 0, 'uma vez só por marco');
+  // 9h52: 10 min antes
+  x = await rodar('2026-12-04T12:52:00Z'); assert.equal(x.m.length, 1); assert.equal(x.m[0].notification.body, 'Faltam 8 min · 2 pedidos (1 sem conferir)');
+  assert.equal(x.m[0].data.chave, '2026-12-04|Coleta Zeta|10:00|10');
+  // a tela pergunta com contar: o aviso de agora, só com os pedidos que a pessoa vê
+  AG = '2026-12-04T12:53:00Z'; const al = ok(await api('coletaHoje', { contar: true }, adm.sessao)).alertas;
+  assert.deepEqual(al.map(a => [a.chave, a.total, a.semConferir, a.titulo]), [['2026-12-04|Coleta Zeta|10:00|10', 2, 1, 'Coleta Zeta Cargas às 10:00']]);
+  assert.deepEqual(ok(await api('coletaHoje', { contar: true }, op.sessao)).alertas, [], 'o operador não vê a Zeta');
+  // 13h31: a Braspress de teste (Omega) abre: "já pode pedir a coleta"; operador (só Omega) e admin recebem
+  x = await rodar('2026-12-04T16:31:00Z');
+  assert.deepEqual(x.m.map(y => y.token.slice(0, 8)).sort(), ['COL-ADMI', 'COL-OPER']);
+  assert.equal(de(x.m, 'COL-OPER')[0].notification.title, 'Já pode pedir a coleta da Omega Log'); assert.equal(de(x.m, 'COL-OPER')[0].notification.body, 'Pedir até as 14:15 · 1 pedido (1 sem conferir)');
+  // 14h21 (o agendamento parou entre 13h31 e 14h21): da Zeta 14h30 sai só o de 10 min (o de 30 não vem atrasado); a Omega já passou das 14h15: nada.
+  // Na conta das 14h30: Z1 (falta conferir) e Z3 (conferido às 11h, depois da coleta das 10h); Z2 foi na coleta das 10h
+  x = await rodar('2026-12-04T17:21:00Z');
+  assert.equal(x.m.length, 1, JSON.stringify(x.m.map(y => y.notification))); assert.equal(x.m[0].data.chave, '2026-12-04|Coleta Zeta|14:30|10');
+  assert.equal(x.m[0].notification.body, 'Faltam 9 min · 2 pedidos (1 sem conferir)');
+  assert.ok(!JSON.parse(await cfg('COLETA_AVISO')).chaves.includes('2026-12-04|Coleta Zeta|14:30|30'));
+  // sábado 9h31: nenhum pedido dessa coleta (Z1 conferido na sexta às 14h, foi na coleta das 14h30): não avisa, mas o marco fica feito
+  await sql`update separacoes set status='SEPARADO', separado_em='2026-12-04T17:00:00Z', conferido_em='2026-12-04T17:00:00Z' where pedido_id='COL-Z1'`;
+  x = await rodar('2026-12-05T12:31:00Z'); assert.equal(x.m.length, 0, 'sem pedido: não avisa'); assert.deepEqual(x.r.chaves, ['2026-12-05|Coleta Zeta|10:00|30']);
+  assert.equal(JSON.parse(await cfg('COLETA_AVISO')).dia, '2026-12-05', 'a lista de marcos feitos recomeça a cada dia');
+  // o celular religou o aviso: volta a receber
+  ok(await api('registrarDispositivo', { token: 'COL-SEMCOLETA-abcdefghijkl', coleta: true }, adm.sessao));
+  assert.equal((await sql`select coleta from dispositivos where token='COL-SEMCOLETA-abcdefghijkl'`)[0].coleta, true);
+  // Z1 conferido na sexta às 15h (depois do último limite, 14h30): a caixa pronta vai na 1ª coleta do próximo dia (sábado 10h)
+  await sql`update separacoes set conferido_em='2026-12-04T18:00:00Z' where pedido_id='COL-Z1'`;
+  // 9h51 com o Google fora do ar: nada sai e o marco não fica como feito (o cron seguinte tenta de novo)
+  B.fcmFora = true;
+  x = await rodar('2026-12-05T12:51:00Z'); assert.equal(x.m.length, 0); assert.ok(x.r.erro, JSON.stringify(x.r));
+  assert.ok(!JSON.parse(await cfg('COLETA_AVISO')).chaves.includes('2026-12-05|Coleta Zeta|10:00|10'), 'falhou: tenta de novo');
+  // 9h59m30: voltou. Manda, e a notificação vale só os 30 s que faltam para o limite
+  B.fcmFora = false;
+  x = await rodar('2026-12-05T12:59:30Z'); assert.deepEqual(x.m.map(y => y.token.slice(0, 8)).sort(), ['COL-ADMI', 'COL-SEMC']);
+  assert.equal(x.m[0].notification.body, 'Faltam 1 min · 1 pedido (conferido)'); assert.equal(x.m[0].android.ttl, '30s', 'não chega depois do limite');
+  assert.ok(JSON.parse(await cfg('COLETA_AVISO')).chaves.includes('2026-12-05|Coleta Zeta|10:00|10'));
+  // domingo: nenhum marco
+  x = await rodar('2026-12-06T12:31:00Z'); assert.equal(x.r.marcos, 0);
+  RELOGIO.f = null;
+  await sql`delete from separacoes where pedido_id like 'COL-%'`; await sql`delete from dispositivos where token like 'COL-%'`;
+  await sql`update usuarios set transportadoras=${transpAntes === null ? null : sql.json(transpAntes)}, permissoes=${permAntes === null ? null : sql.json(permAntes)} where id=${op.usuario.id}`;
+  await sql`update config set valor=${syncAntes || ''} where chave='SEP_SYNC'`; await sql`delete from config where chave='COLETA_AVISO'`;
+  ok(await api('salvarConfig', { coletas: null, fcmDesligar: true }, adm.sessao));
 });
 await t('produto novo no Bling: o pedido que traz ele busca o cadastro na hora (chega desligado)', async () => {
   const cron = async () => (await (await http('GET', '?action=cron&token=TOKEN-DO-CRON-0123456789')).json());

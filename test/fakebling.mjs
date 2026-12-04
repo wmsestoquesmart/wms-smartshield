@@ -53,8 +53,11 @@ export async function fakeFetch(url, opt = {}) {
   if (url.startsWith('https://fcm.googleapis.com/v1/projects/')) {
     if (!(h.Authorization || '').startsWith('Bearer FCM-AT-')) return R(401, { error: { status: 'UNAUTHENTICATED' } });
     const m = JSON.parse(opt.body).message;
+    if (B.fcmFora) return R(503, { error: { code: 503, status: 'UNAVAILABLE', message: 'The service is currently unavailable.' } }); // Google fora do ar
     if (m.token.startsWith('MORTO')) return R(404, { error: { code: 404, status: 'NOT_FOUND', message: 'Requested entity was not found.' } });
-    (B.fcm = B.fcm || []).push({ projeto: url.split('/')[5], ...m });
+    // aviso do horário de coleta à parte: o cron dos outros testes roda no relógio de verdade e pode cair num marco
+    if (m.data && m.data.tipo === 'coleta') (B.fcmColeta = B.fcmColeta || []).push({ projeto: url.split('/')[5], ...m });
+    else (B.fcm = B.fcm || []).push({ projeto: url.split('/')[5], ...m });
     return R(200, { name: 'projects/x/messages/1' });
   }
   // Melhor Envio (simulado): pedido 504 (nota CHAVE, destinatário CPF 12345678909) tem etiqueta comprada e não gerada

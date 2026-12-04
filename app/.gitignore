@@ -5,3 +5,5 @@ assets/
 *.apk
 # chave de servidor do Firebase: nunca no repositório (vai colada no WMS)
 *firebase-adminsdk*.json
+# o build do APK (GitHub Actions) resolve as versões pelo package.json; um lock gerado num PC mudaria isso sem ninguém decidir
+package-lock.json

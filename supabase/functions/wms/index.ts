@@ -245,6 +245,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       celulares: (await q('select count(*)::int n from dispositivos'))[0].n,
       ultimaBuscaPedidos: (await cfgGet('SEP_SYNC')) || '',
       saude: await saudeIntegracoes(),
+      coletas: await coletasCfg(), coletasMudou: !!(await cfgGet('COLETA_HORARIOS')), // horários de coleta (Ajustes da Separação)
     });
   }
   async function salvarConfig(d) {
@@ -257,6 +258,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.planilhaMaqUrl !== undefined) await cfgSet('PLANILHA_MAQ_URL', String(d.planilhaMaqUrl).trim());
     if (d.planilhaMaqToken) await cfgSet('PLANILHA_MAQ_TOKEN', String(d.planilhaMaqToken).trim());
     if (d.imprimirDanfe !== undefined) await cfgSet('IMPRIMIR_DANFE', d.imprimirDanfe ? '1' : '0');
+    // horários de coleta (Ajustes da Separação): null volta ao padrão de 04/12/2026
+    if (d.coletas !== undefined) await cfgSet('COLETA_HORARIOS', d.coletas === null ? '' : JSON.stringify(coletasValidas(d.coletas)));
     if (d.meClientId !== undefined) await cfgSet('ME_CLIENT_ID', String(d.meClientId).trim());
     if (d.meClientSecret) await cfgSet('ME_CLIENT_SECRET', String(d.meClientSecret).trim());
     // token pessoal (Melhor Envio › Integrações › Permissões de acesso › Gerar novo token): não renova, vale até a data que o painel mostrar
@@ -1777,6 +1780,173 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const b = new Date(ms - 3 * 3600e3), j = EXPEDIENTE[b.getUTCDay()], h = b.getUTCHours() + b.getUTCMinutes() / 60;
     return !!j && h >= j[0] && h < j[1];
   }
+  // ------------------------------------------------------------- horários de coleta (04/12/2026, decisão 0024)
+  // Até que horas o pedido precisa estar conferido para sair na coleta de cada transportadora (horário de Brasília).
+  // Cada grupo junta famílias de transportadora (as mesmas do filtro da Separação, grupoTransp) e tem os horários do dia:
+  // seg–sex valem todos; no sábado só os marcados (sab); domingo nenhum; feriado conta como dia normal (como o atraso, decisão 0020).
+  // "abre" (Braspress): a coleta só pode ser pedida a partir dessa hora; o limite é "ate".
+  // Guardado em config COLETA_HORARIOS (JSON); vazio = o padrão abaixo (passado pelo Eduardo em 04/12/2026).
+  const COLETAS_PADRAO = [
+    { nome: 'Levar no ponto', fams: ['Shopee', 'Mercado Livre', 'J&T', 'Loggi'], horarios: [{ ate: '11:00', sab: true }] },
+    { nome: 'Correios', fams: ['Correios'], horarios: [{ ate: '10:00', sab: true }, { ate: '14:30', sab: false }] },
+    { nome: 'Melhor Envio', fams: ['Azul', 'Latam', 'Jadlog', 'Melhor Envio'], horarios: [{ ate: '10:30', sab: true }, { ate: '16:00', sab: false }] },
+    { nome: 'Braspress', fams: ['Braspress'], horarios: [{ abre: '13:30', ate: '14:15', sab: false }] },
+    { nome: 'Rodonaves', fams: ['Rodonaves'], horarios: [{ ate: '14:30', sab: false }] },
+  ];
+  const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const normTransp = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  // confere e arruma a tabela que veio da tela (nome, transportadoras sem repetir entre grupos, horários HH:MM em ordem)
+  function coletasValidas(v) {
+    if (!Array.isArray(v)) erro('Horários de coleta inválidos.');
+    const vistas = new Set(), nomes = new Set();
+    return v.slice(0, 20).map(g => {
+      g = g || {};
+      // nome único (o aviso de cada coleta é guardado pelo nome do grupo): repetido ganha " 2", " 3"…
+      const base = String(g.nome || '').trim().slice(0, 40) || 'Grupo'; let nome = base;
+      for (let n = 2; nomes.has(normTransp(nome)); n++) nome = `${base.slice(0, 36).trim()} ${n}`;
+      nomes.add(normTransp(nome));
+      const fams = [...new Set((Array.isArray(g.fams) ? g.fams : []).map(x => String(x || '').trim().slice(0, 60)).filter(Boolean))]
+        .filter(f => { const k = normTransp(f); if (vistas.has(k)) return false; vistas.add(k); return true; }).slice(0, 20);
+      const horarios = (Array.isArray(g.horarios) ? g.horarios : []).slice(0, 6).map(h => {
+        const ate = String((h && h.ate) || '').trim(), abre = String((h && h.abre) || '').trim();
+        if (!HHMM.test(ate)) erro(`Horário inválido em ${nome}: use horas e minutos, por exemplo 14:30.`);
+        if (abre && !HHMM.test(abre)) erro(`"Abre às" inválido em ${nome}: use horas e minutos, por exemplo 13:30.`);
+        if (abre && abre >= ate) erro(`Em ${nome}, "abre às" tem que ser antes do limite (${ate}).`);
+        return { ...(abre ? { abre } : {}), ate, sab: !!(h && h.sab) };
+      }).sort((a, b) => a.ate.localeCompare(b.ate));
+      return { nome, fams, horarios };
+    });
+  }
+  async function coletasCfg() {
+    try { const v = JSON.parse((await cfgGet('COLETA_HORARIOS')) || 'null'); return Array.isArray(v) ? coletasValidas(v) : COLETAS_PADRAO; }
+    catch (e) { return COLETAS_PADRAO; } // guardado com defeito: vale o padrão
+  }
+  // grupo da família da transportadora: nome igual ou como palavra inteira ("Rodonaves Transportes…" cai em "Rodonaves")
+  function grupoDaColeta(tab, fam) {
+    const g = normTransp(fam); if (!g || g === 'sem transportadora') return null;
+    return tab.find(x => x.horarios.length && x.fams.some(f => { const k = normTransp(f); return k && (g === k || (' ' + g + ' ').includes(' ' + k + ' ')); })) || null;
+  }
+  const OFF_BR = 3 * 3600e3, DIA_MS = 864e5; // Brasília = UTC−3 o ano todo
+  const minutosDe = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+  const hhmmDe = ms => new Date(ms - OFF_BR).toISOString().slice(11, 16);
+  // limites de um dia (diaBr = meia-noite de Brasília "como UTC"): seg–sex todos, sábado só os marcados, domingo nenhum
+  function limitesDoDia(g, diaBr) {
+    const dow = new Date(diaBr).getUTCDay(); if (dow === 0) return [];
+    return g.horarios.filter(h => dow <= 5 || h.sab).map(h => ({ em: diaBr + minutosDe(h.ate) * 60e3 + OFF_BR, abre: h.abre ? diaBr + minutosDe(h.abre) * 60e3 + OFF_BR : null }));
+  }
+  // Próxima coleta do pedido: o próximo limite depois de agora (hoje ou no próximo dia com horário). Quem entra depois do
+  // último limite do dia vai para o primeiro do próximo dia útil. passou = o último limite de HOJE que já passou depois que
+  // o pedido entrou na separação (ele não foi conferido a tempo).
+  function coletaDe(tab, fam, criadoEm, agoraMs) {
+    const g = grupoDaColeta(tab, fam); if (!g) return { coleta: null, passou: null };
+    const hojeBr = Math.floor((agoraMs - OFF_BR) / DIA_MS) * DIA_MS;
+    let c = null;
+    for (let i = 0; i < 8 && !c; i++) c = limitesDoDia(g, hojeBr + i * DIA_MS).find(x => x.em > agoraMs) || null;
+    const cri = criadoEm ? new Date(criadoEm).getTime() : 0;
+    const perdeu = limitesDoDia(g, hojeBr).filter(x => x.em <= agoraMs && x.em > cri).pop();
+    return { coleta: c && { em: new Date(c.em).toISOString(), hora: hhmmDe(c.em), abre: c.abre ? hhmmDe(c.abre) : null, dia: new Date(c.em - OFF_BR).toISOString().slice(0, 10), grupo: g.nome },
+      passou: perdeu ? hhmmDe(perdeu.em) : null };
+  }
+  // ---- aviso da coleta (04/12/2026, decisão 0025): alarme no celular e na tela antes de cada limite de HOJE.
+  // Marcos: 30 e 10 min antes do limite; horário com "abre às" (Braspress): na abertura e 15 min antes do limite (13:30 e 14:00).
+  // Cada marco vale do seu horário até o limite: o cron (a cada 2 min) manda o marco mais recente de cada grupo que ainda não
+  // mandou (se o agendamento parou e perdeu o de 30 min, manda só o de 10). Chaves já mandadas hoje: config COLETA_AVISO.
+  const COLETA_ANTES = [30, 10], COLETA_ANTES_JANELA = 15;
+  function marcosColeta(tab, agoraMs) {
+    const hojeBr = Math.floor((agoraMs - OFF_BR) / DIA_MS) * DIA_MS, dia = new Date(hojeBr).toISOString().slice(0, 10), out = [];
+    for (const g of tab) {
+      const lims = limitesDoDia(g, hojeBr);
+      lims.forEach((l, i) => {
+        const hora = hhmmDe(l.em), abre = l.abre ? hhmmDe(l.abre) : null;
+        // pedidos desta coleta: os que faltam conferir e os conferidos depois do limite anterior do grupo. No 1º horário do dia,
+        // o anterior é o último limite do dia anterior com horário (conferido na sexta depois das 14:30 sai no sábado ou na
+        // segunda de manhã); sem nenhum nos 7 dias antes, desde a meia-noite.
+        let desde = i ? lims[i - 1].em : 0;
+        for (let k = 1; !desde && k <= 7; k++) { const ant = limitesDoDia(g, hojeBr - k * DIA_MS); if (ant.length) desde = ant[ant.length - 1].em; }
+        if (!desde) desde = hojeBr + OFF_BR;
+        const ms = l.abre ? [['abre', l.abre], [String(COLETA_ANTES_JANELA), l.em - COLETA_ANTES_JANELA * 60e3]] : COLETA_ANTES.map(m => [String(m), l.em - m * 60e3]);
+        for (const [tipo, quando] of ms) if (quando < l.em) out.push({ chave: `${dia}|${g.nome}|${hora}|${tipo}`, grupo: g.nome, hora, abre, tipo, quando, em: l.em, desde, dia });
+      });
+    }
+    return out.sort((a, b) => a.quando - b.quando);
+  }
+  // o marco de agora de cada grupo: o mais recente que já chegou, do limite mais próximo que ainda não passou
+  function marcosAgora(tab, agoraMs) {
+    const por = new Map();
+    for (const m of marcosColeta(tab, agoraMs)) {
+      if (m.quando > agoraMs || m.em <= agoraMs) continue;
+      const x = por.get(m.grupo);
+      if (!x || m.em < x.em || (m.em === x.em && m.quando > x.quando)) por.set(m.grupo, m);
+    }
+    return [...por.values()];
+  }
+  // pedidos de cada marco: ainda não conferidos (a separar e separados esperando a bancada) e conferidos desde o limite anterior
+  // (já estão prontos: falta pedir a coleta ou levar no ponto). Uma consulta só, para não pesar no cron.
+  async function pedidosDaColeta(tab, marcos) {
+    const out = new Map(marcos.map(m => [m.chave, []])); if (!marcos.length) return out;
+    const rs = await q(`select numero, numero_loja, cliente, transportadora, conferido_em from separacoes where not saiu_sem_wms
+        and ((conferido_em is null and not fora_da_lista and (status <> 'SEPARADO' or separado_em > now() - interval '30 days')) or conferido_em >= $1)`,
+      [new Date(Math.min(...marcos.map(m => m.desde))).toISOString()]);
+    for (const r of rs) {
+      const t = transpMarket(r.transportadora, r.numero_loja), g = grupoDaColeta(tab, grupoTransp(t, r.cliente)); if (!g) continue;
+      const conf = r.conferido_em ? new Date(r.conferido_em).getTime() : 0;
+      for (const m of marcos) if (m.grupo === g.nome && (!conf || (conf >= m.desde && conf < m.em))) out.get(m.chave).push({ transportadora: t, cliente: r.cliente, conferido: !!conf });
+    }
+    return out;
+  }
+  // "Coleta Correios às 14:30" / "Faltam 30 min · 5 pedidos (3 sem conferir)"; Braspress na abertura: "Já pode pedir a coleta da Braspress"
+  function msgColeta(m, ps, agoraMs) {
+    const fs = [...new Set(ps.map(p => grupoTransp(p.transportadora, p.cliente)))], quem = fs.length > 1 ? fs.slice(0, -1).join(', ') + ' e ' + fs[fs.length - 1] : fs[0];
+    const sem = ps.filter(p => !p.conferido).length, min = Math.max(1, Math.round((m.em - agoraMs) / 60000));
+    const qtd = plural(ps.length, 'pedido', 'pedidos') + (sem ? ` (${sem} sem conferir)` : ps.length > 1 ? ' (todos conferidos)' : ' (conferido)');
+    return { titulo: m.tipo === 'abre' ? `Já pode pedir a coleta da ${quem}` : `Coleta ${quem} às ${m.hora}`,
+      texto: m.tipo === 'abre' ? `Pedir até as ${m.hora} · ${qtd}` : `Faltam ${min} min · ${qtd}`,
+      tela: 'separar', canal: 'coleta', tag: 'coleta|' + m.chave, ttl: Math.max(1, Math.round((m.em - agoraMs) / 1000)), // tag: a tela do app vê se esta notificação já tocou
+      dados: { tipo: 'coleta', chave: m.chave }, total: ps.length, semConferir: sem };
+  }
+  // cron: manda a notificação do marco de agora (uma vez por marco), a quem tem a tela Separação, respeitando as transportadoras
+  // de cada pessoa e o "aviso de coleta" de cada celular (Configurações). Sem pedido dessa coleta para a pessoa: não manda.
+  async function avisarColetas() {
+    const tab = await coletasCfg(), ag = agora().getTime(), marcos = marcosAgora(tab, ag);
+    if (!marcos.length) return { marcos: 0, avisou: 0 }; // fora dos marcos: nem lê os pedidos
+    let feito = jsonDe(await cfgGet('COLETA_AVISO')); if (feito.dia !== marcos[0].dia || !Array.isArray(feito.chaves)) feito = { dia: marcos[0].dia, chaves: [] };
+    const novos = marcos.filter(m => !feito.chaves.includes(m.chave));
+    if (!novos.length) return { marcos: marcos.length, avisou: 0 };
+    if (!(await cfgGet('FCM_CONTA'))) return { marcos: marcos.length, avisou: 0, pulou: 'Firebase não configurado' }; // a tela aberta avisa sozinha
+    feito.chaves.push(...novos.map(m => m.chave)); await cfgSet('COLETA_AVISO', JSON.stringify(feito)); // antes de mandar: o cron seguinte não repete
+    let r;
+    try {
+      const peds = await pedidosDaColeta(tab, novos);
+      const ur = (await q('select id, nome, admin, permissoes, transportadoras from usuarios where ativo')).filter(r => permsDe(r).includes('separar')), us = new Map(ur.map(r => [r.id, { transp: transpDe(r) }]));
+      const porNome = new Map(); ur.forEach(r => porNome.set(r.nome, porNome.has(r.nome) ? null : { transp: transpDe(r) }));
+      r = await notificarTodos(dev => {
+        if (dev.coleta === 'false') return null; // desligado em Configurações neste celular
+        const u = dev.usuario_id ? us.get(dev.usuario_id) : porNome.get(dev.usuario); if (!u) return null;
+        return novos.map(m => { const ps = peds.get(m.chave).filter(p => veTransp(u, p.transportadora, p.cliente)); return ps.length ? msgColeta(m, ps, ag) : null; }).filter(Boolean);
+      });
+      if (!r.enviados && r.erros.length) throw new Error(r.erros[0]); // o Google recusou todos: tenta de novo no próximo cron
+    } catch (e) {
+      // não mandou (Google fora, token do Firebase recusado, erro no meio): libera as chaves para o cron seguinte tentar de novo.
+      // Mandar de novo a quem já recebeu não duplica: a notificação tem a mesma tag e troca a anterior no celular.
+      try { const f = jsonDe(await cfgGet('COLETA_AVISO')); if (Array.isArray(f.chaves)) { f.chaves = f.chaves.filter(k => !novos.some(m => m.chave === k)); await cfgSet('COLETA_AVISO', JSON.stringify(f)); } } catch (e2) { /* fica para amanhã */ }
+      throw e;
+    }
+    return { marcos: marcos.length, chaves: novos.map(m => m.chave), avisou: r.enviados };
+  }
+  // tela (Separação, Bancada, Início…): os marcos de hoje para ela tocar o alarme sozinha (confere a cada minuto, sem perguntar ao
+  // servidor) e, com contar: true, o aviso de cada marco de agora com os pedidos que a pessoa vê.
+  async function coletaHoje(u, d) {
+    const tab = await coletasCfg(), ag = agora().getTime();
+    const vejo = new Set(tab.filter(g => !Array.isArray(u.transp) || !u.transp.length || u.transp.some(t => grupoDaColeta(tab, t) === g)).map(g => g.nome));
+    const r = { agora: new Date(ag).toISOString(), marcos: marcosColeta(tab, ag).filter(m => vejo.has(m.grupo) && m.em > ag)
+      .map(m => ({ chave: m.chave, grupo: m.grupo, hora: m.hora, quando: new Date(m.quando).toISOString(), em: new Date(m.em).toISOString() })) };
+    if (d && d.contar) {
+      const ms = marcosAgora(tab, ag).filter(m => vejo.has(m.grupo)), peds = await pedidosDaColeta(tab, ms);
+      r.alertas = ms.map(m => { const ps = peds.get(m.chave).filter(p => veTransp(u, p.transportadora, p.cliente)); if (!ps.length) return null;
+        const x = msgColeta(m, ps, ag); return { chave: m.chave, grupo: m.grupo, hora: m.hora, abre: m.abre, tipo: m.tipo, em: new Date(m.em).toISOString(), tag: x.tag, titulo: x.titulo, texto: x.texto, total: x.total, semConferir: x.semConferir }; }).filter(Boolean);
+    }
+    return r;
+  }
   async function listaSeparacao(d) {
     const sync = d && d.atualizar ? await sincronizarPedidos() : { faltam: 0 };
     // separado e ainda não conferido fica na lista até ser conferido (antes sumia depois de 24 h; limite de 30 dias para não ficar para sempre);
@@ -1786,15 +1956,25 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                         order by (status = 'SEPARADO'), separado_em desc nulls last, data nulls last, numero`);
     { const cn = await canonMapa(); for (const r of rs) r.vendidos = await vendidosCanon(lista(r.vendidos), cn); } // o mapa é lido uma vez só
     const lim = (await cfg()).atrasoHoras;
-    return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, limiteHoras: lim, expediente: true, bancadas: await estadoBancadas(), pendencias: await listaPendencias(), pedidos: rs.map(r => {
+    const tabColeta = await coletasCfg(), agoraMs = agora().getTime();
+    const pedidos = rs.map(r => {
       const it = lista(r.itens), li = objeto(r.lidos), horas = Math.floor(horasExpediente(r.criado_em)); // horas de expediente esperando
+      const transportadora = transpMarket(r.transportadora, r.numero_loja);
+      // próxima coleta: só de quem ainda não foi conferido (a separar e separado esperando a bancada)
+      const col = r.conferido_em || r.fora_da_lista ? { coleta: null, passou: null } : coletaDe(tabColeta, grupoTransp(transportadora, r.cliente), r.criado_em, agoraMs);
       // faltou na prateleira e a linha ainda não foi completada: "Esperando produto"
       const faltando = r.status === 'SEPARADO' ? [] : [...new Set(lista(r.faltas).filter(f => !f.fechada).filter(f => { const l = it.find(x => chaveLinha(x) === f.chave); return l && Number(li[f.chave] || 0) < l.qtd; }).map(f => f.sku))];
       return { esperando: faltando.length > 0, faltando, id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, usuario: r.usuario,
-        transportadora: transpMarket(r.transportadora, r.numero_loja), separadoEm: r.separado_em, conferidoEm: r.conferido_em || null, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
-        vendidos: lista(r.vendidos), horas, atrasado: !r.conferido_em && !r.fora_da_lista && horas >= lim,
+        transportadora, separadoEm: r.separado_em, conferidoEm: r.conferido_em || null, linhas: it.length, feitas: it.filter(l => (li[chaveLinha(l)] || 0) >= l.qtd).length, unidades: it.reduce((s, l) => s + l.qtd, 0),
+        vendidos: lista(r.vendidos), horas, atrasado: !r.conferido_em && !r.fora_da_lista && horas >= lim, coleta: col.coleta, passou: col.passou,
         abertoPor: r.status !== 'SEPARADO' && reservaValida(r) ? r.aberto_por : '', abertoMin: reservaValida(r) ? Math.floor((Date.now() - new Date(r.aberto_em).getTime()) / 60000) : null };
-    }) };
+    });
+    // "A separar" na ordem da próxima coleta (mais cedo primeiro); empate fica como antes (data, número).
+    // Sem horário vem depois dos que têm coleta hoje e antes dos que só têm coleta em outro dia. Os separados ficam como estavam.
+    const fimHoje = Math.floor((agoraMs - OFF_BR) / DIA_MS) * DIA_MS + DIA_MS + OFF_BR;
+    const chaveCol = p => p.coleta ? Date.parse(p.coleta.em) : fimHoje;
+    pedidos.sort((a, b) => { const sa = a.status === 'SEPARADO' ? 1 : 0, sb = b.status === 'SEPARADO' ? 1 : 0; return sa - sb || (sa ? 0 : chaveCol(a) - chaveCol(b)); });
+    return { ultimaSync: (await cfgGet('SEP_SYNC')) || '', faltam: sync.faltam, limiteHoras: lim, expediente: true, bancadas: await estadoBancadas(), pendencias: await listaPendencias(), pedidos };
   }
   // Pedidos já separados (o banco guarda 18 meses): os dos últimos N dias (até 90), os mais novos primeiro, com quem separou
   // e quem conferiu. Com d.termo (número do pedido, da loja ou cliente): procura em todo o histórico guardado.
@@ -2317,8 +2497,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       try { r = { ok: true, produtos: await produtosPasso() }; } catch (e) { r = { ok: true, produtos: { erro: e.message } }; }
     } else {
       try { r = await cronSeparacao(); } catch (e) { r = { ok: false, erro: e.message }; }
-      if (r.pulou) { try { r.ritmo = await ritmoPasso(25000); } catch (e) { r.ritmo = { erro: e.message }; } }
     }
+    // aviso do horário de coleta antes do Comprar (leve: só lê os pedidos num marco); rodada que mandou aviso não roda o Comprar
+    try { r.coleta = await avisarColetas(); } catch (e) { r.coleta = { erro: e.message }; }
+    if (r.pulou && !(r.coleta && (r.coleta.chaves || r.coleta.erro))) { try { r.ritmo = await ritmoPasso(25000); } catch (e) { r.ritmo = { erro: e.message }; } }
     try { r.saude = await avisarSaude(); } catch (e) { r.saude = { erro: e.message }; }
     try { await limpezaDiaria(); } catch (e) { r.limpeza = e.message; }
     return r;
@@ -2660,31 +2842,48 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await cfgSet('FCM_ACCESS', j.access_token); await cfgSet('FCM_EXPIRA', String(agora().getTime() + (Number(j.expires_in) || 3600) * 1000));
     return j.access_token;
   }
-  // m: a mensagem, ou uma função (celular) => mensagem ou null (null = esse celular não recebe)
+  // A mensagem do Firebase. Aviso de coleta (canal 'coleta', 04/12/2026): o app novo cria esse canal com som próprio (res/raw/coleta)
+  // e vibração forte; no app antigo o canal não existe e o Android mostra no canal padrão, com o som comum.
+  function mensagemFcm(token, msg) {
+    const col = msg.canal === 'coleta';
+    return { token, notification: { title: msg.titulo, body: msg.texto },
+      data: { tela: msg.tela || 'separar', pedidoId: String(msg.pedidoId || ''), ...(msg.dados || {}) },
+      android: { priority: 'high', ...(msg.ttl ? { ttl: msg.ttl + 's' } : {}), // aviso de coleta não chega depois do limite
+        notification: col ? { channel_id: 'coleta', sound: 'coleta', tag: msg.tag, default_vibrate_timings: false, vibrate_timings: ['0s', '0.9s', '0.25s', '0.9s', '0.25s', '0.9s'],
+          notification_priority: 'PRIORITY_MAX', visibility: 'PUBLIC', icon: 'ic_stat_wms', color: '#FF4E00' }
+          : { channel_id: 'pedidos', sound: 'default', default_vibrate_timings: true, icon: 'ic_stat_wms', color: '#FF4E00' } } };
+  }
+  // m: a mensagem, ou uma função (celular) => mensagem, lista de mensagens ou null (null = esse celular não recebe)
   async function notificarTodos(m) {
-    // só celulares de quem ainda está ativo no WMS (removido ou desativado não recebe pedido nem nome de cliente)
-    const c = await contaFcm(), tok = await tokenFcm(), devs = await q(`select d.token, d.usuario, d.usuario_id from dispositivos d
+    // só celulares de quem ainda está ativo no WMS (removido ou desativado não recebe pedido nem nome de cliente).
+    // coleta: 'false' = aviso de coleta desligado neste celular (lido pelo jsonb: funciona antes de criar a coluna no banco)
+    const c = await contaFcm(), tok = await tokenFcm(), devs = await q(`select d.token, d.usuario, d.usuario_id, (to_jsonb(d)->>'coleta') as coleta from dispositivos d
       where exists (select 1 from usuarios u where u.ativo and (u.id = d.usuario_id or (d.usuario_id is null and u.nome = d.usuario)))`);
     let enviados = 0, celulares = 0; const erros = [];
     for (const d of devs) {
-      const msg = typeof m === 'function' ? m(d) : m; if (!msg) continue; celulares++;
-      const r = await fetch(`https://fcm.googleapis.com/v1/projects/${c.project_id}/messages:send`, { method: 'POST',
-        headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: d.token, notification: { title: msg.titulo, body: msg.texto },
-          data: { tela: msg.tela || 'separar', pedidoId: String(msg.pedidoId || '') },
-          android: { priority: 'high', notification: { channel_id: 'pedidos', sound: 'default', default_vibrate_timings: true, icon: 'ic_stat_wms', color: '#FF4E00' } } } }) });
-      if (r.ok) { enviados++; continue; }
-      const j = await r.json().catch(() => ({})), st = (j.error && j.error.status) || '';
-      // celular que desinstalou o app ou trocou de token: sai da lista
-      if (r.status === 404 || st === 'NOT_FOUND' || st === 'UNREGISTERED' || /registration token/i.test((j.error && j.error.message) || '')) await q('delete from dispositivos where token=$1', [d.token]);
-      else erros.push((j.error && j.error.message) || String(r.status));
+      const msgs = [].concat((typeof m === 'function' ? m(d) : m) || []).filter(Boolean); if (!msgs.length) continue; celulares++;
+      for (const msg of msgs) {
+        const r = await fetch(`https://fcm.googleapis.com/v1/projects/${c.project_id}/messages:send`, { method: 'POST',
+          headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: mensagemFcm(d.token, msg) }) });
+        if (r.ok) { enviados++; continue; }
+        const j = await r.json().catch(() => ({})), st = (j.error && j.error.status) || '';
+        // celular que desinstalou o app ou trocou de token: sai da lista
+        if (r.status === 404 || st === 'NOT_FOUND' || st === 'UNREGISTERED' || /registration token/i.test((j.error && j.error.message) || '')) { await q('delete from dispositivos where token=$1', [d.token]); break; }
+        erros.push((j.error && j.error.message) || String(r.status));
+      }
     }
     return { enviados, celulares, erros };
   }
   async function registrarDispositivo(u, d) {
     const t = String(d.token || '').trim(); if (t.length < 20 || t.length > 4096) erro('Token do aparelho inválido.');
-    await q(`insert into dispositivos(token, usuario, usuario_id, aparelho) values($1,$2,$3,$4) on conflict (token) do update set usuario=excluded.usuario, usuario_id=excluded.usuario_id, aparelho=excluded.aparelho, visto_em=now()`,
-      [t, u.nome, u.id, String(d.aparelho || '').slice(0, 80)]);
+    const ps = [t, u.nome, u.id, String(d.aparelho || '').slice(0, 80)];
+    // coleta: o aviso de horário de coleta neste celular (Configurações; tela antiga não manda = ligado)
+    try { await q(`insert into dispositivos(token, usuario, usuario_id, aparelho, coleta) values($1,$2,$3,$4,$5) on conflict (token) do update set usuario=excluded.usuario, usuario_id=excluded.usuario_id, aparelho=excluded.aparelho, coleta=excluded.coleta, visto_em=now()`,
+      [...ps, d.coleta !== false]); }
+    catch (e) { // banco ainda sem a coluna coleta (SQL de 04/12/2026 não rodado): registra como antes
+      if (!/coleta/.test(e.message)) throw e;
+      await q(`insert into dispositivos(token, usuario, usuario_id, aparelho) values($1,$2,$3,$4) on conflict (token) do update set usuario=excluded.usuario, usuario_id=excluded.usuario_id, aparelho=excluded.aparelho, visto_em=now()`, ps);
+    }
     return { ok: true };
   }
   // Sair do WMS no celular (03/12/2026): o aparelho sai da lista de avisos até alguém entrar de novo nele
@@ -3838,7 +4037,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     finalizarPedido: ['separar'], brindeDoPedido: ['separar'], notaDoPedido: ['separar'], reimprimirEtiqueta: ['separar'],
     impressaoDoPedido: ['separar'], estadoBancadas: ['separar'], moverFila: ['separar'], tirarDaFila: ['separar'], refazerPendencia: ['separar'], resolverPendencia: ['separar'],
     // consultas com dados de pedidos e clientes (03/12/2026): a Bancada (PC que imprime) é de quem separa
-    separacao: ['separar'], separados: ['separar'], atrasados: ['separar'], filaImpressao: ['separar'], arquivoEtiqueta: ['separar'], marcarImpressa: ['separar'],
+    separacao: ['separar'], separados: ['separar'], atrasados: ['separar'], coletaHoje: ['separar'], filaImpressao: ['separar'], arquivoEtiqueta: ['separar'], marcarImpressa: ['separar'],
     falhaImpressao: ['separar'], reservarImpressao: ['separar'], contagemDoDia: ['contagem'], ritmoProduto: ['end', 'produtos', 'ritmo'],
   };
   async function api(acao, dados, sessao) {
@@ -3871,6 +4070,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         atrasados: async () => { const r = await atrasados(u.transp ? 2000 : 50); return { ...r, pedidos: soDoUsuario(u, r.pedidos).slice(0, 50) }; },
         recebimentos: () => listarRecebimentos(),
         registrarDispositivo: d => registrarDispositivo(u, d),
+        coletaHoje: d => coletaHoje(u, d),
         sairDispositivo: d => sairDispositivo(u, d),
         novoRecebimento: d => novoRecebimento(u, d),
         abrirRecebimento: d => montarRecebimento(d.id),

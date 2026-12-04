@@ -75,6 +75,15 @@ dialog#conf::backdrop{background:rgba(0,0,0,.6)}
 .atr-lista{max-height:46vh;overflow:auto;border-top:1px solid var(--line)}.atr-it{padding:10px 0;border-bottom:1px solid var(--line)}
 button.atr-it{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;padding:12px 4px;cursor:pointer;min-height:44px}button.atr-it:hover{background:var(--card2)}
 .sep-atr{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:var(--r-lg);border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);background:var(--bad-bg);color:var(--bad);font:inherit;text-align:left;cursor:pointer;min-height:44px}
+/* alarme do horário de coleta (04/12/2026): faixa fixa no topo de qualquer tela, até tocar em OK */
+#colalarme{position:fixed;z-index:75;top:calc(8px + var(--sa-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-lg);background:var(--bad);color:var(--bad-ink);box-shadow:0 10px 30px rgba(0,0,0,.35);animation:colpulso 1s ease-in-out 3}
+#colalarme .ca-ic svg{width:26px;height:26px;display:block}#colalarme .ca-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto}
+#colalarme .ca-c div{display:flex;flex-direction:column;gap:1px}#colalarme b{font-size:var(--fs-md)}#colalarme .ca-c span,#colalarme .ca-som{font-size:var(--fs-sm)}
+#colalarme .ca-som{font-weight:700}#colalarme .ca-bts{display:flex;flex-direction:column;gap:6px;flex:none}#colalarme .btn{min-height:44px;width:auto;min-width:0;padding:0 16px;margin:0}
+@media (max-width:600px){#colalarme{flex-wrap:wrap}#colalarme .ca-c{flex:1 1 calc(100% - 40px)}#colalarme .ca-bts{flex:1 1 100%;flex-direction:row}#colalarme .ca-bts .btn{flex:1}}
+#colalarme .btn:not(.sec){background:var(--bad-ink);color:var(--bad)}#colalarme .btn.sec{background:transparent;color:var(--bad-ink);border-color:var(--bad-ink)}
+@keyframes colpulso{50%{transform:translateX(-50%) scale(1.03)}}
+@media (prefers-reduced-motion:reduce){#colalarme{animation:none}}
 .sep-atr>svg{flex:none;width:22px;height:22px}.sep-atr .sa-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.sep-atr b{font-size:var(--fs-md)}.sep-atr small{font-size:var(--fs-sm);color:var(--ink);opacity:.85}
 .cf-nota{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:var(--r-lg);background:var(--bad-bg);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 40%,transparent)}
 .cf-nota>svg{flex:none;width:22px;height:22px;margin-top:1px}.cf-nota .cn-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.cf-nota small{color:var(--ink);opacity:.9;font-size:var(--fs-sm);line-height:1.4}
@@ -1091,6 +1100,23 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
 .sep-kpis>div{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:var(--r-md);background:var(--card);border:1px solid var(--line);min-width:0}
 .sep-kpis b{font:700 var(--fs-num)/1 var(--font);letter-spacing:-.03em}.sep-kpis span{font-size:var(--fs-sm);color:var(--mute);line-height:1.2}
 .sep-kpis>.on{background:var(--ink);border-color:var(--ink)}.sep-kpis>.on b,.sep-kpis>.on span{color:var(--bg)}
+/* próxima coleta (04/12/2026): resumo no topo da Separação; vermelho a menos de 30 min */
+.sep-col{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:6px 8px 6px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--card);min-height:48px;font-size:var(--fs-sm);line-height:1.35}
+.sep-col>svg{flex:none;width:18px;height:18px;color:var(--mute)}.sep-col .sc-c{flex:1;min-width:0}
+.sep-col.perto{border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:var(--bad-bg)}.sep-col.perto>svg,.sep-col.perto b{color:var(--bad)}
+.sep-col button.link{flex:none;padding:0 6px}
+/* coleta no cartão: na linha do cliente, à direita (a linha dos chips já fica cheia no celular) */
+.pc-sub.com-col{display:flex;align-items:center;gap:8px;overflow:visible}.pc-sub.com-col .pc-cli{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pc-col{flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:var(--r-pill);background:var(--card2);color:var(--ink);font-weight:700;text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.pc-col svg{width:14px;height:14px}.pc-col.atr{color:var(--bad);background:var(--bad-bg)}
+.col-tx{font-weight:700;font-variant-numeric:tabular-nums}.col-tx.atr{color:var(--bad)}
+/* Ajustes da Separação › Horários de coleta */
+.col-g{padding:14px 0;border-top:1px solid var(--line2)}.col-g:first-of-type{border-top:0;padding-top:4px}
+.col-cab{display:flex;gap:8px;align-items:center;margin-bottom:8px}.col-cab input{flex:1;min-width:0;font-weight:700}.col-cab button.link.perigo{margin:0;flex:none}
+.col-h{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 12px;margin-top:4px}.col-h>div{display:flex;flex-direction:column}.col-h>div label{margin:8px 0 4px}.col-h input[type=time]{width:120px}
+.col-sab{display:flex;align-items:center;gap:8px;min-height:48px;margin:0;font-size:var(--fs-sm);color:var(--ink)}.col-sab input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+.col-x{width:44px;height:44px;display:grid;place-items:center;margin-left:auto;background:none;border:0;border-radius:var(--r-md);color:var(--mute);cursor:pointer}.col-x:hover{color:var(--bad);background:var(--bad-bg)}.col-x svg{width:18px;height:18px}
+.col-pe{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:8px}.col-pe .btn{width:auto}
 .filtro-transp .chip .n{font-weight:500;opacity:.75}
 .btn.btn-trac{background:var(--acc2);color:var(--acc-text);border:1.5px dashed var(--acc-line);box-shadow:none;display:flex;align-items:center;justify-content:center;gap:8px}.btn.btn-trac svg{width:18px;height:18px}
 .feitos{padding:14px 16px}
@@ -1999,7 +2025,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '04/12/2026 10:11'.startsWith('__') ? 'em teste (sem build)' : '04/12/2026 10:11';
+const VERSAO_TELA = '04/12/2026 11:14'.startsWith('__') ? 'em teste (sem build)' : '04/12/2026 11:14';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -2322,7 +2348,8 @@ function audioCtx() {
     return AUDIO; } catch (e) { return null; }
 }
 function destravarSom() {
-  if (!somLigado() || (AUDIO && AUDIO.state === 'running')) return;
+  // também com os bipes desligados, se o alarme da coleta está ligado: ele toca sozinho, sem ninguém tocar na tela antes
+  if (!(somLigado() || coletaLigada()) || (AUDIO && AUDIO.state === 'running')) return;
   const a = audioCtx(); if (!a) return;
   try { const o = a.createOscillator(), g = a.createGain(); g.gain.value = 0; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.02); } catch (e) {} // silêncio: o iPhone só libera tocando algo
 }
@@ -2331,6 +2358,8 @@ const SONS = { // [frequência, começa em s, dura s, forma, volume]
   ok: [[1760, 0, 0.07, 'square', 0.09]],
   erro: [[196, 0, 0.17, 'square', 0.16], [165, 0.23, 0.22, 'square', 0.16]],
   fim: [[1047, 0, 0.09, 'triangle', 0.3], [1319, 0.1, 0.09, 'triangle', 0.3], [1568, 0.2, 0.22, 'triangle', 0.3]],
+  // alarme do horário de coleta (04/12/2026): três rajadas de bipes alternados, uns 2,3 s; o mesmo desenho do som do app (app/som-coleta.mjs)
+  coleta: [0, 1, 2].flatMap(k => [0, 1, 2, 3].map(i => [i % 2 ? 1319 : 988, k * 0.85 + i * 0.15, 0.12, 'square', 0.22])),
 };
 function som(tipo, sempre) { // sempre: toca mesmo com o som desligado (botão "Ouvir os sons")
   if (!sempre && !somLigado()) return;
@@ -2447,6 +2476,7 @@ function sair(op) { if (SAINDO) return; SAINDO = true; op = op || {};
   // nada do que a pessoa anterior deixou aberto (confirmação, janela, câmera) fica por cima da tela de entrar
   try { if ($('#cam').classList.contains('on')) $('#camclose').click(); } catch (e) { /* sem câmera */ }
   document.querySelectorAll('dialog[open]').forEach(d => { try { const c = d.querySelector('#cnao'); if (c) c.click(); if (d.open) d.close(); } catch (e) { /* já fechou */ } });
+  try { COL.faixa = []; COL.bloq = false; COL.dados = null; pintarAlarmeColeta(); } catch (e) { /* alarme da coleta: nada aberto */ }
   if (op.dispositivo && S.sessao && typeof PUSH_TOKEN === 'string' && PUSH_TOKEN) call('sairDispositivo', { token: PUSH_TOKEN }).catch(() => {});
   S.sessao = null; S.usuario = null; S.npend = 0; store.set('wms_sessao', null); zerarNav(); $('#app').innerHTML = '<div class="card note">Saindo…</div>'; pintarMenu();
   iniciar().finally(() => { SAINDO = false; if (op.aviso) toast(op.aviso, 'ok'); }); }
@@ -2487,6 +2517,7 @@ const CFG_DA_TELA = { separar: 'separar', contagem: 'contagem', produtos: 'produ
 const TITULOS = { receb: 'Recebimento', home: 'Início', saida: 'Saída rápida', estoque: 'Entrada e saldo', contagem: 'Contagem do dia', contar: 'Contar produto', aprov: 'Aprovações', admin: 'Administração', indic: 'Indicadores', ritmo: 'Comprar', produtos: 'Produtos', login: 'Entrar', setup: 'Primeiro acesso', end: 'Endereços', config: 'Configurações', separar: 'Separação', pedido: 'Separar pedido', conferir: 'Conferir na bancada', bancada: 'Bancada (impressão)' };
 function render() {
   S.ver = (S.ver || 0) + 1; // resposta atrasada de outra tela não desenha por cima desta
+  try { if (COL.faixa.length) pintarAlarmeColeta(); } catch (e) { /* alarme da coleta: o "Ver pedidos" depende da tela */ }
   if ($('#cam').classList.contains('on')) $('#camclose').click(); // trocou de tela com a câmera aberta: fecha
   $('#app').classList.remove('loading', 'sep-largo'); $('#app').style.removeProperty('--sep-h'); $('#app').dataset.tela = S.tela; delete $('#app').dataset.aba;
   $('#ttl').textContent = S.tela === 'ajustes' ? (GRUPOS_CFG[S.cfgGrupo] || {}).titulo || 'Ajustes' : TITULOS[S.tela] || 'WMS';
@@ -2547,7 +2578,7 @@ async function iniciar() {
     EST = await lerEstado();
     if (!EST.temUsuarios) { S.tela = 'setup'; return render(); }
     if (S.sessao) { try { S.usuario = await call('eu'); } catch (e) { S.usuario = null; }
-      if (S.usuario) { setTimeout(vigiarVersaoTela, 5000); setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); marcarUso();
+      if (S.usuario) { setTimeout(vigiarVersaoTela, 5000); setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(vigiarColeta, 6000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); marcarUso();
         if (await reabrirOnde()) return;
         S.tela = location.hash === '#bancada' ? 'bancada' : 'home'; return render(); } }
     S.tela = 'login'; render();
@@ -2699,7 +2730,8 @@ function telaHomeAtraso() {
 // ---- App Android: notificação de pedido novo (Firebase). Registra o celular no WMS e, ao tocar na notificação, abre a Separação.
 let PUSH_OK = false, PUSH_TOKEN = null;
 // o celular fica registrado em nome de quem está usando agora (outra pessoa entrou no mesmo app: registra de novo)
-const regDisp = () => PUSH_TOKEN && S.usuario && call('registrarDispositivo', { token: PUSH_TOKEN, aparelho: navigator.userAgent.match(/Android[^;)]*/)?.[0] || 'Android' }).catch(() => {});
+// coleta: o aviso de horário de coleta ligado neste celular (Configurações › Notificações); desligado, o servidor não manda
+const regDisp = () => PUSH_TOKEN && S.usuario && call('registrarDispositivo', { token: PUSH_TOKEN, aparelho: navigator.userAgent.match(/Android[^;)]*/)?.[0] || 'Android', coleta: coletaLigada() }).catch(() => {});
 async function registrarPush() {
   const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
   if (P && PUSH_OK && S.usuario) return regDisp();
@@ -2714,10 +2746,91 @@ async function registrarPush() {
       if (['pedido', 'conferir'].includes(S.tela) && SEP.pedido) return toast('Pedido novo chegou. Termine este e veja na Separação.', 'ok');
       S.hist = []; ir(d.tela || 'separar', false); if (d.pedidoId && (d.tela || 'separar') === 'separar') abrirPedidoSep(String(d.pedidoId)); });
     // com o app aberto, o Android não mostra a notificação: avisa na tela
-    P.addListener('pushNotificationReceived', n => { if (!TOAST.classList.contains('bad') || !TOAST.classList.contains('on')) toast(n.title + (n.body ? ' · ' + n.body : ''), 'ok'); /* erro na tela fica até tocar */ vibrate([200, 100, 200]); if (S.tela === 'separar') telaSeparar(); });
+    // aviso de coleta com o app aberto: o alarme da tela (som de 2–3 s e a faixa no topo), uma vez por marco
+    P.addListener('pushNotificationReceived', n => { const dd = n.data || {};
+      if (dd.tipo === 'coleta') { if (dd.chave && tocadosColeta()[dd.chave]) return; return alarmeColeta([{ chave: dd.chave || '', titulo: n.title || 'Horário de coleta', texto: n.body || '' }]); }
+      if (!TOAST.classList.contains('bad') || !TOAST.classList.contains('on')) toast(n.title + (n.body ? ' · ' + n.body : ''), 'ok'); /* erro na tela fica até tocar */ vibrate([200, 100, 200]); if (S.tela === 'separar') telaSeparar(); });
     let st = await P.checkPermissions(); if (st.receive === 'prompt' || st.receive === 'prompt-with-rationale') st = await P.requestPermissions();
     if (st.receive === 'granted') await P.register();
   } catch (e) { PUSH_OK = false; console.warn('push', e); }
+}
+// ---- Aviso do horário de coleta (04/12/2026, decisão 0025). O servidor manda os marcos de hoje das transportadoras que a pessoa
+// vê (30 e 10 min antes de cada limite; Braspress na abertura, 13:30, e 15 min antes do limite, 14:00). A cada minuto a tela confere
+// sozinha, sem perguntar ao servidor; chegou um marco, pergunta quantos pedidos são (nenhum pedido dela: não avisa), toca o alarme
+// (2–3 s, diferente dos bipes) e mostra a faixa no topo até alguém tocar em OK. Cada marco toca uma vez por aparelho (wms_coleta_tocou).
+// O celular com o app recebe também a notificação do Firebase (canal "coleta", som próprio). Desliga em Configurações › Notificações.
+const coletaLigada = () => store.get('wms_coleta') !== '0';
+const COL = { dados: null, lido: 0, desl: 0, t: 0, rodando: false, faixa: [] };
+function tocadosColeta() { try { const t = JSON.parse(store.get('wms_coleta_tocou') || '{}'); return t && typeof t === 'object' ? t : {}; } catch (e) { return {}; } }
+function marcarColeta(chaves) {
+  const t = tocadosColeta(), ag = Date.now(); chaves.filter(Boolean).forEach(k => t[k] = ag);
+  Object.keys(t).forEach(k => { if (t[k] < ag - 2 * 86400000) delete t[k]; }); store.set('wms_coleta_tocou', JSON.stringify(t));
+}
+async function lerColeta(contar) {
+  const r = await call('coletaHoje', contar ? { contar: true } : {});
+  COL.dados = r; COL.quem = S.usuario && S.usuario.id; COL.lido = Date.now(); COL.desl = (Date.parse(r.agora) || Date.now()) - Date.now(); // relógio do aparelho adiantado/atrasado
+  return r;
+}
+async function vigiarColeta() {
+  clearTimeout(COL.t); COL.t = setTimeout(vigiarColeta, 60000);
+  vencerFaixaColeta();
+  if (!S.usuario || !pode('separar') || !coletaLigada() || ['login', 'setup'].includes(S.tela) || COL.rodando) return;
+  COL.rodando = true;
+  try {
+    if (!COL.dados || COL.quem !== S.usuario.id || Date.now() - COL.lido > 30 * 60000) await lerColeta(); // a tabela do dia: de novo a cada 30 min
+    const ag = Date.now() + COL.desl, tocou = tocadosColeta();
+    const vez = (COL.dados.marcos || []).filter(m => Date.parse(m.quando) <= ag && Date.parse(m.em) > ag && !tocou[m.chave]);
+    if (!vez.length) return;
+    const r = await lerColeta(true), antes = tocadosColeta(); // antes: o que a notificação do app já tocou enquanto esperava
+    marcarColeta([...vez.map(m => m.chave), ...(r.alertas || []).map(a => a.chave)]); // marco sem pedido: não pergunta de novo
+    const novos = (r.alertas || []).filter(a => !antes[a.chave]);
+    if (!novos.length) return;
+    // celular com o app: se a notificação do Firebase já tocou (está na barra), mostra a faixa sem tocar de novo
+    let silencio = false; const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+    if (P && P.getDeliveredNotifications) { try { const tags = ((await P.getDeliveredNotifications()).notifications || []).map(n => n.tag); silencio = novos.every(a => tags.includes(a.tag)); } catch (e) { /* segue tocando */ } }
+    alarmeColeta(novos, silencio);
+  } catch (e) { /* sem internet ou sem acesso: confere de novo no próximo minuto */ } finally { COL.rodando = false; }
+}
+// toca o alarme e mostra a faixa "Coleta Correios às 14:30 · Faltam 10 min · 5 pedidos (3 sem conferir)"
+function alarmeColeta(lista, silencio) {
+  if (!coletaLigada() || !lista.length) return;
+  marcarColeta(lista.map(a => a.chave));
+  // o aviso novo troca o anterior do mesmo grupo (o de 10 min troca o de 30; Braspress: o de 14:00 troca o "Já pode pedir")
+  lista.forEach(a => { a = { ...a, grupo: grupoColeta(a), emMs: emColeta(a) }; COL.faixa = COL.faixa.filter(x => a.grupo ? x.grupo !== a.grupo : x.titulo !== a.titulo); COL.faixa.push(a); });
+  if (!silencio) COL.bloq = false;
+  if (!silencio) {
+    som('coleta', true); vibrate([700, 250, 700, 250, 700]);
+    // PC com o WMS escondido atrás de outra janela: notificação do Windows também (se permitida)
+    const noApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    if (!noApp && document.hidden) { try { if ('Notification' in window && Notification.permission === 'granted') lista.forEach(a => new Notification(a.titulo, { body: a.texto, icon: 'icon-192.png', tag: 'wms-' + (a.tag || a.chave), requireInteraction: true })); } catch (e) { /* sem notificação de página */ } }
+  }
+  pintarAlarmeColeta();
+  // o navegador não deixou tocar (Chrome sem toque na página): a faixa pede um toque para ouvir
+  if (!silencio) setTimeout(() => { if (!(AUDIO && AUDIO.state === 'running') && COL.faixa.length) { COL.bloq = true; pintarAlarmeColeta(); } }, 400);
+}
+// a chave do marco é "dia|grupo|hora|tipo" (servidor, marcosColeta): dá o grupo e o limite mesmo no aviso que veio pela notificação
+const grupoColeta = a => a.grupo || String(a.chave || '').split('|')[1] || '';
+function emColeta(a) {
+  const t = Date.parse(a.em || ''); if (t) return t;
+  const [dia, , hora] = String(a.chave || '').split('|'); return (dia && hora && Date.parse(`${dia}T${hora}:00-03:00`)) || 0;
+}
+// tira da faixa o aviso cujo limite já passou (aparelho que ninguém tocou: não fica "Faltam 10 min" nem acumula avisos)
+function vencerFaixaColeta() {
+  const ag = Date.now() + (COL.desl || 0), antes = COL.faixa.length;
+  COL.faixa = COL.faixa.filter(a => !a.emMs || a.emMs > ag);
+  if (COL.faixa.length !== antes) { if (!COL.faixa.length) COL.bloq = false; pintarAlarmeColeta(); }
+}
+function pintarAlarmeColeta() {
+  let el = $('#colalarme'); const bloqueado = !!COL.bloq;
+  if (!COL.faixa.length) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'colalarme'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+  const verPedidos = !['pedido', 'conferir', 'bancada', 'lote'].includes(S.tela) && pode('separar'); // no meio de um pedido ou na Bancada não sai da tela
+  el.innerHTML = `<span class="ca-ic">${ic('clock')}</span><div class="ca-c">${COL.faixa.map(a => `<div><b>${esc(a.titulo)}</b><span>${esc(a.texto)}</span></div>`).join('')}
+      ${bloqueado ? '<small class="ca-som">O navegador não deixou tocar o alarme. Toque em OK para ouvir.</small>' : ''}</div>
+    <div class="ca-bts">${verPedidos && S.tela !== 'separar' ? '<button type="button" class="btn sec" id="colver">Ver pedidos</button>' : ''}<button type="button" class="btn" id="colok">OK</button></div>`;
+  const fechar = () => { COL.faixa = []; COL.bloq = false; pintarAlarmeColeta(); };
+  $('#colok').onclick = () => { if (bloqueado) som('coleta', true); fechar(); };
+  const v = $('#colver'); if (v) v.onclick = () => { fechar(); ir('separar'); };
 }
 // ---- App Android: atualização sem sair do app. Ao abrir, compara a versão instalada com versao-app.json (publicado
 // pelo GitHub junto com o APK); se tiver nova, oferece, baixa e abre a instalação. App antigo (sem os plugins) abre no Chrome.
@@ -2794,7 +2907,7 @@ async function vigiarVersaoTela() {
   const livre = (['home', 'separar', 'login'].includes(S.tela) || (S.tela === 'bancada' && !BANC_RODANDO)) && !document.querySelector('dialog[open]') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !SEP.escolher;
   if (livre) location.reload();
 }
-function entrou(r) { if (r.aparelho) store.set('wms_aparelho', r.aparelho); setTimeout(vigiarVersaoTela, 5000); setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; marcarUso();
+function entrou(r) { if (r.aparelho) store.set('wms_aparelho', r.aparelho); setTimeout(vigiarVersaoTela, 5000); setTimeout(carregarMedidas, 800); setTimeout(preCarregar3d, 5000); setTimeout(vigiarAtrasos, 4000); setTimeout(vigiarColeta, 6000); setTimeout(registrarPush, 1500); setTimeout(verificarAtualizacao, 2500); S.sessao = r.sessao; S.usuario = r.usuario; store.set('wms_sessao', r.sessao); S.hist = []; marcarUso();
   // a mesma pessoa entrou de novo (ex.: o celular pediu o PIN depois de parado): volta ao pedido em que estava
   reabrirOnde().then(volta => { if (!volta) ir(location.hash === '#bancada' ? 'bancada' : 'home', false); }); }
 
@@ -3460,7 +3573,13 @@ function telaConfig() {
         ${opcoesTela({ rotuloId: 'cftrv', attr: 'data-trv', valor: String(travaMin()), opcoes: [['0', 'Não pedir'], ['10', '10 min'], ['30', '30 min'], ['60', '1 hora']] })}
         <div class="note" style="margin-top:8px">Para trocar na hora, toque no nome no topo da tela: "Trocar de pessoa".</div></div>` : ''}
       <div id="cardquiosque"></div>
-      <div class="card"><h3>Aviso de pedido atrasado</h3><div class="note">Os atrasados sempre aparecem numa faixa no topo da Separação. Para receber também como notificação do aparelho (com o WMS em segundo plano), permita aqui.</div>
+      <div class="card"><h3>Notificações</h3>
+        ${pode('separar') ? `<label class="ucheck" style="margin-top:4px"><input type="checkbox" id="cfcol" ${coletaLigada() ? 'checked' : ''}><span><b>Alarme do horário de coleta</b><small>30 e 10 minutos antes do limite de cada coleta (Braspress: quando abre e 15 minutos antes do limite), se houver pedido dela: toca um alarme diferente dos bipes e mostra uma faixa no topo.${noApp ? ' Com o app fechado ou em segundo plano, chega como notificação com som próprio.' : ''}</small></span></label>
+        <button class="btn sec" id="cfcolt" type="button" style="margin-top:8px" ${window.AudioContext || window.webkitAudioContext ? '' : 'disabled'}>Ouvir o alarme</button>
+        ${noApp ? '<div class="note" id="cfcolapp" style="margin-top:6px"></div>' : ''}
+        <div class="note" style="margin-top:8px">Vale só para este aparelho.</div>
+        <div style="margin-top:16px"><b>Pedido atrasado</b></div>` : ''}
+        <div class="note">Os atrasados sempre aparecem numa faixa no topo da Separação. Para receber também como notificação do aparelho (com o WMS em segundo plano), permita aqui.</div>
         ${!('Notification' in window) ? '<div class="note" style="margin-top:8px">Este aparelho não aceita notificação de página: o aviso aparece só dentro do WMS.</div>'
           : Notification.permission === 'granted' ? `<div class="ok" style="margin-top:8px;font-weight:700">${ic('check')} Notificações permitidas neste aparelho</div>`
           : Notification.permission === 'denied' ? '<div class="note" style="margin-top:8px">As notificações foram bloqueadas neste navegador. Libere nas configurações do site (cadeado ao lado do endereço).</div>'
@@ -3478,6 +3597,15 @@ function telaConfig() {
     const CP = window.Capacitor && window.Capacitor.Plugins;
     if (noApp) versaoDoApp(CP);
     const nb = $('#notif'); if (nb) nb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} draw(); };
+    // alarme do horário de coleta: liga/desliga neste aparelho (no celular com o app, o servidor também para de mandar a notificação)
+    const cc = $('#cfcol'); if (cc) cc.onchange = e => { store.set('wms_coleta', e.target.checked ? null : '0'); regDisp();
+      if (!e.target.checked) { COL.faixa = []; COL.bloq = false; pintarAlarmeColeta(); }
+      toast(e.target.checked ? 'Alarme da coleta ligado neste aparelho.' : 'Alarme da coleta desligado neste aparelho.', 'ok'); };
+    const ct = $('#cfcolt'); if (ct) ct.onclick = () => som('coleta', true);
+    // o som próprio da notificação vem com o app novo (canal "coleta"); o app antigo toca o som comum
+    const ca = $('#cfcolapp'), PN = CP && CP.PushNotifications;
+    if (ca && PN && PN.listChannels) PN.listChannels().then(r => { ca.textContent = (r.channels || []).some(c => c.id === 'coleta') ? 'Som próprio da notificação: instalado neste celular.'
+      : 'Para a notificação da coleta tocar o som próprio, atualize o app (Versão › Atualizar o app). Até lá ela chega com o som comum.'; }).catch(() => {});
     $('#recarregar').onclick = () => location.reload();
     cardQuiosque();
   };
@@ -4640,6 +4768,26 @@ const horaCurta = x => x ? new Date(x).toLocaleTimeString('pt-BR', { hour: '2-di
 const diaHoraCurta = x => x ? new Date(x).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }).replace('.,', '') : ''; // "sex 18:02"
 // "há 6 min", "há 2 h": segundos em texto curto
 const tempoTxt = s => s < 120 ? '1 min' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h' : 'mais de 1 dia';
+// Horário de coleta (04/12/2026, decisão 0024): o servidor manda a próxima coleta de cada pedido ainda não conferido
+// (coleta: { em, hora, abre, dia, grupo }) e o limite de hoje que passou sem conferir (passou). Horário de Brasília.
+// Texto: "coleta 11:00", "coleta amanhã 10:00", "coleta seg 10:00"; Braspress "coleta 13:30–14:15". Vermelho a menos de 30 min.
+const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const coletaHora = c => c.abre ? `${c.abre}–${c.hora}` : c.hora;
+const coletaDia = c => { const h = diaSP(); return c.dia === h ? '' : c.dia === diaMais(h, 1) ? 'amanhã ' : DIAS_SEM[new Date(c.dia + 'T12:00:00Z').getUTCDay()] + ' '; };
+function coletaInfo(p, agora = Date.now()) {
+  const c = p.coleta, em = c ? Date.parse(c.em) : 0, velha = !!c && em <= agora; // a lista veio antes do limite, que já passou
+  const passou = velha ? c.hora : p.passou;
+  if (passou) return { txt: `passou das ${passou}`, perto: true,
+    titulo: `Não foi conferido até as ${passou}${c && !velha ? `. Próxima coleta: ${coletaDia(c)}${coletaHora(c)}` : ''}` };
+  if (!c) return null;
+  const perto = em - agora < 30 * 60e3, min = Math.max(1, Math.ceil((em - agora) / 60000));
+  return { txt: `coleta ${coletaDia(c)}${coletaHora(c)}`, perto, titulo: `${c.grupo}: conferir até ${coletaDia(c)}${c.hora}${perto ? ` (faltam ${min} min)` : ''}` };
+}
+// ordem da coleta (a mesma do servidor): mais cedo primeiro; sem horário logo depois dos que têm coleta hoje
+const fimHojeBR = () => Date.parse(diaMais(diaSP(), 1) + 'T03:00:00Z');
+const chaveColeta = (p, fim = fimHojeBR()) => p.coleta ? Date.parse(p.coleta.em) : fim;
+// o que a coleta mostra agora (muda com o relógio: vermelho a 30 min, "passou das"): a lista se redesenha quando muda
+const coletaSig = ps => (ps || []).map(p => { const i = coletaInfo(p); return i ? i.txt + (i.perto ? '!' : '') : ''; }).join('|');
 const TIPO_PEND = { situacao: 'Situação no Bling', etiqueta: 'Etiqueta de envio', danfe: 'DANFE simplificada', brinde: 'Brinde', planilha: 'Planilha PEDIDOS' };
 // o que muda a tela da Separação (a cada minuto): pedidos, pendências e o aviso das bancadas (em minutos, não segundos)
 // tempo da bancada em faixas (2, 5, 10, 30, 60 min): a tela não é redesenhada a cada minuto só pelo relógio do aviso
@@ -4763,7 +4911,8 @@ async function telaSeparar(atualizar) {
   const card = p => { const sv = servicoEnvio(p.transportadora, p.cliente), tr = transpCurta(p.transportadora, p.cliente), and = p.status === 'SEPARANDO';
     return `<div class="pc ${sv.cor}${marcado(p) ? ' on' : ''}" data-ped="${esc(p.id)}">
       <div class="pc-top">${SEP.escolher ? `<span class="sel" role="checkbox" aria-checked="${marcado(p)}">${marcado(p) ? ic('check') : ''}</span>` : ''}<b class="pc-tit">#${esc(p.numero)}${p.numeroLoja ? ` <small>${esc(p.numeroLoja)}</small>` : ''}</b>${sv.tag ? `<span class="pc-tag">${esc(sv.tag)}</span>` : ''}</div>
-      <div class="pc-sub">${esc(nomeCliente(p.cliente))}</div>
+      ${(ci => ci ? `<div class="pc-sub com-col"><span class="pc-cli">${esc(nomeCliente(p.cliente))}</span><span class="pc-col${ci.perto ? ' atr' : ''}" title="${esc(ci.titulo)}">${ic('clock')} ${esc(ci.txt)}</span></div>`
+        : `<div class="pc-sub">${esc(nomeCliente(p.cliente))}</div>`)(coletaInfo(p))}
       <div class="pc-chips linha">${caixaChip(p.vendidos, '#' + p.numero)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}<span class="pc-chip">${plural(p.linhas, 'item', 'itens')}</span>${p.atrasado ? `<span class="pc-chip atr" title="Atrasado: ${horasExpTxt(p.horas)} de expediente desde que entrou na separação">${ic('clock')} há ${horasExpTxt(p.horas)}</span>` : ''}</div>
       ${p.esperando ? `<div class="pc-esp" title="Faltou na prateleira">${ic('clock')}<span><b>Esperando produto</b> · faltou ${esc((p.faltando || []).join(', '))}</span></div>` : ''}
       ${!and && deOutraPessoa(p) ? `<div class="pc-info"><span>${ic('clock')} ${esc(p.abertoPor)} abriu ${p.abertoMin ? `há ${p.abertoMin} min` : 'agora há pouco'}</span></div>` : ''}
@@ -4776,14 +4925,15 @@ async function telaSeparar(atualizar) {
   if (SEP.feitosAberto === undefined) SEP.feitosAberto = store.get('wms_feitos') !== '0';
   const largo = matchMedia('(min-width:1100px)').matches && document.body.classList.contains('com-lateral');
   // separados nas últimas 24 h e todos os que ainda faltam conferir (os que esperam há mais tempo primeiro): resumo + barra
-  const faltaConf = feitos.filter(p => !p.conferidoEm).sort((a, b) => (b.horas || 0) - (a.horas || 0)), nAtr = faltaConf.filter(p => p.atrasado).length, antigo = p => !p.conferidoEm && (p.atrasado || (p.separadoEm && Date.now() - new Date(p.separadoEm) > 864e5)), ordemFeitos = [...faltaConf, ...feitos.filter(p => p.conferidoEm)];
+  // os que faltam conferir na ordem da próxima coleta (04/12/2026); no empate, quem espera há mais tempo primeiro
+  const fimHoje = fimHojeBR(), faltaConf = feitos.filter(p => !p.conferidoEm).sort((a, b) => chaveColeta(a, fimHoje) - chaveColeta(b, fimHoje) || (b.horas || 0) - (a.horas || 0)), nAtr = faltaConf.filter(p => p.atrasado).length, antigo = p => !p.conferidoEm && (p.atrasado || (p.separadoEm && Date.now() - new Date(p.separadoEm) > 864e5)), ordemFeitos = [...faltaConf, ...feitos.filter(p => p.conferidoEm)];
   const pctConf = Math.round((feitos.length - faltaConf.length) / Math.max(1, feitos.length) * 100);
-  const linhaFx = p => { const tr = transpCurta(p.transportadora, p.cliente), ok = !!p.conferidoEm;
+  const linhaFx = p => { const tr = transpCurta(p.transportadora, p.cliente), ok = !!p.conferidoEm, ci = ok ? null : coletaInfo(p);
     const quem = ok ? `Conferido${p.conferidoPor ? ' por ' + p.conferidoPor : ''} às ${horaCurta(p.conferidoEm)}` : `Separado${p.usuario ? ' por ' + p.usuario : ''}${p.separadoEm ? ' às ' + horaCurta(p.separadoEm) : ''}`;
     return `<div class="fx-it${ok ? '' : ' falta'}" data-ped="${esc(p.id)}" role="button" tabindex="0" aria-label="Pedido ${esc(p.numero)}, ${ok ? 'conferido' : 'falta conferir'}" title="${esc(quem)}">
       <span class="fx-ic">${ic(ok ? 'check' : 'clock')}</span>
       <span class="fx-c"><span class="fx-l1"><b>#${esc(p.numero)}</b><span class="fx-cli">${esc(nomeCliente(p.cliente))}</span></span>
-        <small>${[tr, plural(p.linhas, 'item', 'itens')].filter(Boolean).map(esc).join(' · ')}</small></span>
+        <small>${ci ? `<span class="col-tx${ci.perto ? ' atr' : ''}" title="${esc(ci.titulo)}">${esc(ci.txt)}</span> · ` : ''}${[tr, plural(p.linhas, 'item', 'itens')].filter(Boolean).map(esc).join(' · ')}</small></span>
       <span class="fx-d"><span>${ok ? 'Conferido' : 'Conferir'}</span>${p.atrasado && !ok ? `<small class="fx-atr" title="Horas de expediente desde que entrou na separação">há ${horasExpTxt(p.horas)} de exp.</small>` : antigo(p) ? `<small title="Separado em">${diaHoraCurta(p.separadoEm)}</small>` : `<small>${horaCurta(ok ? p.conferidoEm : p.separadoEm)}</small>`}</span></div>`; };
   const blocoFeitos = !feitos.length ? '' : `<section class="fx${SEP.feitosAberto ? '' : ' fechado'}" aria-label="Separados nas últimas 24 horas">
       <button type="button" class="fx-cab" id="feitoscab" aria-expanded="${SEP.feitosAberto}">
@@ -4821,16 +4971,26 @@ async function telaSeparar(atualizar) {
   const blocoTransp = largo && grupos.length ? `<div class="tp-bloco"><h3>Por transportadora</h3>${grupos.map(([g, n]) => { const on = filtroAtivo.includes(g);
     return `<button type="button" class="tp-l ${corGrupo(g)}${on ? ' on' : ''}" data-tp="${esc(g)}" aria-pressed="${on}"><i></i><span>${esc(g)}</span><b>${n}</b></button>`; }).join('')}
     ${filtroAtivo.length ? `<button type="button" class="tp-limpa" id="tplimpa">Mostrar todas</button>` : ''}</div>` : '';
+  // próxima coleta (04/12/2026): o primeiro limite que ainda não passou entre os pedidos à vista (a separar e separados
+  // ainda não conferidos, com o filtro de transportadora): "Próxima coleta: Correios 10:00 · 5 pedidos (2 separados)"
+  const livreLote = p => (p.status === 'ABERTO' && !deOutraPessoa(p)) || p.usuario === S.usuario.nome;
+  const prox = (() => { const ag = Date.now(), cs = [...abertos, ...faltaConf.filter(p => !filtroAtivo.length || filtroAtivo.includes(gp(p)))].filter(p => p.coleta && Date.parse(p.coleta.em) > ag);
+    if (!cs.length) return null; const em = Math.min(...cs.map(p => Date.parse(p.coleta.em))), ps = cs.filter(p => Date.parse(p.coleta.em) === em);
+    return { c: ps[0].coleta, ps, fams: [...new Set(ps.map(gp))], sep: ps.filter(p => p.status === 'SEPARADO').length, lote: ps.filter(p => p.status !== 'SEPARADO' && livreLote(p)), perto: em - ag < 30 * 60e3 }; })();
+  const famTxt = f => f.length > 3 ? `${f.slice(0, 2).join(', ')} +${f.length - 2}` : f.join(', ');
+  const blocoColeta = !prox ? '' : `<div class="sep-col${prox.perto ? ' perto' : ''}" role="status">${ic('clock')}<span class="sc-c"><span><b>Próxima coleta:</b> ${esc(famTxt(prox.fams))} ${esc(coletaDia(prox.c) + coletaHora(prox.c))} · ${plural(prox.ps.length, 'pedido', 'pedidos')}${prox.sep ? ` (${plural(prox.sep, 'separado', 'separados')})` : ''}</span></span>
+      ${!SEP.escolher && prox.lote.length > 1 ? `<button type="button" class="link" id="sepcol">Separar juntos</button>` : ''}</div>`;
   // atrasados (horas de expediente): faixa fixa no topo, tocar abre a lista (antes era uma janela que interrompia)
   const atr = r.pedidos.filter(p => p.atrasado);
   const faixaAtr = !atr.length ? '' : `<button type="button" class="sep-atr" id="sepatr">${ic('clock')}<span class="sa-c"><b>${plural(atr.length, 'pedido atrasado', 'pedidos atrasados')}</b><small>Mais de ${horasExpTxt(r.limiteHoras)} de expediente sem conferir. Toque para ver.</small></span>${ic('chevron-right')}</button>`;
   $('#app').innerHTML = `<div class="sep-lado">${bancAlerta}${faixaAtr}<div class="sep-sync${recente ? '' : ' velho'}"><i></i>${sync ? (recente ? `Sincronizado com o Bling · ${sync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : `Última busca no Bling · ${fdata(r.ultimaSync)}`) : 'Buscando os pedidos no Bling…'}<span class="idade" id="sepidade"></span></div>
     <div class="sep-kpis"><div class="on"><b>${todosAbertos.length}</b><span>para separar</span></div><div><b>${andando}</b><span>em andamento</span></div><div><b>${conferidos}</b><span>conferidos 24 h</span></div></div>
+    ${blocoColeta}
     ${blocoPend}
     ${r.soTransp ? `<div class="note" style="margin:0 0 8px">${ic('caminhao')} Você vê só: <b>${esc(r.soTransp.join(', '))}</b> (escolhido pelo administrador)</div>` : ''}
     ${grupos.length > 1 || (grupos.length === 1 && grupos[0][0] !== 'Sem transportadora') ? `<div class="fl-barra">${filtroBtn('sepfil', !filtroAtivo.length ? '' : filtroAtivo.length === 1 ? filtroAtivo[0] : `${filtroAtivo[0]} +${filtroAtivo.length - 1}`, filtroAtivo.length > 0)}</div>` : ''}
-    ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote${filtroAtivo.length ? ` (só ${esc(filtroAtivo.join(', '))}: troque em Filtros)` : ''}. Começam marcados os ${LOTE_INICIO} mais antigos (menos os que outra pessoa abriu há pouco) e cabem até ${LOTE_MAX} por viagem. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
-        <div class="chips" style="margin-top:10px"><button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
+    ${abertos.length > 1 ? (SEP.escolher ? `<div class="card info"><b>Uma viagem só</b><div class="note">Toque nos pedidos para tirar ou pôr no lote${filtroAtivo.length ? ` (só ${esc(filtroAtivo.join(', '))}: troque em Filtros)` : ''}. Começam marcados os ${LOTE_INICIO} primeiros da lista, que vem na ordem da coleta (menos os que outra pessoa abriu há pouco), e cabem até ${LOTE_MAX} por viagem. Os produtos iguais são somados, a rota passa uma vez em cada prateleira e, na bancada, você monta e confere cada pedido.</div>
+        <div class="chips" style="margin-top:10px">${prox && prox.lote.length ? `<button class="chip" id="lcoleta">Só da próxima coleta (${esc(coletaHora(prox.c))})</button>` : ''}<button class="chip" id="ltodos">Marcar todos</button><button class="chip" id="lnenhum">Desmarcar</button><button class="chip" id="lsair">Cancelar</button></div></div>`
       : `<button class="btn btn-trac" id="lote">${ic('caixa')} Separar vários pedidos juntos</button>`) : ''}${blocoTransp}${largo ? blocoFeitos : ''}</div>
     <div class="sep-dir"><div class="sec-cab"><h3 role="heading" aria-level="2">A separar</h3><span class="qtd" id="sepqtd">${abertos.length}</span></div>
     ${todosAbertos.length ? `<div class="busca sep-busca">${ic('lupa')}<input id="sepbusca" type="search" placeholder="Pedido ou cliente" autocomplete="off" enterkeyhint="search" aria-label="Procurar pedido ou cliente na lista A separar" value="${esc(SEP.busca || '')}"><button type="button" id="sepblimpa" aria-label="Limpar a busca" hidden>${ic('x')}</button></div>
@@ -4839,7 +4999,7 @@ async function telaSeparar(atualizar) {
     ${SEP.escolher ? `<div class="lote-flut" role="region" aria-label="Pedidos marcados para o lote"><div class="lf-n" aria-live="polite"><b>${SEP.sel.size || 'Nenhum'}</b><span>${SEP.sel.size > 1 ? 'marcados' : 'marcado'} · até ${LOTE_MAX} por viagem</span></div>
       <button class="btn sec" id="lsair2">Cancelar</button><button class="btn" id="lfaz" ${SEP.sel.size ? '' : 'disabled'}>${ic('caixa')} Separar${SEP.sel.size > 1 ? ' juntos' : ''}</button></div>` : ''}
     ${largo ? '' : blocoFeitos}</div>`;
-  $('#app').classList.toggle('sep-largo', largo); alturaSeparar();
+  $('#app').classList.toggle('sep-largo', largo); alturaSeparar(); SEP.colSig = coletaSig(r.pedidos);
   if (!alturaSeparar.on) { alturaSeparar.on = true; addEventListener('resize', () => { clearTimeout(alturaSeparar.t); alturaSeparar.t = setTimeout(alturaSeparar, 120); }); }
   document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const g = b.dataset.tp; SEP.filtro.has(g) ? SEP.filtro.delete(g) : SEP.filtro.add(g);
     store.set('wms_transp', JSON.stringify([...SEP.filtro])); SEP.sel = null; telaSeparar('cache'); });
@@ -4856,6 +5016,9 @@ async function telaSeparar(atualizar) {
     if (S.tela !== 'separar') return clearInterval(SEP.relogio);
     if (SEP.escolher || document.querySelector('dialog[open]') || Date.now() - (SEP.digitouEm || 0) < 10000) return; // só pausa enquanto alguém digita na busca
     try { const n = await call('separacao', {}); if (S.tela === 'separar' && !SEP.escolher && sepSig(n) !== sepSig(SEP.cache || {})) { SEP.cache = n; const y = scrollY; SEP.focoBusca = !!(document.activeElement && document.activeElement.id === 'sepbusca'); telaSeparar('cache'); scrollTo(0, y); } } catch (e) { /* tenta no próximo */ }
+    // a coleta muda com o relógio (vermelho a 30 min, "passou das") mesmo sem a lista mudar
+    if (S.tela === 'separar' && !SEP.escolher && SEP.cache && !document.querySelector('dialog[open]') && coletaSig(SEP.cache.pedidos) !== SEP.colSig) {
+      const y = scrollY; SEP.focoBusca = !!(document.activeElement && document.activeElement.id === 'sepbusca'); telaSeparar('cache'); scrollTo(0, y); }
     pintarIdadeSep();
   }, 60000);
   // "atualizado há N min": sem internet a lista não fica velha calada
@@ -4913,10 +5076,13 @@ async function telaSeparar(atualizar) {
       const el = document.querySelector(`.pc-lista [data-ped="${CSS.escape(vis[0].id)}"]`); sb.value = ''; SEP.busca = ''; if (el) el.click(); };
     $('#sepblimpa').onclick = () => { sb.value = ''; aplicarBusca(); sb.focus(); }; }
   on('lote', () => { SEP.escolher = true; SEP.sel = null; telaSeparar('cache'); });
+  // "Pegar vários" a partir da próxima coleta: entra no lote só com os pedidos dela marcados
+  const soColeta = () => { SEP.escolher = true; SEP.sel = new Set(prox.lote.slice(0, LOTE_MAX).map(p => p.id)); telaSeparar('cache'); };
+  on('sepcol', soColeta); on('lcoleta', soColeta);
   on('lsair', () => { SEP.escolher = false; SEP.sel = null; telaSeparar('cache'); });
   on('lsair2', () => { SEP.escolher = false; SEP.sel = null; telaSeparar('cache'); });
   on('ltodos', () => { for (const p of abertos) { if (SEP.sel.size >= LOTE_MAX) break; SEP.sel.add(p.id); }
-    if (abertos.length > LOTE_MAX) toast(`Marcados os ${LOTE_MAX} mais antigos: cabem no máximo ${LOTE_MAX} pedidos por viagem`, 'ok');
+    if (abertos.length > LOTE_MAX) toast(`Marcados os ${LOTE_MAX} primeiros da lista: cabem no máximo ${LOTE_MAX} pedidos por viagem`, 'ok');
     telaSeparar('cache'); });
   on('lnenhum', () => { SEP.sel.clear(); telaSeparar('cache'); });
   on('sepfil', () => abrirFiltros([{ id: 'tr', titulo: 'Transportadora', multi: true, opcoes: [['', 'Todas', todosAbertos.length], ...grupos.map(([g, n]) => [g, g, n])], valor: [...SEP.filtro], padrao: [] }],
@@ -5732,7 +5898,7 @@ function telaBancada() {
   if (!pode('separar')) { $('#app').innerHTML = '<div class="card"><h3>Sem acesso à Bancada</h3><p class="note">A Bancada imprime as etiquetas da Separação. Peça a um administrador para ligar a tela Separação para você.</p></div>'; return; }
   // lista da tela: 30 por vez ("Ver mais") e busca por número do pedido ou cliente (7 dias). A fila PENDENTE vem sempre, para imprimir.
   const b = bancadaAtual(); let fila = [], lim = 30, busca = '';
-  const atalho = `"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --kiosk-printing ${location.origin}${location.pathname}#bancada`;
+  const atalho = `"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --kiosk-printing --autoplay-policy=no-user-gesture-required ${location.origin}${location.pathname}#bancada`;
   const draw = (estado) => {
     if (S.tela !== 'bancada') return;
     // só redesenha quando algo muda (assim dá para abrir "Como deixar a impressão automática" e copiar o atalho)
@@ -5750,7 +5916,7 @@ function telaBancada() {
         <div class="banc-fila">${vis.map(x => `<div class="it"><span><b>#${esc(x.numero)}</b> ${esc(x.cliente)} <small class="note">· ${x.tipo === 'DANFE' ? 'DANFE simplificada' : 'etiqueta de envio'}</small><br><small class="note">${fdata(x.criado_em)} · conferido por ${esc(x.usuario)}${x.status === 'IMPRESSA' ? ' · impressa ' + fdata(x.impresso_em) : x.status === 'DESCARTADA' ? ' · tirada da fila' : x.erro ? '' : ' · na fila'}</small>${x.status === 'PENDENTE' && x.erro ? `<br><small class="err">${ic('alerta')} Não imprimiu${x.tentativas >= 3 ? ' (parou de tentar: toque em Imprimir de novo)' : ''}: ${esc(x.erro)}</small>` : ''}</span>
           <button class="chip nw" data-rei="${x.id}">Imprimir de novo</button></div>`).join('') || `<div class="note">${busca ? `Nada com "${esc(busca)}" nos últimos 7 dias.` : 'Nenhuma etiqueta ainda.'}</div>`}</div>
         ${tot > naLista ? `<p class="note" style="text-align:center;margin-top:8px">Mostrando ${naLista} de ${tot}.</p>${lim < 600 ? '<button class="btn sec" id="bancmais">Ver mais</button>' : ''}` : ''}</div>
-      <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com esta opção (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão):</div>
+      <details class="card"><summary><b>Como deixar a impressão automática</b></summary><div class="note" style="margin-top:8px">Para a etiqueta sair sozinha (sem a janela de imprimir), abra o WMS neste PC por um atalho do Chrome com estas opções (a etiqueta sai na impressora <b>padrão</b> do Windows: deixe a térmica como padrão; a segunda opção deixa tocar o alarme do horário de coleta sem ninguém ter tocado na tela antes):</div>
         <div class="code" style="margin-top:8px;user-select:all">${esc(atalho)}</div>
         <div class="note" style="margin-top:8px">Clique com o botão direito na área de trabalho › Novo › Atalho, cole o texto acima e dê o nome "WMS Bancada ${b}". Feche todas as janelas do Chrome antes de abrir por ele.</div></details>`;
     document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); focarOpcao({ 'data-banc': x.dataset.banc }, telaBancada()); });
@@ -7834,6 +8000,20 @@ async function telaAdmin(aba) {
       // O que se configura uma vez (planilha, Firebase) mostra só a situação e fica recolhido em "Trocar…".
       const cf = await call('config'); let ss = await call('situacoesVenda');
       const v = { dias: cf.sepDias, diasAnd: cf.sepDiasAndamento, atraso: cf.atrasoHoras || 24, sconf: String(cf.sitConferido || '') };
+      // horários de coleta (04/12/2026, decisão 0024): grupos de transportadoras com os horários; cada mudança salva na hora
+      const clone = x => JSON.parse(JSON.stringify(x || [])); let co = clone(cf.coletas);
+      const blocoCol = () => `<section class="adsec" id="coletas"><h3>Horários de coleta</h3>
+            <p class="note">Até que horas o pedido precisa estar conferido para sair na coleta (horário de Brasília). A lista "A separar" segue a ordem da próxima coleta e cada pedido mostra a dele. Marque "Sábado" no horário que vale também no sábado.</p>
+            ${co.map((g, gi) => { const jan = g.horarios.some(h => h.abre) || g.fams.some(f => /braspress/i.test(f)); // Braspress: janela "abre às" + limite
+              return `<div class="col-g"><div class="col-cab"><label class="sr" for="cgn${gi}">Nome do grupo</label><input id="cgn${gi}" data-cgn="${gi}" value="${esc(g.nome)}" maxlength="40" autocomplete="off"><button type="button" class="link perigo" data-cgx="${gi}">Tirar</button></div>
+                <button type="button" class="campo-esc${g.fams.length ? '' : ' vazio'}" data-cgf="${gi}" aria-haspopup="dialog" aria-label="Transportadoras do grupo ${esc(g.nome)}"><span>${g.fams.length ? esc(g.fams.join(', ')) : 'Escolher as transportadoras'}</span>${ic('chevron-down')}</button>
+                ${g.horarios.map((h, hi) => `<div class="col-h">${jan ? `<div><label for="cha${gi}_${hi}">Abre às</label><input type="time" id="cha${gi}_${hi}" data-cha="${gi}.${hi}" value="${esc(h.abre || '')}"></div>` : ''}
+                  <div><label for="cht${gi}_${hi}">${jan ? 'Limite' : 'Até'}</label><input type="time" id="cht${gi}_${hi}" data-cht="${gi}.${hi}" value="${esc(h.ate)}"></div>
+                  <label class="col-sab" title="Vale também no sábado"><input type="checkbox" data-chs="${gi}.${hi}"${h.sab ? ' checked' : ''} aria-label="Vale também no sábado"><span aria-hidden="true">Sábado</span></label>
+                  <button type="button" class="col-x" data-chx="${gi}.${hi}" aria-label="Tirar o horário ${esc(h.ate)} de ${esc(g.nome)}">${ic('x')}</button></div>`).join('') || '<p class="note">Sem horário: os pedidos destas transportadoras não têm coleta.</p>'}
+                ${g.horarios.length < 6 ? `<button type="button" class="link" data-cgh="${gi}">${ic('plus')} Horário</button>` : ''}</div>`; }).join('')}
+            <div class="col-pe"><button type="button" class="btn sec" id="colnovo">${ic('plus')} Novo grupo</button>${cf.coletasMudou ? '<button type="button" class="link" id="colpadrao">Voltar aos horários de 04/12/2026</button>' : ''}</div>
+            <p class="note">Segunda a sexta valem todos os horários; no sábado, só os marcados; domingo, nenhum. Feriado conta como dia normal. Transportadora fora dos grupos não tem horário: os pedidos dela vêm depois dos que têm coleta no dia.</p></section>`;
       const guardar = () => { // mantém o que foi digitado quando a tela se redesenha
         const n = id => { const e = $('#' + id); return e && e.value !== '' ? +e.value : null; };
         v.dias = n('sdias') ?? v.dias; v.diasAnd = n('sdiasand') ?? v.diasAnd; v.atraso = n('satraso') ?? v.atraso;
@@ -7858,6 +8038,8 @@ async function telaAdmin(aba) {
               <div><label for="sdias">Finalizadas</label><div class="comund"><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${v.dias}"><span>dias</span></div></div></div>
             <p class="note">"Finalizadas" são Atendido, Verificado e parecidas. O limite evita trazer pedidos esquecidos nelas.</p>
             <p class="note">${ic('check')} Nesta tela cada escolha é salva na hora (só a planilha e o Firebase têm botão, porque levam senha).</p></section>
+
+          ${blocoCol()}
 
           <section class="adsec"><h3>Conferência na bancada</h3>
             <label id="sconfl">Depois de conferido, o pedido vai para</label>
@@ -7920,6 +8102,36 @@ async function telaAdmin(aba) {
         const ft = $('#fcmteste'); if (ft) ft.onclick = async () => { ft.disabled = true; try { const r = await call('testarNotificacao'); toast(`Notificação mandada para ${r.enviados} celular${r.enviados === 1 ? '' : 'es'}`, 'ok'); } catch (e) { toast(e.message, 'bad'); } ft.disabled = false; };
         const fd = $('#fcmdesl'); if (fd) fd.onclick = async () => { if (!(await confirmar({ titulo: 'Desligar a notificação no celular?', ok: 'Desligar', perigo: true, corpo: '<p class="note" style="margin:0">Os pedidos continuam sendo buscados, mas os celulares param de receber o aviso de pedido novo.</p>' }))) return;
           guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmDesligar: true })); delete v.fcmconta; draw(); } catch (e) { toast(e.message, 'bad'); } };
+        // horários de coleta: cada mudança grava na hora; deu erro, volta ao que estava salvo
+        const salvarCol = async (msg = 'Horários de coleta salvos', foco) => { guardar();
+          try { const n = await call('salvarConfig', { coletas: co }); cf.coletas = n.coletas; cf.coletasMudou = n.coletasMudou; co = clone(n.coletas); toast(msg, 'ok'); }
+          catch (e) { co = clone(cf.coletas); toast(e.message, 'bad'); }
+          draw(); const f = foco && document.querySelector(foco); if (f) f.focus(); };
+        const ix = s => s.split('.').map(Number);
+        document.querySelectorAll('[data-cgn]').forEach(e => e.onchange = () => { co[+e.dataset.cgn].nome = e.value.trim() || 'Grupo'; salvarCol(); });
+        document.querySelectorAll('[data-cht]').forEach(e => e.onchange = () => { if (!e.value) return toast('Escolha o horário', 'bad'); const [g, h] = ix(e.dataset.cht); co[g].horarios[h].ate = e.value; salvarCol(); });
+        document.querySelectorAll('[data-cha]').forEach(e => e.onchange = () => { const [g, h] = ix(e.dataset.cha); if (e.value) co[g].horarios[h].abre = e.value; else delete co[g].horarios[h].abre; salvarCol(); });
+        document.querySelectorAll('[data-chs]').forEach(e => e.onchange = () => { const [g, h] = ix(e.dataset.chs); co[g].horarios[h].sab = e.checked; salvarCol(e.checked ? 'Vale também no sábado: salvo' : 'Só de segunda a sexta: salvo', `[data-chs="${e.dataset.chs}"]`); });
+        document.querySelectorAll('[data-chx]').forEach(e => e.onclick = () => { const [g, h] = ix(e.dataset.chx); co[g].horarios.splice(h, 1); salvarCol('Horário tirado'); });
+        document.querySelectorAll('[data-cgh]').forEach(e => e.onclick = () => { const gi = +e.dataset.cgh; co[gi].horarios.push({ ate: '12:00', sab: false });
+          salvarCol('Horário novo (12:00) salvo: ajuste a hora', `[data-cht="${gi}.${co[gi].horarios.length - 1}"]`); });
+        document.querySelectorAll('[data-cgx]').forEach(e => e.onclick = async () => { const g = co[+e.dataset.cgx];
+          if (!(await confirmar({ titulo: `Tirar o grupo ${esc(g.nome)}?`, ok: 'Tirar', perigo: true, corpo: `<p class="note" style="margin:0">${g.fams.length ? esc(g.fams.join(', ')) + ' fica' + (g.fams.length > 1 ? 'm' : '') : 'Fica'} sem horário de coleta.</p>` }))) return;
+          co.splice(+e.dataset.cgx, 1); salvarCol('Grupo tirado'); });
+        $('#colnovo').onclick = () => { let n = 1; const nomes = new Set(co.map(g => String(g.nome || '').trim().toLowerCase())); while (nomes.has(n > 1 ? `novo grupo ${n}` : 'novo grupo')) n++; // nome único: o aviso é guardado pelo nome
+          co.push({ nome: n > 1 ? `Novo grupo ${n}` : 'Novo grupo', fams: [], horarios: [{ ate: '12:00', sab: false }] }); salvarCol('Grupo novo salvo: escolha as transportadoras e a hora', `[data-cgf="${co.length - 1}"]`); };
+        const cp = $('#colpadrao'); if (cp) cp.onclick = async () => {
+          if (!(await confirmar({ titulo: 'Voltar aos horários de 04/12/2026?', ok: 'Voltar', corpo: '<p class="note" style="margin:0">Shopee, Mercado Livre, J&amp;T e Loggi 11:00; Correios 10:00 e 14:30; Melhor Envio 10:30 e 16:00; Braspress 13:30 às 14:15; Rodonaves 14:30.</p>' }))) return;
+          guardar(); try { const n = await call('salvarConfig', { coletas: null }); cf.coletas = n.coletas; cf.coletasMudou = n.coletasMudou; co = clone(n.coletas); toast('Horários de 04/12/2026 de volta', 'ok'); } catch (e) { toast(e.message, 'bad'); } draw(); };
+        // transportadoras do grupo: as que já apareceram nos pedidos + as dos grupos; marcar aqui tira do outro grupo
+        document.querySelectorAll('[data-cgf]').forEach(b => b.onclick = async () => { guardar(); const gi = +b.dataset.cgf;
+          let gs = []; try { gs = await call('gruposTransp'); } catch (e) { /* só as que já estão nos grupos */ }
+          const dono = {}; co.forEach((g, i) => g.fams.forEach(f => { dono[f] = i; }));
+          const todas = [...new Set([...gs.filter(x => x !== 'Sem transportadora'), ...co.flatMap(g => g.fams)])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+          const r = await escolherOpcao({ titulo: `Transportadoras: ${co[gi].nome}`, multi: true, nota: 'Marque as que seguem estes horários. Cada transportadora fica num grupo só: marcar aqui tira do outro.', valor: co[gi].fams,
+            opcoes: todas.map(f => [f, f, dono[f] !== undefined && dono[f] !== gi ? 'hoje em ' + co[dono[f]].nome : '']) });
+          if (!Array.isArray(r) || r.slice().sort().join('|') === co[gi].fams.slice().sort().join('|')) return;
+          co.forEach((g, i) => { if (i !== gi) g.fams = g.fams.filter(f => !r.includes(f)); }); co[gi].fams = r; salvarCol('Transportadoras salvas', `[data-cgf="${gi}"]`); });
       };
       // "depois de conferido vai para": lista de uma escolha só, com a cor de cada situação
       // (janela no estilo dos Filtros: escolherOpcao com a bolinha da cor de cada situação)

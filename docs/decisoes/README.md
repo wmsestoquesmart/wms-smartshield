@@ -29,3 +29,5 @@ Os registros 0001 a 0012 foram escritos em 23/11/2026, depois das decisões, a p
 | [0021](0021-aprovacao-com-contexto-e-recontagem-cega.md) | Aprovação da contagem com contexto e valor; recontagem cega; ninguém aprova o próprio lançamento | Aceita |
 | [0022](0022-sem-estoque-fora-do-sem-endereco.md) | Produto sem estoque fica à parte em "Sem endereço" e volta ao lugar de antes | Aceita |
 | [0023](0023-entrada-por-aparelho-conhecido.md) | Lista de nomes só em aparelho conhecido e bloqueio do PIN por aparelho | Aceita |
+| [0024](0024-horarios-de-coleta.md) | Horários de coleta ordenam a Separação | Aceita |
+| [0025](0025-alarme-do-horario-de-coleta.md) | Alarme (celular e tela) 30 e 10 min antes de cada horário de coleta, com som próprio | Aceita |

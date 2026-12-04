@@ -426,3 +426,6 @@ create table if not exists tentativas_pin (
   primary key (usuario_id, aparelho)
 );
 alter table tentativas_pin enable row level security;
+-- Aviso do horário de coleta (04/12/2026, decisão 0025): false = aviso de coleta desligado neste celular (Configurações › Notificações).
+-- O WMS lê a coluna pelo jsonb: o aviso de pedido novo continua funcionando mesmo antes de rodar esta linha.
+alter table dispositivos add column if not exists coleta boolean not null default true;

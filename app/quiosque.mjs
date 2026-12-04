@@ -2,14 +2,71 @@
 //  - AdminReceiver: permite o app virar "dono do aparelho" (device owner);
 //  - Quiosque: quando o app é dono, trava o celular nele (lock task): sem barra, sem sair, volta sozinho depois de reiniciar;
 //  - QuiosquePlugin: deixa a tela do WMS ver o estado e liberar/desativar (só admin vê os botões);
-//  - MainActivity: registra o plugin e aplica a trava sempre que o app abre.
+//  - MainActivity: registra o plugin e aplica a trava sempre que o app abre;
+//  - Avisos + res/raw/coleta.wav (04/12/2026, decisão 0025): canal de notificação "coleta" com som próprio e vibração forte, criado
+//    ao abrir o app (o aviso de horário de coleta chega nele; no app antigo, sem o canal, chega no canal padrão com o som comum).
 // Num celular comum (que não foi ligado ao PC com "dpm set-device-owner") nada disso faz efeito: o app funciona como sempre.
 // Uso: node quiosque.mjs android/app/src/main/AndroidManifest.xml android/app/src/main/java/br/com/smartshield/wms android/app/src/main/res
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { wavColeta } from './som-coleta.mjs';
 const [manifesto, javaDir, resDir] = process.argv.slice(2);
 mkdirSync(javaDir, { recursive: true });
 mkdirSync(join(resDir, 'xml'), { recursive: true });
+mkdirSync(join(resDir, 'raw'), { recursive: true });
+
+// som do aviso de coleta (gerado aqui) e o pedido para o build não descartar o arquivo (o canal acha ele pelo nome)
+writeFileSync(join(resDir, 'raw', 'coleta.wav'), wavColeta());
+writeFileSync(join(resDir, 'raw', 'keep.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/coleta" />
+`);
+
+writeFileSync(join(javaDir, 'Avisos.java'), `package br.com.smartshield.wms;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.net.Uri;
+import android.os.Build;
+
+// Canal "coleta": o aviso do horário de coleta (Firebase manda channel_id "coleta"). Importância alta (aparece por cima),
+// som próprio (res/raw/coleta.wav) no volume do ALARME do celular e vibração longa. O Android não deixa mudar o som de um
+// canal depois de criado: para trocar, use outro id de canal (e mude o servidor junto).
+final class Avisos {
+    static final String CANAL_COLETA = "coleta";
+
+    private Avisos() {}
+
+    static void criarCanais(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null || nm.getNotificationChannel(CANAL_COLETA) != null) return;
+            NotificationChannel ch = new NotificationChannel(CANAL_COLETA, "Horário de coleta", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("Alarme antes do limite da coleta de cada transportadora");
+            ch.enableVibration(true);
+            ch.setVibrationPattern(new long[] { 0, 900, 250, 900, 250, 900 });
+            ch.enableLights(true);
+            ch.setLightColor(0xFFFF4E00);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            if (c.getResources().getIdentifier("coleta", "raw", c.getPackageName()) != 0) {
+                Uri som = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/raw/coleta");
+                AudioAttributes aa = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+                ch.setSound(som, aa);
+            }
+            nm.createNotificationChannel(ch);
+        } catch (Exception e) {
+            android.util.Log.w("WMS", "canal coleta", e);
+        }
+    }
+}
+`);
 
 writeFileSync(join(resDir, 'xml', 'device_admin.xml'), `<?xml version="1.0" encoding="utf-8"?>
 <device-admin xmlns:android="http://schemas.android.com/apk/res/android">
@@ -38,6 +95,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(QuiosquePlugin.class);
         super.onCreate(savedInstanceState);
+        Avisos.criarCanais(this); // canal "coleta" (som próprio) antes de chegar o primeiro aviso
     }
 
     @Override
@@ -232,4 +290,4 @@ if (!s.includes('AdminReceiver')) {
   writeFileSync(manifesto, s);
 }
 if (!s.includes('AdminReceiver')) { console.error('não achei </application> no manifesto'); process.exit(1); }
-console.log('modo quiosque escrito (AdminReceiver, Quiosque, QuiosquePlugin, MainActivity)');
+console.log('modo quiosque escrito (AdminReceiver, Quiosque, QuiosquePlugin, MainActivity, Avisos, raw/coleta.wav)');

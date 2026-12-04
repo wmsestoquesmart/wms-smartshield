@@ -51,7 +51,7 @@ No celular, a barra de baixo tem Início, até 3 atalhos para as telas que a pes
 
 ## Configurações (de cada aparelho)
 
-O que se escolhe aqui vale só para o aparelho em que foi escolhido. A ordem (03/12/2026) é: Bancada, Versão, Bipes e leitor, Celular compartilhado, Celular fixo, Aviso de pedido atrasado e, por último, Aparência.
+O que se escolhe aqui vale só para o aparelho em que foi escolhido. A ordem (03/12/2026) é: Bancada, Versão, Bipes e leitor, Celular compartilhado, Celular fixo, Notificações e, por último, Aparência.
 
 - **Bancada de expedição:** 1 ou 2. O celular confere na bancada escolhida, e a etiqueta sai no PC dessa bancada.
 - **Versão** (03/12/2026): a versão da tela (data e hora em que ela foi publicada) e a do app Android instalado. No app, diz se ele está em dia ou se tem versão nova, com o botão **Atualizar o app agora**. Fora do app aparece **Baixar o app (APK)**. **Atualizar a tela agora** recarrega a tela sem sair da conta. Serve para saber se um celular ficou desatualizado: compare a versão da tela entre os aparelhos.
@@ -59,7 +59,9 @@ O que se escolhe aqui vale só para o aparelho em que foi escolhido. A ordem (03
 - **Bipes e leitor:**
   - **Som nos bipes** (vem ligado): bip curto quando a leitura dá certo, som grave duplo quando dá errado e três notas subindo quando o pedido fica pronto (separação completa, conferência concluída, entrada do recebimento feita). **Ouvir os sons** toca os três para conhecer. No celular, o som sai depois do primeiro toque na tela (regra do Android e do iPhone).
   - **Este aparelho tem leitor:** para celular com leitor de código de barras (embutido ou Bluetooth). O campo de leitura fica sempre pronto para o bipe, sem abrir o teclado. Para digitar, toque no campo e o teclado aparece.
-- **Aviso de pedido atrasado:** permite a notificação do aparelho.
+- **Notificações** (04/12/2026; antes "Aviso de pedido atrasado"):
+  - **Alarme do horário de coleta** (vem ligado; só para quem tem a tela Separação): 30 e 10 minutos antes de cada horário de coleta, se houver pedido dela, toca um alarme diferente dos bipes e mostra uma faixa no topo; no celular com o app, chega também como notificação com som próprio. Desligado, este aparelho não toca nem recebe a notificação da coleta. **Ouvir o alarme** toca o som. No app, a linha de baixo diz se o som próprio já está instalado ou se precisa atualizar o app. Veja [Separação e expedição](02-separacao-e-expedicao.md).
+  - **Pedido atrasado:** permite a notificação do aparelho.
 - **Celular compartilhado** (só o administrador vê): depois de quanto tempo sem uso o aparelho pede o PIN de novo (ver acima).
 - **Aparência:** tema claro ou escuro (também pelo botão do sol/lua no topo). A escolha da cor dos botões saiu em 03/12/2026: todos os aparelhos usam o laranja da Smart.
 

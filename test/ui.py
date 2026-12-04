@@ -56,6 +56,11 @@ async def main():
         # Contagem e Recebimento não vêm mais no padrão do operador (03/12/2026): o admin liga para o Eduardo contar
         await pg.evaluate("(async () => { const e = (await call('usuarios')).find(u => u.nome === 'Eduardo'); await call('salvarUsuario', { id: e.id, permissoes: ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'] }); })()")
         await menu(pg, 'separar'); await pg.click('#titcfg'); await expect(pg.locator('#ttl')).to_have_text('Ajustes da Separação'); await shot(pg, '04a_ajustes_separacao')
+        # horários de coleta (04/12/2026): mudar a hora salva na hora; "Voltar aos horários de 04/12/2026" desfaz
+        await expect(pg.locator('#coletas')).to_contain_text('Horários de coleta'); await expect(pg.locator('[data-cgf="1"]')).to_contain_text('Correios')
+        await pg.fill('[data-cht="1.0"]', '09:45'); await expect(pg.locator('#toast')).to_contain_text('Horários de coleta salvos')  # o fill do campo de hora já dispara o change
+        await expect(pg.locator('[data-cht="1.0"]')).to_have_value('09:45'); await pg.wait_for_timeout(400); await shot(pg, '04c_horarios_coleta')
+        await pg.click('#colpadrao'); await pg.click('#csim'); await expect(pg.locator('#toast')).to_contain_text('de volta'); await expect(pg.locator('[data-cht="1.0"]')).to_have_value('10:00')
         await pg.click('[data-t=brindes]'); await pg.click('#mais')
         await pg.fill('td input[data-k=texto]', 'Plaquinha'); await pg.fill('td input[data-k=codigo]', 'PLAQUINHA'); await pg.click('#salvar')
         await expect(pg.locator('#toast')).to_contain_text('Brindes salvos')
@@ -136,6 +141,22 @@ async def main():
         # cor única (03/12/2026): sem escolha de cor em Configurações; o botão é o laranja da marca
         await menu(pg, 'config'); await expect(pg.locator('#cores')).to_have_count(0)
         assert await pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()") == '#ff4e00', 'botão laranja'
+        # Notificações (04/12/2026): o alarme do horário de coleta liga/desliga neste aparelho; a faixa aparece por cima e some no OK
+        await expect(pg.locator('#cfcol')).to_be_checked(); await pg.click('label:has(#cfcol)'); await expect(pg.locator('#toast')).to_contain_text('desligado')
+        assert await pg.evaluate("localStorage.getItem('wms_coleta')") == '0'
+        await pg.click('label:has(#cfcol)'); await expect(pg.locator('#cfcol')).to_be_checked(); assert await pg.evaluate("localStorage.getItem('wms_coleta')") is None
+        assert isinstance(await pg.evaluate("call('coletaHoje', {}).then(r => r.marcos)"), list)
+        await pg.evaluate("alarmeColeta([{ chave: 'teste|Correios|14:30|10', titulo: 'Coleta Correios às 14:30', texto: 'Faltam 10 min · 5 pedidos (3 sem conferir)', tag: 'coleta|teste' }])")
+        await expect(pg.locator('#colalarme')).to_contain_text('Faltam 10 min'); await expect(pg.locator('#colver')).to_be_visible(); await shot(pg, '19_alarme_coleta')
+        await pg.click('#colok'); await expect(pg.locator('#colalarme')).to_have_count(0)
+        # o aviso novo da mesma coleta troca o anterior; o que venceu sai sozinho (aparelho que ninguém toca)
+        await pg.evaluate("""(() => { const em = new Date(Date.now() + 9 * 60000).toISOString(), ve = new Date(Date.now() - 60000).toISOString();
+          alarmeColeta([{ chave: 'x|Braspress|14:15|abre', grupo: 'Braspress', em, titulo: 'Já pode pedir a coleta da Braspress', texto: 'Pedir até as 14:15' }], true);
+          alarmeColeta([{ chave: 'x|Braspress|14:15|15', grupo: 'Braspress', em, titulo: 'Coleta Braspress às 14:15', texto: 'Faltam 9 min' }], true);
+          alarmeColeta([{ chave: 'x|Correios|10:00|10', grupo: 'Correios', em: ve, titulo: 'Coleta Correios às 10:00', texto: 'Faltam 1 min' }], true); })()""")
+        await expect(pg.locator('#colalarme .ca-c > div')).to_have_count(2); await expect(pg.locator('#colalarme')).not_to_contain_text('Já pode pedir')
+        await pg.evaluate("vencerFaixaColeta()"); await expect(pg.locator('#colalarme .ca-c > div')).to_have_count(1); await expect(pg.locator('#colalarme')).to_contain_text('Braspress às 14:15')
+        await pg.click('#colok'); await expect(pg.locator('#colalarme')).to_have_count(0)
         await pg.click('#marca'); await expect(pg.locator('#dSep')).to_be_visible()
         await expect(pg.locator('#dMov')).to_contain_text('Cabo USB-C'); await expect(pg.locator('[data-go=estoque]')).to_be_visible()  # Início: últimas entradas
         await pg.reload(); await expect(pg.locator('#dApr')).to_be_visible()
