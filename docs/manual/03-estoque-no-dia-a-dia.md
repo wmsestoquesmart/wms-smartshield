@@ -32,6 +32,8 @@ O histórico de saídas fica na própria tela (o admin vê o de todos, com quem 
 
 No histórico de saídas, **Ver mais** mostra as mais antigas, de 50 em 50 (até 1.000 linhas); quando não veio tudo, o fim da lista diz "Mostrando 50 de 230" (03/12/2026: antes parava em 100 sem avisar).
 
+**Procurar produto** (04/12/2026): o campo no alto do histórico de saídas mostra só as saídas de um produto. Digite parte do nome ou do SKU (ex.: "limpatela" ou "LIMPATELA500"); maiúscula e acento não importam, e com mais de uma palavra todas precisam aparecer. Junto com o período do Filtros, responde "quanto de LIMPATELA saiu neste trimestre". O "Mostrando N de M" e o **Ver mais** passam a contar só as saídas achadas.
+
 Lançamento que ficou parado no meio (a conexão caiu depois da aprovação) aparece como **"não confirmado"** em vez do X: ninguém sabe se o Bling lançou. Não lance de novo; o admin confere no Bling e resolve em Aprovações › Erros para resolver ("Interrompido"). Enquanto está sendo lançado aparece "lançando…". Erro resolvido por fora aparece como "resolvido".
 
 Na caixa de película, a baixa cai nos filmes (caixas × filmes por caixa), porque a caixa não tem estoque próprio no Bling (é montada com os filmes). Na tela, desde 03/12/2026, o WMS diz assim: "A caixa não tem estoque próprio" / "Este conjunto não tem estoque próprio: escolha qual peça dele lançar", em vez de "estoque virtual", "kit" e "componente".
@@ -47,7 +49,7 @@ Na caixa de película, a baixa cai nos filmes (caixas × filmes por caixa), porq
 
 Entrada e acerto não mexem na quantidade das prateleiras (essa fica em Endereços › Prateleiras).
 
-O histórico de entradas (e de acertos, para o admin) fica embaixo da tela. O botão **Filtros** escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha), ou **Escolher os dias…**, com o mesmo calendário do histórico de saídas (primeiro e último dia, os dois contam). **Ver mais** mostra as mais antigas, de 50 em 50 (até 1.000 linhas); quando não veio tudo, o fim da lista diz "Mostrando 50 de 230" (03/12/2026: antes parava em 100 sem avisar).
+O histórico de entradas (e de acertos, para o admin) fica embaixo da tela. O botão **Filtros** escolhe o período: todas, hoje, últimos 7, 30 ou 90 dias (o celular lembra a escolha), ou **Escolher os dias…**, com o mesmo calendário do histórico de saídas (primeiro e último dia, os dois contam). **Ver mais** mostra as mais antigas, de 50 em 50 (até 1.000 linhas); quando não veio tudo, o fim da lista diz "Mostrando 50 de 230" (03/12/2026: antes parava em 100 sem avisar). O campo **Procurar produto** (04/12/2026) funciona como no histórico de saídas: nome ou SKU, sem diferença de acento.
 
 ## Produtos
 

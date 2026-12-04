@@ -112,7 +112,6 @@ button.atr-it{display:block;width:100%;text-align:left;background:none;border:0;
 .ind-barras{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:12px;padding-bottom:18px;position:relative}
 .ind-barras i{flex:1;min-width:3px;background:var(--acc);border-radius:3px 3px 0 0;position:relative}
 .ind-barras i:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px);background:var(--ink);color:var(--bg);font:500 var(--fs-xs) var(--mono);padding:3px 6px;border-radius:5px;white-space:nowrap;font-style:normal}
-.ind-eixo{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:-14px}
 .ind-tab{width:100%;border-collapse:collapse;font-size:var(--fs-sm);margin-top:8px}
 .ind-tab th{text-align:left;font-weight:600;color:var(--mute);font-size:var(--fs-xs);letter-spacing:.04em;text-transform:uppercase;padding:6px 6px;border-bottom:1px solid var(--line)}
 .ind-tab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -428,7 +427,6 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .mend-it{position:relative;background:var(--card2);border-radius:var(--r-md);padding:10px 12px;display:flex;flex-direction:column;min-width:0}.mend-it i{position:absolute;top:12px;right:12px;width:8px;height:8px;border-radius:50%}
 .mend-it b{font:700 var(--fs-xl) var(--font)}.mend-it span{font-size:var(--fs-xs);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-#verfeitos{min-height:38px;padding:6px 14px;font-size:var(--fs-md);width:auto;display:block;margin:10px auto 0;border-radius:var(--r-pill)}
 .card.list.cont-lista{padding-top:0;padding-bottom:0}
 
 .scan button{display:flex;align-items:center;justify-content:center;padding:0}.scan button .i,.scan button svg{display:block;margin:0}
@@ -490,18 +488,18 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .pl-rolar{overflow-x:auto;margin:0 -4px;padding:4px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .pl-svg{display:block;width:100%;height:auto;margin:0 auto;font-family:var(--font);user-select:none;-webkit-user-select:none}
 .pl-corr{fill:color-mix(in srgb,var(--line) 55%,transparent)}
-.pl-rua{font:700 11px var(--font);fill:var(--mute);letter-spacing:.06em}.pl-lado{font:500 10px var(--mono);fill:var(--mute)}
+.pl-rua{font:700 var(--fs-sm) var(--font);fill:var(--mute);letter-spacing:.06em}.pl-lado{font:500 var(--fs-xs) var(--mono);fill:var(--mute)}
 .pl-b{cursor:pointer;outline:none}
 .pl-b rect{fill:var(--card);stroke:var(--line2);stroke-width:1.5;transition:fill .15s ease,stroke .15s ease}
-.pl-b text{font:500 11px var(--mono);fill:var(--mute);pointer-events:none}
+.pl-b text{font:500 var(--fs-sm) var(--mono);fill:var(--mute);pointer-events:none}
 .pl-b.parte rect{fill:color-mix(in srgb,var(--acc) 30%,var(--card));stroke:color-mix(in srgb,var(--acc) 55%,var(--line2))}.pl-b.parte text{fill:var(--acc-text)}
 .pl-b.cheia rect{fill:var(--acc);stroke:var(--acc)}.pl-b.cheia text{fill:var(--acc-ink)}
 .pl-b.achado rect{stroke:var(--m3-achado,#1d6fe0);stroke-width:3.5}
 .pl-b.on rect{stroke:var(--ink);stroke-width:3.5}
 .pl-b circle.pl-dv{fill:var(--ink);stroke:var(--card);stroke-width:1.5}.pl-leg i.dv{border:0;background:none;display:inline-flex;align-items:center;justify-content:center}.pl-leg i.dv::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--ink)}
 .pl-b:hover rect,.pl-b:focus-visible rect{stroke:var(--ink)}
-.pl-banc rect{fill:var(--card2);stroke:var(--line2)}.pl-banc text{font:700 10px var(--font);fill:var(--mute)}
-.pl-ent{font:600 11px var(--font);fill:var(--mute)}
+.pl-banc rect{fill:var(--card2);stroke:var(--line2)}.pl-banc text{font:700 var(--fs-xs) var(--font);fill:var(--mute)}
+.pl-ent{font:600 var(--fs-xs) var(--font);fill:var(--mute)}
 .pl-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:var(--fs-xs);color:var(--mute)}
 .pl-leg span{display:inline-flex;align-items:center;gap:6px}.pl-leg i{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--line2);background:var(--card)}
 .pl-leg i.parte{background:color-mix(in srgb,var(--acc) 30%,var(--card));border-color:color-mix(in srgb,var(--acc) 55%,var(--line2))}.pl-leg i.cheia{background:var(--acc);border-color:var(--acc)}.pl-leg i.achado{border:3px solid var(--m3-achado,#1d6fe0)}
@@ -538,6 +536,9 @@ input[type=checkbox]:active{transform:scale(.88)}input[type=checkbox]:disabled{o
 .eg-cel{position:relative;display:grid;place-items:center;min-height:46px;border:1.5px solid var(--line2);border-radius:var(--r-sm);background:var(--card);color:var(--acc-ink);cursor:pointer;transition:background .12s ease,border-color .12s ease}
 .eg-cel>i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .eg-cel .i{width:18px;height:18px}
+.eg-cel.multi{padding-top:12px}
+.eg-pos{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:var(--r-pill);background:var(--ink);color:var(--bg);font:700 var(--fs-xs)/18px var(--font);font-variant-numeric:tabular-nums;text-align:center;pointer-events:none}
+.eg-pos.solto{position:static;display:inline-block}
 .eg-cel:hover{border-color:var(--acc)}
 .eg-cel.on{background:var(--acc);border-color:var(--acc)}
 .eg-nada{display:block;min-height:46px;border-radius:var(--r-sm);background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--line) 70%,transparent) 5px 6px)}
@@ -654,7 +655,7 @@ body.com-lateral #app[data-tela=end] .pt-card,body.com-lateral #app[data-tela=en
 .se-dica{margin:6px 0 4px;font-size:var(--fs-sm);line-height:1.4;color:var(--mute)}.se-dica b{color:var(--ink)}
 @media (max-width:359px){.se-alvo{flex-wrap:wrap}.se-alvo .btn{width:100%}}
 @media (prefers-reduced-motion:reduce){.se-it{transition:none}}
-.cont-it{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:64px}.cont-it:last-child{border-bottom:0}
+.cont-it{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}.cont-it:last-child{border-bottom:0}
 .cont-it .cont-c{flex:1}.cont-it .cont-c b{font-size:var(--fs-md);font-weight:600;line-height:1.3}
 .cont-bt{flex:none;display:inline-flex;align-items:center;gap:2px;padding:8px 10px 8px 14px;border-radius:var(--r-pill);border:1px solid var(--acc-line);color:var(--acc-text);background:var(--acc2);font-weight:700;font-size:var(--fs-md)}.cont-bt svg{width:17px;height:17px}
 .cont-it:active .cont-bt{transform:scale(.97)}
@@ -1006,8 +1007,8 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
   .feitos{padding:12px 10px}html .feitos .card{padding:2px 14px}.feitos-cab,.feitos-res{margin-left:6px;margin-right:6px}.card.list{padding-left:16px;padding-right:16px}
   .cont-it .cont-c b{font-size:var(--fs-md)}.cont-bt{font-size:var(--fs-md)}
   .num{font-size:clamp(28px,8vw,36px)}
-  .hchip{font-size:var(--fs-md);padding:6px 12px}.hero-un{font-size:var(--fs-xl)}.hero-cta{font-size:var(--fs-lg);min-height:56px}
-  .mov-t b{font-size:var(--fs-md)}.mov-t small{font-size:var(--fs-sm)}.mov-q{font-size:var(--fs-lg)}.mov-ic{width:40px;height:40px}.mov{grid-template-columns:40px minmax(0,1fr) auto}
+  .hchip{font-size:var(--fs-md);padding:6px 12px}.hero-un{font-size:var(--fs-xl)}
+  .mov-q{font-size:var(--fs-lg)}
   .unome b{font-size:var(--fs-lg)}.unome small{font-size:var(--fs-md)}.uav{width:44px;height:44px;font-size:var(--fs-lg)}
   .ind-kpi small,.ind-kpi span{font-size:var(--fs-sm)}.ind-kpi b{font-size:var(--fs-num)}
   .ind-tab{font-size:var(--fs-sm)}.ind-tab th{font-size:var(--fs-xs)}
@@ -1027,7 +1028,7 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
   .dash h3{margin-bottom:4px;font-size:var(--fs-xs)}
   .dash .hero{padding:12px 14px 14px}.hero-num{margin:2px 0 0;gap:8px}.hero .num{font-size:var(--fs-hero)}.hero-un{font-size:var(--fs-md)}
   .hero-chips{margin:8px 0 2px}.hchip{font-size:var(--fs-sm);padding:4px 10px}.hero small.note{font-size:var(--fs-sm)}
-  .hero-cta{min-height:46px;margin-top:10px;font-size:var(--fs-md)}
+  .hero-cta{font-size:var(--fs-md)}
   .meia .num{font-size:var(--fs-num);margin:2px 0}.meia small.note{font-size:var(--fs-sm)}
   .btn.hacao{min-height:60px;flex-direction:row;font-size:var(--fs-md);gap:8px}.btn.hacao svg{width:22px;height:22px}.hacoes{gap:10px}
   .so-pc{display:none}
@@ -1076,12 +1077,11 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
 .pc-chip.forte{font-weight:700;font-variant-numeric:tabular-nums}.pc-chip.atr{color:var(--bad);background:var(--bad-bg);border-color:transparent;font-weight:700}.pc-chip.neg{color:var(--bad);background:var(--bad-bg);border-color:transparent}.pc-chip.pos{color:var(--sucesso);background:color-mix(in srgb,var(--sucesso) 14%,transparent);border-color:transparent}
 .pc-obs{margin-top:8px;font-size:var(--fs-sm);color:var(--mute);line-height:1.4}
 .pc-info{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:var(--fs-sm);color:var(--mute)}.pc-info b{font-weight:700;font-size:var(--fs-md);color:var(--ink);font-variant-numeric:tabular-nums}
-.feitos #verfeitos{width:100%;margin:12px 0 0}
 .pc-barra{height:5px;border-radius:3px;background:var(--card2);margin-top:6px;overflow:hidden}.pc-barra i{display:block;height:100%;min-width:6px;border-radius:3px;background:var(--sucesso);transition:width .4s cubic-bezier(.22,1,.36,1)}
 .pc .pc-bt{margin:14px 0 0;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.pc-bt svg{width:18px;height:18px}
 .pc-bts{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:14px}.pc-bts .btn{margin:0}
 .pc .sel{box-sizing:border-box;width:28px;height:28px;border-radius:var(--r-sm);border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--acc-ink)}.pc.on .sel{background:var(--acc);border-color:var(--acc)}.pc .sel svg{width:16px;height:16px}
-.hs-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.hs-cab h3{margin:0}.hs-cab+.note{margin-top:4px}
+.hs-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.hs-cab h3{margin:0}.hs-cab+.note{margin-top:4px}.hs-busca{margin-bottom:6px}
 .sec-cab{display:flex;align-items:center;gap:8px;margin:20px 4px 10px}.sec-cab h3{margin:0}
 .sec-cab .qtd{font:700 var(--fs-sm) var(--font);padding:2px 9px;border-radius:var(--r-pill);background:var(--ink);color:var(--bg)}
 .sep-busca{margin:0 0 12px}.pc-lista>[hidden],#sepbvazio[hidden]{display:none!important}#sepbvazio{margin:0 0 12px}
@@ -1141,7 +1141,7 @@ button.st-rec{border:0;cursor:pointer;min-height:32px;text-decoration:underline 
   .dash>.meia{padding:11px 14px}.meia .num{font-size:var(--fs-num)}
   .hmov{padding:12px 14px}.hmov h3{margin-bottom:8px}
   .hm-lista{gap:6px}.hm{min-height:52px;padding:8px 12px 8px 15px}.hm-c b{font-size:var(--fs-md)}.hm-q{font-size:var(--fs-lg)}
-  .hm-bts{margin-top:10px}.hm-bts .btn{min-height:42px}
+  .hm-bts{margin-top:10px}
 }
 @media (max-width:767px) and (max-height:700px){
   .hero .num{font-size:var(--fs-num)}.hero-un{font-size:var(--fs-md)}.hero-cta{min-height:40px;margin-top:8px;font-size:var(--fs-md)}
@@ -1168,7 +1168,7 @@ button.st-rec{border:0;cursor:pointer;min-height:32px;text-decoration:underline 
 @media (min-width:1100px){body.com-lateral .ind-grid{grid-template-columns:repeat(4,minmax(0,1fr))}body.com-lateral .ind{padding:16px 18px}body.com-lateral .ind-n{font-size:var(--fs-num)}}
 @media (max-width:767px){.ind{padding:12px}.ind-n{font-size:var(--fs-num)}.ind-bars{height:40px}}
 .hm-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.hm-cab h3{margin:0!important}
-.hm-ver{display:inline-flex;align-items:center;gap:2px;background:none;border:0;color:var(--acc-text);font:700 var(--fs-sm) var(--font);padding:8px 4px 8px 10px;margin:-8px -4px -8px 0;min-height:40px;cursor:pointer;border-radius:var(--r-sm)}
+.hm-ver{display:inline-flex;align-items:center;gap:2px;background:none;border:0;color:var(--acc-text);font:700 var(--fs-sm) var(--font);padding:8px 4px 8px 10px;margin:-8px -4px -8px 0;min-height:44px;cursor:pointer;border-radius:var(--r-sm)}
 .hm-ver svg{width:16px;height:16px}.hm-ver:active{opacity:.6}
 dialog:is(#movs,#filtros,#escop,#cx3d,#seps,#atrs){width:min(560px,calc(100vw - 32px));max-height:min(760px,calc(100dvh - 48px));border:1px solid var(--line2);border-radius:var(--r-lg);background:var(--bg);color:var(--ink);padding:0;display:none;flex-direction:column;overflow:hidden}
 dialog:is(#movs,#filtros,#escop,#cx3d,#seps,#atrs)[open]{display:flex;animation:mv-in .22s cubic-bezier(.2,.8,.2,1)}
@@ -1407,7 +1407,6 @@ dialog#ftdlg::backdrop{background:rgba(0,0,0,.6)}
 .cf-it.parcial{border-color:var(--acc-line)}
 .cf-cnt{flex:none;display:flex;flex-direction:column;align-items:flex-end}.cf-cnt b{font:700 var(--fs-xl)/1 var(--font);font-variant-numeric:tabular-nums}.cf-cnt small{font-size:var(--fs-xs);color:var(--mute)}
 .cf-it.ok .cf-cnt b{color:var(--sucesso)}.cf-it.parcial .cf-cnt b{color:var(--acc-text)}
-.cf-mao{align-self:flex-start;padding:4px 0;min-height:44px;font-size:var(--fs-sm);margin-top:2px}
 .cf-brinde{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .cf-brinde:not(.nada):not(.carregando):not(.erro){border:2px solid color-mix(in srgb,var(--warn) 55%,transparent);background:color-mix(in srgb,var(--warn) 8%,var(--card))}
 .cf-brinde.ok{border-color:color-mix(in srgb,var(--sucesso) 45%,transparent)!important;background:color-mix(in srgb,var(--sucesso) 8%,var(--card))!important}
@@ -1427,14 +1426,14 @@ dialog#ftdlg::backdrop{background:rgba(0,0,0,.6)}
 .cf-fim .atencao{text-align:left;width:100%;box-sizing:border-box}
 .cf-fim-bts{width:100%;grid-template-columns:1fr 1fr;margin:0}.cf-fim>.btn{width:100%;margin:0;display:flex;align-items:center;justify-content:center;gap:8px}.cf-fim>.btn svg{width:18px;height:18px}
 @media (prefers-reduced-motion:reduce){.cf-fim-ic{animation:none}}
-.cf-mao{text-align:left}.cf-fim h2,.cf-fim b,.cf-fim-num{color:var(--ink)!important}.cf-fim-num{opacity:.6}
+.cf-fim h2,.cf-fim b,.cf-fim-num{color:var(--ink)!important}.cf-fim-num{opacity:.6}
 .cf-it .sp-it-c b{color:var(--ink)!important}
 
 /* caixa em 3D */
 .cx3d-bt{cursor:pointer;font:inherit;border:0}.cx3d-bt:active{transform:scale(.96)}
 .cx3d-tag{font:700 var(--fs-xs) var(--font);letter-spacing:.06em;padding:2px 5px;border-radius:5px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin-left:2px}
 .cx3d-corpo{overflow:auto;padding:4px 16px calc(16px + var(--sa-bottom));display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
-.cx3d-palco{position:relative;height:min(52vh,420px);border-radius:var(--r-md);background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);overflow:hidden;touch-action:none}
+.cx3d-palco{position:relative;height:clamp(300px,52vh,480px);border-radius:var(--r-md);background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);overflow:hidden;touch-action:none}
 .cx3d-palco canvas{display:block;width:100%!important;height:100%!important}
 .cx3d-car{position:absolute;inset:0;display:grid;place-items:center;margin:0}
 .cx3d-ctrl{display:flex;align-items:center;gap:10px}.cx3d-ctrl .btn{width:auto;margin:0;flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px}.cx3d-ctrl .btn svg{width:18px;height:18px}
@@ -1545,7 +1544,6 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
   background:var(--card);color:var(--sucesso);border:1px solid color-mix(in srgb,var(--sucesso) 30%,transparent);box-shadow:none}
 .feitos .feitos-bts .btn:hover{background:color-mix(in srgb,var(--sucesso) 8%,var(--card));border-color:color-mix(in srgb,var(--sucesso) 50%,transparent)}
 .feitos .feitos-bts .btn svg{width:16px;height:16px}.feitos-bts .btn svg{width:17px;height:17px}
-.feitos #verfeitos{margin:0}.feitos #verfeitos svg{transition:transform .2s ease}
 @media (min-width:768px){dialog#seps{width:min(640px,calc(100vw - 32px))}}
 .seps-mais{display:flex;margin:10px auto 4px}.seps-antigo{width:100%;min-height:48px;margin:12px 0 4px}.seps-nota{margin:12px 4px 4px;text-align:center}
 .seps-busca{display:flex;gap:8px;align-items:center;padding:0 16px 10px}.seps-busca>.busca{flex:1}.seps-busca input{min-height:46px}
@@ -1596,7 +1594,6 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .fx-d small{font-size:var(--fs-xs);color:var(--mute);font-variant-numeric:tabular-nums}.fx-d small.fx-atr{color:var(--bad);font-weight:600}
 .fx-pe{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:4px;padding-top:2px}
 .fx-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 6px;margin:0 -6px;border:0;background:none;color:var(--mute);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;border-radius:var(--r-sm)}
-.fx-pe #verfeitos{display:inline-flex;width:auto;min-height:44px;margin:0 -6px;padding:0 6px;font-size:var(--fs-sm);border-radius:var(--r-sm)} /* sem o estilo antigo do "Ver mais" */
 .fx-link.forte{color:var(--acc-text)}.fx-link svg{width:16px;height:16px}.fx-link:hover{background:var(--card2)}.fx-link:focus-visible{outline:2px solid var(--acc)}
 
 /* Comprar: caixinha de marcar do WMS (não a do navegador); tocar no card marca */
@@ -1631,7 +1628,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .ix-per{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r-md);background:var(--card);border:1px solid var(--line);margin-bottom:12px}
 .ix-topo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:12px}.ix-topo .ix-per{margin:0}
 .ix-pertxt{margin:0;font-size:var(--fs-sm);color:var(--mute);min-width:0}.ix-pertxt b{color:var(--ink);font-weight:700}
-.ix-per button{min-height:40px;padding:0 16px;border:0;border-radius:var(--r-sm);background:none;color:var(--mute);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+.ix-per button{min-height:44px;padding:0 16px;border:0;border-radius:var(--r-sm);background:none;color:var(--mute);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
 .ix-per button.on{background:var(--ink);color:var(--bg)}.ix-per button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .ix-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .ix-kpi{display:flex;flex-direction:column;gap:2px;min-width:0;padding:14px 16px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line)}
@@ -1650,7 +1647,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .ix-vazio{padding:18px 4px;color:var(--mute);font-size:var(--fs-sm);display:flex;align-items:center;gap:6px}.ix-vazio svg{width:16px;height:16px;color:var(--sucesso)}
 /* gráfico de barras por dia */
 .ix-graf{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
-.ix-y{display:flex;flex-direction:column;justify-content:space-between;height:160px;font-size:11.5px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.ix-y{display:flex;flex-direction:column;justify-content:space-between;height:160px;font-size:var(--fs-xs);color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
 .ix-y span{line-height:1;transform:translateY(-50%)}.ix-y span:last-child{transform:translateY(50%)}
 .ix-area{min-width:0}.ix-plot{position:relative;height:160px}
 .ix-gl{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.ix-gl i{display:block;height:1px;background:var(--line)}
@@ -1663,7 +1660,7 @@ html[data-theme=dark] .tp-l.t-azul{--faixa:#3b93ea}html[data-theme=dark] .tp-l.t
 .ix-b.hoje i{opacity:1}.ix-b:hover i{opacity:1;filter:brightness(1.08)}
 .ix-b:hover::after{content:attr(data-t);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:var(--bg);font:600 var(--fs-xs) var(--font);padding:5px 8px;border-radius:var(--r-sm);z-index:3;pointer-events:none}
 .ix-b:hover::before{content:'';position:absolute;inset:0 0 0 0;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:4px;z-index:-1}
-.ix-x{display:flex;gap:2px;margin-top:6px;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}.ix-x span{flex:1;min-width:0;white-space:nowrap;overflow:visible}.ix-x span:last-child{display:flex;justify-content:flex-end}
+.ix-x{display:flex;gap:2px;margin-top:6px;font-size:var(--fs-xs);color:var(--mute);font-variant-numeric:tabular-nums}.ix-x span{flex:1;min-width:0;white-space:nowrap;overflow:visible}.ix-x span:last-child{display:flex;justify-content:flex-end}
 /* barras horizontais */
 .ix-bar{display:block;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;margin:6px 0 4px}.ix-bar i{display:block;height:100%;border-radius:4px;background:var(--acc)}
 .ix-bar.fina{height:5px;margin:5px 0 0}
@@ -1698,6 +1695,7 @@ body.com-lateral #app[data-tela=indic]{display:block}
 .p-vol{background:color-mix(in srgb,var(--acc) 72%,transparent)!important}
 .u-wm{background:var(--sucesso)!important}.u-fo{background:var(--bad)!important}.u-ab{background:var(--line2)!important}
 #ixUso{scroll-margin-top:84px}
+#resultado{scroll-margin-top:calc(84px + var(--sa-top, 0px))}
 .u-frase{display:flex;align-items:center;gap:12px;margin:-2px 0 12px;font-size:var(--fs-lg);font-weight:700;line-height:1.25}.u-frase>span{display:flex;flex-direction:column;gap:2px;min-width:0}.u-frase small{font-size:var(--fs-sm);font-weight:500;color:var(--mute)}
 .u-frase .u-pct{font-size:var(--fs-hero)}.u-frase .u-pct i{font-size:var(--fs-xl)}
 .u-prop{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;margin:0 0 12px;background:var(--card2)}.u-prop i{display:block;min-width:4px}
@@ -1828,7 +1826,7 @@ button.ix-d.u-se:hover{background:var(--card2)}button.ix-d.u-se:focus-visible{ou
 @media (min-width:1100px){ body.com-lateral #plista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px} body.com-lateral #plista>.prd{margin:0} body.com-lateral #plista>.vazio{grid-column:1/-1} }
 
 /* conferência: a bolinha marca à mão; lista vazia sem texto verde em negrito */
-.cf-it .ck-mao{background:var(--card);color:transparent;cursor:pointer;padding:0;width:34px;height:34px;margin:-3px;transition:border-color .15s ease,color .15s ease,background-color .15s ease}
+.cf-it .ck-mao{background:var(--card);color:transparent;cursor:pointer;padding:0;width:44px;height:44px;margin:-8px;transition:border-color .15s ease,color .15s ease,background-color .15s ease}
 .cf-it .ck-mao:hover,.cf-it .ck-mao:focus-visible{border-color:var(--sucesso);color:var(--sucesso)}.cf-it .ck-mao:active{transform:scale(.92)}
 .card.vazio-ok{justify-content:center;gap:10px;padding:22px 16px;color:var(--mute);font-weight:500;font-size:var(--fs-md);text-align:center}
 .card.vazio-ok svg{flex:none;width:22px;height:22px;padding:4px;border-radius:50%;background:color-mix(in srgb,var(--sucesso) 15%,transparent);color:var(--sucesso)}
@@ -1857,12 +1855,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .cf-it.bipou{animation:cf-pisca .9s ease-out}
 @keyframes cf-pisca{0%{background:color-mix(in srgb,var(--sucesso) 35%,var(--card2))}100%{background:var(--card2)}}
 /* conferência: "Quantas tem na mão?" depois do 1º bipe de um item com muitas unidades */
-.cf-mao{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px;padding:14px 16px;border-radius:var(--r-md);border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.cf-mao{display:flex;flex-direction:column;align-self:flex-start;gap:8px;margin:10px 0 4px;padding:14px 16px;min-height:44px;font-size:var(--fs-sm);text-align:left;border-radius:var(--r-md);border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
 .cf-mao-t{display:flex;flex-direction:column;gap:2px;min-width:0}.cf-mao-t b{font-size:var(--fs-lg);line-height:1.25}.cf-mao-t small{color:var(--mute);font-size:var(--fs-sm);overflow-wrap:anywhere}
 .cf-mao-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .cf-mao-l input{width:110px;flex:none;font:700 var(--fs-num)/1 var(--font);text-align:center;font-variant-numeric:tabular-nums;padding:10px 8px;min-height:56px}
 .cf-mao-l .de{font-size:var(--fs-md);color:var(--mute)}.cf-mao-l .btn{margin:0;flex:1;min-width:150px;min-height:56px}
-.cf-mao .cx{font-size:var(--fs-sm);color:var(--mute)}.cf-mao .sp-link{align-self:flex-start;padding:4px 0;min-height:36px}
+.cf-mao .cx{font-size:var(--fs-sm);color:var(--mute)}.cf-mao .sp-link{align-self:flex-start;padding:4px 0;min-height:44px;margin:-4px 0}
 /* aviso de espera no meio da tela: ações demoradas (concluir o pedido, abrir pedido/lote, entrada no Bling) */
 #espera{position:fixed;inset:0;z-index:69;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.35)}
 #espera.on{display:flex}
@@ -1877,8 +1875,6 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .cf-chk li b{font-size:var(--fs-md)}.cf-chk li small{font-size:var(--fs-sm);color:var(--mute);overflow-wrap:anywhere}
 .cf-chk li.falhou{background:color-mix(in srgb,var(--bad) 12%,var(--card2))}.cf-chk li.falhou svg{color:var(--bad)}.cf-chk li.falhou small{color:var(--ink)}
 .cf-chk li.na svg{color:var(--mute)}
-.cf-it .ck-mao{width:44px;height:44px;margin:-8px}
-.hm-ver{min-height:44px}
 @media (min-width:1100px){ body.quiosque.com-lateral{padding-left:0} body.quiosque #gaveta{display:none!important} }
 @media (prefers-reduced-motion:reduce){.cf-bipe.erro,.cf-it.bipou{animation:none}}
 
@@ -1906,7 +1902,10 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .pd-it .pc-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pd-it .pc-bts .btn{min-height:44px}
 
 /* auditoria 24/11: alvos de 44 px restantes, textos mínimos de 12 px, botão desativado legível no escuro */
-.hm-bts .btn{min-height:44px}.ix-per button{min-height:44px}#brtenta{min-height:44px;display:inline-flex;align-items:center}
+#brtenta{min-height:44px;display:inline-flex;align-items:center}
+/* toque de 44 px nos avisos de erro ("Erro", "não confirmado", recusada): o desenho continua pequeno, a área de toque cresce em volta, invisível */
+button.hm-st.erro,button.hm-st[data-recusa],button.st-rec{position:relative}
+button.hm-st.erro::after,button.hm-st[data-recusa]::after,button.st-rec::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .cf-brinde-t small{font-size:var(--fs-xs)}
 html[data-theme=dark] .btn:disabled{opacity:.62}
 
@@ -1918,7 +1917,6 @@ html[data-theme=dark] .btn:disabled{opacity:.62}
 
 /* caixa 3D: a área do desenho não encolhe quando há avisos (a janela rola) */
 .cx3d-corpo>*{flex-shrink:0}
-.cx3d-palco{height:clamp(300px,52vh,480px)}
 
 /* filtro de período: "Escolher os dias…" abre um calendário do WMS (faixa de dias num mês só) */
 .fl-op-cal .fl-ch{flex:none;display:grid;color:var(--mute);transition:transform var(--m-in) ease}.fl-op-cal .fl-ch svg{width:18px;height:18px}
@@ -3073,6 +3071,10 @@ function usoUltimoDia(uso) {
 }
 // Avisos de integração no Início do admin (servidor: saudeIntegracoes): Bling sem conexão, busca automática parada ou
 // falhando, Melhor Envio sem resposta e produtos novos que chegaram do Bling desligados.
+// "O token do Melhor Envio vence em 5 dias (12/12/2026)" (me: saudeIntegracoes().me com vence/venceEm)
+const dataBR = v => String(v || '').split('-').reverse().join('/');
+const meVenceTxt = (me, curto) => (curto ? '' : 'O token do Melhor Envio ') + (me.venceEm < 0 ? `venceu em ${dataBR(me.vence)}` : me.venceEm === 0 ? 'vence hoje'
+  : `vence em ${me.venceEm === 1 ? '1 dia' : me.venceEm + ' dias'}${curto ? '' : ` (${dataBR(me.vence)})`}`);
 function avisosSaude(s) {
   if (!s) return '';
   const hora = t => t ? fdata(t) : '', mot = m => m ? `<div class="note">Motivo: ${esc(String(m).slice(0, 200))}</div>` : '';
@@ -3090,6 +3092,9 @@ function avisosSaude(s) {
   if (s.me && s.me.estado === 'falha')
     av.push(`<div class="card alerta grave saude-av"><b class="err">${ic('alerta')} O Melhor Envio parou de responder${s.me.desde ? ' desde ' + hora(s.me.desde) : ''}.</b>
       <div class="note">As etiquetas que saem pelo Melhor Envio (Azul, Latam e outras) não vão imprimir até reconectar. Se for token pessoal, gere outro no painel do Melhor Envio.</div>${mot(s.me.msg)}<div class="row">${integ}</div></div>`);
+  else if (s.me && s.me.vencendo) // token pessoal com a validade informada em Integrações: avisa 7 dias antes
+    av.push(`<div class="card alerta${s.me.venceEm < 0 ? ' grave' : ''} saude-av"><b class="${s.me.venceEm < 0 ? 'err' : 'pend'}">${ic('alerta')} ${meVenceTxt(s.me)}.</b>
+      <div class="note">Gere um token novo no painel do Melhor Envio (Integrações › Permissões de acesso) e cole em Administração › Integrações, com a data de validade nova. Sem ele, as etiquetas do Melhor Envio (Azul, Latam e outras) param de sair.</div><div class="row">${integ}</div></div>`);
   const nv = (s.produtos && s.produtos.novos) || [];
   if (nv.length)
     av.push(`<div class="card alerta saude-av"><b class="pend">${plural(nv.length, 'produto novo chegou', 'produtos novos chegaram')} do Bling desligado${nv.length === 1 ? '' : 's'}.</b>
@@ -3262,7 +3267,7 @@ const MOTIVOS_ENTRADA = ['Compra / chegada de fornecedor', 'Devolução de clien
 const MOTIVOS_ACERTO = ['Inventário / conferência', 'Avaria achada', 'Erro de lançamento', 'Outro']; // os mesmos do servidor
 function telaEstoque() {
   const adm = pode('direto'), verSaldoE = pode('saldo'); if (!(adm && verSaldoE)) $('#ttl').textContent = 'Entrada rápida';
-  let limHist = 15, perHist = store.get('wms_ent_per') || '', prod = null, resultados = [], modo = adm ? (store.get('wms_estoque_modo') || 'entrada') : 'entrada', qtd = 1, motivo = '', motivoAc = '', saldo = null, saldoErro = '', deCaixa = null;
+  let limHist = 15, perHist = store.get('wms_ent_per') || '', termoHist = '', seqHist = 0, prod = null, resultados = [], modo = adm ? (store.get('wms_estoque_modo') || 'entrada') : 'entrada', qtd = 1, motivo = '', motivoAc = '', saldo = null, saldoErro = '', deCaixa = null;
   const leitura = campoLeitura(buscar, null, p => escolher(p));
   // Caixa de película é estoque virtual: o estoque físico são os filmes. Escolheu a caixa, o lançamento vai para o filme dela.
   async function escolher(p, daCaixa) {
@@ -3328,7 +3333,7 @@ function telaEstoque() {
       : resultados.map((r, i) => `<div class="prod" data-i="${i}"><div><b>${esc(r.nome)}</b><div class="sku">${esc(r.codigo)}</div></div></div>`).join('')
         || '<div class="note">Bipe ou procure o produto que chegou ou que está com o saldo errado no Bling.</div>'}</div></div>
     <div id="frm" style="display:contents"></div>
-    <div class="card"><div class="hs-cab"><h3 role="heading" aria-level="2">${adm ? 'Últimas entradas e acertos' : 'Minhas entradas'}</h3><span id="histfil"></span></div><div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
+    <div class="card"><div class="hs-cab"><h3 role="heading" aria-level="2">${adm ? 'Últimas entradas e acertos' : 'Minhas entradas'}</h3><span id="histfil"></span></div>${buscaHist(termoHist)}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
     leitura.bind();
     document.querySelectorAll('[data-i]').forEach(el => el.onclick = async () => { const r = resultados[+el.dataset.i];
       if (!r.comp) return escolher(r); try { escolher(await call('produtoResumo', { id: r.id })); } catch (e) { toast(e.message, 'bad'); } });
@@ -3405,8 +3410,10 @@ function telaEstoque() {
       const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', perRot(perHist, PER_HIST), !!perHist);
         $('#histper').onclick = () => abrirFiltros([{ id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: PER_HIST, valor: perHist, padrao: '' }],
           e => { perHist = e.per; if (!ehFaixa(perHist)) store.set('wms_ent_per', perHist); limHist = 15; historico(); }); }
-      const h = await call('ultimosEstoque', { limite: limHist, ...perArgs(perHist) }); const el = $('#hist'); if (!el) return;
-      el.innerHTML = h.length ? h.map(linhaEntrada).join('') : `<div class="note">${perHist ? 'Nenhuma entrada nesse período.' : 'Nenhuma ainda.'}</div>`;
+      ligarBuscaHist(t => { termoHist = t; limHist = 15; historico(); });
+      const meu = ++seqHist; // digitando rápido: só a resposta da última busca vale
+      const h = await call('ultimosEstoque', { limite: limHist, termo: termoHist, ...perArgs(perHist) }); const el = $('#hist'); if (!el || meu !== seqHist) return;
+      el.innerHTML = h.length ? h.map(linhaEntrada).join('') : `<div class="note">${termoHist ? `Nenhuma entrada de "${esc(termoHist)}"${perHist ? ' nesse período' : ''}.` : perHist ? 'Nenhuma entrada nesse período.' : 'Nenhuma ainda.'}</div>`;
       fimHist(el, h, limHist, n => { limHist = n; historico(); });
     } catch (e) { histErro($('#hist'), e, historico); }
   }
@@ -3754,7 +3761,7 @@ const linhaEntrada = m => { const q = Number(m.quantidade); return `<div class="
 const MOTIVOS = ['Uso interno', 'Perda / quebra', 'Demonstração', 'Brinde avulso', 'Outro'];
 let SAI_Q = null, ENT_Q = null, ACE_Q = null;
 function telaSaida() {
-  let limHist = 15, perHist = store.get('wms_sai_per') || '', prod = null, qtd = 1, motivo = '', resultados = [], saldo = null, saldoErro = '', deCaixa = null;
+  let limHist = 15, perHist = store.get('wms_sai_per') || '', termoHist = '', seqHist = 0, prod = null, qtd = 1, motivo = '', resultados = [], saldo = null, saldoErro = '', deCaixa = null;
   // O saldo do Bling aparece só para admin: a contagem do dia é cega, o operador não pode ver o saldo antes de contar.
   const verSaldo = pode('saldo');
   async function selecionar(p) {
@@ -3787,7 +3794,7 @@ function telaSaida() {
       <label for="obs">Observação <span id="obsreq">${motivo === 'Outro' ? '(obrigatória)' : '(opcional)'}</span></label><input id="obs" placeholder="Ex.: demonstração para cliente X">
       <button class="btn bad" id="dar">${S.usuario.admin ? `Dar baixa de ${SAI_Q.rot(qtd)} no Bling` : `Enviar saída de ${SAI_Q.rot(qtd)} para aprovação`}</button>
 </div>` : ''}
-    <div class="card"><div class="hs-cab"><h3 role="heading" aria-level="2">${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3><span id="histfil"></span></div>${S.usuario.admin ? '<div class="note">Saída rápida e brinde de pedido, de todas as pessoas.</div>' : ''}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
+    <div class="card"><div class="hs-cab"><h3 role="heading" aria-level="2">${S.usuario.admin ? 'Histórico de saídas' : 'Minhas saídas'}</h3><span id="histfil"></span></div>${S.usuario.admin ? '<div class="note">Saída rápida e brinde de pedido, de todas as pessoas.</div>' : ''}${buscaHist(termoHist)}<div class="list" id="hist"><div class="note">carregando…</div></div><button class="btn sec" id="histmais" style="display:none">Ver mais</button></div>`;
     leitura.bind();
     document.querySelectorAll('[data-i]').forEach(el => el.onclick = () => selecionar(resultados[+el.dataset.i]));
     if (prod) {
@@ -3827,8 +3834,10 @@ function telaSaida() {
       const fb = $('#histfil'); if (fb) { fb.innerHTML = filtroBtn('histper', perRot(perHist, PER), !!perHist);
         $('#histper').onclick = () => abrirFiltros([{ id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: PER, valor: perHist, padrao: '' }],
           e => { perHist = e.per; if (!ehFaixa(perHist)) store.set('wms_sai_per', perHist); limHist = 15; historico(); }); }
-      const h = await call('minhasSaidas', { limite: limHist, ...perArgs(perHist) }); const el = $('#hist'); if (!el) return;
-      el.innerHTML = h.length ? h.map(linhaSaida).join('') : `<div class="note">${perHist ? 'Nenhuma saída nesse período.' : 'Nenhuma ainda.'}</div>`;
+      ligarBuscaHist(t => { termoHist = t; limHist = 15; historico(); });
+      const meu = ++seqHist; // digitando rápido: só a resposta da última busca vale
+      const h = await call('minhasSaidas', { limite: limHist, termo: termoHist, ...perArgs(perHist) }); const el = $('#hist'); if (!el || meu !== seqHist) return;
+      el.innerHTML = h.length ? h.map(linhaSaida).join('') : `<div class="note">${termoHist ? `Nenhuma saída de "${esc(termoHist)}"${perHist ? ' nesse período' : ''}.` : perHist ? 'Nenhuma saída nesse período.' : 'Nenhuma ainda.'}</div>`;
       fimHist(el, h, limHist, n => { limHist = n; historico(); });
     } catch (e) { histErro($('#hist'), e, historico); }
   }
@@ -3876,6 +3885,14 @@ const contarDeNovo = x => confirmar({ titulo: 'Contar de novo?', ok: 'Contar de 
 // Fim dos históricos (entradas, saídas, contagens): "Mostrando N de M" quando não veio tudo e "Ver mais" de 50 em 50 até HIST_MAX
 // (o servidor manda em cada linha quantas o período tem ao todo, total_lista)
 const HIST_MAX = 1000;
+// Campo "Procurar produto" dos históricos de saídas e de entradas/acertos (04/12/2026): o servidor filtra por SKU ou nome
+// (cada palavra, sem diferença de acento); o "Mostrando N de M" e o "Ver mais" passam a contar só os achados.
+const buscaHist = v => `<div class="busca hs-busca">${ic('lupa')}<input id="histq" type="search" placeholder="Procurar produto (nome ou SKU)" autocomplete="off" enterkeyhint="search" aria-label="Procurar produto no histórico" value="${esc(v || '')}"></div>`;
+function ligarBuscaHist(aoMudar) {
+  const i = $('#histq'); if (!i || i.dataset.ligado) return; i.dataset.ligado = '1'; let t = 0;
+  i.oninput = () => { clearTimeout(t); t = setTimeout(() => aoMudar(i.value.trim()), 350); };
+  i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(t); aoMudar(i.value.trim()); i.blur(); } };
+}
 function fimHist(el, h, lim, recarrega) {
   const tot = h.length ? Number(h[0].total_lista) || h.length : 0, mais = $('#histmais');
   if (tot > h.length) el.insertAdjacentHTML('beforeend', `<p class="note" style="text-align:center">Mostrando ${h.length} de ${tot}.${lim >= HIST_MAX ? ' Para ver as outras, escolha menos dias no filtro.' : ''}</p>`);
@@ -3908,7 +3925,7 @@ function telaContar() {
   const leitura = varios ? campoLeitura(lido, 'Bipe a etiqueta do endereço') : null;
   $('#app').innerHTML = `<div class="card"><b style="font-size:var(--fs-lg)">${esc(x.nome)}</b><div class="sku note">${esc(x.codigo)}</div>
     ${ends.length && !varios ? `<div style="margin-top:8px">${endTxt(ends)}</div>` : ''}</div>
-    <div class="card">${varios ? `<div class="note" style="margin:0 0 8px">Está em ${ends.length} endereços. Bipe a etiqueta (ou toque no endereço) e conte o que tem em cada um: o total soma sozinho.</div>
+    <div class="card" id="fcont">${varios ? `<div class="note" style="margin:0 0 8px">Está em ${ends.length} endereços. Bipe a etiqueta (ou toque no endereço) e conte o que tem em cada um: o total soma sozinho.</div>
       ${leitura.html}
       <div class="ce-lista">${ends.map((e, i) => `<div class="ce" id="ce${i}"><button type="button" class="ce-end" data-ce="${i}"><span class="end${e.principal ? '' : ' res'}">${esc(e.completo || e.codigo)}</span><small class="note">${e.principal ? 'principal' : 'reserva'}</small></button>${campo('q' + i, e.completo || e.codigo)}</div>`).join('')}</div>
       <div class="big" id="tot">0</div><div class="note" style="text-align:center">${p ? `filmes no total (caixa de ${p.qtd})` : 'total em unidades'}</div>`
@@ -3950,6 +3967,10 @@ function telaContar() {
       const r = await call('registrarContagem', { codigo: x.codigo, contado: tot(), obs: $('#obs').value,
         ...(varios ? { porEndereco: ends.map((e, i) => ({ endereco: e.codigo, quantidade: de('q' + i) })) } : {}) });
       const d = r.diferenca, bateu = r.status === 'OK';
+      // próximo da lista do dia (já na ordem do caminho) que ainda não foi contado: abre direto a contagem dele
+      x.feito = true; x.status = r.status;
+      const k = LISTA.indexOf(x), ordem = k >= 0 ? [...LISTA.slice(k + 1), ...LISTA.slice(0, k)] : LISTA;
+      const prox = ordem.find(y => !y.feito && y.codigo !== x.codigo) || null;
       // recontagem e "contar de novo" continuam cegas: o servidor não manda o saldo do Bling (só se bateu ou foi para aprovação)
       $('#resultado').innerHTML = `<div class="card ${bateu ? 'bom' : r.status === 'PENDENTE' ? 'alerta' : 'info'}">
         <h2 style="margin:0 0 6px">${bateu ? ic('check') + ' Bateu com o Bling' : r.cega ? ic('clock') + ' Enviada para o administrador conferir' : r.confirmar ? ic('check') + ' Bateu com o Bling' : r.status === 'PENDENTE' ? ic('clock') + ' Diferença enviada para aprovação' : ic('check') + ' Contagem registrada'}</h2>
@@ -3957,10 +3978,14 @@ function telaContar() {
           <p class="note" style="margin:6px 0 0">O saldo do Bling não aparece desta vez. O administrador confere e decide.</p>`
         : `<div class="kpis">${[['Bling', r.saldoBling, ''], ['Contado', r.contado, ''], ['Diferença', Math.abs(d), d < 0 ? '−' : d > 0 ? '+' : '']].map(([t, n, sg], i) => `<div><small>${t}</small><b class="${i === 2 ? (d < 0 ? 'err' : d > 0 ? 'ok' : '') : ''}">${sg}${p ? fmtCx(n / p.qtd) + ' cx' : n}</b>${p ? `<small>${plural(n, 'filme', 'filmes')}</small>` : ''}</div>`).join('')}</div>`}
         ${r.confirmar ? '<p class="note" style="margin:6px 0 0">Como já havia uma contagem deste produto esperando o administrador (ou ele pediu para recontar), esta também vai para ele confirmar. Nada muda no Bling.</p>' : ''}
+        ${prox ? `<button class="btn" id="proximo">Contar o próximo: ${esc(prox.nome)} · ${prox.enderecos && prox.enderecos.length ? esc(prox.enderecos[0].codigo) : 'sem endereço'}</button>`
+          : `<div class="vazio-ok" style="margin:10px 0 0">${ic('check')} Contagem de hoje terminada</div>`}
         ${r.status === 'PENDENTE' ? '<button class="btn sec" id="denovo">Contei errado, contar de novo</button>' : ''}
         <button class="btn sec" id="volta">Voltar para a lista</button></div>`;
-      btn.style.display = 'none'; retorno('ok', 80);
+      btn.style.display = 'none'; $('#fcont').style.display = 'none'; retorno('ok', 80);
+      $('#resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
       $('#volta').onclick = () => { S.hist.pop(); S.tela = 'contagem'; render(); };
+      const pb = $('#proximo'); if (pb) pb.onclick = () => { ITEM = prox; telaContar(); window.scrollTo(0, 0); };
       const dn = $('#denovo'); if (dn) dn.onclick = async () => { if (await contarDeNovo(x)) telaContar(); };
     } catch (e) { toast(e.message, 'bad'); btn.disabled = false; btn.textContent = 'Confirmar contagem'; }
   };
@@ -4918,9 +4943,9 @@ async function desenharRota(box, P, atual) {
   Object.entries(lados).forEach(([k, np]) => { const r = +k.slice(0, -2), lado = k.slice(-2), xc = xLado(r, lado);
     svg += `<rect x="${X(xc - RT.FUNDO / 2)}" y="${Y(np * RT.BAIA)}" width="${RT.FUNDO * K}" height="${np * RT.BAIA * K}" rx="3" fill="var(--card2)" stroke="#e2701c" stroke-width="1.5"/>`;
     for (let p = 1; p < np; p++) svg += `<line x1="${X(xc - RT.FUNDO / 2)}" x2="${X(xc + RT.FUNDO / 2)}" y1="${Y(p * RT.BAIA)}" y2="${Y(p * RT.BAIA)}" stroke="#e2701c" stroke-opacity=".45"/>`; });
-  g.ruas.forEach(r => { svg += `<text x="${X(g.xr(r))}" y="${Y(-1.05)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mute)">RUA ${r}</text>`; });
+  g.ruas.forEach(r => { svg += `<text x="${X(g.xr(r))}" y="${Y(-1.05)}" text-anchor="middle" font-weight="700" fill="var(--mute)" style="font-size:var(--fs-xs)">RUA ${r}</text>`; });
   // bancadas
-  [1, 2].forEach(n => { const bx = g.bancX(n); svg += `<rect x="${X(bx) - 17}" y="${Y(g.bancY) - 9}" width="34" height="18" rx="4" fill="${n === b ? 'var(--ink)' : 'var(--card2)'}" stroke="var(--line2)"/><text x="${X(bx)}" y="${Y(g.bancY) + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="${n === b ? 'var(--bg)' : 'var(--mute)'}">B${n}</text>`; });
+  [1, 2].forEach(n => { const bx = g.bancX(n); svg += `<rect x="${X(bx) - 17}" y="${Y(g.bancY) - 9}" width="34" height="18" rx="4" fill="${n === b ? 'var(--ink)' : 'var(--card2)'}" stroke="var(--line2)"/><text x="${X(bx)}" y="${Y(g.bancY) + 4}" text-anchor="middle" font-weight="700" fill="${n === b ? 'var(--bg)' : 'var(--mute)'}" style="font-size:var(--fs-xs)">B${n}</text>`; });
   // caminho
   svg += `<path d="${path}" fill="none" stroke="${ac}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${voltar ? '0' : '7 6'}" opacity="${voltar ? 1 : .75}"/>`;
   // paradas numeradas
@@ -5457,7 +5482,7 @@ async function telaReceb() {
       <label class="btn" style="margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ic('nota')} Escolher o XML da nota<input type="file" id="rxml" accept=".xml,text/xml,application/xml" hidden></label></div>
     <div class="sec-cab"><h3 role="heading" aria-level="2">Notas recebidas</h3><span class="qtd">${l.length}</span></div>
     <div class="pc-lista">${l.length ? l.map(x => { const ok = x.status === 'CONCLUIDO', fc = x.faltaChegar || 0;
-      return `<div class="pc ${ok ? 'feito' : 'normal'}" data-rcb="${x.id}"><div class="pc-top"><b class="pc-tit">NF ${esc(x.numero)}</b><span class="pc-tag${ok ? ' ok' : ''}">${ok ? 'No Bling' : fc ? `Falta chegar ${plural(fc, 'item', 'itens')}` : 'Conferindo'}</span></div>
+      return `<div class="pc ${ok ? 'feito' : 'normal'}" data-rcb="${x.id}"><div class="pc-top"><b class="pc-tit">NF ${esc(x.numero)}</b><span class="pc-tag${ok ? ' ok' : ''}">${ok ? (x.sem_lancar ? 'Só conferida' : 'No Bling') : fc ? `Falta chegar ${plural(fc, 'item', 'itens')}` : 'Conferindo'}</span></div>
         <div class="pc-sub">${esc(x.fornecedor)}</div>
         <div class="pc-chips"><span class="pc-chip">${ic('nota')} ${plural(x.itens, 'item', 'itens')}</span></div>
         <div class="pc-info"><span>${esc(x.usuario)}</span><span>${fdata(x.criado_em)}</span></div>
@@ -5495,7 +5520,7 @@ async function telaRecebNota() {
         ${fim || i.lancado ? '' : `<div class="step"><button data-rmenos="${i.n}" aria-label="Menos um">${ic('minus')}</button><input id="rc${i.n}" type="number" inputmode="numeric" min="${entrou(i)}" value="${i.contado}" aria-label="Quantidade contada de ${esc(i.codigo)}"><button data-rmais="${i.n}" aria-label="Mais um">${ic('plus')}</button></div>`}</div>
       ${i.porCaixa ? `<div class="note">${nf(i.contado)} ${i.contado === 1 ? 'caixa' : 'caixas'} = ${nf(i.contado * i.porCaixa)} filmes ${esc(i.filme)}</div>` : ''}
       <div class="rguarda">${i.guardado.length ? `<div class="note">${ic('check')} Guardado: ${i.guardado.map(g => `${nf(g.qtd)} em <b>${esc(g.endereco)}</b>`).join(', ')}</div>` : ''}
-        ${i.guardou < i.contado && !fim ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span>Guardar ${nf(i.contado - i.guardou)} em ${i.sugestao ? `<span class="end">${esc(i.sugestao)}</span>${i.ficava && i.ficava === i.sugestao ? ` <small class="note">(onde ficava antes de zerar no Bling)</small>` : i.sugestaoVazia ? ` <small class="note">(${/[A-H]$/.test(i.sugestao) ? 'posição livre' : 'prateleira vazia'} mais perto da bancada)</small>` : i.enderecos.length > 1 ? ' <small class="note">(principal)</small>' : ''}` : '<span class="note">nenhum lugar livre: escolha uma prateleira</span>'}</span>
+        ${i.guardou < i.contado && (!fim || R.semLancar) ? `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span>Guardar ${nf(i.contado - i.guardou)} em ${i.sugestao ? `<span class="end">${esc(i.sugestao)}</span>${i.ficava && i.ficava === i.sugestao ? ` <small class="note">(onde ficava antes de zerar no Bling)</small>` : i.sugestaoVazia ? ` <small class="note">(${/[A-H]$/.test(i.sugestao) ? 'posição livre' : 'prateleira vazia'} mais perto da bancada)</small>` : i.enderecos.length > 1 ? ' <small class="note">(principal)</small>' : ''}` : '<span class="note">nenhum lugar livre: escolha uma prateleira</span>'}</span>
           <button class="btn sec" data-guardar="${i.n}" style="width:auto">${ic('map-pin')} Guardar</button></div>` : ''}</div>`}
       ${i.erro ? `<div class="err" style="margin-top:6px">${ic('alerta')} ${esc(i.erro)}</div>` : ''}
       ${i.preso ? `<div class="err" style="margin-top:6px">${ic('alerta')} <b>Entrada interrompida: confira no Bling.</b> A conexão caiu no meio da entrada de ${nf(emVoo(i))} ${esc(i.codigo)}, e o WMS não sabe se entrou. Veja no Bling o histórico de estoque de ${esc(i.codigo)}.</div>
@@ -5510,8 +5535,10 @@ async function telaRecebNota() {
     } catch (e) { limparLeitura(v); return e.mudou ? { ok: false, msg: '' } : bipeErro(e.message); } }, 'Bipe cada produto que chegou', null, { camContinua: true });
   $('#app').innerHTML = `<div class="card"><div class="row"><div><h2 style="margin:0">NF ${esc(R.numero)}${R.serie ? '-' + esc(R.serie) : ''}</h2>
       <div class="note">${esc(R.fornecedor)}${R.emissao ? ' · emitida ' + fdata(R.emissao) : ''}${R.valor ? ' · ' + R.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : ''}</div></div>
-      <span class="st ${fim ? 'ok' : 'and'}">${fim ? ic('check') + ' no Bling' : `${conferidos}/${vivos.length}`}</span></div>
-      ${fim ? `<div class="note" style="margin-top:6px">Entrada no Bling por ${esc(R.concluidoPor)} · ${fdata(R.concluidoEm)}.</div>` : ''}
+      <span class="st ${fim ? 'ok' : 'and'}">${fim ? ic('check') + (R.semLancar ? ' só conferida' : ' no Bling') : `${conferidos}/${vivos.length}`}</span></div>
+      ${fim && R.semLancar ? `<div class="note" style="margin-top:6px">Fechada <b>sem lançar no Bling</b> por ${esc(R.concluidoPor)} · ${fdata(R.concluidoEm)}: a nota já tinha entrado no Bling como nota de entrada. Dá para continuar guardando nas prateleiras.</div>`
+        : fim ? `<div class="note" style="margin-top:6px">Entrada no Bling por ${esc(R.concluidoPor)} · ${fdata(R.concluidoEm)}.</div>` : ''}
+      ${R.obs ? `<div class="note" style="margin-top:4px;white-space:pre-line">${esc(R.obs)}</div>` : ''}
       <button class="link" id="rvolta" style="margin-top:6px">${ic('chevron-left')} Todas as notas</button></div>
     ${fim ? '' : `<div class="card"><h3>Conferir</h3>${leitura.html}<div class="note" style="margin-top:6px">Cada bipe soma 1 no item. Sem código de barras? Use o − e + do item.</div></div>`}
     <div class="card list rits">${R.itens.map(item).join('')}</div>
@@ -5522,7 +5549,9 @@ async function telaRecebNota() {
       <div class="note">Entra no Bling a quantidade <b>contada</b> (não a da nota), com o número da nota e a diferença na observação. O que já entrou não entra de novo.</div>
       ${adm ? `<button class="btn" id="rfim" style="margin-top:10px" ${soltos.length || !vivos.some(i => pend(i) > 0) ? 'disabled' : ''}>Dar entrada no Bling</button>
         ${R.faltaChegar && !vivos.some(i => pend(i) > 0) ? '<button class="btn sec" id="rfecha">O resto não vem: fechar a nota com falta</button>' : ''}
-        ${!R.itens.some(i => i.lancado || entrou(i) > 0) ? '<button class="btn sec" id="rapaga">Apagar este recebimento</button>' : ''}` : '<div class="note" style="margin-top:6px">Um administrador dá a entrada no Bling depois da conferência.</div>'}</div>`}`;
+        ${!R.itens.some(i => i.lancado || entrou(i) > 0) ? '<button class="btn sec" id="rapaga">Apagar este recebimento</button>' : ''}` : '<div class="note" style="margin-top:6px">Um administrador dá a entrada no Bling depois da conferência.</div>'}</div>`}
+    ${fim && R.semLancar && adm && vivos.some(i => pend(i) > 0) ? `<div class="card"><h3>Entrada no Bling</h3><div class="note">Esta nota foi fechada sem lançar porque já tinha entrado no Bling como nota de entrada. Se descobriu que <b>não</b> entrou, dá para lançar agora (com confirmação).</div>
+      <button class="btn sec" id="rlancar" style="margin-top:10px">A nota não entrou no Bling: dar entrada</button></div>` : ''}`;
   if (!fim) leitura.bind();
   $('#rvolta').onclick = () => { RCB.id = null; RCB.r = null; telaReceb(); };
   const acha = n => R.itens.find(i => i.n === +n);
@@ -5562,14 +5591,14 @@ async function telaRecebNota() {
     if (await salvar('guardarRecebimento', { n: i.n, endereco: end, qtd: q, outrosPos: g.outrosPos }, `${nf(q)} ${i.codigo} ${q === 1 ? 'guardado' : 'guardados'} em ${end}`)) retorno('ok', [60, 40, 60]);
   });
   // dá entrada (e, se pedido, fecha a nota com falta); a nota grande vai em partes (o servidor devolve falta: true)
-  const darEntrada = async (deixarAberto, msgFim = 'Entrada feita no Bling') => {
+  const darEntrada = async (deixarAberto, msgFim = 'Entrada feita no Bling', extra = {}) => {
     if (emEspera()) return;
     const txtEsp = `Dando entrada no Bling dos produtos da NF ${R.numero}…`;
     esperando(txtEsp, 'Não feche esta tela.');
-    try { busy($('#app'), true); RCB.r = await call('concluirRecebimento', { id: R.id, deixarAberto });
+    try { busy($('#app'), true); RCB.r = await call('concluirRecebimento', { id: R.id, deixarAberto, ...extra });
       for (let i = 0; RCB.r.falta && i < 20; i++) { // nota grande: o servidor lança em partes
         esperando(`${txtEsp} (parte ${i + 2})`);
-        RCB.r = await call('concluirRecebimento', { id: R.id, deixarAberto }); }
+        RCB.r = await call('concluirRecebimento', { id: R.id, deixarAberto, ...extra }); }
       fimEspera();
       (RCB.r.avisos || []).forEach(a => toast(a, 'bad'));
       if (RCB.r.status === 'CONCLUIDO') { toast(msgFim, 'ok'); retorno('fim'); }
@@ -5582,14 +5611,39 @@ async function telaRecebNota() {
     const vai = vivos.filter(i => i.produtoId && pend(i) > 0 && !i.lancado);
     // falta chegar: item com menos do que a nota (inclusive 0). A pessoa escolhe: deixar a nota aberta ou fechar com falta.
     const faltam = vivos.filter(i => i.produtoId && Number(i.contado) < i.esperado - 1e-9);
-    if (!(await confirmar({ titulo: 'Dar entrada no Bling?', ok: 'Não foi lançada: dar entrada',
-      corpo: `<div class="atencao">${ic('alerta')}<span>Se esta nota já foi lançada no Bling como nota de entrada (com estoque), não dê entrada aqui: o estoque fica em dobro. Confira no Bling antes.</span></div>
+    let soConferi = false;
+    const pr = confirmar({ titulo: 'Dar entrada no Bling?', ok: 'Não: dar entrada agora',
+      corpo: `<div class="atencao">${ic('alerta')}<span><b>O Bling já deu entrada no estoque por esta nota?</b> Se ela já foi lançada no Bling como nota de entrada (com estoque), não dê entrada aqui: o estoque fica em dobro. Confira no Bling antes.</span></div>
+        <button type="button" class="btn sec" id="rsoconf" style="margin:8px 0 0">${ic('check')} Sim, já entrou no Bling: só conferi e guardei</button>
+        <p class="note" style="margin:4px 0 0">Fecha a nota sem lançar nada no Bling. Guardar nas prateleiras continua valendo.</p>
         <p class="note" style="margin:8px 0">Vai somar no estoque do Bling:</p><ul class="atrasos">${vai.map(i => `<li><b>${nf(pend(i))}</b> ${esc(i.codigo)}${i.porCaixa ? ` (${nf(pend(i) * i.porCaixa)} filmes)` : ''}${entrou(i) ? ` <small class="note">(já tinham entrado ${nf(entrou(i))})</small>` : ''}${dif(i) ? ` <small class="${dif(i) < 0 ? 'err' : 'pend'}">${dif(i) < 0 ? 'falta' : 'sobra'} ${nf(Math.abs(dif(i)))}</small>` : ''}</li>`).join('')}</ul>
         ${faltam.length ? `<p class="pend" style="margin:10px 0 6px;font-weight:600">Falta chegar: ${faltam.map(i => `${nf(i.esperado - i.contado)} ${esc(i.codigo)}`).join(', ')}. O que fazer com a nota?</p>
           <label class="opc-linha" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="radio" name="rfalta" value="aberta" checked style="width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--acc-text)"> <span><b>Deixar a nota aberta</b><br><small class="note">O resto entra quando chegar: abra a nota, bipe e dê entrada de novo.</small></span></label>
-          <label class="opc-linha" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="radio" name="rfalta" value="fechar" style="width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--acc-text)"> <span><b>Fechar a nota com falta</b><br><small class="note">O resto não vem. A nota fecha e não dá mais para contar nela.</small></span></label>` : ''}` }))) return;
+          <label class="opc-linha" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="radio" name="rfalta" value="fechar" style="width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--acc-text)"> <span><b>Fechar a nota com falta</b><br><small class="note">O resto não vem. A nota fecha e não dá mais para contar nela.</small></span></label>` : ''}` });
+    const ok0 = $('#csim').onclick; $('#rsoconf').onclick = () => { soConferi = true; ok0(); };
+    if (!(await pr)) return;
+    if (soConferi) {
+      if (!(await confirmar({ titulo: 'Fechar sem lançar no Bling?', ok: 'Fechar a nota', cancelar: 'Voltar',
+        corpo: `<p style="margin:0">A NF ${esc(R.numero)} fecha como <b>só conferida</b>: <b>nada é lançado no Bling</b> e o estoque não muda. Fica registrado que você fechou.</p>
+          <p class="note" style="margin:8px 0 0">Use só se o Bling já deu entrada no estoque por esta nota. O que falta guardar nas prateleiras pode ser guardado depois.</p>` }))) return;
+      return salvar('fecharSemLancar', {}, 'Nota fechada sem lançar no Bling');
+    }
     const r = document.querySelector('input[name=rfalta]:checked');
     darEntrada(!!faltam.length && (!r || r.value === 'aberta'));
+  };
+  // nota fechada com "só conferi e guardei": lançar depois pede confirmação forte (marcar que conferiu no Bling e digitar LANCAR)
+  const rl = $('#rlancar'); if (rl) rl.onclick = async () => {
+    const vai = vivos.filter(i => i.produtoId && pend(i) > 0);
+    const pr = confirmar({ titulo: 'Dar entrada no Bling mesmo assim?', ok: 'Dar entrada', perigo: true, cancelar: 'Voltar',
+      corpo: `<div class="atencao">${ic('alerta')}<span>Esta nota foi fechada como <b>já lançada no Bling</b> por ${esc(R.concluidoPor)}. Se ela entrou lá como nota de entrada, dar entrada aqui <b>soma em dobro</b>.</span></div>
+        <p class="note" style="margin:8px 0">Vai somar no estoque do Bling:</p><ul class="atrasos">${vai.map(i => `<li><b>${nf(pend(i))}</b> ${esc(i.codigo)}${i.porCaixa ? ` (${nf(pend(i) * i.porCaixa)} filmes)` : ''}</li>`).join('')}</ul>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="rlck"> <span>Conferi no Bling: esta nota <b>não</b> deu entrada no estoque.</span></label>
+        <label for="rltxt">Para confirmar, digite LANCAR</label><input id="rltxt" autocomplete="off" autocapitalize="characters">` });
+    const ok = $('#csim'), ck = $('#rlck'), tx = $('#rltxt');
+    const vale = () => { ok.disabled = !(ck.checked && tx.value.trim().toUpperCase() === 'LANCAR'); };
+    ok.disabled = true; ck.onchange = vale; tx.oninput = vale;
+    if (!(await pr)) return;
+    darEntrada(false, 'Entrada feita no Bling', { confirmoDobro: 'LANCAR' });
   };
   const fc = $('#rfecha'); if (fc) fc.onclick = async () => {
     if (!(await confirmar({ titulo: 'Fechar a nota com falta?', ok: 'Fechar a nota', cancelar: 'Voltar',
@@ -5960,7 +6014,7 @@ async function endMapa(box) {
       svg += `<text x="${xL(r, ld) + PL.W / 2}" y="${base + 14}" class="pl-lado" text-anchor="middle">${ld}</text>`; }); });
   Object.values(baias).forEach(b => { const x = xL(b.rua, b.lado), y = yP(b.prof), on = sel === b.k, ach = achados.has(b.k);
     svg += `<g class="pl-b ${cor(b)}${on ? ' on' : ''}${ach ? ' achado' : ''}" data-baia="${b.k}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${b.k}: ${b.ocup} de ${b.niveis.length} níveis com produto${b.div ? ', tem nível dividido em posições' : ''}${b.livres ? `, ${b.livres} ${b.livres === 1 ? 'posição livre' : 'posições livres'}` : ''}${ach ? ', tem o produto procurado' : ''}">
-      <rect x="${x + 2}" y="${y + 2}" width="${PL.W - 4}" height="${PL.H - 4}" rx="5"/><text x="${x + PL.W / 2}" y="${y + PL.H / 2 + 4}" text-anchor="middle">${b.prof}</text>${b.div ? `<circle class="pl-dv" cx="${x + PL.W - 7}" cy="${y + 8}" r="3.5"/>` : ''}</g>`; });
+      <rect x="${x + 2}" y="${y + 2}" width="${PL.W - 4}" height="${PL.H - 4}" rx="5"/><text x="${x + PL.W / 2}" y="${y + PL.H / 2 + 5}" text-anchor="middle">${b.prof}</text>${b.div ? `<circle class="pl-dv" cx="${x + PL.W - 7}" cy="${y + 8}" r="3.5"/>` : ''}</g>`; });
   // entrada e bancadas (embaixo, na rua das bancadas)
   const xb = xR(rb) + PL.W + PL.CORR / 2;
   svg += `<g class="pl-banc"><rect x="${xb - 52}" y="${base + 26}" width="44" height="22" rx="5"/><text x="${xb - 30}" y="${base + 41}" text-anchor="middle">B1</text>
@@ -6460,13 +6514,16 @@ async function endEtq(box) {
   if (!ruas.includes(+E.etqRua)) E.etqRua = ruas[0];
   const sel = E.etqSel, marcado = l => l.length && l.every(e => sel.has(e.codigo));
   const troca = l => { const on = !marcado(l); l.forEach(e => on ? sel.add(e.codigo) : sel.delete(e.codigo)); };
+  const nPos = e => Number(e.posicoes) > 2 ? Number(e.posicoes) : 0;
   const draw = () => {
     const rua = +E.etqRua, daRua = lugares.filter(e => e.rua === rua);
+    // selo da legenda com o número de posições que mais aparece na rua (ex.: 4)
+    const nps = daRua.map(nPos).filter(Boolean), npEx = [...nps].sort((a, b) => nps.filter(x => x === b).length - nps.filter(x => x === a).length || a - b)[0];
     const lado = ld => { const l = daRua.filter(e => e.lado === ld); if (!l.length) return '';
       const profs = [...new Set(l.map(e => e.prof))].sort((a, b) => a - b), niveis = [...new Set(l.map(e => e.nivel))].sort((a, b) => b - a);
       const cel = (p, n) => { const e = l.find(x => x.prof === p && x.nivel === n); if (!e) return '<span class="eg-nada" aria-hidden="true"></span>';
-        const on = sel.has(e.codigo), cheio = e.produtos.length > 0;
-        return `<button type="button" class="eg-cel${on ? ' on' : ''}${cheio ? ' cheio' : ''}" data-ec="${esc(e.codigo)}" aria-pressed="${on}" aria-label="${esc(e.codigo)}${cheio ? ', com produto' : ', vazia'}" title="${esc(e.codigo)}">${on ? ic('check') : cheio ? '<i></i>' : ''}</button>`; };
+        const on = sel.has(e.codigo), cheio = e.produtos.length > 0, np = nPos(e); // mais de 2 posições: selo com o número (sai uma etiqueta por posição)
+        return `<button type="button" class="eg-cel${on ? ' on' : ''}${cheio ? ' cheio' : ''}${np ? ' multi' : ''}" data-ec="${esc(e.codigo)}" aria-pressed="${on}" aria-label="${esc(e.codigo)}${cheio ? ', com produto' : ', vazia'}${np ? `, ${np} posições (${np} etiquetas)` : ''}" title="${esc(e.codigo)}${np ? ` · ${np} posições` : ''}">${np ? `<b class="eg-pos" aria-hidden="true">${np}</b>` : ''}${on ? ic('check') : cheio ? '<i></i>' : ''}</button>`; };
       return `<section class="eg-lado"><div class="eg-cab"><h4>${ld === 'A' ? 'Lado esquerdo' : 'Lado direito'} <span>L${ld}</span></h4><button type="button" class="link" data-elado="${ld}">${marcado(l) ? 'Desmarcar o lado' : 'Marcar o lado'}</button></div>
         <div class="eg-rolar"><div class="eg-grade" style="--cols:${profs.length}"><span class="eg-canto" aria-hidden="true"></span>
           ${profs.map(p => `<button type="button" class="eg-col" data-eprof="${ld}-${p}" aria-label="Marcar a prateleira ${p} inteira (todos os níveis)">P${p}</button>`).join('')}
@@ -6479,7 +6536,7 @@ async function endEtq(box) {
           return `<button class="chip ${rua === r ? 'on' : ''}" data-er="${r}">Rua ${r}${n ? ` <b class="eg-n">${n}</b>` : ''}</button>`; }).join('')}</div>
         <div class="eg-rua"><h3 class="eg-tit">Rua ${rua}</h3><span><button type="button" class="link" id="erua">${marcado(daRua) ? 'Desmarcar a rua' : 'Marcar a rua toda'}</button>${cheiosRua.length ? ` · <button type="button" class="link" id="echeios">Só as com produto</button>` : ''}</span></div>
         ${lado('A')}${lado('B')}
-        <div class="eg-leg"><span><i class="eg-cel on">${ic('check')}</i> marcada</span><span><i class="eg-cel cheio"><i></i></i> com produto</span><span><i class="eg-cel"></i> vazia</span></div>
+        <div class="eg-leg"><span><i class="eg-cel on">${ic('check')}</i> marcada</span><span><i class="eg-cel cheio"><i></i></i> com produto</span><span><i class="eg-cel"></i> vazia</span>${npEx ? `<span><b class="eg-pos solto">${npEx}</b> lugar com ${npEx} posições: sai uma etiqueta por posição</span>` : ''}</div>
         <label class="pt-chk" style="margin-top:6px"><input type="checkbox" id="eab" ${E.etqAB !== false ? 'checked' : ''}><span>Uma etiqueta por posição em todos os lugares (<b>A e B</b>, ou mais onde o lugar tem mais posições; com um produto só, qualquer uma serve na separação)</span></label></div>
       ${etqs.length ? `<div class="card"><h3>Prévia da primeira folha</h3><div class="previa" id="eprev">${folhasHtml(etqs.slice(0, 7))}</div>
         <p class="note so-pc" style="margin-top:10px;text-align:center">Na janela de impressão: impressora térmica, 100 × 150 mm (retrato), margens "Nenhuma", escala 100%.</p></div>` : ''}
@@ -7039,11 +7096,14 @@ async function telaIndic() {
   const ar = r.abcResumo || null, totAbc = ar ? ar.total : r.abc.reduce((a, x) => a + x.qtd, 0);
   const nA = ar ? ar.A.produtos : r.abc.filter(x => x.classe === 'A').length;
   const qCl = k => ar ? ar[k].qtd : r.abc.filter(x => x.classe === k).reduce((a, x) => a + x.qtd, 0);
-  const longe = x => x.classe === 'A' && x.prof !== null && (x.prof > 2 || x.nivel > 2);
+  // longe: o servidor mede a distância andando da bancada (entrada da Rua 3); servidor antigo: a regra de antes (depois da P2 ou nível 3)
+  const longe = x => x.longe !== undefined ? !!x.longe : x.classe === 'A' && x.prof !== null && (x.prof > 2 || x.nivel > 2);
+  const mts = v => `${Math.max(1, Math.round(Number(v) || 0))} m`;
   const verAbc = S.indAbc || 8;
   // perto/longe/sem endereço de todos os A (o servidor conta; a lista só traz os 40 que mais saem)
   const lA = r.abc.filter(x => x.classe === 'A'), rA = ar && ar.A.sem !== undefined ? ar.A : null;
   const aSem = rA ? rA.sem : lA.filter(x => !x.endereco).length, aLonge = rA ? rA.longe : lA.filter(x => x.endereco && longe(x)).length, aPerto = rA ? rA.perto : lA.length - aSem - aLonge;
+  const porDist = !!(rA && rA.limite !== undefined && rA.limite !== null), trocar = r.trocar || [];
   const pctA = totAbc ? Math.round(qCl('A') / totAbc * 100) : 0;
   const unA = x => x.porCaixa > 1 ? 'cx' : 'un';
   const fat = x => totAbc ? x.qtd / totAbc * 100 : 0;
@@ -7056,18 +7116,23 @@ async function telaIndic() {
       <span class="ix-abcq"><span>${n(x.qtd)}<small>${unA(x)}</small></span><em>${fmtPct(fat(x))}</em></span></button>`;
   const pelaVenda = r.abcFonte === 'bling'; // curva pelas vendas do Bling (todos os pedidos) ou, sem histórico do período, pelo que o WMS separou
   const abc = !r.abc.length ? vazio('Sem separações no período para montar a curva.') : `
-      <p class="u-frase"><b class="u-pct">${n(nA)}</b><span>${nA === 1 ? 'produto faz' : 'produtos fazem'} ${pctA}% do que sai da prateleira<small>${pct(nA, r.totalProdutos)}% dos ${n(r.totalProdutos)} produtos ${pelaVenda ? 'vendidos' : 'separados'} no período. Eles devem ficar perto da entrada.</small></span></p>
+      <p class="u-frase"><b class="u-pct">${n(nA)}</b><span>${nA === 1 ? 'produto faz' : 'produtos fazem'} ${pctA}% do que sai da prateleira<small>${pct(nA, r.totalProdutos)}% dos ${n(r.totalProdutos)} produtos ${pelaVenda ? 'vendidos' : 'separados'} no período. Eles devem ficar perto da bancada.</small></span></p>
       <div class="u-prop" aria-hidden="true">${[['A', 'c-a'], ['B', 'c-b'], ['C', 'c-c']].filter(([k]) => qCl(k)).map(([k, c]) => `<i class="${c}" style="flex:${qCl(k)}"></i>`).join('')}</div>
       ${aSem + aLonge ? `<div class="u-tiles">
-        <div class="u-t tw"><b>${n(aPerto)}</b><span>A perto da entrada</span><small>até a P2 e no nível 1 ou 2</small></div>
-        <div class="u-t tq"><b>${n(aLonge)}</b><span>A longe</span><small>depois da P2 ou no nível 3; vale trazer para perto</small></div>
+        <div class="u-t tw"><b>${n(aPerto)}</b><span>A perto da bancada</span><small>${porDist ? `até ${mts(rA.limite)} andando da bancada: os ${n(rA.lugares)} lugares mais perto` : 'até a P2 e no nível 1 ou 2'}</small></div>
+        <div class="u-t tq"><b>${n(aLonge)}</b><span>A longe</span><small>${porDist ? 'mais longe que isso; vale trazer para perto (lista abaixo)' : 'depois da P2 ou no nível 3; vale trazer para perto'}</small></div>
         <div class="u-t tf"><b>${n(aSem)}</b><span>A sem endereço</span><small>a separação confirma à mão; guarde numa prateleira</small></div></div>`
-        : `<p class="note u-nota2 u-okA">${ic('check')} Todos os produtos A estão perto da entrada.</p>`}
+        : `<p class="note u-nota2 u-okA">${ic('check')} Todos os produtos A estão perto da bancada.</p>`}
+      ${trocar.length ? `<div class="u-cab2"><h4 class="u-h4">Trocar de lugar</h4></div>
+      <div class="ix-divs">${trocar.map(t => `<div class="ix-d u-dv"><div class="ix-dn"><b>${esc(nomeCurto(t.nome))}</b>
+        <small>${esc(t.codigo)} · está em <span class="end">${esc(t.endereco)}</span> (${mts(t.dist)})</small></div>
+        ${t.sugestao ? `<span class="ix-dif pos">${ic('chevron-right')} <span class="end">${esc(t.sugestao)}</span> (${mts(t.distSugestao)})</span>` : '<span class="ix-dif u-vz">sem lugar livre perto da bancada</span>'}</div>`).join('')}</div>
+      <p class="note u-nota2">O lugar novo é o livre mais perto da bancada (um para cada produto). Para mudar: em Endereços › Prateleiras, tire o produto do lugar de agora e guarde no novo.</p>` : ''}
       <div class="u-cab2"><h4 class="u-h4">Os que mais saem</h4><div class="ix-leg u-leg"><span><i class="cls A">A</i>80% do volume</span><span><i class="cls B">B</i>próximos 15%</span><span><i class="cls C">C</i>últimos 5%</span></div></div>
       <div class="ix-abcs">${r.abc.slice(0, verAbc).map(abcLinha).join('')}</div>
       ${r.abc.length > verAbc ? `<button type="button" class="fx-link ix-mais" id="abcmais">Ver mais ${Math.min(10, r.abc.length - verAbc)} de ${r.abc.length} ${ic('chevron-down')}</button>`
         : r.abc.length > 8 ? `<button type="button" class="fx-link ix-mais" id="abcmenos">Ver menos</button>` : ''}
-      <p class="note ix-dica">${pelaVenda ? `Conta as unidades e caixas vendidas ${perNome}, pelos pedidos do Bling (os mesmos do Comprar): entra também o pedido que saiu por fora do WMS; cancelado não conta e kit vira as peças.` : `Conta as unidades e caixas separadas pelo WMS ${perNome}; pedido que saiu por fora não entra (as vendas do Bling ainda não cobrem o período todo).`} A = os produtos que mais saem, até somar cerca de 80% do volume: ficam melhor até a P2 e no nível 1 ou 2.${r.totalProdutos > r.abc.length ? ` A lista mostra os ${r.abc.length} que mais saem.` : ''} Toque num produto para ver os detalhes.</p>`;
+      <p class="note ix-dica">${pelaVenda ? `Conta as unidades e caixas vendidas ${perNome}, pelos pedidos do Bling (os mesmos do Comprar): entra também o pedido que saiu por fora do WMS; cancelado não conta e kit vira as peças.` : `Conta as unidades e caixas separadas pelo WMS ${perNome}; pedido que saiu por fora não entra (as vendas do Bling ainda não cobrem o período todo).`} A = os produtos que mais saem, até somar cerca de 80% do volume: ficam melhor ${porDist ? 'nos lugares mais perto da bancada (entrada da Rua 3); a distância é a do caminho da separação' : 'até a P2 e no nível 1 ou 2'}.${r.totalProdutos > r.abc.length ? ` A lista mostra os ${r.abc.length} que mais saem.` : ''} Toque num produto para ver os detalhes.</p>`;
   // ---- contagens: quanto bateu e onde errou (filme em caixas)
   const verDiv = S.indDiv || 8, nDiv = ct.produtosComDiferenca ?? ct.divergentes.length;
   const totPend = ct.divergentes.reduce((a, x) => a + (x.pendentes || 0), 0);
@@ -7202,9 +7267,9 @@ async function telaIndic() {
       <dl class="resumo"><dt>Nome</dt><dd>${esc(x.nome)}</dd><dt>SKU</dt><dd><span class="sku">${esc(x.codigo)}</span></dd>
       <dt>Classe</dt><dd><span class="cls ${x.classe}">${x.classe}</span> ${({ A: 'faz parte dos 80% do volume', B: 'faz parte dos 15% seguintes', C: 'sai pouco' })[x.classe]}</dd>
       <dt>${pelaVenda ? 'Vendido' : 'Separado'}</dt><dd><b>${n(x.qtd)}</b> ${unA(x)} em ${plural(x.pedidos, 'pedido', 'pedidos')} (${faixa ? perNome : r.dias === 1 ? 'hoje' : `últimos ${r.dias} dias`})</dd>
-      <dt>Endereço</dt><dd>${x.endereco ? `<span class="end">${esc(x.endereco)}</span>` : '<span class="err">sem endereço</span>'}</dd></dl>
-      ${longe(x) ? `<div class="atencao">${ic('alerta')}<span>Sai muito e está longe (depois da P2 ou acima do nível 2). Vale trazer para perto da entrada.</span></div>` : ''}
-      ${x.classe === 'A' && !x.endereco ? `<div class="atencao erro">${ic('alerta')}<span>Sai muito e não tem endereço: a separação confirma à mão. Guarde numa prateleira perto da entrada (Endereços › Sem endereço).</span></div>` : ''}` });
+      <dt>Endereço</dt><dd>${x.endereco ? `<span class="end">${esc(x.endereco)}</span>${x.dist !== undefined && x.dist !== null ? ` <small class="note">${mts(x.dist)} andando da bancada</small>` : ''}` : '<span class="err">sem endereço</span>'}</dd></dl>
+      ${longe(x) ? `<div class="atencao">${ic('alerta')}<span>${porDist ? `Sai muito e está longe da bancada (${mts(x.dist)} andando; os A ficam melhor até ${mts(rA.limite)}).${(t => t && t.sugestao ? ` Lugar livre perto da bancada: <b class="end">${esc(t.sugestao)}</b> (${mts(t.distSugestao)}).` : '')(trocar.find(t => t.id === x.id))}` : 'Sai muito e está longe (depois da P2 ou acima do nível 2).'} Vale trazer para perto da bancada.</span></div>` : ''}
+      ${x.classe === 'A' && !x.endereco ? `<div class="atencao erro">${ic('alerta')}<span>Sai muito e não tem endereço: a separação confirma à mão. Guarde numa prateleira perto da bancada (Endereços › Sem endereço).</span></div>` : ''}` });
     setTimeout(() => { const c = $('#cnao'); if (c) c.remove(); }, 0);
   });
 }
@@ -7542,7 +7607,11 @@ async function telaAdmin(aba) {
       if (aba === 'bling') {
         // selo pela saúde de verdade (servidor: saudeIntegracoes), não só por existir uma chave guardada
         const sd = c.saude || {}, fal = x => x && x.estado === 'falha';
-        const cab = (sigla, nome, sub, ok, falhou) => `<div class="integ-cab"><span class="integ-ic">${sigla}</span><div><h3>${nome}</h3><small>${sub}</small></div><span class="integ-st ${falhou ? 'err' : ok ? 'ok' : 'pend'}">${falhou ? ic('alerta') + ' Parou' : ok ? ic('check') + ' Funcionando' : 'Não conectado'}</span></div>`;
+        const cab = (sigla, nome, sub, ok, falhou, selo) => `<div class="integ-cab"><span class="integ-ic">${sigla}</span><div><h3>${nome}</h3><small>${sub}</small></div>${selo || `<span class="integ-st ${falhou ? 'err' : ok ? 'ok' : 'pend'}">${falhou ? ic('alerta') + ' Parou' : ok ? ic('check') + ' Funcionando' : 'Não conectado'}</span>`}</div>`;
+        // token pessoal com validade: o selo diz quanto falta ("Funcionando · vence em 40 dias"); 7 dias antes fica amarelo
+        const mv = sd.me && sd.me.vence && !fal(sd.me) ? sd.me : null;
+        const meSelo = mv ? `<span class="integ-st ${mv.vencendo ? (mv.venceEm < 0 ? 'err' : 'pend') : 'ok'}">${mv.vencendo ? ic('alerta') + ' ' + meVenceTxt(mv, true).replace(/^v/, 'V') : `${ic('check')} Funcionando · ${meVenceTxt(mv, true)}`}</span>` : '';
+        const meVal = mv ? `<div class="integ-saude${mv.vencendo ? ' err' : ''}">Token pessoal válido até <b>${dataBR(mv.vence)}</b>.${mv.vencendo ? '<small>Gere um token novo no painel do Melhor Envio e cole abaixo, com a data nova.</small>' : '<small>O Início avisa 7 dias antes de vencer.</small>'}</div>` : '';
         const linhaSaude = x => !x || x.estado === 'desconectado' ? '' : fal(x)
           ? `<div class="integ-saude err"><b>Parou${x.desde ? ' em ' + fdata(x.desde) : ''}.</b>${x.msg ? ` Motivo: ${esc(x.msg)}` : ''}<small>Reconecte abaixo. O aviso some sozinho quando voltar a responder.</small></div>`
           : x.ultima ? `<div class="integ-saude">Última resposta do Bling: <b>${fdata(x.ultima)}</b></div>` : '';
@@ -7554,13 +7623,15 @@ async function telaAdmin(aba) {
           <button class="btn sec" id="salvar">Salvar credenciais</button>
           <button class="btn" id="conectar" ${c.clientId && c.temSecret ? '' : 'disabled'}>${c.blingConectado ? 'Reconectar ao Bling' : 'Conectar ao Bling'}</button>
           </section>
-          <section class="card integ">${cab('ME', 'Melhor Envio', 'Etiquetas de transporte', c.meConectado, fal(sd.me))}${linhaSaude(sd.me)}
+          <section class="card integ">${cab('ME', 'Melhor Envio', 'Etiquetas de transporte', c.meConectado, fal(sd.me), meSelo)}${linhaSaude(sd.me)}${meVal}
           <div class="note">Para os pedidos enviados pelo Melhor Envio, a etiqueta de transporte sai de lá (achada pela chave da nota fiscal).</div>
           <label for="mmail">E-mail de contato técnico (o Melhor Envio exige)</label><input id="mmail" type="email" value="${esc(c.meEmail)}">
           <h4 style="margin:14px 0 4px">Jeito simples: token pessoal</h4>
           <div class="note">No Melhor Envio: Integrações › Permissões de acesso › <b>Gerar novo token</b>, marque <b>orders-read</b>, <b>shipping-generate</b> e <b>shipping-print</b>, e cole o token aqui.${c.meTokenPessoal ? ' <b>Token salvo.</b> Cole outro só para trocar.' : ''}</div>
           <label for="mtok">Token pessoal do Melhor Envio</label><textarea id="mtok" rows="3" autocomplete="off" spellcheck="false" placeholder="eyJ0eXAiOiJKV1Qi…"></textarea>
-          <button class="btn" id="mtoksalva">Salvar token</button>
+          <label for="mval">Válido até (a data que o painel do Melhor Envio mostra no token)</label><input id="mval" type="date" value="${esc(c.meValidade || '')}" min="${diaSP()}">
+          <div class="note">O token vale de 30 dias a 1 ano. Com a data, o WMS avisa 7 dias antes de vencer. Pode deixar em branco.</div>
+          <button class="btn" id="mtoksalva">${c.meTokenPessoal ? 'Salvar' : 'Salvar token'}</button>
           ${c.meConectado ? '<button class="btn sec" id="mdesc">Desconectar o Melhor Envio</button>' : ''}
           <details style="margin-top:12px"><summary><b>Ou: conectar por aplicativo</b></summary>
           <div class="note" style="margin-top:6px">Aplicativo criado em Integrações › Área Dev., com as permissões <b>orders-read</b>, <b>shipping-generate</b> e <b>shipping-print</b>.</div>
@@ -7572,8 +7643,15 @@ async function telaAdmin(aba) {
           </section>`;
         $('#salvar').onclick = async () => { try { await call('salvarConfig', { clientId: $('#cid').value, clientSecret: $('#csec').value }); toast('Salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
         $('#msalvar').onclick = async () => { try { await call('salvarConfig', { meClientId: $('#mcid').value, meClientSecret: $('#mcsec').value, meEmail: $('#mmail').value }); toast('Melhor Envio salvo', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
-        $('#mtoksalva').onclick = async () => { const t = $('#mtok').value.trim(); if (!$('#mmail').value.trim()) return toast('Preencha o e-mail de contato técnico.', 'bad'); if (!t) return toast('Cole o token do Melhor Envio.', 'bad');
-          try { await call('salvarConfig', { meEmail: $('#mmail').value, meToken: t }); toast('Melhor Envio conectado pelo token', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
+        $('#mtoksalva').onclick = async () => { const t = $('#mtok').value.trim(), val = $('#mval').value; if (!$('#mmail').value.trim()) return toast('Preencha o e-mail de contato técnico.', 'bad');
+          // token já salvo e campo vazio: salva só a data de validade
+          if (!t && !(c.meTokenPessoal && val !== (c.meValidade || ''))) return toast('Cole o token do Melhor Envio.', 'bad');
+          // token novo com a data de antes (o campo abre com ela): não reaproveita a validade do token velho; o servidor apaga a data
+          const valNova = !t || val !== (c.meValidade || '');
+          try { await call('salvarConfig', { meEmail: $('#mmail').value, ...(t ? { meToken: t } : {}), ...(valNova ? { meValidade: val } : {}) });
+            toast(t ? 'Melhor Envio conectado pelo token' + (valNova && val ? '' : ' (sem data de validade)') : val ? 'Validade salva' : 'Validade apagada', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
+        // colou um token novo: a data do token velho sai do campo (preencha a do token novo)
+        $('#mtok').addEventListener('input', () => { const mv = $('#mval'); if ($('#mtok').value.trim() && mv.value && mv.value === (c.meValidade || '')) mv.value = ''; });
         const md = $('#mdesc'); if (md) md.onclick = async () => { if (!(await confirmar({ titulo: 'Desconectar o Melhor Envio?', ok: 'Desconectar', corpo: '<p class="note" style="margin:0">As etiquetas voltam a vir só do Bling.</p>' }))) return;
           try { await call('salvarConfig', { meDesconectar: true }); toast('Melhor Envio desconectado', 'ok'); telaAdmin('bling'); } catch (e) { toast(e.message, 'bad'); } };
         $('#mconectar').onclick = async () => {

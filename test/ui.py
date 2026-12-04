@@ -84,6 +84,7 @@ async def main():
         await expect(pg.locator('#app')).to_contain_text('CAIXA DE PELÍCULA'); await pg.fill('#cx', '8'); await pg.dispatch_event('#cx', 'input')  # filme conta em caixas
         await expect(pg.locator('#tot')).to_have_text('400')
         await pg.click('#ok'); await expect(pg.locator('#resultado')).to_contain_text('aprovação'); await shot(pg, '06_contagem_pendente')
+        await expect(pg.locator('#resultado')).to_contain_text(re.compile('Contar o próximo|Contagem de hoje terminada')); await expect(pg.locator('#fcont')).to_be_hidden()  # segue para o próximo sem voltar à lista
         # admin aprova
         await menu(pg, 'sair'); await pg.click('text=Danilo')
         await pg.keyboard.type('1234'); await pg.keyboard.press('Enter')  # PIN pelo teclado do PC

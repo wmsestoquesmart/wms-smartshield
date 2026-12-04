@@ -30,7 +30,11 @@ Na janela "Guardar", **bipe a etiqueta da prateleira onde você guardou** (pelo 
 
 ## 5. Dar entrada no Bling (admin)
 
-Antes de lançar, a tela lembra: **se a nota já foi lançada no Bling como nota de entrada (com estoque), não dê entrada aqui**, senão o estoque fica em dobro. Confira no Bling e só então toque em "Não foi lançada: dar entrada".
+Antes de lançar, a tela pergunta: **"O Bling já deu entrada no estoque por esta nota?"** Se a nota já foi lançada no Bling como nota de entrada (com estoque), não dê entrada aqui, senão o estoque fica em dobro. Confira no Bling e escolha:
+
+- **"Não: dar entrada agora"**: lança no Bling (como explicado abaixo).
+- **"Sim, já entrou no Bling: só conferi e guardei"** (04/12/2026): a tela pede mais uma confirmação e fecha a nota **sem lançar nada no Bling** e sem movimento de estoque. A nota aparece na lista como **"Só conferida"**, com quem fechou e quando. Guardar nas prateleiras continua funcionando nessa nota (o que faltou guardar pode ser guardado depois); contar não.
+- Descobriu depois que a nota **não** tinha entrado no Bling? Na nota "Só conferida", o admin tem o botão **"A nota não entrou no Bling: dar entrada"**. Para lançar, ele precisa marcar "Conferi no Bling: esta nota não deu entrada no estoque" e digitar **LANCAR**. A nota guarda esse histórico (fechada sem lançar por…, reaberta para lançar por…).
 
 Entra a quantidade **contada**, não a da nota. O motivo é "Compra / chegada de fornecedor", com o número da NF, o fornecedor e a diferença na observação, e o valor vai zerado.
 
@@ -58,4 +62,4 @@ Se a conexão (ou o servidor) cair no meio da entrada de um item, o WMS não sab
 
 As duas só liberam o botão depois de marcar "Conferi no Bling". Antes disso, a nota ficava presa em "Falta chegar" para sempre.
 
-Depois que um item foi lançado, o recebimento não pode mais ser apagado.
+Depois que um item foi lançado, o recebimento não pode mais ser apagado. Nota fechada (inclusive com "Só conferi e guardei") também não pode ser apagada: fica o registro de quem fechou, e o WMS continua reconhecendo a nota se alguém escolher o mesmo XML de novo. Se alguém tocar em "Só conferi e guardei" em outro aparelho enquanto a nota está entrando no Bling, a nota fica fechada, o resto não entra e a tela avisa para conferir no Bling.

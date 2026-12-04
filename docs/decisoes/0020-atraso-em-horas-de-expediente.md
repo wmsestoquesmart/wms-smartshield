@@ -1,7 +1,7 @@
 # 0020: Atraso em horas de expediente; abrir o pedido não prende
 
 ## Situação
-Proposta (03/12/2026), feita a pedido do Eduardo na verificação geral de 01/12/2026 (expedição). Falta o aceite do Danilo e do Eduardo.
+Aceita pelo Danilo e pelo Eduardo (04/12/2026). Feita a pedido do Eduardo na verificação geral de 01/12/2026 (expedição).
 
 ## Contexto
 O atraso contava horas corridas desde que o pedido entrou na separação: pedido que entrava na sexta às 17h virava "atrasado" no sábado à tarde, e na segunda cedo abria uma janela com muitos pedidos de uma vez, que a equipe aprendeu a fechar em "Depois". A janela também não aparecia para quem estava separando ou conferindo.

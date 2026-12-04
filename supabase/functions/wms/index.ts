@@ -240,7 +240,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       temPlanilhaMaqToken: !!(await cfgGet('PLANILHA_MAQ_TOKEN')),
       imprimirDanfe: (await cfgGet('IMPRIMIR_DANFE')) !== '0',
       meClientId: (await cfgGet('ME_CLIENT_ID')) || '', meTemSecret: !!(await cfgGet('ME_CLIENT_SECRET')), meEmail: (await cfgGet('ME_EMAIL')) || '',
-      meConectado: !!(await cfgGet('ME_REFRESH')), meTokenPessoal: (await cfgGet('ME_REFRESH')) === 'PESSOAL',
+      meConectado: !!(await cfgGet('ME_REFRESH')), meTokenPessoal: (await cfgGet('ME_REFRESH')) === 'PESSOAL', meValidade: (await cfgGet('ME_VALIDADE')) || '',
       fcmProjeto: await (async () => { try { return JSON.parse((await cfgGet('FCM_CONTA')) || '{}').project_id || ''; } catch (e) { return ''; } })(),
       celulares: (await q('select count(*)::int n from dispositivos'))[0].n,
       ultimaBuscaPedidos: (await cfgGet('SEP_SYNC')) || '',
@@ -260,9 +260,21 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.meClientId !== undefined) await cfgSet('ME_CLIENT_ID', String(d.meClientId).trim());
     if (d.meClientSecret) await cfgSet('ME_CLIENT_SECRET', String(d.meClientSecret).trim());
     // token pessoal (Melhor Envio › Integrações › Permissões de acesso › Gerar novo token): não renova, vale até a data que o painel mostrar
-    if (d.meToken) { const t = String(d.meToken).trim().replace(/^Bearer\s+/i, ''); if (t.length < 20) erro('Token do Melhor Envio inválido.');
-      await cfgSet('ME_ACCESS', t); await cfgSet('ME_REFRESH', 'PESSOAL'); await cfgSet('ME_EXPIRA', Date.now() + 3650 * 86400000); await integracaoOk('ME'); }
-    if (d.meDesconectar) for (const k of ['ME_ACCESS', 'ME_REFRESH', 'ME_EXPIRA', 'ME_FALHA']) await cfgSet(k, '');
+    // validade do token pessoal (o painel do Melhor Envio mostra; 30 dias a 1 ano): o Início avisa 7 dias antes. Vazio = sem data.
+    // Conferida ANTES de gravar o token: data errada não deixa o token novo salvo junto com uma mensagem de erro (04/12/2026)
+    const meTok = d.meToken ? String(d.meToken).trim().replace(/^Bearer\s+/i, '') : '';
+    if (d.meToken && meTok.length < 20) erro('Token do Melhor Envio inválido.');
+    const meVal = d.meValidade === undefined ? undefined : String(d.meValidade || '').trim();
+    if (meVal) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(meVal) || (() => { try { return diaMais(meVal, 0); } catch (e) { return ''; } })() !== meVal) erro('Data de validade inválida.'); // 30/02 não existe
+      if (meVal < hojeBR()) erro('Essa data já passou. Gere um token novo no Melhor Envio e cole aqui.');
+      if (meVal > diaMais(hojeBR(), 3 * 366)) erro('Essa data está longe demais. Confira a validade no painel do Melhor Envio.');
+      if (!meTok && (await cfgGet('ME_REFRESH')) !== 'PESSOAL') erro('A validade só vale para o token pessoal.');
+    }
+    if (meTok) { await cfgSet('ME_ACCESS', meTok); await cfgSet('ME_REFRESH', 'PESSOAL'); await cfgSet('ME_EXPIRA', Date.now() + 3650 * 86400000); await integracaoOk('ME');
+      if (meVal === undefined) await cfgSet('ME_VALIDADE', ''); } // token novo sem data: não se sabe quando vence (sem aviso, como antes)
+    if (meVal !== undefined) await cfgSet('ME_VALIDADE', meVal);
+    if (d.meDesconectar) for (const k of ['ME_ACCESS', 'ME_REFRESH', 'ME_EXPIRA', 'ME_FALHA', 'ME_VALIDADE']) await cfgSet(k, '');
     // Firebase: o JSON da conta de serviço (Configurações do projeto › Contas de serviço › Gerar nova chave privada)
     if (d.fcmConta) { let c; try { c = JSON.parse(String(d.fcmConta)); } catch (e) { erro('Cole o conteúdo inteiro do arquivo .json da conta de serviço.'); }
       if (!c || c.type !== 'service_account' || !c.client_email || !c.private_key || !c.project_id) erro('Esse JSON não é de uma conta de serviço do Firebase.');
@@ -809,11 +821,17 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     // caixa de película sem endereço próprio é pega no endereço do filme
     const abc = rank.map(x => { acum += x.qtd; const pct = total ? acum / total : 1, le = ends[x.id] || ends[x.endProduto] || [], e = le.find(y => y.principal) || le[0];
       const { endProduto, ...y } = x; // eslint-disable-line no-unused-vars
-      return { ...y, classe: pct <= .8 || x === rank[0] ? 'A' : pct <= .95 ? 'B' : 'C', endereco: e ? e.completo : '', prof: e ? e.prof : null, nivel: e ? e.nivel : null }; });
+      return { ...y, classe: pct <= .8 || x === rank[0] ? 'A' : pct <= .95 ? 'B' : 'C', endereco: e ? e.completo : '', prof: e ? e.prof : null, nivel: e ? e.nivel : null, rua: e ? e.rua : null }; });
     const abcResumo = { total }; ['A', 'B', 'C'].forEach(k => { const l = abc.filter(x => x.classe === k); abcResumo[k] = { produtos: l.length, qtd: l.reduce((a, x) => a + x.qtd, 0) }; });
-    // A longe = depois da P2 ou no nível 3 (a mesma regra da tela)
-    const lA = abc.filter(x => x.classe === 'A'), aLonge = x => x.endereco && (x.prof > 2 || x.nivel > 2);
-    Object.assign(abcResumo.A, { sem: lA.filter(x => !x.endereco).length, longe: lA.filter(aLonge).length, perto: lA.filter(x => x.endereco && !aLonge(x)).length });
+    // Perto/longe pela distância andando da bancada (entrada da Rua 3), a mesma conta da rota da separação (04/12/2026; antes era
+    // "até a P2, nível 1 ou 2" em qualquer rua). Perto = entre os N lugares mais perto da bancada, N = quantos produtos A há
+    // (é onde todos os A caberiam). O resto dos A está longe e entra na lista "Trocar de lugar", com o lugar livre mais perto.
+    const geo = await geoBancada(), lA = abc.filter(x => x.classe === 'A');
+    const limite = geo.dists.length && lA.length ? geo.dists[Math.min(geo.dists.length, lA.length) - 1] : null;
+    abc.forEach(x => { x.dist = x.endereco ? Math.round(geo.dist(x) * 10) / 10 : null; x.longe = !!(x.classe === 'A' && x.endereco && limite !== null && x.dist > limite + 0.05); delete x.rua; });
+    Object.assign(abcResumo.A, { sem: lA.filter(x => !x.endereco).length, longe: lA.filter(x => x.longe).length, perto: lA.filter(x => x.endereco && !x.longe).length,
+      limite: limite === null ? null : Math.round(limite * 10) / 10, lugares: Math.min(geo.dists.length, lA.length) });
+    const trocar = await trocarDeLugar(lA.filter(x => x.longe), geo, limite);
     // contagem substituída por uma recontagem não entra (senão o mesmo produto conta duas vezes)
     const cont = await q(`select codigo, nome, diferenca, status from contagens where ${jan('data')} and status not in ('REJEITADO','SUBSTITUIDO')`);
     const div = {}, totC = {};
@@ -847,7 +865,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       contagem: { total: cont.length, certas: cont.filter(c => !Number(c.diferenca)).length,
         faltas: cont.filter(c => Number(c.diferenca) < 0).length, sobras: cont.filter(c => Number(c.diferenca) > 0).length,
         produtosComDiferenca: lstDiv.length, divergentes: await comCaixa(lstDiv.slice(0, 30)) },
-      abc: abc.slice(0, 40), totalProdutos: rank.length, abcResumo, abcFonte: abcBling ? 'bling' : 'wms', saidas, entradas,
+      abc: abc.slice(0, 40), totalProdutos: rank.length, abcResumo, abcFonte: abcBling ? 'bling' : 'wms', trocar, saidas, entradas,
       enderecos: { total: totEnd, ocupados: ocup, produtosSemEndereco: semEnd, movimentos: movEnd } };
   }
   // ABC pelas vendas do Bling (tabela vendas, a mesma do Comprar): só quando o histórico lido cobre o período inteiro (de..ate).
@@ -1209,15 +1227,36 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   //  depois as posições livres de prateleiras divididas, já com a letra (ex. R3-LA-P1-2C). Prateleira com produto sem posição
   //  marcada não entra (não dá para saber que lado está livre).
   const ROTA_END = { BAIA: 1.8, PASSO: 0.8 * 2 + 1.6, RUA_BANC: 3 };
+  // distância andando da bancada até a frente do endereço ({rua, prof}), em metros, pelas ruas que existem no mapa
+  function distBancada(ruasDe) {
+    const ruas = [...new Set(ruasDe.map(Number))].sort((a, b) => a - b);
+    const rb = ruas.includes(ROTA_END.RUA_BANC) ? ROTA_END.RUA_BANC : ruas[Math.min(ruas.length - 1, 2)];
+    const xr = r => { const i = ruas.indexOf(Number(r)); return (i < 0 ? ruas.length : i) * ROTA_END.PASSO; };
+    return r => Math.abs(xr(r.rua) - xr(rb)) + (Number(r.prof) - 0.5) * ROTA_END.BAIA;
+  }
+  // dist: a conta acima; dists: a distância de cada endereço do mapa, do mais perto ao mais longe (Indicadores › curva ABC)
+  async function geoBancada(qq = q) {
+    const rs = await qq('select rua, prof from enderecos'), dist = distBancada(rs.map(r => r.rua));
+    return { dist, dists: rs.map(dist).sort((a, b) => a - b) };
+  }
+  // "Trocar de lugar": cada produto A longe ganha o lugar livre mais perto da bancada (um diferente para cada um, quem mais sai
+  // escolhe primeiro), só se ele ficar dentro do "perto" (limite dos A): um lugar só um pouco mais perto deixaria o produto longe
+  // e ele voltaria para a lista (04/12/2026). Sem lugar livre perto: sem sugestão. Até 10 produtos.
+  async function trocarDeLugar(longe, geo, limite) {
+    if (!longe.length) return [];
+    const livres = (await prateleirasVazias(q, 60)).map(c => ({ c, d: (e => e ? geo.dist(e) : Infinity)(lerEndereco(c)) }));
+    return longe.slice(0, 10).map(x => {
+      const i = livres.findIndex(l => l.d < x.dist - 0.05 && (limite === null || limite === undefined || l.d <= limite + 0.05)), l = i >= 0 ? livres.splice(i, 1)[0] : null;
+      return { id: x.id, codigo: x.codigo, nome: x.nome, qtd: x.qtd, porCaixa: x.porCaixa || 0, endereco: x.endereco, dist: x.dist,
+        sugestao: l ? l.c : '', distSugestao: l ? Math.round(l.d * 10) / 10 : null };
+    });
+  }
   async function prateleirasVazias(qq = q, n = 60) {
     const rs = await qq(`select e.codigo, e.rua, e.lado, e.prof, e.nivel, e.posicoes, count(pe.produto_id)::int as n,
                                 count(pe.produto_id) filter (where pe.metade = '')::int as sem_pos,
                                 coalesce(string_agg(nullif(pe.metade, ''), ''), '') as letras
                          from enderecos e left join produto_enderecos pe on pe.endereco = e.codigo group by e.codigo`);
-    const ruas = [...new Set(rs.map(r => Number(r.rua)))].sort((a, b) => a - b);
-    const rb = ruas.includes(ROTA_END.RUA_BANC) ? ROTA_END.RUA_BANC : ruas[Math.min(ruas.length - 1, 2)];
-    const xr = r => ruas.indexOf(Number(r)) * ROTA_END.PASSO;
-    const dist = r => Math.abs(xr(r.rua) - xr(rb)) + (Number(r.prof) - 0.5) * ROTA_END.BAIA;
+    const dist = distBancada(rs.map(r => r.rua));
     const ord = (a, b) => dist(a) - dist(b) || Number(a.prof) - Number(b.prof) || String(a.lado).localeCompare(String(b.lado)) || Number(a.nivel) - Number(b.nivel);
     const vazias = rs.filter(r => !r.n).sort(ord).map(r => r.codigo);
     const posicoes = [];
@@ -1430,14 +1469,21 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // Históricos (entradas, saídas, contagens): "Ver mais" até HIST_MAX linhas; total_lista = quantas o período tem ao todo ("mostrando N de M")
   const HIST_MAX = 1000;
+  // Busca por produto nos históricos de saídas e de entradas/acertos (04/12/2026): cada palavra digitada tem que aparecer no SKU
+  // ou no nome, sem diferença de maiúscula nem de acento. Vazio = todos. O "mostrando N de M" conta só os achados.
+  // (as maiúsculas com acento entram também: com o idioma "C" do banco, o lower() não mexe nelas)
+  const SEM_ACENTO_SQL = c => `translate(lower(${c}), 'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ', 'aaaaaeeeeiiiiooooouuuucnaaaaaeeeeiiiiooooouuuucn')`;
+  const palavrasBusca = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6)
+    .map(w => '%' + w.slice(0, 60).replace(/[\\%_]/g, m => '\\' + m) + '%');
+  const sqlBuscaProduto = i => `${SEM_ACENTO_SQL(`coalesce(codigo, '') || ' ' || coalesce(nome, '')`)} like all($${i}::text[])`;
   const ultimosEstoque = async (u, d = {}) => semSaldoNaLista(u, await q(`select id, data, usuario, tipo, motivo, codigo, nome, quantidade, status, erro, obs, resolvido_por, resolvido_em, lancando_em, count(*) over() as total_lista from movimentos
                                   where tipo = any($1::text[]) and ($3::boolean or usuario=$4)
                                     and ($5::text = '' or data >= case when $5 = 'hoje' then date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
                                                                       else now() - make_interval(days => $5::int) end)
-                                    and ${sqlFaixa('data', 6, 7)}
+                                    and ${sqlFaixa('data', 6, 7)} and ${sqlBuscaProduto(8)}
                                   order by id desc limit $2`,
                                   (fx => [d.soEntradas ? ['ENTRADA'] : ['ENTRADA', 'ACERTO'], Math.min(HIST_MAX, Math.max(1, Number(d.limite) || 10)), !!u.admin, u.nome,
-                                   fx ? '' : perPronto(d), fx ? fx.de : null, fx ? fx.ate : null])(faixaDias(d))));
+                                   fx ? '' : perPronto(d), fx ? fx.de : null, fx ? fx.ate : null, palavrasBusca(d.termo)])(faixaDias(d))));
 
   // Histórico de contagens: admin (ou quem aprova) vê de todos; operador, só as suas. Sem a permissão "saldo", vai sem o saldo do Bling e sem a diferença (contagem cega).
   async function historicoContagens(u, d = {}) {
@@ -1459,10 +1505,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
                                where tipo in ('SAIDA','BRINDE') and ($1::boolean or usuario=$2)
                                  and ($4::text = '' or data >= case when $4 = 'hoje' then date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'
                                                                    else now() - make_interval(days => $4::int) end)
-                                 and ${sqlFaixa('data', 5, 6)}
+                                 and ${sqlFaixa('data', 5, 6)} and ${sqlBuscaProduto(7)}
                                order by id desc limit $3`,
                                (fx => [!!u.admin && !d.minhas, u.nome, Math.min(HIST_MAX, Math.max(1, Number(d.limite) || 8)),
-                                fx ? '' : perPronto(d), fx ? fx.de : null, fx ? fx.ate : null])(faixaDias(d))));
+                                fx ? '' : perPronto(d), fx ? fx.de : null, fx ? fx.ate : null, palavrasBusca(d.termo)])(faixaDias(d))));
 
   // ------------------------------------------------------------- separação de pedidos (Fase 2)
   // O WMS puxa do Bling os pedidos nas situações que o admin marcou como "a separar".
@@ -2280,7 +2326,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Situação das integrações para o admin (Início, Integrações, Ajustes da Separação).
   // Bling "falha": renovação recusada ou 401 depois de renovar, sem busca bem-sucedida depois. Busca "parada": o agendamento
   // não chama o WMS há mais de 10 min; "falha": 3 erros seguidos ou 10 min sem conseguir buscar.
-  const SAUDE_MIN = 10;
+  const SAUDE_MIN = 10, ME_AVISO_DIAS = 7;
   async function saudeIntegracoes() {
     const ms = t => Date.parse(t || '') || 0, ag = agora().getTime(), lim = SAUDE_MIN * 60000;
     const conectado = !!(await cfgGet('BLING_REFRESH')), meCon = !!(await cfgGet('ME_REFRESH'));
@@ -2297,6 +2343,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     else if (fs.em && ms(fs.em) > ms(sep) && ((Number(fs.n) || 0) >= 3 || ag - ms(fs.desde) > lim)) busca = { estado: 'falha', desde: fs.desde, msg: fs.msg || '', n: Number(fs.n) || 1, ultima: sep };
     else busca = { estado: 'ok', ultima: sep };
     const me = !meCon ? { estado: 'desconectado' } : fm.em ? { estado: 'falha', desde: fm.desde, em: fm.em, msg: fm.msg || '' } : { estado: 'ok' };
+    // token pessoal com a validade informada: quantos dias faltam; "vencendo" a partir de 7 dias antes (inclusive já vencido)
+    const val = meCon && (await cfgGet('ME_REFRESH')) === 'PESSOAL' ? (await cfgGet('ME_VALIDADE')) || '' : '';
+    if (val) { me.vence = val; me.venceEm = Math.round((Date.parse(val) - Date.parse(hojeBR())) / 864e5); me.vencendo = me.venceEm <= ME_AVISO_DIAS; }
     const idsNovos = listaIds(await cfgGet('PROD_NOVOS'));
     const novos = idsNovos.length ? (await q('select id, codigo, nome from produtos where id = any($1::text[]) and not visivel order by codigo', [idsNovos])) : [];
     return { bling, busca, me, produtos: { ultimaSync: (await cfgGet('ULTIMA_SYNC')) || '', novos: novos.map(p => ({ id: p.id, codigo: p.codigo, nome: p.nome })) } };
@@ -2312,13 +2361,20 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (semBling) probs.push(['bling', 'O WMS perdeu a conexão com o Bling', 'Um administrador precisa reconectar em Administração › Integrações.']);
     else if (s.busca.estado === 'falha') probs.push(['busca', 'A busca de pedidos no Bling está falhando', s.busca.msg || 'Abra o WMS para ver o motivo.']);
     if (s.me.estado === 'falha') probs.push(['me', 'O Melhor Envio parou de responder', (s.me.msg ? s.me.msg + ' ' : '') + 'As etiquetas dele não vão sair até reconectar.']);
+    // a chave leva a data: token novo com outra validade avisa de novo quando chegar perto dela
+    else if (s.me.vencendo) probs.push(['mevence' + s.me.vence, s.me.venceEm < 0 ? 'O token do Melhor Envio venceu' : s.me.venceEm === 0 ? 'O token do Melhor Envio vence hoje'
+      : `O token do Melhor Envio vence em ${plural(s.me.venceEm, 'dia', 'dias')}`, 'Gere um token novo no painel do Melhor Envio e cole em Administração › Integrações, com a data de validade.']);
     const chave = probs.map(p => p[0]).join(','), antes = (await cfgGet('SAUDE_AVISO')) || '';
     if (chave === antes) return { problemas: chave, avisou: 0 };
     // sem o Firebase não marca como avisado: quando o admin configurar, o problema que continua ainda avisa
     if (!(await cfgGet('FCM_CONTA'))) return { problemas: chave, avisou: 0 };
     await cfgSet('SAUDE_AVISO', chave);
-    const novos = probs.filter(p => !antes.split(',').includes(p[0]));
+    // o aviso de validade sai uma vez por data (ME_VENCE_AVISADO): uma falha passageira do Melhor Envio troca 'mevence…' por 'me'
+    // na chave e, quando volta, o aviso de validade não é mandado de novo (04/12/2026)
+    const venceAvisado = (await cfgGet('ME_VENCE_AVISADO')) || '';
+    const novos = probs.filter(p => !antes.split(',').includes(p[0]) && !(p[0].startsWith('mevence') && p[0] === 'mevence' + venceAvisado));
     if (!novos.length) return { problemas: chave, avisou: 0 };
+    if (novos.some(p => p[0].startsWith('mevence'))) await cfgSet('ME_VENCE_AVISADO', s.me.vence);
     const adms = await q('select id, nome from usuarios where ativo and admin'), ids = new Set(adms.map(a => a.id)), nomes = new Set(adms.map(a => a.nome));
     const msg = novos.length === 1 ? { titulo: novos[0][1], texto: novos[0][2], tela: 'home' }
       : { titulo: 'Problemas nas integrações do WMS', texto: novos.map(p => p[1]).join(' · '), tela: 'home' };
@@ -2682,7 +2738,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // nota aberta com entrada parcial: quantos itens ainda faltam chegar
   const faltaChegarDe = (status, itens) => status === 'CONCLUIDO' || !itens.some(i => entrouDe(i) > 0) ? 0
     : itens.filter(i => !i.ignorar && !i.lancado && entrouDe(i) < esperadoDe(i) - 1e-9).length;
-  const listarRecebimentos = async () => (await q(`select id, numero, fornecedor, emissao, status, usuario, criado_em, concluido_em, concluido_por, itens
+  const listarRecebimentos = async () => (await q(`select id, numero, fornecedor, emissao, status, usuario, criado_em, concluido_em, concluido_por, sem_lancar, itens
       from recebimentos order by (status='CONCLUIDO'), id desc limit 40`)).map(r => { const l = lista(r.itens);
         return { ...r, itens: l.length, faltaChegar: faltaChegarDe(r.status, l) }; });
   async function lerRecebimento(qq, id) {
@@ -2718,13 +2774,15 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         enderecos: e, sugestao, sugestaoVazia: !!a && !e.length && !!sugestao, ficava: volta || '', guardou };
     });
     return { id: r.id, chave: r.chave, numero: r.numero, serie: r.serie, fornecedor: r.fornecedor, cnpj: r.cnpj, emissao: r.emissao, valor: Number(r.valor),
-      status: r.status, usuario: r.usuario, criadoEm: r.criado_em, concluidoEm: r.concluido_em, concluidoPor: r.concluido_por, faltaChegar: faltaChegarDe(r.status, r.itens), itens };
+      status: r.status, usuario: r.usuario, criadoEm: r.criado_em, concluidoEm: r.concluido_em, concluidoPor: r.concluido_por, semLancar: !!r.sem_lancar, obs: r.obs || '',
+      faltaChegar: faltaChegarDe(r.status, r.itens), itens };
   }
-  async function mexerItem(id, n, fn) {
+  // fechada = concluída; aceitaSoConferida: guardar nas prateleiras continua valendo na nota fechada com "Só conferi e guardei"
+  async function mexerItem(id, n, fn, aceitaSoConferida = false) {
     return tx(async qq => {
       await travar(qq, 701);
       const r = await lerRecebimento(qq, id);
-      if (r.status === 'CONCLUIDO') erro('Esse recebimento já foi concluído.');
+      if (r.status === 'CONCLUIDO' && !(aceitaSoConferida && r.sem_lancar)) erro('Esse recebimento já foi concluído.');
       const it = r.itens.find(x => x.n === Number(n)); if (!it) erro('Item não encontrado na nota.');
       await fn(it, r, qq);
       await qq('update recebimentos set itens=$2::text::jsonb where id=$1', [r.id, JSON.stringify(r.itens)]);
@@ -2798,6 +2856,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function guardarRecebimento(u, d) {
     const m = await montarRecebimento(d.id), it = m.itens.find(i => i.n === Number(d.n));
     if (!it) erro('Item não encontrado na nota.'); if (!it.produtoId) erro('Ligue o item a um produto antes de guardar.');
+    if (m.status === 'CONCLUIDO' && !m.semLancar) erro('Esse recebimento já foi concluído.');
     const e = lerEndereco(d.endereco); if (!e) erro('Bipe a etiqueta do endereço.');
     const qtd = Number(d.qtd); if (!(qtd > 0)) erro('Quantidade inválida.');
     if (it.guardou + qtd > it.contado + 1e-9) erro(`Falta guardar só ${Math.max(0, it.contado - it.guardou)} de ${it.codigo} do que foi conferido. Confira antes de guardar mais.`);
@@ -2805,13 +2864,38 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const atual = (await q('select quantidade from produto_enderecos where produto_id=$1 and endereco=$2', [alvo, e.codigo]))[0];
     const nova = atual ? (atual.quantidade === null ? undefined : Number(atual.quantidade) + qtd * mult) : qtd * mult;
     await vincularEndereco(u, { produtoId: alvo, endereco: e.completo, quantidade: nova, outrosPos: d.outrosPos });
-    return mexerItem(d.id, d.n, async x => { x.guardado = [...(x.guardado || []), { endereco: e.completo, qtd, em: agora().toISOString(), por: u.nome }]; });
+    return mexerItem(d.id, d.n, async x => { x.guardado = [...(x.guardado || []), { endereco: e.completo, qtd, em: agora().toISOString(), por: u.nome }]; }, true);
+  }
+  const quandoBR = () => agora().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  // "Só conferi e guardei" (04/12/2026): a nota já entrou no Bling como nota de entrada (com estoque). O WMS fecha a nota
+  // sem lançar nada no Bling e sem movimento de estoque; guarda quem fechou e quando. Guardar nas prateleiras continua.
+  async function fecharSemLancar(u, d) {
+    return tx(async qq => {
+      await travar(qq, 701);
+      const r = await lerRecebimento(qq, d.id);
+      if (r.status === 'CONCLUIDO') { if (r.sem_lancar) return montarRecebimento(r.id, qq); erro('Esse recebimento já foi concluído.'); }
+      if (r.itens.some(i => i.lancando && !i.lancado)) erro('Tem item entrando no Bling agora (ou com a entrada interrompida). Resolva esse item antes de fechar a nota.');
+      const ja = r.itens.some(i => i.lancado || entrouDe(i) > 0);
+      const obs = (r.obs ? r.obs + '\n' : '') + `Fechada sem lançar no Bling ("só conferi e guardei") por ${u.nome} em ${quandoBR()}${ja ? ' (parte já tinha entrado pelo WMS)' : ''}.`;
+      await qq(`update recebimentos set status='CONCLUIDO', sem_lancar=true, concluido_em=now(), concluido_por=$2, obs=$3 where id=$1`, [r.id, u.nome, obs]);
+      return montarRecebimento(r.id, qq);
+    });
   }
   // admin: dá entrada no Bling do que foi CONTADO (não do que diz a nota); falta e sobra ficam registradas
   // deixarAberto (entrega parcial, 03/12/2026): entra o que chegou e a nota continua aberta ("Falta chegar N") para contar e
   // dar entrada do resto quando chegar; cada vez entra só o contado a mais (entrou). Sem ele, fecha com falta (como antes).
   async function concluirRecebimento(u, d) {
     const t0 = Date.now(), avisos = [], aberto = d.deixarAberto === true;
+    // nota fechada com "Só conferi e guardei": só lança com confirmação forte (risco de estoque em dobro com a nota de entrada do Bling)
+    await tx(async qq => {
+      await travar(qq, 701);
+      const r = await lerRecebimento(qq, d.id);
+      if (r.status !== 'CONCLUIDO' || !r.sem_lancar) return;
+      if (String(d.confirmoDobro || '').trim().toUpperCase() !== 'LANCAR')
+        erro('Esta nota foi fechada sem lançar no Bling (alguém disse que ela já tinha entrado lá como nota de entrada). Para lançar mesmo assim, confirme que conferiu no Bling e digite LANCAR.');
+      const obs = (r.obs ? r.obs + '\n' : '') + `Reaberta para dar entrada no Bling por ${u.nome} em ${quandoBR()} (confirmou que a nota não tinha entrado no Bling).`;
+      await qq(`update recebimentos set status='CONFERINDO', sem_lancar=false, concluido_em=null, concluido_por='', obs=$2 where id=$1`, [r.id, obs]);
+    });
     // confere e "reserva" os itens: cada um é marcado LANCANDO antes de ir ao Bling e gravado logo depois
     const proximo = async () => tx(async qq => {
       await travar(qq, 701);
@@ -2858,10 +2942,17 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       await travar(qq, 701);
       const r2_ = await lerRecebimento(qq, d.id);
       r2_.itens.forEach(x => delete x.falhou);
+      // outro aparelho fechou a nota no meio (ex.: "Só conferi e guardei" entre um item e outro): grava só os itens, sem reabrir
+      // nem apagar quem fechou; senão a nota voltaria aberta marcada "já entrou no Bling" e o resto entraria sem a confirmação (04/12/2026)
+      if (r2_.status === 'CONCLUIDO') {
+        await qq('update recebimentos set itens=$2::text::jsonb where id=$1', [r2_.id, JSON.stringify(r2_.itens)]);
+        if (r2_.sem_lancar) avisos.push('Alguém fechou esta nota com "Só conferi e guardei" enquanto ela entrava no Bling: o resto não foi lançado. Confira no Bling.');
+        return { ...(await montarRecebimento(r2_.id, qq)), avisos, falta: false };
+      }
       // fecha quando tudo que foi contado entrou; com "deixar aberto", só fecha se não falta chegar nada
       const fim = r2_.itens.every(i => i.ignorar || i.lancado || !(pendenteDe(i) > 0))
         && (!aberto || r2_.itens.every(i => i.ignorar || entrouDe(i) >= esperadoDe(i) - 1e-9));
-      await qq(`update recebimentos set itens=$2::text::jsonb, status=$3, concluido_em=case when $3='CONCLUIDO' then now() else null end, concluido_por=$4 where id=$1`,
+      await qq(`update recebimentos set itens=$2::text::jsonb, status=$3, concluido_em=case when $3='CONCLUIDO' then now() else null end, concluido_por=$4, sem_lancar=false where id=$1`,
         [r2_.id, JSON.stringify(r2_.itens), fim ? 'CONCLUIDO' : 'CONFERINDO', fim ? u.nome : '']);
       return { ...(await montarRecebimento(r2_.id, qq)), avisos, falta };
     });
@@ -2869,6 +2960,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function excluirRecebimento(d) {
     const r = await lerRecebimento(q, d.id);
     if (r.itens.some(i => i.lancado || entrouDe(i) > 0)) erro('Já entrou item no Bling: o recebimento não pode ser apagado.');
+    // nota fechada (inclusive "Só conferi e guardei"): fica o registro de quem fechou e a trava de nota repetida (04/12/2026)
+    if (r.status === 'CONCLUIDO' || r.sem_lancar) erro('Nota fechada não pode ser apagada.');
     await q('delete from recebimentos where id=$1', [r.id]); return listarRecebimentos();
   }
   // fila de impressão do PC da bancada
@@ -3817,7 +3910,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         resolverPendencia: async d => { const r = await resolverPendencia(u, d); return { ...r, pendencias: soDoUsuario(u, r.pendencias || []) }; },
       };
       const PERM_DE_ACAO = { pendentes: 'aprov', decidir: 'aprov', errosMov: 'aprov', tentarDeNovo: 'aprov', resolverErro: 'aprov', vaiAcabar: 'ritmo', indicadores: 'indic', gerarEnderecos: 'criarEnd', posicoesEndereco: 'criarEnd', posicoesEmLote: 'criarEnd', excluirEndereco: 'enderecos',
-        saldoProduto: 'saldo', acertarSaldo: 'direto', concluirRecebimento: 'direto', destravarRecebimento: 'direto', liberarSemSaldo: 'enderecos' };
+        saldoProduto: 'saldo', acertarSaldo: 'direto', concluirRecebimento: 'direto', fecharSemLancar: 'direto', destravarRecebimento: 'direto', liberarSemSaldo: 'enderecos' };
       const admin = {
         pendentes: async () => comCaixa(await pendentes(u)),
         decidir: async d => comCaixa(await decidir(u, d)),
@@ -3854,6 +3947,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         indicadores: d => indicadores(d),
         vaiAcabar: d => vaiAcabar(d),
         concluirRecebimento: d => concluirRecebimento(u, d),
+        fecharSemLancar: d => fecharSemLancar(u, d),
         destravarRecebimento: d => destravarRecebimento(u, d),
         testarNotificacao: () => testarNotificacao(u),
         saude: () => saudeIntegracoes(),

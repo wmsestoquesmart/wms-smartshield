@@ -142,6 +142,7 @@ export async function fakeFetch(url, opt = {}) {
     const s = B.saldo[b.produto.id] || 0;
     B.saldo[b.produto.id] = b.operacao === 'E' ? s + b.quantidade : s - b.quantidade;
     B.lancamentos.push(b);
+    if (B.aoLancar) { const f = B.aoLancar; B.aoLancar = null; await f(b); } // uma vez: simula algo que acontece no meio (outro aparelho)
     return R(201, { data: { id: 1000 + B.lancamentos.length } });
   }
   return R(404, { error: { description: 'rota ' + m + ' ' + path } });

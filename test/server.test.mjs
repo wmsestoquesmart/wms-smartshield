@@ -1333,6 +1333,51 @@ await t('entrega parcial: entra o que chegou, a nota fica aberta (falta chegar) 
   r = ok(await api('concluirRecebimento', { id: r.id }, adm.sessao));
   assert.equal(r.status, 'CONCLUIDO', 'fechar com falta'); assert.equal(B.lancamentos.length, n0, 'fechar não lança nada'); assert.equal(B.saldo[3], s3 + 6);
 });
+await t('"Só conferi e guardei": fecha a nota sem lançar no Bling; guardar continua; lançar depois só com confirmação forte', async () => {
+  const nfe = (chave, n, itens) => `<?xml version="1.0"?><nfeProc><NFe><infNFe Id="NFe${chave}" versao="4.00"><ide><nNF>${n}</nNF><serie>1</serie><dhEmi>2026-12-04T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+    <emit><CNPJ>11222333000144</CNPJ><xNome>FORNECEDOR &amp; CIA</xNome><enderEmit><UF>SP</UF></enderEmit></emit><dest><CNPJ>99888777000166</CNPJ><xNome>SMART</xNome></dest>
+    ${itens.map((x, i) => `<det nItem="${i + 1}"><prod><cProd>${x[0]}</cProd><cEAN>${x[1]}</cEAN><xProd>${x[2]}</xProd><uCom>UN</uCom><qCom>${x[3]}.0000</qCom></prod></det>`).join('')}
+    <total><ICMSTot><vNF>500.00</vNF></ICMSTot></total></infNFe></NFe></nfeProc>`;
+  let r = ok(await api('novoRecebimento', { xml: nfe('35261211222333000144550010000008111000008111', 811, [['C60', '7898976428323', 'CABO USB C 60W', 3]]) }, op.sessao));
+  r = ok(await api('contarRecebimento', { id: r.id, n: 1, contado: 3 }, op.sessao));
+  const n0 = B.lancamentos.length, s3 = B.saldo[3], m0 = Number((await sql`select count(*)::int c from movimentos`)[0].c);
+  assert.match((await api('fecharSemLancar', { id: r.id }, op.sessao)).erro, /administradores/, 'operador sem "direto" não fecha');
+  r = ok(await api('fecharSemLancar', { id: r.id }, adm.sessao));
+  assert.equal(r.status, 'CONCLUIDO'); assert.equal(r.semLancar, true); assert.ok(r.concluidoPor && r.concluidoEm, 'guarda quem fechou e quando');
+  assert.match(r.obs, /Fechada sem lançar no Bling/);
+  assert.equal(B.lancamentos.length, n0, 'nada vai para o Bling'); assert.equal(B.saldo[3], s3);
+  assert.equal(Number((await sql`select count(*)::int c from movimentos`)[0].c), m0, 'não gera movimento de estoque');
+  assert.equal(ok(await api('fecharSemLancar', { id: r.id }, adm.sessao)).semLancar, true, 'repetir não dá erro');
+  assert.equal(ok(await api('recebimentos', {}, op.sessao)).find(x => x.id === r.id).sem_lancar, true);
+  // nota fechada não se apaga (some o registro de quem fechou e a trava de nota repetida, 04/12/2026)
+  assert.match((await api('excluirRecebimento', { id: r.id }, adm.sessao)).erro, /Nota fechada não pode ser apagada/);
+  // guardar nas prateleiras continua valendo
+  const cabo = r.itens[0];
+  r = ok(await api('guardarRecebimento', { id: r.id, n: 1, endereco: cabo.sugestao, qtd: 1 }, op.sessao)); assert.equal(r.itens[0].guardou, 1);
+  assert.match((await api('contarRecebimento', { id: r.id, n: 1, contado: 9 }, op.sessao)).erro, /já foi concluído/, 'contar não');
+  // lançar depois: só com a confirmação forte
+  assert.match((await api('concluirRecebimento', { id: r.id }, adm.sessao)).erro, /digite LANCAR/);
+  assert.match((await api('concluirRecebimento', { id: r.id, confirmoDobro: 'sim' }, adm.sessao)).erro, /digite LANCAR/);
+  assert.equal(B.lancamentos.length, n0);
+  r = ok(await api('concluirRecebimento', { id: r.id, confirmoDobro: 'lancar' }, adm.sessao));
+  assert.equal(r.status, 'CONCLUIDO'); assert.equal(r.semLancar, false); assert.equal(B.saldo[3], s3 + 3, 'entra o contado uma vez');
+  assert.match(r.obs, /Reaberta para dar entrada no Bling/);
+  r = ok(await api('concluirRecebimento', { id: r.id, confirmoDobro: 'LANCAR' }, adm.sessao)); assert.equal(B.saldo[3], s3 + 3, 'não lança de novo');
+  // disputa (04/12/2026): "Só conferi e guardei" em outro aparelho entre um item e outro do "Dar entrada no Bling":
+  // a nota continua fechada (com quem fechou) e o resto só entra com a confirmação LANCAR
+  let r3 = ok(await api('novoRecebimento', { xml: nfe('35261211222333000144550010000008121000008121', 812, [['C60', '7898976428323', 'CABO USB C 60W', 2], ['FORN-XYZ', 'SEM GTIN', 'PELICULA HD CX 50', 1]]) }, op.sessao));
+  assert.ok(r3.itens.every(i => i.produtoId), 'os dois itens ligados');
+  r3 = ok(await api('contarRecebimento', { id: r3.id, n: 1, contado: 2 }, op.sessao));
+  r3 = ok(await api('contarRecebimento', { id: r3.id, n: 2, contado: 1 }, op.sessao));
+  B.aoLancar = async () => { await sql`update recebimentos set status='CONCLUIDO', sem_lancar=true, concluido_por='Outro aparelho', concluido_em=now() where id=${r3.id}`; };
+  const l0 = B.lancamentos.length;
+  r3 = ok(await api('concluirRecebimento', { id: r3.id }, adm.sessao)); B.aoLancar = null;
+  assert.equal(B.lancamentos.length, l0 + 1, 'o resto não entra');
+  assert.equal(r3.status, 'CONCLUIDO', 'não reabre'); assert.equal(r3.semLancar, true); assert.equal(r3.concluidoPor, 'Outro aparelho', 'guarda quem fechou');
+  assert.ok(r3.avisos.some(a => /Só conferi e guardei/.test(a)), JSON.stringify(r3.avisos));
+  assert.match((await api('concluirRecebimento', { id: r3.id }, adm.sessao)).erro, /digite LANCAR/, 'o resto só com a confirmação');
+  assert.equal(B.lancamentos.length, l0 + 1);
+});
 await t('busca automática (cron) e aviso de pedido novo no celular pelo Firebase', async () => {
   const cron = async tok => (await (await http('GET', `?action=cron&token=${tok}`)).json());
   assert.equal((await cron('errado')).ok, false, 'sem o token certo não roda');
@@ -2729,6 +2774,116 @@ await t('endereços, Comprar e ABC (03/12/2026): sem estoque fora do "faltam", v
   await sql`delete from config where chave='RITMO_INICIO'`; // sem histórico completo: volta a contar o que o WMS separou
   assert.equal(ok(await api('indicadores', { dias: 30 }, adm.sessao)).abcFonte, 'wms');
   for (const x of ini) await sql`insert into config ${sql(x)}`;
+});
+await t('curva ABC (04/12/2026): A perto/longe pela distância andando da bancada (Rua 3) e "Trocar de lugar" com o lugar livre mais perto', async () => {
+  const guardados = await sql`select * from produto_enderecos`, criados = [];
+  try {
+    await sql`delete from produto_enderecos`;
+    // Rua 3 (a da bancada) na frente e um lugar bem longe (Rua 9, P6)
+    for (const [codigo, rua, lado, prof, nivel] of [['R3-LA-P1-1', 3, 'LA', 1, 1], ['R3-LB-P1-1', 3, 'LB', 1, 1], ['R3-LA-P2-1', 3, 'LA', 2, 1], ['R9-LA-P6-1', 9, 'LA', 6, 1]]) {
+      const r = await sql`insert into enderecos(codigo, rua, lado, prof, nivel) values(${codigo}, ${rua}, ${lado}, ${prof}, ${nivel}) on conflict (codigo) do nothing returning codigo`;
+      if (r.length) criados.push(codigo); }
+    let r = ok(await api('indicadores', { dias: 30 }, adm.sessao));
+    const x = r.abc.find(y => y.classe === 'A'); assert.ok(x, 'algum produto A');
+    const nEnd = (await sql`select count(*)::int n from enderecos`)[0].n; assert.ok(nEnd > r.abcResumo.A.produtos, 'mais lugares que produtos A');
+    // o A que mais sai guardado lá no fundo da Rua 9: longe, e a lista sugere o lugar livre mais perto da bancada (Rua 3, P1)
+    await sql`insert into produto_enderecos(produto_id, endereco, principal) values(${x.id}, 'R9-LA-P6-1', true)`;
+    r = ok(await api('indicadores', { dias: 30 }, adm.sessao));
+    let y = r.abc.find(z => z.id === x.id), A = r.abcResumo.A;
+    assert.equal(y.endereco, 'R9-LA-P6-1'); assert.equal(typeof y.dist, 'number'); assert.equal(typeof A.limite, 'number');
+    assert.ok(y.dist > A.limite, `longe: ${y.dist} m > ${A.limite} m`); assert.equal(y.longe, true); assert.equal(A.longe, 1); assert.equal(A.perto + A.longe + A.sem, A.produtos);
+    const tr = r.trocar.find(z => z.id === x.id); assert.ok(tr, 'entra em "Trocar de lugar"');
+    assert.equal(tr.endereco, 'R9-LA-P6-1'); assert.equal(tr.sugestao, 'R3-LA-P1-1', 'o lugar livre mais perto da bancada'); assert.ok(tr.distSugestao < tr.dist);
+    assert.ok(tr.distSugestao <= A.limite, 'a sugestão fica dentro do "perto" (senão o produto continuaria longe)');
+    // na frente da Rua 3: perto, fora da lista
+    await sql`update produto_enderecos set endereco='R3-LA-P1-1' where produto_id=${x.id}`;
+    r = ok(await api('indicadores', { dias: 30 }, adm.sessao)); y = r.abc.find(z => z.id === x.id);
+    assert.equal(y.longe, false); assert.ok(y.dist <= r.abcResumo.A.limite); assert.equal(r.abcResumo.A.longe, 0); assert.equal(r.trocar.length, 0);
+    // B e C nunca ficam "longe" (só os A importam)
+    assert.ok(r.abc.filter(z => z.classe !== 'A').every(z => !z.longe));
+  } finally {
+    await sql`delete from produto_enderecos`; for (const g of guardados) await sql`insert into produto_enderecos ${sql(g)}`;
+    for (const c of criados) await sql`delete from enderecos where codigo=${c}`;
+  }
+});
+await t('históricos: procurar produto por nome ou SKU (sem acento, cada palavra) nas saídas e nas entradas/acertos', async () => {
+  const nome = adm.usuario.nome;
+  await sql`insert into movimentos(usuario, tipo, motivo, codigo, nome, quantidade, status) values
+    (${nome}, 'SAIDA', 'Uso interno', 'ESPATULA-TST', 'ESPÁTULA ZÉBRICA AZUL', 1, 'OK'),
+    (${nome}, 'SAIDA', 'Perda', 'ESPATULA-TST', 'ESPÁTULA ZÉBRICA AZUL', 2, 'OK'),
+    (${nome}, 'SAIDA', 'Perda', 'OUTRO-TST', 'LENÇO QUÍNTUPLO', 1, 'OK'),
+    (${nome}, 'ENTRADA', 'Compra', 'ESPATULA-TST', 'ESPÁTULA ZÉBRICA AZUL', 5, 'OK'),
+    (${nome}, 'ACERTO', 'Inventário', 'OUTRO-TST', 'LENÇO QUÍNTUPLO', 1, 'OK')`;
+  try {
+    let h = ok(await api('minhasSaidas', { termo: 'espatula zebrica', limite: 50 }, adm.sessao));
+    assert.equal(h.length, 2, 'acha sem acento'); assert.ok(h.every(x => x.codigo === 'ESPATULA-TST')); assert.equal(Number(h[0].total_lista), 2, '"mostrando N de M" conta só os achados');
+    h = ok(await api('minhasSaidas', { termo: 'zebrica  AZUL', limite: 1 }, adm.sessao)); assert.equal(h.length, 1); assert.equal(Number(h[0].total_lista), 2, 'cada palavra; o total passa do limite');
+    assert.equal(ok(await api('minhasSaidas', { termo: 'outro-tst', limite: 50 }, adm.sessao)).length, 1, 'pelo SKU');
+    assert.equal(ok(await api('minhasSaidas', { termo: 'lenco quintuplo', limite: 50 }, adm.sessao)).length, 1, 'ç vira c');
+    assert.equal(ok(await api('minhasSaidas', { termo: 'zebrica quíntuplo', limite: 50 }, adm.sessao)).length, 0, 'todas as palavras precisam aparecer');
+    assert.equal(ok(await api('minhasSaidas', { termo: '100%_', limite: 50 }, adm.sessao)).length, 0, '% e _ são letras, não curinga');
+    assert.ok(ok(await api('minhasSaidas', { termo: '', limite: 50 }, adm.sessao)).length >= 3, 'vazio = todas');
+    const e = ok(await api('ultimosEstoque', { termo: 'ZÉBRICA', limite: 50 }, adm.sessao));
+    assert.equal(e.length, 1); assert.equal(e[0].tipo, 'ENTRADA');
+    assert.equal(ok(await api('ultimosEstoque', { termo: 'quintuplo', limite: 50, periodo: '7' }, adm.sessao))[0].tipo, 'ACERTO', 'com o período junto');
+  } finally { await sql`delete from movimentos where codigo in ('ESPATULA-TST', 'OUTRO-TST')`; }
+});
+await t('Melhor Envio: validade do token pessoal; avisa 7 dias antes (Início, Integrações e uma notificação)', async () => {
+  const hojeSP = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const dia = n => new Date(Date.parse(hojeSP + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const cron = async () => (await (await http('GET', '?action=cron&token=TOKEN-DO-CRON-0123456789')).json());
+  await sql`insert into config(chave, valor) values('PROD_AUTO_DIA', ${hojeSP}) on conflict (chave) do update set valor=excluded.valor`;
+  try {
+    // sem data: como antes (sem aviso, sem "vence")
+    ok(await api('salvarConfig', { meEmail: 'a@b.com', meToken: 'MEAT-0123456789abcdef' }, adm.sessao));
+    let s = ok(await api('saude', {}, adm.sessao)); assert.equal(s.me.estado, 'ok'); assert.equal(s.me.vence, undefined); assert.equal(ok(await api('config', {}, adm.sessao)).meValidade, '');
+    // datas recusadas
+    assert.match((await api('salvarConfig', { meValidade: '2026-02-30' }, adm.sessao)).erro, /inválida/);
+    assert.match((await api('salvarConfig', { meValidade: dia(-1) }, adm.sessao)).erro, /já passou/);
+    assert.match((await api('salvarConfig', { meValidade: dia(2000) }, adm.sessao)).erro, /longe demais/);
+    assert.match((await api('salvarConfig', { meValidade: dia(30) }, op.sessao)).erro, /administradores/);
+    // token com validade de 40 dias: "vence em 40 dias", sem aviso
+    ok(await api('salvarConfig', { meToken: 'MEAT-0123456789abcdef', meValidade: dia(40) }, adm.sessao));
+    s = ok(await api('saude', {}, adm.sessao)); assert.equal(s.me.vence, dia(40)); assert.equal(s.me.venceEm, 40); assert.equal(s.me.vencendo, false);
+    assert.equal(ok(await api('config', {}, adm.sessao)).meValidade, dia(40));
+    // só a data (sem colar o token de novo): faltam 5 dias, avisa no Início e manda UMA notificação aos admins
+    const { generateKeyPairSync, createPublicKey } = await import('node:crypto');
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    B.fcmPublica = await crypto.subtle.importKey('spki', createPublicKey(privateKey).export({ type: 'spki', format: 'der' }), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    ok(await api('salvarConfig', { fcmConta: JSON.stringify({ type: 'service_account', project_id: 'wms-smart', client_email: 'fcm@wms-smart.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' }) }, adm.sessao));
+    ok(await api('registrarDispositivo', { token: 'TOKEN-CELULAR-ADMIN-abcdefghijkl' }, adm.sessao));
+    await sql`delete from config where chave='SAUDE_AVISO'`;
+    ok(await api('salvarConfig', { meValidade: dia(5) }, adm.sessao));
+    s = ok(await api('saude', {}, adm.sessao)); assert.equal(s.me.estado, 'ok', 'ainda funciona'); assert.equal(s.me.venceEm, 5); assert.equal(s.me.vencendo, true);
+    B.fcm = []; await cron(); await cron();
+    const avisos = B.fcm.filter(m => /Melhor Envio vence em 5 dias/.test(m.notification.title));
+    assert.equal(avisos.length, 1, 'uma notificação só: ' + JSON.stringify(B.fcm.map(m => m.notification)));
+    // falha passageira do Melhor Envio perto de vencer: avisa a falha; quando volta, o aviso de validade não sai de novo (04/12/2026)
+    await sql`insert into config(chave, valor) values('ME_FALHA', '{"desde":"2026-12-01T10:00:00Z","em":"2026-12-01T10:00:00Z","msg":"caiu","n":1}') on conflict (chave) do update set valor=excluded.valor`;
+    B.fcm = []; await cron();
+    assert.ok(B.fcm.some(m => /parou de responder/.test(m.notification.title)), 'avisa a falha: ' + JSON.stringify(B.fcm.map(m => m.notification)));
+    await sql`delete from config where chave='ME_FALHA'`;
+    B.fcm = []; await cron();
+    assert.equal(B.fcm.filter(m => /vence/.test(m.notification.title)).length, 0, 'o aviso de validade não repete: ' + JSON.stringify(B.fcm.map(m => m.notification)));
+    // token novo com data que já passou: recusa ANTES de gravar (o token novo não fica salvo junto com o erro)
+    const acc0 = (await sql`select valor from config where chave='ME_ACCESS'`)[0].valor;
+    assert.match((await api('salvarConfig', { meToken: 'MEAT-NOVO-0123456789abcdef', meValidade: dia(-3) }, adm.sessao)).erro, /já passou/);
+    assert.equal((await sql`select valor from config where chave='ME_ACCESS'`)[0].valor, acc0, 'o token novo não foi gravado');
+    assert.equal(ok(await api('config', {}, adm.sessao)).meValidade, dia(5), 'a data também não mudou');
+    // token novo com a data nova: o aviso some
+    ok(await api('salvarConfig', { meToken: 'MEAT-NOVO-0123456789abcdef', meValidade: dia(365) }, adm.sessao));
+    s = ok(await api('saude', {}, adm.sessao)); assert.equal(s.me.vencendo, false); assert.equal(s.me.venceEm, 365);
+    // token novo sem data: a data antiga não vale para ele
+    ok(await api('salvarConfig', { meToken: 'MEAT-OUTRO-0123456789abcdef' }, adm.sessao));
+    assert.equal(ok(await api('saude', {}, adm.sessao)).me.vence, undefined);
+    // desconectar apaga a data; validade sem token pessoal é recusada
+    ok(await api('salvarConfig', { meValidade: dia(10) }, adm.sessao));
+    ok(await api('salvarConfig', { meDesconectar: true }, adm.sessao)); assert.equal(ok(await api('config', {}, adm.sessao)).meValidade, '');
+    assert.match((await api('salvarConfig', { meValidade: dia(10) }, adm.sessao)).erro, /token pessoal/);
+  } finally {
+    ok(await api('salvarConfig', { meDesconectar: true, fcmDesligar: true }, adm.sessao));
+    await sql`delete from dispositivos where token='TOKEN-CELULAR-ADMIN-abcdefghijkl'`; await sql`delete from config where chave in ('SAUDE_AVISO', 'ME_VALIDADE', 'ME_VENCE_AVISADO', 'ME_FALHA')`;
+  }
 });
 console.log('\nTodos os testes passaram. Chamadas ao Bling simulado:', B.calls);
 await sql.end();

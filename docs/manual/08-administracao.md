@@ -33,7 +33,9 @@ Escopos que o app do Bling precisa ter:
 
 **Melhor Envio** (etiquetas de quem envia pelo Melhor Envio)
 
-Use de preferência o token pessoal. No Melhor Envio, vá em Integrações › Permissões de acesso › Gerar novo token, cole aqui com o e-mail de contato técnico e salve. Esse token não precisa renovar.
+Use de preferência o token pessoal. No Melhor Envio, vá em Integrações › Permissões de acesso › Gerar novo token, cole aqui com o e-mail de contato técnico e salve. Esse token não precisa renovar, mas **vence** (de 30 dias a 1 ano, conforme o que foi escolhido ao gerar).
+
+**Válido até** (04/12/2026): ao colar o token, informe a data de validade que o painel do Melhor Envio mostra. Com ela, o selo diz "Funcionando · vence em N dias"; a partir de 7 dias antes, o selo fica amarelo, o Início do administrador mostra a faixa "O token do Melhor Envio vence em N dias" e os celulares dos administradores recebem **uma** notificação. Depois de gerar o token novo, cole-o com a data nova e o aviso some (ao colar o token, a data do token velho sai do campo; se deixar em branco, o token novo fica sem data). Se o Melhor Envio parar de responder por um tempo e voltar, o aviso de validade não chega de novo. Para corrigir só a data, mude o campo e toque em **Salvar** (sem colar o token de novo). Sem a data, nada muda: o WMS só descobre que venceu quando o Melhor Envio recusar.
 
 Também dá para ligar por aplicativo do Melhor Envio (Client ID, Secret e callback). Nesse caso o token dura 30 dias e o WMS renova sozinho.
 

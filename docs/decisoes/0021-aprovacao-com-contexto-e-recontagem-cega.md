@@ -26,3 +26,6 @@ A verificação geral de 01/12/2026 mostrou que o admin aprovava contagens "no e
 - O admin decide com mais informação; o operador sabe por que foi recusado.
 - O SQL novo é só `alter table contagens add column if not exists` (origem, anterior, anterior_por, motivo_decisao): contagens antigas aparecem sem origem (as da aba Produtos são reconhecidas pela observação).
 - Indicadores de acurácia passam a contar o acerto de saldo como uma contagem com diferença.
+
+## Confirmado pelo Danilo e pelo Eduardo (04/12/2026)
+- O produto não pode sair da prateleira antes de o Bling dar a baixa. Por isso a contagem não acusa "falta" por causa de pedido já separado que o Bling ainda não baixou, e o cartão da aprovação não precisa mostrar "em pedidos separados".

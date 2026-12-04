@@ -274,6 +274,10 @@ create table if not exists fornecedor_itens (
   fator      numeric not null default 1,
   primary key (cnpj, cprod)
 );
+-- "Só conferi e guardei" (04/12/2026): a nota já tinha entrado no Bling como nota de entrada; o WMS fecha sem lançar nada.
+-- concluido_por/concluido_em dizem quem fechou e quando; obs guarda o histórico (fechada sem lançar, reaberta para lançar).
+alter table recebimentos add column if not exists sem_lancar boolean not null default false;
+alter table recebimentos add column if not exists obs        text    not null default '';
 alter table recebimentos     enable row level security;
 alter table fornecedor_itens enable row level security;
 
