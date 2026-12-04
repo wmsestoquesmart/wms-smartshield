@@ -1,7 +1,7 @@
 # 0022: Produto sem estoque fica à parte em "Sem endereço" e volta ao lugar de antes
 
 ## Situação
-Proposta (03/12/2026), feita na verificação geral de 01/12/2026 (endereços). Falta o aceite do Danilo e do Eduardo. Muda a regra 10 do CLAUDE.md ("Precisa de endereço") e a lista "Sem endereço" de 26/11/2026.
+Aceita pelo Danilo e pelo Eduardo (04/12/2026). Feita na verificação geral de 01/12/2026 (endereços). Muda a regra 10 do CLAUDE.md ("Precisa de endereço") e a lista "Sem endereço" de 26/11/2026.
 
 ## Contexto
 Quando o saldo de um produto zera no Bling, ele sai sozinho de todas as prateleiras (regra 10). Com fornecedor na China, zerar é comum. Enquanto está zerado, o produto aparecia em Endereços › Sem endereço, no número do Início e nos Indicadores ("N produtos sem endereço"), embora não exista nada para guardar: o "faltam N" nunca chegava a zero. E quando a mercadoria chegava, o WMS não lembrava onde o produto morava e sugeria outra prateleira qualquer.

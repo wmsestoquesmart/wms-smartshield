@@ -1,7 +1,7 @@
 # 0023: Lista de nomes só em aparelho conhecido e bloqueio do PIN por aparelho
 
 ## Situação
-Proposta (03/12/2026), feita na verificação geral de 01/12/2026 (usuários e segurança). Falta o aceite do Danilo e do Eduardo. Completa a decisão 0015 (o bloqueio que cresce continua igual, agora contado por aparelho) e a regra 9 do CLAUDE.md.
+Aceita pelo Danilo e pelo Eduardo (04/12/2026). Feita na verificação geral de 01/12/2026 (usuários e segurança). Completa a decisão 0015 (o bloqueio que cresce continua igual, agora contado por aparelho) e a regra 9 do CLAUDE.md.
 
 ## Contexto
 A tela de entrar recebia o nome e o código de todos os usuários ativos sem login, e o endereço do servidor está no repositório, que é público desde 30/11/2026. O bloqueio por PIN errado era por usuário: qualquer pessoa na internet conseguia travar todos os funcionários (5 erros = 5 minutos, 10 = 1 hora, 20 = 24 horas) e parar a expedição. Adivinhar o PIN é difícil; o risco era o bloqueio. Só "marcar o aparelho" pela tela não resolve: quem ataca de fora não manda a marca, ou inventa uma.
