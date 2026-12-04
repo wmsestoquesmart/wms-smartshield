@@ -2001,7 +2001,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '03/12/2026 19:09'.startsWith('__') ? 'em teste (sem build)' : '03/12/2026 19:09';
+const VERSAO_TELA = '04/12/2026 08:52'.startsWith('__') ? 'em teste (sem build)' : '04/12/2026 08:52';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -6847,27 +6847,29 @@ async function endEtq(box) {
 // "O que mudou" (03/12/2026): todas as mudanças nas prateleiras do dia (ou de uma faixa de dias), com filtro por pessoa e por tipo.
 // Tocar numa linha abre a prateleira em Prateleiras.
 async function endHist(box) {
-  const hoje = new Date().toLocaleDateString('en-CA');
-  const f = E.histF = E.histF || { de: hoje, ate: hoje, usuario: '', tipo: '' };
+  const hoje = diaSP();
+  // período como nos outros históricos: 'hoje', '7', '30', '90' ou uma faixa { de, ate } escolhida no calendário
+  const PER = [['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']];
+  const f = E.histF = E.histF || { per: 'hoje', usuario: '', tipo: '' };
+  const faixa = () => ehFaixa(f.per) ? { de: f.per.de, ate: f.per.ate } : { de: f.per === 'hoje' ? hoje : diaMais(hoje, -(Number(f.per) - 1)), ate: hoje };
   box.innerHTML = esqueleto();
   // deu erro (ex.: faixa recusada): o "Tentar de novo" e a volta à aba abrem em hoje, para a aba não ficar presa no erro
-  let r; try { r = await call('historicoEndereco', { geral: true, ...f }); } catch (e) { E.histF = null; return mostrarErro(box, e, () => endHist(box)); }
+  let r; try { r = await call('historicoEndereco', { geral: true, ...faixa(), usuario: f.usuario, tipo: f.tipo }); } catch (e) { E.histF = null; return mostrarErro(box, e, () => endHist(box)); }
   const TIPOS = [['', 'Tudo'], ['GUARDOU', 'Guardou'], ['TIROU', 'Tirou à mão'], ['ZERADO', 'Saldo zerado no Bling'], ['SEPAROU', 'Separação'], ['ACERTO', 'Quantidade, posição ou principal'], ['MAPA', 'Criou ou excluiu endereço']];
   const pessoas = r.pessoas.filter(p => p.nome);
   if (f.usuario && !pessoas.some(p => p.nome === f.usuario)) pessoas.unshift({ nome: f.usuario, n: 0 });
   const dia = x => new Date(x + 'T12:00:00').toLocaleDateString('pt-BR');
+  const resumo = [perRot(f.per, PER), f.usuario, (TIPOS.find(t => t[0] === f.tipo) || [])[1] && f.tipo ? TIPOS.find(t => t[0] === f.tipo)[1] : ''].filter(Boolean).join(' · ');
+  const ativo = f.per !== 'hoje' || !!f.usuario || !!f.tipo;
   box.innerHTML = `<div class="card"><div class="feitos-cab"><h3>O que mudou nas prateleiras</h3><span class="se-falta">${r.linhas.length}${r.mais ? '+' : ''}</span></div>
-    <div class="trio"><div><label for="hde">De</label><input id="hde" type="date" max="${hoje}" value="${esc(f.de)}"></div><div><label for="hate">Até</label><input id="hate" type="date" max="${hoje}" value="${esc(f.ate)}"></div>
-      <div><label for="hquem">Pessoa</label><select id="hquem"><option value="">Todas</option>${pessoas.map(p => `<option value="${esc(p.nome)}"${p.nome === f.usuario ? ' selected' : ''}>${esc(p.nome)}${p.n ? ` (${p.n})` : ''}</option>`).join('')}</select></div></div>
-    <label for="htipo" style="margin-top:8px">Tipo</label><select id="htipo">${TIPOS.map(([v, t]) => `<option value="${v}"${v === f.tipo ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <div class="fl-barra" id="hfbar">${filtroBtn('hfil', resumo, ativo)}</div>
     <p class="note" style="margin-top:8px">${r.de === r.ate ? (r.de === hoje ? 'Hoje' : dia(r.de)) : `De ${dia(r.de)} até ${dia(r.ate)}`}${r.mais ? ' · mostrando as 500 mais novas' : ''}. Toque numa mudança para abrir a prateleira.</p>
     <div id="hlista">${histHtml(r.linhas, 'ambos')}</div></div>`;
-  const muda = () => { let de = $('#hde').value || hoje; const ate = $('#hate').value || hoje;
-    // no máximo 1 ano de faixa (o servidor recusa mais que isso): o De anda junto
-    const min = new Date(new Date(ate + 'T12:00:00').getTime() - 365 * 86400000).toLocaleDateString('en-CA');
-    if (de < min) { de = min; toast('Faixa de no máximo 1 ano: ajustei o "De".'); }
-    Object.assign(f, { de: de > ate ? ate : de, ate, usuario: $('#hquem').value, tipo: $('#htipo').value }); endHist(box); };
-  ['#hde', '#hate', '#hquem', '#htipo'].forEach(s => { $(s).onchange = muda; });
+  $('#hfil').onclick = () => abrirFiltros([
+    { id: 'per', tipo: 'periodo', titulo: 'Período', opcoes: PER, valor: f.per, padrao: 'hoje', maxDias: 365 },
+    { id: 'quem', titulo: 'Pessoa', opcoes: () => [['', 'Todas'], ...pessoas.map(p => [p.nome, p.nome, p.n || undefined])], valor: f.usuario, padrao: '' },
+    { id: 'tipo', titulo: 'Tipo', opcoes: TIPOS, valor: f.tipo, padrao: '' }],
+  e => { Object.assign(f, { per: e.per || 'hoje', usuario: e.quem || '', tipo: e.tipo || '' }); endHist(box); });
   box.querySelectorAll('[data-hend]').forEach(x => { x.onclick = () => abrirEnd('onde', { endereco: x.dataset.hend, posicao: null, principal: false, conteudo: null, produto: null, resultados: [], sel: null, dividir: null, maisOps: undefined, ajAberto: false });
     x.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); x.click(); } }; });
 }
