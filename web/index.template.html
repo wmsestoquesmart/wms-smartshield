@@ -6473,7 +6473,7 @@ async function endEtq(box) {
           ${niveis.map(n => `<span class="eg-niv">N${n}</span>${profs.map(p => cel(p, n)).join('')}`).join('')}</div></div></section>`; };
     const etqs = etiquetasDe(lugares.filter(e => sel.has(e.codigo))), folhas = Math.ceil(etqs.length / 7);
     const cheiosRua = daRua.filter(e => e.produtos.length);
-    box.innerHTML = `<div class="etq-tela"><div class="card"><div class="eg-topo"><h3>Etiquetas</h3>${sel.size ? '<button type="button" class="link" id="eslimpa">Limpar tudo</button>' : ''}</div>
+    box.innerHTML = `<div class="etq-tela"><div class="card"><div class="eg-topo"><h3>Etiquetas</h3><button type="button" class="link" id="eslimpa"${sel.size ? '' : ' style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>Limpar tudo</button></div>
         <p class="note" style="margin:4px 0 12px">Toque nos lugares para marcar. As etiquetas saem em folhas de 7 (100 × 150 mm) para colar na viga da frente, abaixo dos produtos.</p>
         <div class="chips" role="group" aria-label="Rua">${ruas.map(r => { const n = lugares.filter(e => e.rua === r && sel.has(e.codigo)).length;
           return `<button class="chip ${rua === r ? 'on' : ''}" data-er="${r}">Rua ${r}${n ? ` <b class="eg-n">${n}</b>` : ''}</button>`; }).join('')}</div>
