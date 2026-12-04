@@ -4433,12 +4433,14 @@ const coletaHora = c => c.abre ? `${c.abre}–${c.hora}` : c.hora;
 const coletaDia = c => { const h = diaSP(); return c.dia === h ? '' : c.dia === diaMais(h, 1) ? 'amanhã ' : DIAS_SEM[new Date(c.dia + 'T12:00:00Z').getUTCDay()] + ' '; };
 function coletaInfo(p, agora = Date.now()) {
   const c = p.coleta, em = c ? Date.parse(c.em) : 0, velha = !!c && em <= agora; // a lista veio antes do limite, que já passou
-  const passou = velha ? c.hora : p.passou;
+  // perdeu a coleta da manhã mas ainda tem outra hoje (Azul 10:30 → 16:00): mostra a da tarde, não "passou das 10:30" (Eduardo, 04/12/2026)
+  const outraHoje = !!c && !velha && c.dia === diaSP();
+  const passou = velha ? c.hora : outraHoje ? null : p.passou;
   if (passou) return { txt: `passou das ${passou}`, perto: true,
     titulo: `Não foi conferido até as ${passou}${c && !velha ? `. Próxima coleta: ${coletaDia(c)}${coletaHora(c)}` : ''}` };
   if (!c) return null;
   const perto = em - agora < 30 * 60e3, min = Math.max(1, Math.ceil((em - agora) / 60000));
-  return { txt: `coleta ${coletaDia(c)}${coletaHora(c)}`, perto, titulo: `${c.grupo}: conferir até ${coletaDia(c)}${c.hora}${perto ? ` (faltam ${min} min)` : ''}` };
+  return { txt: `coleta ${coletaDia(c)}${coletaHora(c)}`, perto, titulo: `${c.grupo}: conferir até ${coletaDia(c)}${c.hora}${perto ? ` (faltam ${min} min)` : ''}${p.passou ? ` · não saiu na das ${p.passou}` : ''}` };
 }
 // ordem da coleta (a mesma do servidor): mais cedo primeiro; sem horário logo depois dos que têm coleta hoje
 const fimHojeBR = () => Date.parse(diaMais(diaSP(), 1) + 'T03:00:00Z');
