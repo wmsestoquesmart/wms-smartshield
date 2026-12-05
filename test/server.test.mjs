@@ -868,8 +868,22 @@ await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo
     assert.ok(pd && pd.maq === true && pd.nome === 'Loja Braspress', 'vira pendência da planilha das máquinas, com o nome do cliente da máquina');
     B.planilhaMaq = []; const rr = ok(await api('refazerPendencia', { pedidoId: '727', id: pd.id }, op.sessao));
     assert.equal(rr.resolvido, false); assert.deepEqual(B.planilhaMaq, ['done:Loja Braspress'], '"Tentar de novo" chama a planilha das máquinas, não a PEDIDOS'); }
+  // máquina pela Azul sem etiqueta no Bling e a etiqueta na nota dos produtos (A R PAIVA, 05/12/2026): sai a etiqueta dos produtos e a DANFE da máquina
+  const cli3 = { id: 80, nome: 'Loja Azul' };
+  B.pedidos[730] = { id: 730, numero: 1730, numeroLoja: '', data: '2026-11-28', total: 5997, contato: cli3, situacao: { id: 9 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'AZUL CARGO' } }, itens: [{ ...maqItem[0], valor: 5997 }] };
+  B.pedidos[729] = { id: 729, numero: 1729, numeroLoja: '', data: '2026-11-28', total: 120, contato: cli3, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'AZUL CARGO' } }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  B.semEtiqueta = [730];
+  ok(await api('separacao', { atualizar: true }, op.sessao)); await sql`update separacoes set status='SEPARADO' where pedido_id='729'`;
+  const antes4 = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
+  const f4 = ok(await api('finalizarPedido', { pedidoId: '729', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  const imp4 = await sql`select pedido_id, tipo from impressoes where id > ${antes4} order by id`;
+  assert.deepEqual(imp4.map(x => x.tipo + ':' + x.pedido_id), ['ETIQUETA:729', 'DANFE:730'], 'etiqueta do pedido dos produtos e DANFE da máquina');
+  assert.equal(f4.etiqueta, true); assert.ok(!f4.avisos.some(a => /não tem etiqueta|nem o outro/.test(a)), 'sem aviso de etiqueta: o outro pedido tinha');
+  B.semEtiqueta = [];
   ok(await api('salvarConfig', { planilhaMaqUrl: '' }, adm.sessao));
-  for (const id of [721, 722, 723, 724, 725, 726, 727, 728]) delete B.pedidos[id];
+  for (const id of [721, 722, 723, 724, 725, 726, 727, 728, 729, 730]) delete B.pedidos[id];
 });
 await t('mesma caixa: só o mesmo cliente de verdade (CPF/CNPJ; sem ele, a cidade), não só o mesmo nome', async () => {
   const ped = (n, contato, cidade) => ({ id: n, numero: n + 1000, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Maria Celulares', ...contato }, situacao: { id: 6 },

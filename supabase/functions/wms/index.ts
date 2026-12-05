@@ -2030,7 +2030,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       const comCol = g.filter(p => p.coleta).sort((a, b) => chaveCol(a) - chaveCol(b))[0];
       const lider = Math.min(...g.map(p => ordem.get(p)));
       for (const p of g) {
-        p.junto = g.filter(x => x !== p).map(x => ({ numero: x.numero, transportadora: x.transportadora }));
+        p.junto = g.filter(x => x !== p).map(x => ({ id: x.id, numero: x.numero, transportadora: x.transportadora, maquina: soMaquina(x.vendidos) }));
+        // máquina de recorte no grupo (05/12/2026): a tela mostra os pedidos num cartão só ("1 caixa · 2 pedidos") e a bancada confere juntos
+        p.maquina = soMaquina(p.vendidos); p.grupoMaquina = g.some(x => soMaquina(x.vendidos));
         if (!p.coleta && comCol) { p.coleta = comCol.coleta; p.passou = p.passou || comCol.passou; p.coletaDoJunto = comCol.numero; }
         ordem.set(p, lider + ordem.get(p) / 1e6); // fica colado no primeiro do grupo
       }
@@ -2121,10 +2123,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     // O nome igual só puxa os candidatos: o mesmo cliente de verdade é o mesmo CPF/CNPJ (ou, sem ele, a mesma cidade): ver mesmoCliente
     const juntos = r.conferido_em || !String(r.cliente || '').trim() || ehMarket(r) ? [] : (await qq(`select pedido_id, numero, numero_loja, status, transportadora, vendidos, cliente_doc, cliente_cidade from separacoes
         where pedido_id <> $1 and conferido_em is null and not fora_da_lista and not saiu_sem_wms and lower(trim(cliente)) = lower(trim($2)) order by numero`, [r.pedido_id, r.cliente]))
-      .filter(x => !ehMarket(x) && mesmoCliente(r, x)).map(x => ({ id: x.pedido_id, numero: x.numero, status: x.status, itens: lista(x.vendidos) }));
+      .filter(x => !ehMarket(x) && mesmoCliente(r, x)).map(x => ({ id: x.pedido_id, numero: x.numero, status: x.status, itens: lista(x.vendidos), maquina: soMaquina(x.vendidos) }));
     for (const x of juntos) x.itens = (await vendidosCanon(x.itens)).map(v => ({ codigo: v.codigo, nome: v.nome, qtd: v.qtd }));
     return { id: r.pedido_id, numero: r.numero, numeroLoja: r.numero_loja, cliente: r.cliente, data: r.data, status: r.status, transportadora: transpMarket(r.transportadora, r.numero_loja),
-      usuario: r.usuario, separadoEm: r.separado_em, conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, linhas, vendidos: vend, confere, juntos };
+      usuario: r.usuario, separadoEm: r.separado_em, conferidoEm: r.conferido_em, conferidoPor: r.conferido_por, linhas, vendidos: vend, confere, juntos,
+      maquina: soMaquina(r.vendidos) }; // máquina de recorte: a bancada confere junto com os outros pedidos do cliente sem perguntar
   }
   // ---- expedição pelo celular (substitui o Checkout do Bling)
   // planilha PEDIDOS (a mesma ponte que a extensão usa): brinde e forma de envio do cliente, e marcar PEDIDO PRONTO
@@ -2350,7 +2353,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     // pedido da máquina de recorte: um dos conferidos juntos ou, fora da lista, achado no Bling pelo cliente. A nota e a etiqueta são sempre as dele
     let maq = peds.find(x => soMaquina(x.vendidos)) || null, maqFora = false;
     if (!maq && !ehMarket(p)) { try { maq = await maquinaDoPedido(p, peds.map(x => x.id)); maqFora = !!maq; } catch (e) { /* Bling fora do ar: segue pelo pedido aberto */ } }
-    const varios = peds.length > 1 || maqFora, alvo = maq ? [maq] : peds;
+    // etiqueta: primeiro a do pedido da máquina; sem ela, a dos outros pedidos da caixa (05/12/2026: na A R PAIVA a etiqueta do Melhor Envio
+    // estava na nota dos produtos, não na da máquina). A DANFE continua só a da máquina (escolha do Eduardo).
+    const varios = peds.length > 1 || maqFora, alvo = maq ? (temEtiquetaEnvio(maq) ? [maq, ...peds.filter(x => x !== maq)] : [maq]) : peds; // máquina pela Braspress: só a DANFE (a etiqueta do outro pedido não vale)
     const tag = x => varios ? `Pedido #${x.numero}: ` : '';
     // o que falhar fica guardado no pedido (Separação › Conferidos com pendência), com "Tentar de novo" e "Resolvido por fora"
     const pend = new Map(peds.map(x => [x.id, []]));
@@ -2362,14 +2367,14 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     // nota fiscal de cada pedido (DANFE simplificada e busca da etiqueta no Melhor Envio)
     const comDanfe = (await cfgGet('IMPRIMIR_DANFE')) !== '0', comMe = !!(await cfgGet('ME_REFRESH'));
     const nfs = new Map(), nfErros = new Map();
-    if (comDanfe || comMe) for (const x of (maqFora ? [maq] : peds)) { try { nfs.set(x.id, (await danfeGuardada(x.id)) || await danfeDoPedido(x.id)); } catch (e) { nfErros.set(x.id, e); } }
+    if (comDanfe || comMe) for (const x of (maqFora ? [maq, ...peds] : peds)) { try { nfs.set(x.id, (await danfeGuardada(x.id)) || await danfeDoPedido(x.id)); } catch (e) { nfErros.set(x.id, e); } }
     for (const x of peds) { try { await situacaoConferido(x); } catch (e) { const m = 'Situação no Bling não mudou: ' + e.message; avisos.push(tag(x) + m); anota(x, 'situacao', m); } }
     const comEtq = alvo.filter(temEtiquetaEnvio), soDanfe = !comEtq.length; // ex.: Braspress: não tem etiqueta de envio, só a DANFE
     const et = await etiquetaNaFila(alvo, bancada, u, async x => nfs.get(x.id) || null, tag);
     const { etiqueta, envio, origem, semEtq, errosEtq } = et; avisos.push(...et.obs);
     // pedido sozinho: todo erro aparece; pedidos juntos: só se nenhum deu etiqueta (o pedido sem frete não tem etiqueta mesmo)
     if (alvo.length === 1 || !etiqueta) avisos.push(...errosEtq); else avisos.push(...errosEtq.filter(a => /Melhor Envio/.test(a) && a.startsWith(tag(envio))));
-    if (!etiqueta && semEtq.length) avisos.push((maq && varios ? `O pedido da máquina (#${maq.numero}) não tem etiqueta` : peds.length > 1 ? 'Nenhum dos pedidos tem etiqueta' : 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido') + (semEtq.filter(Boolean).length ? ': ' + semEtq.filter(Boolean).join('; ') : '.'));
+    if (!etiqueta && semEtq.length) avisos.push((maq && varios ? `Nem o pedido da máquina (#${maq.numero}) nem o outro têm etiqueta` : peds.length > 1 ? 'Nenhum dos pedidos tem etiqueta' : 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido') + (semEtq.filter(Boolean).length ? ': ' + semEtq.filter(Boolean).join('; ') : '.'));
     if (!etiqueta && !soDanfe) anota(p, 'etiqueta', [...errosEtq, ...semEtq.filter(Boolean)].join(' · ') || 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido.', { pedidos: comEtq.map(x => x.id), ...(maqFora ? { de: maq } : {}) });
     // DANFE: só a do pedido do envio (o que tem o frete); sem etiqueta nenhuma, a do pedido aberto na conferência
     const local = ehLocal(maq || p); // Cidade / Em mãos: nada vai para a impressora

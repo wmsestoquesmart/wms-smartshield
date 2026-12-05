@@ -1063,6 +1063,11 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
 
 /* ===== Card padrão (modelo da Separação): faixa colorida à esquerda, título grande, etiqueta, chips, progresso e botão ===== */
 .pc-lista{display:flex;flex-direction:column;gap:12px}
+/* máquina de recorte + películas do mesmo cliente: uma caixa só (05/12/2026) */
+.pc-grupo{display:flex;flex-direction:column;gap:10px;padding:12px;border:2px solid var(--acc);border-radius:var(--r-lg);background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.pcg-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--acc);font-weight:700}.pcg-cab svg{width:18px;height:18px;flex:none}.pcg-cab small{color:var(--muted);font-weight:500;font-size:var(--fs-sm)}
+.pc-grupo .pc{margin:0}.pc-grupo .pc .pc-bt{background:var(--card2);color:var(--ink);border:1px solid var(--line2)}.pcg-cab small{flex-basis:100%}.pc-papel{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:var(--fs-sm);font-weight:600;color:var(--acc)}.pc-papel svg{width:15px;height:15px;flex:none}
+body.com-lateral .sep-largo .pc-lista>.pc-grupo{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));align-items:stretch}body.com-lateral .sep-largo .pc-grupo>.pcg-cab,body.com-lateral .sep-largo .pc-grupo>.pcg-bt{grid-column:1/-1}
 .pc{--faixa:var(--line2);position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 16px 16px 18px;overflow:hidden;cursor:pointer;transition:border-color .15s ease,transform .12s ease}
 .pc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--faixa)}
 .pc:active{transform:scale(.995)}
@@ -2027,7 +2032,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '05/12/2026 10:04'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 10:04';
+const VERSAO_TELA = '05/12/2026 11:25'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 11:25';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -4914,7 +4919,9 @@ async function telaSeparar(atualizar) {
   const grupos = Object.entries(todosAbertos.reduce((a, p) => { a[gp(p)] = (a[gp(p)] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (!SEP.filtro) { let f = []; try { f = JSON.parse(store.get('wms_transp') || '[]'); } catch (e) { f = []; } SEP.filtro = new Set(f); }
   const filtroAtivo = [...SEP.filtro].filter(g => grupos.some(([x]) => x === g));
-  const abertos = filtroAtivo.length ? todosAbertos.filter(p => filtroAtivo.includes(gp(p))) : todosAbertos;
+  // pedido da caixa da máquina (sem transportadora) aparece junto com o da máquina quando o filtro pega o outro (05/12/2026)
+  const bateFiltro = p => filtroAtivo.includes(gp(p)) || (p.grupoMaquina && (p.junto || []).some(j => { const x = todosAbertos.find(y => y.id === j.id); return x && filtroAtivo.includes(gp(x)); }));
+  const abertos = filtroAtivo.length ? todosAbertos.filter(bateFiltro) : todosAbertos;
   // lote: começa com os 15 mais antigos (a lista já vem do mais antigo para o mais novo) e não passa de 40 (o limite do servidor)
   const deOutraPessoa = p => p.abertoPor && p.abertoPor !== S.usuario.nome; // abriu há menos de 10 min (reserva leve)
   if (SEP.escolher && !SEP.sel) SEP.sel = new Set(abertos.filter(p => (p.status === 'ABERTO' && !deOutraPessoa(p)) || p.usuario === S.usuario.nome).slice(0, LOTE_INICIO).map(p => p.id));
@@ -4932,11 +4939,24 @@ async function telaSeparar(atualizar) {
       ${(ci => ci ? `<div class="pc-sub com-col"><span class="pc-cli">${esc(nomeCliente(p.cliente))}</span><span class="pc-col${ci.perto ? ' atr' : ''}" title="${esc(ci.titulo)}">${ic('clock')} ${esc(ci.txt)}</span></div>`
         : `<div class="pc-sub">${esc(nomeCliente(p.cliente))}</div>`)(coletaInfo(p))}
       <div class="pc-chips linha">${caixaChip(p.vendidos, '#' + p.numero)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}<span class="pc-chip">${plural(p.linhas, 'item', 'itens')}</span>${p.atrasado ? `<span class="pc-chip atr" title="Atrasado: ${horasExpTxt(p.horas)} de expediente desde que entrou na separação">${ic('clock')} há ${horasExpTxt(p.horas)}</span>` : ''}</div>
-      ${p.junto && p.junto.length ? `<div class="pc-junto" title="Mesmo cliente: na conferência a tela pergunta se vão na mesma caixa">${ic('caixa')}<span>Vai junto com ${p.junto.map(j => '#' + esc(j.numero)).join(', ')}${p.coletaDoJunto ? ` · coleta do #${esc(p.coletaDoJunto)}` : ''}</span></div>` : ''}
+      ${p.grupoMaquina ? `<div class="pc-papel">${ic(p.maquina ? 'caixa' : 'seta-dir')}<span>${p.maquina ? 'Máquina de recorte · a nota sai por este pedido' : `Vai na caixa da máquina (${p.junto.filter(j => j.maquina).map(j => '#' + esc(j.numero)).join(', ')})`}</span></div>`
+        : p.junto && p.junto.length ? `<div class="pc-junto" title="Mesmo cliente: na conferência a tela pergunta se vão na mesma caixa">${ic('caixa')}<span>Vai junto com ${p.junto.map(j => '#' + esc(j.numero)).join(', ')}${p.coletaDoJunto ? ` · coleta do #${esc(p.coletaDoJunto)}` : ''}</span></div>` : ''}
       ${p.esperando ? `<div class="pc-esp" title="Faltou na prateleira">${ic('clock')}<span><b>Esperando produto</b> · faltou ${esc((p.faltando || []).join(', '))}</span></div>` : ''}
       ${!and && deOutraPessoa(p) ? `<div class="pc-info"><span>${ic('clock')} ${esc(p.abertoPor)} abriu ${p.abertoMin ? `há ${p.abertoMin} min` : 'agora há pouco'}</span></div>` : ''}
       ${and ? `<div class="pc-info"><span>${esc(p.usuario)}</span><span><b>${p.feitas}</b> de ${plural(p.linhas, 'item', 'itens')}</span></div><div class="pc-barra"><i style="width:${pct(p)}%"></i></div>` : ''}
       ${SEP.escolher ? '' : `<button class="btn pc-bt">${and && p.feitas ? 'Continuar separação' : 'Iniciar separação'} ${ic('seta-dir')}</button>`}</div>`; };
+  // máquina de recorte + pedidos do mesmo cliente que ainda estão a separar: um bloco "1 caixa · N pedidos" com "Separar os N juntos"
+  // (o servidor já manda os pedidos do grupo lado a lado; pedido do grupo já separado fica no bloco dos separados)
+  const cardsAgrupados = ps => { let h = '';
+    for (let i = 0; i < ps.length; i++) { const p = ps[i];
+      if (!p.grupoMaquina) { h += card(p); continue; }
+      const ids = new Set([p.id, ...(p.junto || []).map(j => j.id)]), g = [p];
+      while (i + 1 < ps.length && ids.has(ps[i + 1].id)) g.push(ps[++i]);
+      if (g.length < 2) { h += card(p); continue; }
+      g.sort((a, b) => (b.maquina ? 1 : 0) - (a.maquina ? 1 : 0)); // a máquina em cima
+      h += `<div class="pc-grupo" data-grupo="${esc(g.map(x => x.id).join(','))}"><div class="pcg-cab">${ic('caixa')}<span>1 caixa · ${g.length} pedidos</span><small>${esc(nomeCliente(p.cliente))}: máquina de recorte e películas/acessórios do mesmo cliente</small></div>
+        ${g.map(card).join('')}${SEP.escolher ? '' : `<button class="btn pcg-bt" data-grp="${esc(g.map(x => x.id).join(','))}">${ic('caixa')} Separar os ${g.length} juntos</button>`}</div>`; }
+    return h; };
   // separados: linha compacta dentro do bloco verde
   const linhaFeito = p => linhaSeparado(p);
   const andando = todosAbertos.filter(p => p.status === 'SEPARANDO').length, conferidos = feitos.filter(p => p.conferidoEm).length;
@@ -5014,7 +5034,7 @@ async function telaSeparar(atualizar) {
     <div class="sep-dir"><div class="sec-cab"><h3 role="heading" aria-level="2">A separar</h3><span class="qtd" id="sepqtd">${abertos.length}</span></div>
     ${todosAbertos.length ? `<div class="busca sep-busca">${ic('lupa')}<input id="sepbusca" type="search" placeholder="Pedido ou cliente" autocomplete="off" enterkeyhint="search" aria-label="Procurar pedido ou cliente na lista A separar" value="${esc(SEP.busca || '')}"><button type="button" id="sepblimpa" aria-label="Limpar a busca" hidden>${ic('x')}</button></div>
       <div class="card vazio-ok" id="sepbvazio" role="status" hidden></div>` : ''}
-    <div class="pc-lista">${abertos.map(card).join('') || `<div class="card vazio-ok">${ic('check')} Nenhum pedido esperando separação${filtroAtivo.length ? ' nessas transportadoras' : ''}.</div>`}</div>
+    <div class="pc-lista">${cardsAgrupados(abertos) || `<div class="card vazio-ok">${ic('check')} Nenhum pedido esperando separação${filtroAtivo.length ? ' nessas transportadoras' : ''}.</div>`}</div>
     ${SEP.escolher ? `<div class="lote-flut" role="region" aria-label="Pedidos marcados para o lote"><div class="lf-n" aria-live="polite"><b>${SEP.sel.size || 'Nenhum'}</b><span>${SEP.sel.size > 1 ? 'marcados' : 'marcado'} · até ${LOTE_MAX} por viagem</span></div>
       <button class="btn sec" id="lsair2">Cancelar</button><button class="btn" id="lfaz" ${SEP.sel.size ? '' : 'disabled'}>${ic('caixa')} Separar${SEP.sel.size > 1 ? ' juntos' : ''}</button></div>` : ''}
     ${largo ? '' : blocoFeitos}</div>`;
@@ -5078,6 +5098,7 @@ async function telaSeparar(atualizar) {
   // procurar: esconde os cards que não batem (sem redesenhar a tela: o campo continua com o cursor)
   const sb = $('#sepbusca'), aplicarBusca = () => { if (!sb) return []; const t = SEP.busca = sb.value, tt = t.trim(), vis = abertos.filter(p => achaBusca(p, t));
     document.querySelectorAll('.pc-lista [data-ped]').forEach(el => { el.hidden = !vis.some(p => p.id === el.dataset.ped); });
+    document.querySelectorAll('.pc-lista .pc-grupo').forEach(g => { g.hidden = ![...g.querySelectorAll('[data-ped]')].some(el => !el.hidden); });
     $('#sepqtd').textContent = tt ? `${vis.length} de ${abertos.length}` : abertos.length; $('#sepblimpa').hidden = !t;
     const vz = $('#sepbvazio'), fora = !vis.length && tt ? todosAbertos.filter(p => achaBusca(p, t)) : [], feito = !vis.length && tt ? feitos.find(p => achaBusca(p, t)) : null;
     vz.hidden = !(tt && !vis.length);
@@ -5106,8 +5127,7 @@ async function telaSeparar(atualizar) {
   on('lnenhum', () => { SEP.sel.clear(); telaSeparar('cache'); });
   on('sepfil', () => abrirFiltros([{ id: 'tr', titulo: 'Transportadora', multi: true, opcoes: [['', 'Todas', todosAbertos.length], ...grupos.map(([g, n]) => [g, g, n])], valor: [...SEP.filtro], padrao: [] }],
     e => { SEP.filtro = new Set(e.tr); store.set('wms_transp', JSON.stringify(e.tr)); SEP.sel = null; telaSeparar('cache'); }));
-  on('lfaz', async () => {
-    const ids = abertos.filter(p => SEP.sel.has(p.id)).map(p => p.id); if (!ids.length) return;
+  const abrirLoteIds = async ids => {
     esperando(`Abrindo o lote de ${plural(ids.length, 'pedido', 'pedidos')} e montando a rota…`);
     try { busy($('#app'), true); const L = await call('abrirLote', { pedidoIds: ids, reservar: true }); fimEspera();
       // pedido que outra pessoa já começou a separar ou abriu há pouco: pergunta antes (só ao separar ele passa para o seu nome)
@@ -5118,7 +5138,10 @@ async function telaSeparar(atualizar) {
       if ((L.reservados || []).length) call('reservarSeparacao', { pedidoIds: L.reservados.map(x => x.id) }).catch(() => {});
       SEP.lote = SEP.pedido = L; SEP.loteInicio = L.inicio; await endsRota().catch(() => {}); SEP.atual = null; SEP.escolher = false; SEP.sel = null; vibrate(60); ir('pedido'); }
     catch (e) { fimEspera(); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }
-  });
+  };
+  on('lfaz', () => { const ids = abertos.filter(p => SEP.sel.has(p.id)).map(p => p.id); if (ids.length) abrirLoteIds(ids); });
+  // "Separar os 2 juntos" da caixa da máquina: o mesmo lote de uma viagem só
+  document.querySelectorAll('[data-grp]').forEach(b => b.onclick = e => { e.stopPropagation(); abrirLoteIds(b.dataset.grp.split(',')); });
   document.querySelectorAll('[data-ped]').forEach(el => el.onclick = async () => {
     if (SEP.escolher) { const id = el.dataset.ped; if (!abertos.some(p => p.id === id)) return;
       if (!SEP.sel.has(id) && SEP.sel.size >= LOTE_MAX) { vibrate([40, 60, 40]); return toast(`No máximo ${LOTE_MAX} pedidos por viagem. Desmarque um para pôr este.`, 'bad'); }
@@ -5169,11 +5192,15 @@ function telaPedido() {
     : `<b>2.</b> ${SEP.endereco ? `Etiqueta ${esc(SEP.endereco)} ok. ` : ''}Pegue <b>${un(L)}</b>${L.porCaixa ? ` (${filmes(L)})` : ''}${P.lote ? ` (${L.por.map(x => `${un(L, x.qtd)} do #${esc(x.numero)}`).join(', ')})` : ''}${meiaAqui ? ` da <b>${esc(posSep(SEP.endereco, meiaAqui))}</b>` : ''} e confirme.`;
   const cx = caixaDoPedido(P.vendidos);
   const porTxt = l => P.lote ? `<div class="por">${l.por.map(x => `<span class="${x.separado >= x.qtd ? 'f' : ''}">#${esc(x.numero)} × ${un(l, x.qtd)}</span>`).join('')}</div>` : '';
+  // caixa da máquina de recorte no lote: o pedido da máquina e os do mesmo cliente vão numa caixa só (a conferência junta os dois)
+  const ehMaqL = x => (x.vendidos || []).length === 1 && /M[AÁ]QUINA\s*(DE\s*)?REC/i.test((x.vendidos[0].codigo || '') + ' ' + (x.vendidos[0].nome || ''));
+  const caixaMaqL = x => P.lote && P.pedidos.some(y => ehMaqL(y) && (y === x || nomeCliente(y.cliente) === nomeCliente(x.cliente)));
   const montar = P.lote ? P.pedidos.map(x => { const sv = servicoEnvio(x.transportadora, x.cliente), tr = transpCurta(x.transportadora, x.cliente);
     return `<div class="pc ${sv.cor}"><div class="pc-top"><b class="pc-tit">#${esc(x.numero)}</b>${x.conferidoEm ? `<span class="pc-tag ok">${ic('check')} Conferido</span>` : sv.tag ? `<span class="pc-tag">${esc(sv.tag)}</span>` : ''}</div>
       <div class="pc-sub">${esc(nomeCliente(x.cliente))}</div>
       <div class="pc-chips linha">${caixaChip(x.vendidos, '#' + x.numero)}${tr ? `<span class="pc-chip tr" title="${esc(tr)}">${ic('caminhao')}<span class="tx">${esc(tr)}</span></span>` : ''}</div>
       <div class="pc-obs">${x.vendidos.map(v => `${esc(v.codigo)} × ${v.qtd.toLocaleString('pt-BR')}`).join(' · ')}</div>
+      ${caixaMaqL(x) && P.pedidos.filter(caixaMaqL).length > 1 ? `<div class="pc-papel">${ic('caixa')}<span>${ehMaqL(x) ? 'Máquina de recorte: a caixa leva também ' : 'Vai na caixa da máquina com '}${P.pedidos.filter(y => y !== x && caixaMaqL(y)).map(y => '#' + esc(y.numero)).join(', ')} (conferidos juntos)</span></div>` : ''}
       ${x.conferidoEm ? '' : x.status === 'SEPARADO' ? `<button class="btn pc-bt" data-confl="${esc(x.id)}">Conferir ${ic('seta-dir')}</button>` : '<div class="pc-info"><span>Falta separar</span></div>'}</div>`; }).join('') : '';
   // ---- cabeçalho: pedido, cliente, caixa, transportadora e progresso
   const feitas = P.linhas.length - falta.length, trp = P.lote ? '' : transpCurta(P.transportadora, P.cliente);
@@ -5526,7 +5553,7 @@ function acompanharImpressao(f, pedidoId, rod) {
 function olharNotas(ids) { (async () => { for (const id of ids.slice(0, 40)) { try { await call('notaDoPedido', { pedidoId: id }); } catch (e) { /* a conferência olha de novo */ } } })(); }
 async function telaConferir() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
-  if (CONF.id !== P.id) { Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null, mao: null, maoTxt: null, nota: null });
+  if (CONF.id !== P.id) { Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null, mao: null, maoTxt: null, nota: null, autoJunto: false });
     // recarregou a página no meio da conferência deste pedido: os bipes já feitos voltam (guardados no aparelho, por 12 h)
     try { const g = JSON.parse(store.get('wms_conf') || 'null'); if (g && g.id === P.id && g.u === S.usuario.id && !P.conferidoEm && Date.now() - (g.t || 0) < 12 * 3600e3 && g.lidos) { CONF.lidos = g.lidos; CONF.brindeOk = !!g.brindeOk; } } catch (e) { /* sem nada guardado */ } }
   // nota do pedido: só avisa (não impede o Concluir). Sem nota ou ainda não autorizada aparece no topo, antes do 1º bipe
@@ -5539,9 +5566,17 @@ async function telaConferir() {
     const volta = () => { if (S.tela === 'conferir' && !CONF.fim && CONF.id === P.id) telaConferir(); };
     call('brindeDoPedido', { pedidoId: P.id }).then(b => { CONF.brinde = b; volta(); }).catch(e => { CONF.brinde = { erro: e.message }; volta(); }); }
   const b = bancadaAtual(), br = CONF.brinde || {};
-  const juntosP = SEP.lote ? [] : (P.juntos || []), juntando = CONF.junto === true && CONF.extras.length;
+  // no lote cada pedido é conferido sozinho, menos a caixa da máquina de recorte (05/12/2026): ela junta os pedidos do cliente também no lote
+  const juntosP = SEP.lote && !(P.maquina || (P.juntos || []).some(x => x.maquina)) ? [] : (P.juntos || []), juntando = CONF.junto === true && CONF.extras.length;
   const itens = [...(P.confere || []).map(v => ({ ...v, k: v.codigo })), ...(juntando ? CONF.extras.flatMap(x => (x.confere || []).map(v => ({ ...v, k: x.id + '|' + v.codigo, ped: x.numero }))) : [])];
-  const decidir = juntosP.length && CONF.junto === null;
+  // máquina de recorte e os outros pedidos do cliente (05/12/2026): com todos separados, confere junto sem perguntar "Mesma caixa?"
+  if (juntosP.length && CONF.junto === null && !CONF.autoJunto && !P.conferidoEm && (P.maquina || juntosP.some(x => x.maquina)) && juntosP.every(x => x.status === 'SEPARADO')) {
+    CONF.autoJunto = true; CONF.junto = 'abrindo'; const id = P.id;
+    Promise.all(juntosP.map(x => call('abrirSeparacao', { pedidoId: x.id })))
+      .then(ex => { if (CONF.id !== id) return; CONF.extras = ex; CONF.junto = true; telaConferir(); })
+      .catch(e => { if (CONF.id !== id) return; CONF.junto = null; toast(e.message, 'bad'); telaConferir(); });
+  }
+  const decidir = juntosP.length && (CONF.junto === null || CONF.junto === 'abrindo');
   // (arredonda o total: 115 filmes de caixa de 25 = 4,6 cx, e não 4.6000000000000005 de pedido aberto antes da correção)
   const r3 = x => Math.round(Number(x) * 1000) / 1000;
   const feito = v => Number(CONF.lidos[v.k] || 0) >= r3(v.qtd), tudo = itens.length && itens.every(feito) && !decidir;
@@ -5596,12 +5631,14 @@ async function telaConferir() {
   }
   const leitura = `<div class="scan"><input id="cfq" placeholder="${tudo ? (podeFim ? 'Tudo certo: Enter conclui' : 'Tudo bipado: Enter vai ao brinde') : 'Bipe cada produto do pedido'}" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button id="cfcam" title="Ler com a câmera" aria-label="Ler com a câmera">${ic('camera')}</button></div>`;
   const resumo = x => (x.itens || []).map(i => `${i.qtd > 1 ? i.qtd + '× ' : ''}${esc(nomeCurto(i.nome || i.codigo))}`).join(', ');
-  const cardJunto = !juntosP.length ? '' : decidir ? `<div class="card junto"><h3>${ic('caixa')} Mesma caixa?</h3>
+  const maqJ = [P, ...juntosP].find(x => x.maquina);
+  const cardJunto = !juntosP.length ? '' : CONF.junto === 'abrindo' ? `<div class="card junto ok"><div class="note">${ic('caixa')} Mesma caixa da máquina de recorte: abrindo ${juntosP.map(x => '#' + esc(x.numero)).join(', ')} para conferir junto…</div></div>`
+    : decidir ? `<div class="card junto"><h3>${ic('caixa')} Mesma caixa?</h3>
       <div class="note">${esc(P.cliente)} tem ${juntosP.length === 1 ? 'outro pedido' : 'outros pedidos'} em aberto:</div>
       ${juntosP.map(x => `<div class="junto-it"><b>#${esc(x.numero)}</b><span>${resumo(x) || 'itens'}</span><small class="${x.status === 'SEPARADO' ? 'ok' : 'pend'}">${x.status === 'SEPARADO' ? 'separado' : 'falta separar'}</small></div>`).join('')}
-      <div class="note">Se vão juntos (ex.: a máquina num pedido e os acessórios no outro), você confere tudo aqui e saem só a <b>etiqueta de envio</b> e a <b>DANFE do pedido que tem o frete</b> (o da máquina). O outro pedido só vai junto na caixa.</div>
+      <div class="note">Se vão juntos (ex.: a máquina num pedido e os acessórios no outro), você confere tudo aqui e sai <b>uma etiqueta de envio</b> (a do pedido que tiver) e a <b>DANFE ${maqJ ? `da máquina (#${esc(maqJ.numero)})` : 'do pedido que tem o frete'}</b>. O outro pedido só vai junto na caixa.</div>
       <div class="pc-bts"><button class="btn sec" id="jnao">Não</button><button class="btn" id="jsim">Sim, mesma caixa</button></div></div>`
-    : CONF.junto ? `<div class="card junto ok"><div class="note">${ic('caixa')} Na mesma caixa: <b>${CONF.extras.map(x => '#' + esc(x.numero)).join(', ')}</b>. Bipe os produtos de todos.</div><button class="chip" id="jdesf">desfazer</button></div>` : '';
+    : CONF.junto ? `<div class="card junto ok"><div class="note">${ic('caixa')} ${maqJ ? 'Caixa da máquina de recorte' : 'Na mesma caixa'}: <b>${CONF.extras.map(x => '#' + esc(x.numero)).join(', ')}</b>. Bipe os produtos de todos.</div><button class="chip" id="jdesf">desfazer</button></div>` : '';
   const nConf = itens.filter(feito).length, trp = transpCurta(P.transportadora, P.cliente) || br.envio || '';
   const nt = CONF.nota || {}, semNota = nt.estado === 'sem';
   const notaHtml = !['sem', 'pendente'].includes(nt.estado) ? '' : `<section class="cf-nota" role="status">${ic('alerta')}<span class="cn-c">
