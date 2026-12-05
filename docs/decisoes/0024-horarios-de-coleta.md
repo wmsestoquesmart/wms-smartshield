@@ -7,7 +7,7 @@ Aceita pelo Danilo e pelo Eduardo (04/12/2026). Os horários vieram deles (Eduar
 A lista "A separar" vinha na ordem da data do pedido. Cada transportadora tem um horário diferente para o pedido sair (levar no ponto, pedir a coleta), e a equipe tinha de lembrar de cabeça qual pedido precisava estar pronto primeiro. Um pedido da Braspress separado às 15h perdia a coleta do dia, enquanto um pedido da Rodonaves que só sairia às 14:30 era separado antes.
 
 ## Decisão
-- Horários de Brasília, guardados em `config` `COLETA_HORARIOS` (JSON) e editados pelo admin em Ajustes da Separação › Horários de coleta (cada mudança salva na hora). Vazio = o padrão abaixo.
+- Horários de Brasília, guardados em `config` `COLETA_HORARIOS` (JSON) e editados pelo admin em Ajustes da Separação › aba Avisos › Horários de coleta (cada mudança salva na hora). Vazio = o padrão abaixo.
 - Padrão (04/12/2026):
   - Shopee, Mercado Livre, J&T e Loggi: levar no ponto até 11:00 (seg–sáb).
   - Correios: pedir a coleta até 10:00 (seg–sáb) e até 14:30 (seg–sex).

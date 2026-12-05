@@ -7728,7 +7728,7 @@ async function telaAdmin(aba) {
       const ponto = c => c ? `<span class="sitcor" style="background:${esc(c)}" aria-hidden="true"></span>` : '';
       const draw = () => {
         const esc_ = ss.filter(x => x.escolhida), sitConf = ss.find(x => String(x.id) === String(cf.sitConferido));
-        box().innerHTML = aba === 'avisos' ? `${blocoAlarme()}${blocoAvisos()}` : `<section class="adsec"><h3>Pedidos que entram na separação</h3>
+        box().innerHTML = aba === 'avisos' ? `${blocoCol()}${blocoAlarme()}${blocoAvisos()}` : `<section class="adsec"><h3>Pedidos que entram na separação</h3>
             <p class="note">O WMS puxa do Bling os pedidos nestas situações. Se o pedido sai delas sem ser separado (cancelado, por exemplo), sai da lista.</p>
             ${esc_.length ? `<div class="sitsel">${esc_.map(x => `<span class="sitpill">${ponto(x.cor)}${esc(x.nome)}</span>`).join('')}</div>`
               : `<div class="uaviso">${ic('alerta')}<span>Nenhuma situação escolhida: nenhum pedido entra na separação.</span></div>`}
@@ -7739,8 +7739,6 @@ async function telaAdmin(aba) {
               <div><label for="sdias">Finalizadas</label><div class="comund"><input id="sdias" type="number" inputmode="numeric" min="1" max="60" value="${v.dias}"><span>dias</span></div></div></div>
             <p class="note">"Finalizadas" são Atendido, Verificado e parecidas. O limite evita trazer pedidos esquecidos nelas.</p>
             <p class="note">${ic('check')} Nesta tela cada escolha é salva na hora (só a planilha e o Firebase têm botão, porque levam senha).</p></section>
-
-          ${blocoCol()}
 
           <section class="adsec"><h3>Conferência na bancada</h3>
             <label id="sconfl">Depois de conferido, o pedido vai para</label>

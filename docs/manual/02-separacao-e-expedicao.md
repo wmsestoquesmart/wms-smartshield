@@ -16,7 +16,7 @@ O WMS busca no Bling, sozinho, a cada 2 minutos, os pedidos de venda nas situaç
 - **Pedidos do mesmo cliente** (04/12/2026): pedidos do mesmo CPF/CNPJ que ainda não foram conferidos (ex.: a máquina com o frete da Azul e os acessórios sem transportadora) ficam **lado a lado** na lista, com o aviso "Vai junto com #…". O que não tem transportadora usa o horário de coleta do que tem o frete. Shopee e Mercado Livre nunca juntam.
 - **Próxima coleta** (04/12/2026): no topo, um resumo, por exemplo "Próxima coleta: Correios 10:00 · 5 pedidos (2 separados)". Conta os pedidos a separar e os separados que ainda faltam conferir, respeitando o filtro de transportadora. Fica vermelho a menos de 30 minutos. **Separar juntos** (aparece quando há 2 ou mais pedidos dessa coleta para separar) abre o lote já com os pedidos dessa coleta marcados.
 
-  Os horários (horário de Brasília) são os que o Eduardo passou em 04/12/2026; o administrador muda em Ajustes da Separação › Horários de coleta:
+  Os horários (horário de Brasília) são os que o Eduardo passou em 04/12/2026; o administrador muda em Ajustes da Separação › aba Avisos › Horários de coleta:
 
   | Transportadora | Até quando (o pedido conferido) | Sábado |
   |---|---|---|
