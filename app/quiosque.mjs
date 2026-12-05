@@ -3,6 +3,8 @@
 //  - Quiosque: quando o app é dono, trava o celular nele (lock task): sem barra, sem sair, volta sozinho depois de reiniciar;
 //  - QuiosquePlugin: deixa a tela do WMS ver o estado e liberar/desativar (só admin vê os botões);
 //  - MainActivity: registra o plugin e aplica a trava sempre que o app abre;
+//  - Volume (05/12/2026, pedido do Eduardo): no celular fixo no WMS o volume fica no máximo (mídia, notificação, toque e alarme),
+//    os botões de volume não abaixam e o "Não perturbe" é desligado (precisa da permissão de Não perturbe, dada uma vez);
 //  - Avisos + res/raw/coleta.wav (04/12/2026, decisão 0025): canal de notificação "coleta" com som próprio e vibração forte, criado
 //    ao abrir o app (o aviso de horário de coleta chega nele; no app antigo, sem o canal, chega no canal padrão com o som comum).
 // Num celular comum (que não foi ligado ao PC com "dpm set-device-owner") nada disso faz efeito: o app funciona como sempre.
@@ -68,6 +70,85 @@ final class Avisos {
 }
 `);
 
+writeFileSync(join(javaDir, 'Volume.java'), `package br.com.smartshield.wms;
+
+import android.app.Activity;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.database.ContentObserver;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+
+// Volume travado no máximo no celular fixo no WMS (dono do aparelho e quiosque não liberado). Celular comum: não faz nada.
+// Não usa a restrição DISALLOW_ADJUST_VOLUME do Android porque ela deixa o celular MUDO.
+final class Volume {
+    // mídia (alarme e bipes da tela), notificação (aviso de pedido novo), toque e alarme (canal "coleta")
+    private static final int[] STREAMS = { AudioManager.STREAM_MUSIC, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_RING, AudioManager.STREAM_ALARM };
+    private static final long CADA_MS = 3000;
+    private static Handler h;
+    private static ContentObserver obs;
+    private static Runnable volta;
+
+    private Volume() {}
+
+    static boolean ativo(Context c) {
+        try { return Quiosque.dono(c) && System.currentTimeMillis() >= Quiosque.pausaAte(c); } catch (Exception e) { return false; }
+    }
+
+    static boolean podeNaoPerturbe(Context c) {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm != null && nm.isNotificationPolicyAccessGranted();
+    }
+
+    // põe tudo no máximo; cada passo sozinho (um que falhar não impede os outros)
+    static void maximo(Context c) {
+        if (!ativo(c)) return;
+        AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        if (Build.VERSION.SDK_INT >= 23 && podeNaoPerturbe(c)) {
+            try {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+            } catch (Exception e) { android.util.Log.w("Volume", "nao perturbe", e); }
+        }
+        try { if (am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) am.setRingerMode(AudioManager.RINGER_MODE_NORMAL); } catch (Exception e) { android.util.Log.w("Volume", "silencioso", e); }
+        for (int st : STREAMS) {
+            try {
+                if (Build.VERSION.SDK_INT >= 23 && am.isStreamMute(st)) am.adjustStreamVolume(st, AudioManager.ADJUST_UNMUTE, 0);
+                int max = am.getStreamMaxVolume(st);
+                if (am.getStreamVolume(st) < max) am.setStreamVolume(st, max, 0);
+            } catch (Exception e) { android.util.Log.w("Volume", "stream " + st, e); }
+        }
+    }
+
+    // liga a vigia: mudou o volume (botão com a tela apagada, painel), volta ao máximo; e confere a cada 3 s com o app aberto
+    static void iniciar(Activity a) {
+        final Context c = a.getApplicationContext();
+        if (h == null) h = new Handler(Looper.getMainLooper());
+        if (obs == null) {
+            obs = new ContentObserver(h) { @Override public void onChange(boolean self) { maximo(c); } };
+            try { c.getContentResolver().registerContentObserver(Settings.System.CONTENT_URI, true, obs); } catch (Exception e) { android.util.Log.w("Volume", "observar", e); }
+        }
+        if (volta == null) volta = new Runnable() { @Override public void run() { maximo(c); h.postDelayed(this, CADA_MS); } };
+        h.removeCallbacks(volta);
+        h.post(volta);
+    }
+
+    static void pausar() {
+        if (h != null && volta != null) h.removeCallbacks(volta);
+    }
+
+    static void parar(Context c) {
+        pausar();
+        if (obs != null) { try { c.getApplicationContext().getContentResolver().unregisterContentObserver(obs); } catch (Exception e) { } obs = null; }
+    }
+}
+`);
+
 writeFileSync(join(resDir, 'xml', 'device_admin.xml'), `<?xml version="1.0" encoding="utf-8"?>
 <device-admin xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-policies />
@@ -85,6 +166,7 @@ public class AdminReceiver extends DeviceAdminReceiver {
 writeFileSync(join(javaDir, 'MainActivity.java'), `package br.com.smartshield.wms;
 
 import android.os.Bundle;
+import android.view.KeyEvent;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -103,6 +185,30 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         esconderBarra();
         Quiosque.aplicar(this);
+        Volume.iniciar(this); // celular fixo no WMS: volume no máximo (celular comum: não faz nada)
+    }
+
+    @Override
+    public void onPause() {
+        Volume.pausar(); // a vigia do volume (ContentObserver) continua; só a conferência a cada 3 s para
+        super.onPause();
+    }
+
+    @Override
+    public void onDestroy() {
+        Volume.parar(this);
+        super.onDestroy();
+    }
+
+    // celular fixo no WMS: os botões de volume não abaixam (o de aumentar só garante o máximo)
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent ev) {
+        int k = ev.getKeyCode();
+        if ((k == KeyEvent.KEYCODE_VOLUME_DOWN || k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_MUTE) && Volume.ativo(this)) {
+            if (ev.getAction() == KeyEvent.ACTION_DOWN) Volume.maximo(this);
+            return true;
+        }
+        return super.dispatchKeyEvent(ev);
     }
 
     @Override
@@ -238,6 +344,8 @@ public class QuiosquePlugin extends Plugin {
         o.put("dono", dono);
         o.put("travado", dono && Quiosque.travado(getContext()));
         o.put("pausaAte", dono ? Quiosque.pausaAte(getContext()) : 0);
+        o.put("volume", true); // app com a trava de volume (1.12+)
+        o.put("naoPerturbe", Volume.podeNaoPerturbe(getContext())); // pode desligar o "Não perturbe" sozinho
         return o;
     }
 
@@ -251,6 +359,22 @@ public class QuiosquePlugin extends Plugin {
         final int min = call.getInt("minutos", 5);
         getActivity().runOnUiThread(() -> {
             Quiosque.pausar(getActivity(), min);
+            call.resolve(estado());
+        });
+    }
+
+    // abre a tela do Android para permitir ao WMS desligar o "Não perturbe" (quiosque liberado por 3 min para ela abrir)
+    @PluginMethod
+    public void permitirNaoPerturbe(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (Quiosque.dono(getContext())) Quiosque.pausar(getActivity(), 3);
+                android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(i);
+            } catch (Exception e) {
+                android.util.Log.w("Volume", "permissao nao perturbe", e);
+            }
             call.resolve(estado());
         });
     }
@@ -272,6 +396,14 @@ if (!s.includes('android:screenOrientation')) {
   if (!s.includes('android:screenOrientation="portrait"')) { console.error('não achei a MainActivity no manifesto'); process.exit(1); }
   writeFileSync(manifesto, s);
 }
+// trava de volume (05/12/2026): mudar o volume e o modo silencioso, e desligar o "Não perturbe" (com a permissão dada uma vez)
+for (const perm of ['android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.ACCESS_NOTIFICATION_POLICY']) {
+  if (!s.includes(perm)) {
+    s = s.replace('<application', `<uses-permission android:name="${perm}" />\n    <application`);
+    if (!s.includes(perm)) { console.error('não achei <application> no manifesto'); process.exit(1); }
+    writeFileSync(manifesto, s);
+  }
+}
 if (!s.includes('AdminReceiver')) {
   s = s.replace('</application>', [
     '    <receiver android:name=".AdminReceiver" android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true">',
@@ -290,4 +422,4 @@ if (!s.includes('AdminReceiver')) {
   writeFileSync(manifesto, s);
 }
 if (!s.includes('AdminReceiver')) { console.error('não achei </application> no manifesto'); process.exit(1); }
-console.log('modo quiosque escrito (AdminReceiver, Quiosque, QuiosquePlugin, MainActivity, Avisos, raw/coleta.wav)');
+console.log('modo quiosque escrito (AdminReceiver, Quiosque, QuiosquePlugin, MainActivity, Volume, Avisos, raw/coleta.wav)');

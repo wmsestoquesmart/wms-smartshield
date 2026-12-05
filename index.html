@@ -2027,7 +2027,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '05/12/2026 09:36'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 09:36';
+const VERSAO_TELA = '05/12/2026 09:42'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 09:42';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -2863,8 +2863,16 @@ async function cardQuiosque() {
     ? '<div class="note">Este celular não está travado: ele funciona como um celular normal. Para travar só no WMS, siga o passo a passo "Celular fixo no WMS" do manual (Administração).</div>'
     : `<div class="ok" style="font-weight:700">${ic('check')} ${pausado ? 'Liberado por alguns minutos' : 'Travado: só abre o WMS'}</div>
       <div class="note" style="margin-top:6px">Para atualizar o app, libere por 10 minutos. A trava volta sozinha quando o app abrir de novo.</div>
+      ${st.volume ? `<div class="note" style="margin-top:6px">${ic('check')} Volume travado no máximo: os botões de volume não abaixam${pausado ? ' (livre enquanto está liberado)' : ''}.</div>
+        ${st.naoPerturbe ? `<div class="note">${ic('check')} "Não perturbe" é desligado sozinho.</div>`
+          : `<div class="note err" style="margin-top:6px">Falta permitir que o WMS desligue o "Não perturbe" (uma vez só). Na tela que abre, ligue o WMS e volte.</div>
+          <button class="btn sec" id="qdnd" style="margin-top:8px">Permitir desligar o "Não perturbe"</button>`}`
+        : '<div class="note" style="margin-top:6px">Atualize o app para travar o volume no máximo.</div>'}
       <button class="btn sec" id="qpausa" style="margin-top:10px">Liberar por 10 minutos</button>
       <button class="btn sec" id="qoff" style="margin-top:8px">Desativar o modo quiosque</button>`}</div>`;
+  const dn = $('#qdnd'); if (dn) dn.onclick = async () => { const volta = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', volta); cardQuiosque(); } };
+    document.addEventListener('visibilitychange', volta); // voltou da tela do Android: mostra se ficou permitido
+    try { await Q.permitirNaoPerturbe(); } catch (e) { document.removeEventListener('visibilitychange', volta); toast('Não consegui abrir a tela do Android.', 'bad'); } };
   const p = $('#qpausa'); if (p) p.onclick = async () => { await Q.pausar({ minutos: 10 }); toast('Liberado por 10 minutos. Use o botão Início para sair do WMS.', 'ok'); cardQuiosque(); };
   const o = $('#qoff'); if (o) o.onclick = async () => {
     if (!(await confirmar({ titulo: 'Desativar o quiosque', ok: 'Desativar', cancelar: 'Cancelar', corpo: '<p class="note" style="margin:0">O celular volta a ser um celular normal e o WMS deixa de ser dono dele. Para travar de novo, será preciso ligar ao PC outra vez.</p>' }))) return;

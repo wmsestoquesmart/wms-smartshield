@@ -137,6 +137,10 @@ Se aparecer "Success", abra o app WMS e o celular trava nele. O botão Início v
 
 **Tela nova no celular travado:** o WMS percebe sozinho quando sai versão nova da tela e recarrega (o login continua) assim que estiver no Início ou na lista da Separação, sem janela aberta. Para forçar: Configurações › **Atualizar a tela agora** (vale em qualquer aparelho).
 
+**Volume travado no máximo** (05/12/2026, app 1.12 em diante): no celular fixo no WMS, o volume de mídia, notificação, toque e alarme fica sempre no máximo, os botões de volume não abaixam e o modo silencioso/vibrar volta para o normal sozinho. Enquanto o celular está liberado (os 10 minutos), o volume fica livre. Num celular comum com o app, nada muda.
+
+**"Não perturbe" desligado sozinho:** o Android pede uma permissão, dada uma vez em cada celular fixo: Configurações › "Celular fixo no WMS" › **Permitir desligar o "Não perturbe"**, ligue o WMS na tela que abrir e volte (o celular fica liberado 3 minutos para isso). Pelo PC também dá: `adb shell cmd notification allow_dnd br.com.smartshield.wms`.
+
 **Desfazer:** Configurações › "Celular fixo no WMS" › **Desativar o modo quiosque**.
 
 **Se der erro** ("Not allowed to set the device owner because there are already some accounts"), ainda há conta no celular: tire e repita. Se um dia precisar soltar o celular sem o app, a restauração de fábrica pelo modo de recuperação (botão de energia + volume) sempre funciona, mas apaga o celular.
