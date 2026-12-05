@@ -1161,6 +1161,35 @@ await t('Braspress (sem etiqueta de envio): sai só a DANFE, sem aviso de etique
   assert.ok(x && x.conferidoEm && x.conferidoPor, 'lista de separados traz o pedido com quem conferiu'); assert.ok(sp.every(y => y.separadoEm), 'só separados');
   delete B.pedidos[513];
 });
+await t('entrega na cidade / em mãos (planilha): sem logística no Bling, a planilha é lida de novo; o Concluir não pede etiqueta nem DANFE', async () => {
+  for (const [id, nome] of [[596, 'Correa Fabri Teste'], [597, 'Em Maos Teste']])
+    B.pedidos[id] = { id, numero: 1000 + id, numeroLoja: '', data: '2026-11-23', contato: { nome }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+      transporte: {}, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  B.planilhaEnvio = {}; await sql`delete from config where chave='PLAN_TRANSP'`;
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  const tr = async id => (await sql`select transportadora from separacoes where pedido_id=${id}`)[0].transportadora;
+  assert.equal(await tr('596'), '', 'chegou sem a linha na planilha: fica sem transportadora');
+  // a planilha ganhou a FORMA DE ENVIO depois: a busca lê de novo (a cada 20 min por pedido)
+  B.planilhaEnvio['Correa Fabri Teste'] = 'cidade'; await sql`delete from config where chave='PLAN_TRANSP'`;
+  ok(await api('separacao', { atualizar: true }, op.sessao));
+  assert.equal(await tr('596'), 'cidade');
+  const ls = ok(await api('separacao', {}, op.sessao)).pedidos, p596 = ls.find(x => x.id === '596');
+  assert.ok(p596 && !p596.coleta, 'cidade não tem horário de coleta');
+  // o 597 só ganhou a linha da planilha depois da busca: o Concluir lê de novo
+  B.planilhaEnvio['Em Maos Teste'] = 'EM MÃOS'; await sql`update config set valor='{"597":' || (extract(epoch from now())*1000)::bigint || '}' where chave='PLAN_TRANSP'`;
+  await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id in ('596','597')`;
+  for (const [id, local] of [['596', 'Cidade'], ['597', 'Em mãos']]) {
+    const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
+    const f = ok(await api('finalizarPedido', { pedidoId: id, bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+    assert.equal(f.local, local); assert.equal(f.etiqueta, false); assert.equal(f.danfe, false);
+    assert.ok(!f.avisos.some(a => /etiqueta|DANFE/i.test(a)), 'sem aviso de etiqueta nem DANFE: ' + f.avisos.join(' | '));
+    assert.deepEqual(await sql`select tipo from impressoes where id > ${antes}`, [], 'nada vai para a bancada');
+    const pend = (await sql`select pendencias from separacoes where pedido_id=${id}`)[0].pendencias;
+    assert.ok(!pend.some(x => ['etiqueta', 'danfe'].includes(x.tipo)), 'sem pendência de etiqueta/DANFE');
+  }
+  assert.equal(await tr('597'), 'EM MÃOS', 'o Concluir guardou a forma de envio da planilha');
+  delete B.pedidos[596]; delete B.pedidos[597]; B.planilhaEnvio = {};
+});
 await t('Shopee e Mercado Livre: só a etiqueta de envio, sem DANFE', async () => {
   // como o Bling manda de verdade: Mercado Livre só com o serviço (e o nome de quem recebe), Shopee só pelo número da loja
   for (const [id, tr, loja] of [[514, '', '26112458W6UHUK'], [515, 'Ayrton Garcia Dias', '2000016167201123']]) {

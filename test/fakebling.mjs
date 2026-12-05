@@ -82,7 +82,7 @@ export async function fakeFetch(url, opt = {}) {
     const u = new URL(url), nome = u.searchParams.get('nome'), acao = u.searchParams.get('action');
     if (u.searchParams.get('token') !== 'TKP') return R(200, { ok: false, erro: 'Token inválido.' });
     (B.planilha = B.planilha || []).push(acao + ':' + nome); if (u.searchParams.get('nf')) (B.planilhaNf = B.planilhaNf || []).push('P:' + nome + ':' + u.searchParams.get('nf'));
-    if (acao === 'lookup') return R(200, { ok: true, linhas: nome === 'Loja do João' ? [{ linha: 5, nome, brindes: '2x limpa telas', envio: 'SEDEX' }] : [] });
+    if (acao === 'lookup') return R(200, { ok: true, linhas: nome === 'Loja do João' ? [{ linha: 5, nome, brindes: '2x limpa telas', envio: 'SEDEX' }] : B.planilhaEnvio && B.planilhaEnvio[nome] ? [{ linha: 7, nome, brindes: '', envio: B.planilhaEnvio[nome] }] : [] });
     if (acao === 'done') return R(200, { ok: true, atualizadas: nome === 'Loja do João' ? [5] : [] });
   }
   if (url.startsWith('https://planilha-maq.example/')) { // planilha separada das máquinas (FASE na coluna E)

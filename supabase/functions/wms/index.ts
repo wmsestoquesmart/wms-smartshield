@@ -1535,6 +1535,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       if (/loggi/i.test(rest)) return 'Loggi';
       ps = ['Melhor Envio', ...ps.slice(1)]; }
     const tudo = ps.join(' ');
+    // entrega na cidade / em mãos (05/12/2026): sem logística no Bling, vem da FORMA DE ENVIO da planilha ("cidade", "em mãos")
+    const loc = transpLocalDe(tudo); if (loc) return loc;
     const servCorreios = s => /sedex\s*10/i.test(s) ? 'SEDEX 10' : /sedex\s*12/i.test(s) ? 'SEDEX 12' : /sedex/i.test(s) ? 'SEDEX' : /mini\s*envio/i.test(s) ? 'Mini Envios' : /\bpac\b/i.test(s) ? 'PAC' : '';
     // só o serviço dos Correios, sem o nome (ex.: "SEDEX CONTRATO AG", "PAC CONTRATO AG"): também é Correios
     if (/correios/i.test(ps[0]) || ps.every(x => /\b(pac|sedex|mini ?envios?)\b/i.test(x))) { const sv = servCorreios(tudo); return sv ? 'Correios · ' + sv : 'Correios'; }
@@ -1545,6 +1547,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const bonito = x => x === x.toUpperCase() && /[A-Z]{4}/.test(x) ? x.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()).replace(/\b(Pac|Sedex)\b/g, m => m.toUpperCase()) : x;
     return [...new Set(ps.map(bonito))].join(' · ');
   }
+  // "Cidade" / "Em mãos" (a tela tem a mesma regra): não tem etiqueta de envio, DANFE nem horário de coleta
+  function transpLocalDe(t) { const x = String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    return /\bem maos?\b|\bmaos\b/.test(x) ? 'Em mãos' : /\bcidade\b/.test(x) ? 'Cidade' : ''; }
+  const ehLocal = x => !!transpLocalDe(x && typeof x === 'object' ? x.transportadora : x);
   // família da transportadora (filtro da Separação e transportadoras de cada usuário). A tela tem a mesma regra em grupoTransp.
   const grupoTransp = (t, cli) => { const c = transpCurta(t, cli); if (!c) return 'Sem transportadora'; const g = c.split(' · ')[0].trim();
     return /shopee/i.test(g) ? 'Shopee' : /mercado/i.test(g) ? 'Mercado Livre' : /braspress/i.test(g) ? 'Braspress' : g; };
@@ -1658,9 +1664,30 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (nome && nome.toLowerCase() === cli) return transporteDe({ ...det, transporte: { ...t, contato: null, etiqueta: null } });
     const serv = [...new Set((t.volumes || []).map(v => String(v.servico || '').trim()).filter(x => x && !/^\d+$/.test(x)))].join(', ');
     let r = [nome, serv && serv.toUpperCase() !== nome.toUpperCase() ? serv : ''].filter(Boolean).join(' · ');
-    if (!r) { try { const j = await planilha('lookup', String((det.contato && det.contato.nome) || ''));
-      r = j ? [...new Set((j.linhas || []).map(x => String(x.envio || '').trim()).filter(Boolean))].join(' / ') : ''; } catch (e) { /* planilha fora: fica sem */ } }
+    if (!r) r = await transpDaPlanilha(String((det.contato && det.contato.nome) || ''));
     return r;
+  }
+  // FORMA DE ENVIO da planilha PEDIDOS pelo nome do cliente ('' = não achou ou planilha fora do ar)
+  async function transpDaPlanilha(cliente) {
+    try { const j = await planilha('lookup', String(cliente || ''));
+      return j ? [...new Set((j.linhas || []).map(x => String(x.envio || '').trim()).filter(Boolean))].join(' / ') : ''; } catch (e) { return ''; }
+  }
+  // Pedido sem logística no Bling e ainda sem a linha na planilha quando chegou (ex.: entrega na cidade, Correa & Fabri #11081,
+  // 04/12/2026): a busca automática lê a planilha de novo, até 4 pedidos por rodada e cada um no máximo a cada 20 min.
+  async function completarTranspPlanilha(inicio) {
+    const rs = await q(`select pedido_id, cliente from separacoes where transportadora = '' and conferido_em is null and not saiu_sem_wms and not fora_da_lista
+                         order by criado_em desc limit 30`);
+    if (!rs.length) return 0;
+    const antes = jsonDe(await cfgGet('PLAN_TRANSP')), tent = {}, ag = Date.now(); let n = 0, ok = 0;
+    for (const r of rs) {
+      const ult = Number(antes[r.pedido_id] || 0); tent[r.pedido_id] = ult;
+      if (ag - ult < 20 * 60e3 || n >= 4 || Date.now() - inicio > 20000) continue;
+      n++; tent[r.pedido_id] = ag;
+      const t = await transpDaPlanilha(r.cliente);
+      if (t) { await q("update separacoes set transportadora=$2 where pedido_id=$1 and transportadora = ''", [r.pedido_id, t]); delete tent[r.pedido_id]; ok++; }
+    }
+    await cfgSet('PLAN_TRANSP', JSON.stringify(tent));
+    return ok;
   }
   async function sincronizarPedidos() {
     const sits = JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]');
@@ -1702,6 +1729,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       }
       // item que o WMS não conhece (produto cadastrado no Bling depois da última sincronização): busca só ele, já, e refaz as linhas
       try { if (Date.now() - inicio < 15000) await buscarDesconhecidos(inicio); } catch (e) { /* Bling fora: tenta na próxima */ }
+      try { if (Date.now() - inicio < 18000) await completarTranspPlanilha(inicio); } catch (e) { /* planilha fora: tenta na próxima */ }
       for (const r of await q("select * from separacoes where status <> 'SEPARADO' and not saiu_sem_wms")) await refazerLinhas(r);
       if (!faltam) {
         // voltou para uma situação "a separar": volta para a lista
@@ -2157,7 +2185,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Só estas transportadoras têm etiqueta de envio (Correios, Melhor Envio: Azul e Latam, Shopee, Mercado Livre).
   // As outras (Braspress, Rodonaves…) saem só com a DANFE. Sem transportadora no pedido: tenta a etiqueta como antes.
   const ETIQUETA_TRANSP = /correios|sedex|\bpac\b|mini ?envios?|melhor ?envio|\bazul\b|latam|shopee|mercado ?(livre|envios?)|loggi|\bj\s*&\s*t\b/i; // Loggi e J&T: etiqueta + DANFE
-  const temEtiquetaEnvio = x => !String(x.transportadora || '').trim() || ETIQUETA_TRANSP.test(x.transportadora);
+  // Cidade / Em mãos (05/12/2026): nem etiqueta de envio nem DANFE
+  const temEtiquetaEnvio = x => !ehLocal(x) && (!String(x.transportadora || '').trim() || ETIQUETA_TRANSP.test(x.transportadora));
   // Shopee e Mercado Livre: só a etiqueta de envio (a DANFE simplificada não é impressa)
   const SO_ETIQUETA = /shopee|mercado ?(livre|envios?)/i;
   const semDanfe = x => SO_ETIQUETA.test(String(x.transportadora || ''));
@@ -2295,6 +2324,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         avisos: ['Este pedido já estava conferido: nada foi impresso de novo. Se a etiqueta não saiu, use "Imprimir de novo".'] };
     }
     const p = peds[0], avisos = [];
+    // sem transportadora: a planilha pode já ter a FORMA DE ENVIO (cidade, em mãos) que não tinha quando o pedido chegou
+    for (const x of peds) if (!String(x.transportadora || '').trim()) {
+      const t = await transpDaPlanilha(x.cliente); if (t) { x.transportadora = t; await q("update separacoes set transportadora=$2 where pedido_id=$1", [x.id, t]); }
+    }
     // pedido da máquina de recorte: um dos conferidos juntos ou, fora da lista, achado no Bling pelo cliente. A nota e a etiqueta são sempre as dele
     let maq = peds.find(x => soMaquina(x.vendidos)) || null, maqFora = false;
     if (!maq && !ehMarket(p)) { try { maq = await maquinaDoPedido(p, peds.map(x => x.id)); maqFora = !!maq; } catch (e) { /* Bling fora do ar: segue pelo pedido aberto */ } }
@@ -2320,7 +2353,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (!etiqueta && semEtq.length) avisos.push((maq && varios ? `O pedido da máquina (#${maq.numero}) não tem etiqueta` : peds.length > 1 ? 'Nenhum dos pedidos tem etiqueta' : 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido') + (semEtq.filter(Boolean).length ? ': ' + semEtq.filter(Boolean).join('; ') : '.'));
     if (!etiqueta && !soDanfe) anota(p, 'etiqueta', [...errosEtq, ...semEtq.filter(Boolean)].join(' · ') || 'Nem o Bling nem o Melhor Envio têm etiqueta para este pedido.', { pedidos: comEtq.map(x => x.id), ...(maqFora ? { de: maq } : {}) });
     // DANFE: só a do pedido do envio (o que tem o frete); sem etiqueta nenhuma, a do pedido aberto na conferência
-    let danfe = 0; const pulaDanfe = semDanfe(maq || envio || p);
+    const local = ehLocal(maq || p); // Cidade / Em mãos: nada vai para a impressora
+    let danfe = 0; const pulaDanfe = semDanfe(maq || envio || p) || local;
     if (comDanfe && !pulaDanfe) {
       const x = maq || envio || p;
       try {
@@ -2341,7 +2375,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       situacao: (await cfgGet('SIT_CONFERIDO')) ? '' : 'Não configurado: nenhuma situação escolhida nos Ajustes da Separação (a situação no Bling não mudou)',
       planilha: semPlanilha(p) ? 'Não se aplica: ' + transpMarket(p.transportadora, p.numero_loja) + ' não fica na planilha'
         : maqPlan && soMaquina(p.vendidos) ? '' : !((await cfgGet('PLANILHA_URL')) && (await cfgGet('PLANILHA_TOKEN'))) ? 'Não configurado: a planilha PEDIDOS não está ligada (nada foi marcado)' : '' };
-    return { pedido: p, juntos: peds.slice(1), naoSeAplica, etiqueta, soDanfe, semDanfe: pulaDanfe, transportadora: (maq || p).transportadora || '', origem, danfe: danfe > 0, danfes: danfe, envio: env ? env.numero : '', envioId: env ? env.id : '',
+    return { pedido: p, juntos: peds.slice(1), naoSeAplica, etiqueta, soDanfe, semDanfe: pulaDanfe, local: local ? transpLocalDe((maq || p).transportadora) : '', transportadora: (maq || p).transportadora || '', origem, danfe: danfe > 0, danfes: danfe, envio: env ? env.numero : '', envioId: env ? env.id : '',
       maquina: maq && varios ? { numero: maq.numero, fora: maqFora } : null, bancada, avisos, pendencias: nPend };
   }
   // ---- pendências do Concluir: o que falhou fica no pedido até alguém refazer ou marcar "Resolvido por fora"

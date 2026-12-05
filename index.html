@@ -2026,7 +2026,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '04/12/2026 15:32'.startsWith('__') ? 'em teste (sem build)' : '04/12/2026 15:32';
+const VERSAO_TELA = '05/12/2026 09:23'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 09:23';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -4504,6 +4504,8 @@ function caixaDoPedidoCalc(vendidos) {
 }
 // Transportadora curta: "Azul Cargo Express · e-commerce" -> "Azul · e-commerce"; "CORREIOS E TELEGRAFOS · PAC CONTRATO AG" -> "Correios · PAC".
 // Tira o nome do cliente quando o Bling manda ele no lugar da transportadora (pedidos da Shopee).
+function transpLocalDe(t) { const x = String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return /\bem maos?\b|\bmaos\b/.test(x) ? 'Em mãos' : /\bcidade\b/.test(x) ? 'Cidade' : ''; }
 function transpCurta(t, cliente) {
   const n = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   let ps = String(t || '').split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
@@ -4518,6 +4520,8 @@ function transpCurta(t, cliente) {
     if (/loggi/i.test(rest)) return 'Loggi';
     ps = ['Melhor Envio', ...ps.slice(1)]; }
   const tudo = ps.join(' ');
+  // entrega na cidade / em mãos (05/12/2026): sem logística no Bling, vem da FORMA DE ENVIO da planilha (o servidor tem a mesma regra)
+  const loc = transpLocalDe(tudo); if (loc) return loc;
   const servCorreios = s => /sedex\s*10/i.test(s) ? 'SEDEX 10' : /sedex\s*12/i.test(s) ? 'SEDEX 12' : /sedex/i.test(s) ? 'SEDEX' : /mini\s*envio/i.test(s) ? 'Mini Envios' : /\bpac\b/i.test(s) ? 'PAC' : '';
   // só o serviço dos Correios, sem o nome (ex.: "SEDEX CONTRATO AG", "PAC CONTRATO AG"): também é Correios
   if (/correios/i.test(ps[0]) || ps.every(x => /\b(pac|sedex|mini ?envios?)\b/i.test(x))) { const sv = servCorreios(tudo); return sv ? 'Correios · ' + sv : 'Correios'; }
@@ -5538,8 +5542,8 @@ async function telaConferir() {
     const f = CONF.fim;
     const nums = [P.numero, ...(f.juntos || []).map(x => x.numero)].map(n => '#' + esc(n)).join(' + ');
     // transportadora sem etiqueta de envio (Braspress, Rodonaves…): só a DANFE, e está tudo certo
-    const bom = f.etiqueta || (f.soDanfe && f.danfe), tr = transpCurta(f.transportadora, P.cliente);
-    const saiu = f.etiqueta ? `Etiqueta de envio${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e DANFE simplificada' : f.semDanfe ? `<small class="cf-fim-tr">${esc(tr || 'Shopee e Mercado Livre')}: só a etiqueta, sem DANFE</small>` : ''}`
+    const bom = f.etiqueta || (f.soDanfe && f.danfe) || !!f.local, tr = transpCurta(f.transportadora, P.cliente);
+    const saiu = f.local ? `Nada para imprimir <small class="cf-fim-tr">${esc(f.local === 'Em mãos' ? 'Entrega em mãos' : 'Entrega na cidade')}: sem etiqueta de envio e sem DANFE</small>` : f.etiqueta ? `Etiqueta de envio${f.origem ? ` (${esc(f.origem)})` : ''}${f.danfe ? ' e DANFE simplificada' : f.semDanfe ? `<small class="cf-fim-tr">${esc(tr || 'Shopee e Mercado Livre')}: só a etiqueta, sem DANFE</small>` : ''}`
       : f.danfe ? (f.soDanfe ? `DANFE simplificada${tr ? ` <small class="cf-fim-tr">${esc(tr)} não usa etiqueta de envio</small>` : ''}` : 'Só a DANFE simplificada (a etiqueta não saiu)') : 'Nada foi para a impressora';
     // as quatro coisas que o Concluir faz, cada uma com ✓ ou o que deu errado
     const av = [...(f.avisos || [])], tira = re => { const i = av.findIndex(a => re.test(a)); return i < 0 ? '' : av.splice(i, 1)[0]; };
