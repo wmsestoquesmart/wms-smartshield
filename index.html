@@ -1116,6 +1116,7 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
 .col-h{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 12px;margin-top:4px}.col-h>div{display:flex;flex-direction:column}.col-h>div label{margin:8px 0 4px}.col-h input[type=time]{width:120px}
 .col-sab{display:flex;align-items:center;gap:8px;min-height:48px;margin:0;font-size:var(--fs-sm);color:var(--ink)}.col-sab input{width:22px;height:22px;min-height:0;margin:0;flex:none}
 .col-x{width:44px;height:44px;display:grid;place-items:center;margin-left:auto;background:none;border:0;border-radius:var(--r-md);color:var(--mute);cursor:pointer}.col-x:hover{color:var(--bad);background:var(--bad-bg)}.col-x svg{width:18px;height:18px}
+.col-am{grid-template-columns:repeat(3,minmax(0,1fr))}.col-am .comund span{white-space:nowrap}
 .col-pe{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:8px}.col-pe .btn{width:auto}
 .filtro-transp .chip .n{font-weight:500;opacity:.75}
 .btn.btn-trac{background:var(--acc2);color:var(--acc-text);border:1.5px dashed var(--acc-line);box-shadow:none;display:flex;align-items:center;justify-content:center;gap:8px}.btn.btn-trac svg{width:18px;height:18px}
@@ -2026,7 +2027,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '05/12/2026 09:28'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 09:28';
+const VERSAO_TELA = '05/12/2026 09:36'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 09:36';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -3575,7 +3576,7 @@ function telaConfig() {
         <div class="note" style="margin-top:8px">Para trocar na hora, toque no nome no topo da tela: "Trocar de pessoa".</div></div>` : ''}
       <div id="cardquiosque"></div>
       <div class="card"><h3>Notificações</h3>
-        ${pode('separar') ? `<label class="ucheck" style="margin-top:4px"><input type="checkbox" id="cfcol" ${coletaLigada() ? 'checked' : ''}><span><b>Alarme do horário de coleta</b><small>30 e 10 minutos antes do limite de cada coleta (Braspress: quando abre e 15 minutos antes do limite), se houver pedido dela: toca um alarme diferente dos bipes e mostra uma faixa no topo.${noApp ? ' Com o app fechado ou em segundo plano, chega como notificação com som próprio.' : ''}</small></span></label>
+        ${pode('separar') ? `<label class="ucheck" style="margin-top:4px"><input type="checkbox" id="cfcol" ${coletaLigada() ? 'checked' : ''}><span><b>Alarme do horário de coleta</b><small>Antes do limite de cada coleta (30 e 10 minutos, ou o que o administrador escolher nos Ajustes da Separação; Braspress: quando abre e 15 minutos antes do limite), se houver pedido dela: toca um alarme diferente dos bipes e mostra uma faixa no topo.${noApp ? ' Com o app fechado ou em segundo plano, chega como notificação com som próprio.' : ''}</small></span></label>
         <button class="btn sec" id="cfcolt" type="button" style="margin-top:8px" ${window.AudioContext || window.webkitAudioContext ? '' : 'disabled'}>Ouvir o alarme</button>
         ${noApp ? '<div class="note" id="cfcolapp" style="margin-top:6px"></div>' : ''}
         <div class="note" style="margin-top:8px">Vale só para este aparelho.</div>
@@ -8009,7 +8010,7 @@ async function telaAdmin(aba) {
       const cf = await call('config'); let ss = await call('situacoesVenda');
       const v = { dias: cf.sepDias, diasAnd: cf.sepDiasAndamento, atraso: cf.atrasoHoras || 24, sconf: String(cf.sitConferido || '') };
       // horários de coleta (04/12/2026, decisão 0024): grupos de transportadoras com os horários; cada mudança salva na hora
-      const clone = x => JSON.parse(JSON.stringify(x || [])); let co = clone(cf.coletas);
+      const clone = x => JSON.parse(JSON.stringify(x || [])); let co = clone(cf.coletas), am = (cf.coletaAvisoMin || [30, 10]).slice();
       const blocoCol = () => `<section class="adsec" id="coletas"><h3>Horários de coleta</h3>
             <p class="note">Até que horas o pedido precisa estar conferido para sair na coleta (horário de Brasília). A lista "A separar" segue a ordem da próxima coleta e cada pedido mostra a dele. Marque "Sábado" no horário que vale também no sábado.</p>
             ${co.map((g, gi) => { const jan = g.horarios.some(h => h.abre) || g.fams.some(f => /braspress/i.test(f)); // Braspress: janela "abre às" + limite
@@ -8021,7 +8022,10 @@ async function telaAdmin(aba) {
                   <button type="button" class="col-x" data-chx="${gi}.${hi}" aria-label="Tirar o horário ${esc(h.ate)} de ${esc(g.nome)}">${ic('x')}</button></div>`).join('') || '<p class="note">Sem horário: os pedidos destas transportadoras não têm coleta.</p>'}
                 ${g.horarios.length < 6 ? `<button type="button" class="link" data-cgh="${gi}">${ic('plus')} Horário</button>` : ''}</div>`; }).join('')}
             <div class="col-pe"><button type="button" class="btn sec" id="colnovo">${ic('plus')} Novo grupo</button>${cf.coletasMudou ? '<button type="button" class="link" id="colpadrao">Voltar aos horários de 04/12/2026</button>' : ''}</div>
-            <p class="note">Segunda a sexta valem todos os horários; no sábado, só os marcados; domingo, nenhum. Feriado conta como dia normal. Transportadora fora dos grupos não tem horário: os pedidos dela vêm depois dos que têm coleta no dia.</p></section>`;
+            <p class="note">Segunda a sexta valem todos os horários; no sábado, só os marcados; domingo, nenhum. Feriado conta como dia normal. Transportadora fora dos grupos não tem horário: os pedidos dela vêm depois dos que têm coleta no dia.</p>
+            <div class="sublabel" id="camxl">Alarme antes da coleta</div>
+            <div class="campos2 col-am">${[0, 1, 2].map(i => `<div><label for="cam${i}">${i + 1}º aviso</label><div class="comund"><input id="cam${i}" data-cam="${i}" type="number" inputmode="numeric" min="1" max="180" value="${am[i] ?? ''}" placeholder="${i ? 'sem' : ''}"><span>min</span></div></div>`).join('')}</div>
+            <p class="note">Quantos minutos antes do limite o celular e a tela tocam o alarme (até 3 avisos; deixe vazio para não usar). Só toca se houver pedido daquela coleta ainda sem conferir. A Braspress (com "abre às") avisa na abertura e 15 minutos antes do limite.</p></section>`;
       const guardar = () => { // mantém o que foi digitado quando a tela se redesenha
         const n = id => { const e = $('#' + id); return e && e.value !== '' ? +e.value : null; };
         v.dias = n('sdias') ?? v.dias; v.diasAnd = n('sdiasand') ?? v.diasAnd; v.atraso = n('satraso') ?? v.atraso;
@@ -8115,6 +8119,14 @@ async function telaAdmin(aba) {
           try { const n = await call('salvarConfig', { coletas: co }); cf.coletas = n.coletas; cf.coletasMudou = n.coletasMudou; co = clone(n.coletas); toast(msg, 'ok'); }
           catch (e) { co = clone(cf.coletas); toast(e.message, 'bad'); }
           draw(); const f = foco && document.querySelector(foco); if (f) f.focus(); };
+        // minutos do alarme antes da coleta (05/12/2026): grava na hora; vazio = aviso a menos
+        document.querySelectorAll('[data-cam]').forEach(e => e.onchange = async () => { guardar();
+          const ms = [...document.querySelectorAll('[data-cam]')].map(x => x.value.trim()).filter(Boolean).map(Number);
+          if (!ms.length) { toast('Deixe pelo menos um aviso', 'bad'); draw(); return; }
+          if (ms.some(x => !(x >= 1 && x <= 180))) { toast('Use de 1 a 180 minutos', 'bad'); draw(); return; }
+          try { const n = await call('salvarConfig', { coletaAvisoMin: ms }); am = (n.coletaAvisoMin || ms).slice(); cf.coletaAvisoMin = am; toast(`Alarme ${am.join(' e ')} min antes da coleta: salvo`, 'ok'); }
+          catch (x) { toast(x.message, 'bad'); }
+          draw(); });
         const ix = s => s.split('.').map(Number);
         document.querySelectorAll('[data-cgn]').forEach(e => e.onchange = () => { co[+e.dataset.cgn].nome = e.value.trim() || 'Grupo'; salvarCol(); });
         document.querySelectorAll('[data-cht]').forEach(e => e.onchange = () => { if (!e.value) return toast('Escolha o horário', 'bad'); const [g, h] = ix(e.dataset.cht); co[g].horarios[h].ate = e.value; salvarCol(); });

@@ -2595,6 +2595,14 @@ await t('aviso do horário de coleta: 30 e 10 min antes (Braspress na abertura e
   x = await rodar('2026-12-05T12:59:30Z'); assert.deepEqual(x.m.map(y => y.token.slice(0, 8)).sort(), ['COL-ADMI', 'COL-SEMC']);
   assert.equal(x.m[0].notification.body, 'Faltam 1 min · 1 pedido (1 sem conferir)'); assert.equal(x.m[0].android.ttl, '30s', 'não chega depois do limite');
   assert.ok(JSON.parse(await cfg('COLETA_AVISO')).chaves.includes('2026-12-05|Coleta Zeta|10:00|10'));
+  // minutos do alarme nos Ajustes (05/12/2026): 45 e 15 min antes; vazio/0/repetido/4 avisos recusam; null volta a 30 e 10
+  assert.deepEqual(ok(await api('config', {}, adm.sessao)).coletaAvisoMin, [30, 10]);
+  assert.deepEqual(ok(await api('salvarConfig', { coletaAvisoMin: [15, 45, 15] }, adm.sessao)).coletaAvisoMin, [45, 15], 'sem repetir, do maior para o menor');
+  for (const ruim of [[], [0], [200], [5, 10, 15, 20]]) assert.equal((await api('salvarConfig', { coletaAvisoMin: ruim }, adm.sessao)).ok, false, JSON.stringify(ruim));
+  AG = '2026-12-05T11:00:00Z'; // sábado 8h: Zeta 10:00 vale no sábado
+  assert.deepEqual(ok(await api('coletaHoje', {}, adm.sessao)).marcos.filter(m => m.grupo === 'Coleta Zeta').map(m => m.chave.split('|').pop()), ['45', '15']);
+  assert.deepEqual(ok(await api('salvarConfig', { coletaAvisoMin: null }, adm.sessao)).coletaAvisoMin, [30, 10]);
+  assert.deepEqual(ok(await api('coletaHoje', {}, adm.sessao)).marcos.filter(m => m.grupo === 'Coleta Zeta').map(m => m.chave.split('|').pop()), ['30', '10']);
   // domingo: nenhum marco
   x = await rodar('2026-12-06T12:31:00Z'); assert.equal(x.r.marcos, 0);
   RELOGIO.f = null;

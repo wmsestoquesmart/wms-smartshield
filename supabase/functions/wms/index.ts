@@ -246,6 +246,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       ultimaBuscaPedidos: (await cfgGet('SEP_SYNC')) || '',
       saude: await saudeIntegracoes(),
       coletas: await coletasCfg(), coletasMudou: !!(await cfgGet('COLETA_HORARIOS')), // horários de coleta (Ajustes da Separação)
+      coletaAvisoMin: await coletaAvisoMin(), // quantos minutos antes do limite toca o alarme (05/12/2026)
     });
   }
   async function salvarConfig(d) {
@@ -260,6 +261,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (d.imprimirDanfe !== undefined) await cfgSet('IMPRIMIR_DANFE', d.imprimirDanfe ? '1' : '0');
     // horários de coleta (Ajustes da Separação): null volta ao padrão de 04/12/2026
     if (d.coletas !== undefined) await cfgSet('COLETA_HORARIOS', d.coletas === null ? '' : JSON.stringify(coletasValidas(d.coletas)));
+    // minutos antes do limite em que o alarme da coleta toca (Ajustes da Separação, 05/12/2026); null volta ao padrão 30 e 10
+    if (d.coletaAvisoMin !== undefined) await cfgSet('COLETA_AVISO_MIN', d.coletaAvisoMin === null ? '' : JSON.stringify(avisoMinValidos(d.coletaAvisoMin)));
     if (d.meClientId !== undefined) await cfgSet('ME_CLIENT_ID', String(d.meClientId).trim());
     if (d.meClientSecret) await cfgSet('ME_CLIENT_SECRET', String(d.meClientSecret).trim());
     // token pessoal (Melhor Envio › Integrações › Permissões de acesso › Gerar novo token): não renova, vale até a data que o painel mostrar
@@ -1880,7 +1883,21 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Cada marco vale do seu horário até o limite: o cron (a cada 2 min) manda o marco mais recente de cada grupo que ainda não
   // mandou (se o agendamento parou e perdeu o de 30 min, manda só o de 10). Chaves já mandadas hoje: config COLETA_AVISO.
   const COLETA_ANTES = [30, 10], COLETA_ANTES_JANELA = 15;
-  function marcosColeta(tab, agoraMs) {
+  // Minutos antes do limite (Ajustes da Separação, 05/12/2026): de 1 a 3 avisos, cada um de 1 a 180 min, sem repetir, do maior para o menor.
+  // Vale para todos os grupos, menos os com "abre às" (Braspress), que avisam na abertura e 15 min antes do limite.
+  function avisoMinValidos(v) {
+    if (!Array.isArray(v)) erro('Avisos da coleta inválidos.');
+    const ms = [...new Set(v.map(x => Math.round(Number(x))))];
+    if (!ms.length) erro('Deixe pelo menos um aviso antes da coleta.');
+    if (ms.length > 3) erro('No máximo 3 avisos antes da coleta.');
+    if (ms.some(x => !(x >= 1 && x <= 180))) erro('Cada aviso tem que ser de 1 a 180 minutos antes do limite.');
+    return ms.sort((a, b) => b - a);
+  }
+  async function coletaAvisoMin() {
+    try { const v = JSON.parse((await cfgGet('COLETA_AVISO_MIN')) || 'null'); return Array.isArray(v) ? avisoMinValidos(v) : COLETA_ANTES; }
+    catch (e) { return COLETA_ANTES; } // guardado com defeito: vale o padrão
+  }
+  function marcosColeta(tab, agoraMs, antes = COLETA_ANTES) {
     const hojeBr = Math.floor((agoraMs - OFF_BR) / DIA_MS) * DIA_MS, dia = new Date(hojeBr).toISOString().slice(0, 10), out = [];
     for (const g of tab) {
       const lims = limitesDoDia(g, hojeBr);
@@ -1892,16 +1909,16 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         let desde = i ? lims[i - 1].em : 0;
         for (let k = 1; !desde && k <= 7; k++) { const ant = limitesDoDia(g, hojeBr - k * DIA_MS); if (ant.length) desde = ant[ant.length - 1].em; }
         if (!desde) desde = hojeBr + OFF_BR;
-        const ms = l.abre ? [['abre', l.abre], [String(COLETA_ANTES_JANELA), l.em - COLETA_ANTES_JANELA * 60e3]] : COLETA_ANTES.map(m => [String(m), l.em - m * 60e3]);
+        const ms = l.abre ? [['abre', l.abre], [String(COLETA_ANTES_JANELA), l.em - COLETA_ANTES_JANELA * 60e3]] : antes.map(m => [String(m), l.em - m * 60e3]);
         for (const [tipo, quando] of ms) if (quando < l.em) out.push({ chave: `${dia}|${g.nome}|${hora}|${tipo}`, grupo: g.nome, hora, abre, tipo, quando, em: l.em, desde, dia });
       });
     }
     return out.sort((a, b) => a.quando - b.quando);
   }
   // o marco de agora de cada grupo: o mais recente que já chegou, do limite mais próximo que ainda não passou
-  function marcosAgora(tab, agoraMs) {
+  function marcosAgora(tab, agoraMs, antes) {
     const por = new Map();
-    for (const m of marcosColeta(tab, agoraMs)) {
+    for (const m of marcosColeta(tab, agoraMs, antes)) {
       if (m.quando > agoraMs || m.em <= agoraMs) continue;
       const x = por.get(m.grupo);
       if (!x || m.em < x.em || (m.em === x.em && m.quando > x.quando)) por.set(m.grupo, m);
@@ -1933,7 +1950,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // cron: manda a notificação do marco de agora (uma vez por marco), a quem tem a tela Separação, respeitando as transportadoras
   // de cada pessoa e o "aviso de coleta" de cada celular (Configurações). Sem pedido dessa coleta para a pessoa: não manda.
   async function avisarColetas() {
-    const tab = await coletasCfg(), ag = agora().getTime(), marcos = marcosAgora(tab, ag);
+    const tab = await coletasCfg(), ag = agora().getTime(), marcos = marcosAgora(tab, ag, await coletaAvisoMin());
     if (!marcos.length) return { marcos: 0, avisou: 0 }; // fora dos marcos: nem lê os pedidos
     let feito = jsonDe(await cfgGet('COLETA_AVISO')); if (feito.dia !== marcos[0].dia || !Array.isArray(feito.chaves)) feito = { dia: marcos[0].dia, chaves: [] };
     const novos = marcos.filter(m => !feito.chaves.includes(m.chave));
@@ -1962,12 +1979,12 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // tela (Separação, Bancada, Início…): os marcos de hoje para ela tocar o alarme sozinha (confere a cada minuto, sem perguntar ao
   // servidor) e, com contar: true, o aviso de cada marco de agora com os pedidos que a pessoa vê.
   async function coletaHoje(u, d) {
-    const tab = await coletasCfg(), ag = agora().getTime();
+    const tab = await coletasCfg(), ag = agora().getTime(), antes = await coletaAvisoMin();
     const vejo = new Set(tab.filter(g => !Array.isArray(u.transp) || !u.transp.length || u.transp.some(t => grupoDaColeta(tab, t) === g)).map(g => g.nome));
-    const r = { agora: new Date(ag).toISOString(), marcos: marcosColeta(tab, ag).filter(m => vejo.has(m.grupo) && m.em > ag)
+    const r = { agora: new Date(ag).toISOString(), marcos: marcosColeta(tab, ag, antes).filter(m => vejo.has(m.grupo) && m.em > ag)
       .map(m => ({ chave: m.chave, grupo: m.grupo, hora: m.hora, quando: new Date(m.quando).toISOString(), em: new Date(m.em).toISOString() })) };
     if (d && d.contar) {
-      const ms = marcosAgora(tab, ag).filter(m => vejo.has(m.grupo)), peds = await pedidosDaColeta(tab, ms);
+      const ms = marcosAgora(tab, ag, antes).filter(m => vejo.has(m.grupo)), peds = await pedidosDaColeta(tab, ms);
       r.alertas = ms.map(m => { const ps = peds.get(m.chave).filter(p => veTransp(u, p.transportadora, p.cliente)); if (!ps.length) return null;
         const x = msgColeta(m, ps, ag); return { chave: m.chave, grupo: m.grupo, hora: m.hora, abre: m.abre, tipo: m.tipo, em: new Date(m.em).toISOString(), tag: x.tag, titulo: x.titulo, texto: x.texto, total: x.total, semConferir: x.semConferir }; }).filter(Boolean);
     }
