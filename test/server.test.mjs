@@ -1178,7 +1178,7 @@ await t('entrega na cidade / em mãos (planilha): sem logística no Bling, a pla
   // o 597 só ganhou a linha da planilha depois da busca: o Concluir lê de novo
   B.planilhaEnvio['Em Maos Teste'] = 'EM MÃOS'; await sql`update config set valor='{"597":' || (extract(epoch from now())*1000)::bigint || '}' where chave='PLAN_TRANSP'`;
   await sql`update separacoes set status='SEPARADO', separado_em=now() where pedido_id in ('596','597')`;
-  for (const [id, local] of [['596', 'Cidade'], ['597', 'Em mãos']]) {
+  for (const [id, local] of [['596', 'Cidade'], ['597', 'Cidade']]) {
     const antes = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
     const f = ok(await api('finalizarPedido', { pedidoId: id, bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
     assert.equal(f.local, local); assert.equal(f.etiqueta, false); assert.equal(f.danfe, false);

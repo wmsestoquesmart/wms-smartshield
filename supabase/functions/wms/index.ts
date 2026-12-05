@@ -1549,7 +1549,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   }
   // "Cidade" / "Em mãos" (a tela tem a mesma regra): não tem etiqueta de envio, DANFE nem horário de coleta
   function transpLocalDe(t) { const x = String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    return /\bem maos?\b|\bmaos\b/.test(x) ? 'Em mãos' : /\bcidade\b/.test(x) ? 'Cidade' : ''; }
+    return /\bem maos?\b|\bmaos\b/.test(x) ? 'Cidade' : /\bcidade\b/.test(x) ? 'Cidade' : ''; }
   const ehLocal = x => !!transpLocalDe(x && typeof x === 'object' ? x.transportadora : x);
   // família da transportadora (filtro da Separação e transportadoras de cada usuário). A tela tem a mesma regra em grupoTransp.
   const grupoTransp = (t, cli) => { const c = transpCurta(t, cli); if (!c) return 'Sem transportadora'; const g = c.split(' · ')[0].trim();

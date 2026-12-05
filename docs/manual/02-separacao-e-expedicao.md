@@ -165,7 +165,7 @@ No celular o bloco começa fechado, com o número de pendências no cabeçalho. 
 
 O que é regra não vira pendência: Braspress, Rodonaves e outras sem etiqueta de envio (sai só a DANFE), e Shopee e Mercado Livre sem DANFE (sai só a etiqueta).
 
-**Entrega na cidade e em mãos** (05/12/2026): pedido sem logística no Bling pega a forma de envio da coluna FORMA DE ENVIO da planilha PEDIDOS. Quando ela diz "cidade" ou "em mãos", o pedido aparece como **Cidade** ou **Em mãos** (no cartão e no filtro de transportadora), sem horário de coleta nem alarme. No Concluir, nada vai para a impressora (nem etiqueta de envio nem DANFE) e isso não vira pendência; a planilha continua sendo marcada como PEDIDO PRONTO. Se a linha da planilha ainda não existia quando o pedido chegou (ex.: Correa & Fabri #11081), a busca automática lê a planilha de novo a cada 20 minutos, e o Concluir também lê na hora.
+**Entrega na cidade e em mãos** (05/12/2026): pedido sem logística no Bling pega a forma de envio da coluna FORMA DE ENVIO da planilha PEDIDOS. Quando ela diz "cidade" ou "em mãos", o pedido aparece sempre como **Cidade** (também o "em mãos"; no cartão e no filtro de transportadora), sem horário de coleta nem alarme. No Concluir, nada vai para a impressora (nem etiqueta de envio nem DANFE) e isso não vira pendência; a planilha continua sendo marcada como PEDIDO PRONTO. Se a linha da planilha ainda não existia quando o pedido chegou (ex.: Correa & Fabri #11081), a busca automática lê a planilha de novo a cada 20 minutos, e o Concluir também lê na hora.
 
 ## Aviso da bancada parada
 
