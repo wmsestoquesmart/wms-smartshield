@@ -62,6 +62,7 @@ async def main():
         await expect(pg.locator('[data-cht="1.0"]')).to_have_value('09:45'); await pg.wait_for_timeout(400); await shot(pg, '04c_horarios_coleta')
         await pg.click('#colpadrao'); await pg.click('#csim'); await expect(pg.locator('#toast')).to_contain_text('de volta'); await expect(pg.locator('[data-cht="1.0"]')).to_have_value('10:00')
         # minutos do alarme antes da coleta (05/12/2026): 45 no 1º aviso salva; vazio no 2º e 3º = um aviso só; volta a 30 e 10
+        await pg.click('[data-t=avisos]'); await expect(pg.locator('#alarmecol')).to_be_visible(); await expect(pg.locator('#satraso')).to_be_visible(); await expect(pg.locator('#coletas')).to_have_count(0)
         await expect(pg.locator('#cam0')).to_have_value('30'); await expect(pg.locator('#cam1')).to_have_value('10')
         await pg.fill('#cam0', '45'); await pg.locator('#cam0').dispatch_event('change'); await expect(pg.locator('#toast')).to_contain_text('Alarme 45 e 10 min')
         await pg.wait_for_timeout(300); await shot(pg, '04d_alarme_coleta_minutos')

@@ -2027,7 +2027,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '05/12/2026 09:49'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 09:49';
+const VERSAO_TELA = '05/12/2026 09:50'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 09:50';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -2507,7 +2507,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) conf
 
 // Configurações distribuídas: cada função tem a engrenagem dela (Administração fica só com o geral: Integrações e Usuários)
 const GRUPOS_CFG = {
-  separar: { titulo: 'Ajustes da Separação', abas: ['sep', 'brindes'] },
+  separar: { titulo: 'Ajustes da Separação', abas: ['sep', 'brindes', 'avisos'] },
   contagem: { titulo: 'Ajustes da Contagem', abas: ['regras'] },
   produtos: { titulo: 'Ajustes dos Produtos', abas: ['prods', 'medidas'] },
   ritmo: { titulo: 'Ajustes do Comprar', abas: ['compra'] },
@@ -7947,7 +7947,7 @@ async function telaAdmin(aba) {
   // Administração: só o geral (Integrações e Usuários). As outras abas abrem pela engrenagem da tela de cada função.
   const grupo = S.tela === 'ajustes' ? GRUPOS_CFG[S.cfgGrupo] : null;
   if (S.tela === 'ajustes' && !grupo) return ir('home', false);
-  const nomes = { bling: 'Integrações', users: 'Usuários', prods: 'Produtos no WMS', brindes: 'Brindes', sep: 'Pedidos e bancada', medidas: 'Medidas', regras: 'Contagem', compra: 'Prazos da compra', ends: 'Criar e liberar' };
+  const nomes = { bling: 'Integrações', users: 'Usuários', prods: 'Produtos no WMS', brindes: 'Brindes', avisos: 'Avisos', sep: 'Pedidos e bancada', medidas: 'Medidas', regras: 'Contagem', compra: 'Prazos da compra', ends: 'Criar e liberar' };
   const abas = Object.fromEntries((grupo ? grupo.abas : ['bling', 'users']).map(k => [k, nomes[k]]));
   if (aba === 'ext') aba = 'bling'; // aba antiga guardada no aparelho (a extensão do Checkout foi aposentada em 03/12/2026)
   if (!abas[aba]) aba = grupo ? (abas[S.cfgAba] ? S.cfgAba : grupo.abas[0]) : (abas[store.get('wms_admin_aba')] ? store.get('wms_admin_aba') : 'bling');
@@ -8014,7 +8014,7 @@ async function telaAdmin(aba) {
       if (cria) $('#gok').onclick = () => acao($('#gok'), async () => { const r = await call('gerarEnderecos', { rua: $('#gr').value, profundidades: $('#gp').value, niveis: $('#gn').value, lados: lados() });
         toast(r.criados ? `${r.criados} endereços criados` : 'Esses endereços já existiam', 'ok'); E.lista = null; ENDS_ROTA = null; telaAdmin('ends'); });
     } else
-    if (aba === 'sep') {
+    if (aba === 'sep' || aba === 'avisos') { // Pedidos e bancada + Avisos (aba própria desde 05/12/2026): mesma configuração, cada aba mostra a sua parte
       // Três blocos com divisória: quais pedidos entram, conferência na bancada e avisos.
       // O que se configura uma vez (planilha, Firebase) mostra só a situação e fica recolhido em "Trocar…".
       const cf = await call('config'); let ss = await call('situacoesVenda');
@@ -8033,9 +8033,32 @@ async function telaAdmin(aba) {
                 ${g.horarios.length < 6 ? `<button type="button" class="link" data-cgh="${gi}">${ic('plus')} Horário</button>` : ''}</div>`; }).join('')}
             <div class="col-pe"><button type="button" class="btn sec" id="colnovo">${ic('plus')} Novo grupo</button>${cf.coletasMudou ? '<button type="button" class="link" id="colpadrao">Voltar aos horários de 04/12/2026</button>' : ''}</div>
             <p class="note">Segunda a sexta valem todos os horários; no sábado, só os marcados; domingo, nenhum. Feriado conta como dia normal. Transportadora fora dos grupos não tem horário: os pedidos dela vêm depois dos que têm coleta no dia.</p>
-            <div class="sublabel" id="camxl">Alarme antes da coleta</div>
+</section>`;
+      const blocoAlarme = () => `<section class="adsec" id="alarmecol"><h3>Alarme antes da coleta</h3>
             <div class="campos2 col-am">${[0, 1, 2].map(i => `<div><label for="cam${i}">${i + 1}º aviso</label><div class="comund"><input id="cam${i}" data-cam="${i}" type="number" inputmode="numeric" min="1" max="180" value="${am[i] ?? ''}" placeholder="${i ? 'sem' : ''}"><span>min</span></div></div>`).join('')}</div>
             <p class="note">Quantos minutos antes do limite o celular e a tela tocam o alarme (até 3 avisos; deixe vazio para não usar). Só toca se houver pedido daquela coleta ainda sem conferir. A Braspress (com "abre às") avisa na abertura e 15 minutos antes do limite.</p></section>`;
+      const blocoAvisos = () => `<section class="adsec"><h3>Notificação no celular e atraso</h3>
+            ${(() => { const b = (cf.saude && cf.saude.busca) || { estado: 'ok' }, ult = cf.ultimaBuscaPedidos ? 'Última busca: ' + fdata(cf.ultimaBuscaPedidos) + '.' : 'Ainda não buscou.';
+              // verde só se a busca está rodando de verdade (servidor: saudeIntegracoes)
+              const [cls, icn, tit, sub] = b.estado === 'ok' ? ['ok', 'check', 'Busca automática no Bling a cada 2 minutos', ult]
+                : b.estado === 'parada' ? ['err', 'alerta', 'Busca automática parada', `O agendamento não chama o WMS desde ${fdata(b.desde)}. ${ult} O projeto do Supabase pode ter sido pausado.`]
+                : b.estado === 'falha' ? ['err', 'alerta', 'Busca automática falhando', `Falha desde ${fdata(b.desde)}${b.msg ? ': ' + esc(b.msg) : ''}. ${ult}`]
+                : b.estado === 'nunca' ? ['pend', 'ponto', 'Busca automática ainda não rodou', ult]
+                : ['pend', 'ponto', 'Busca automática desligada', esc(b.motivo || '')];
+              return `<div class="estado ${cls}"><span class="et">${ic(icn)} ${tit}</span><small>${sub} Pedido novo vira notificação nos celulares com o app.</small></div>`; })()}
+            <div class="estado ${cf.fcmProjeto ? 'ok' : 'pend'}"><span class="et">${cf.fcmProjeto ? `${ic('check')} Notificação no celular ligada` : ic('ponto') + ' Notificação no celular desligada'}</span><small>${cf.fcmProjeto ? `${cf.celulares} celular${cf.celulares === 1 ? '' : 'es'} com o app registrado${cf.celulares === 1 ? '' : 's'} · Firebase ${esc(cf.fcmProjeto)}` : 'Configure o Firebase abaixo.'}</small></div>
+            ${cf.fcmProjeto ? '<button class="btn sec" id="fcmteste">Mandar notificação de teste</button>' : ''}
+            <details class="troca"${cf.fcmProjeto && !v.fcmconta ? '' : ' open'}><summary>${cf.fcmProjeto ? 'Trocar a conta do Firebase' : 'Configurar o Firebase'}</summary>
+              <label for="fcmconta">Conta de serviço (conteúdo do arquivo .json)</label>
+              <textarea id="fcmconta" rows="3" autocomplete="off" spellcheck="false" placeholder='{ "type": "service_account", ... }'>${esc(v.fcmconta || '')}</textarea>
+              <p class="note">No Firebase: engrenagem › Configurações do projeto › Contas de serviço › Gerar nova chave privada. Abra o arquivo, copie tudo e cole aqui.</p>
+              <button class="btn sec" id="fcmsalva">Salvar conta de serviço</button>
+              ${cf.fcmProjeto ? '<button class="link perigo" id="fcmdesl">Desligar a notificação no celular</button>' : ''}</details>
+            <div class="adsep"></div>
+            <label for="satraso">Avisar pedido atrasado depois de</label>
+            <div class="comund" style="max-width:220px"><input id="satraso" type="number" inputmode="numeric" min="1" max="240" value="${v.atraso}"><span>horas de expediente</span></div>
+            <p class="note">Conta de quando o pedido entrou na separação (chegou numa das situações marcadas no Bling), não da data da venda, e só no horário de expediente: segunda a sexta das 8h às 19h e sábado das 8h às 13h (domingo não conta). O atrasado aparece numa faixa vermelha no topo da Separação.</p>
+            </section>`;
       const guardar = () => { // mantém o que foi digitado quando a tela se redesenha
         const n = id => { const e = $('#' + id); return e && e.value !== '' ? +e.value : null; };
         v.dias = n('sdias') ?? v.dias; v.diasAnd = n('sdiasand') ?? v.diasAnd; v.atraso = n('satraso') ?? v.atraso;
@@ -8049,7 +8072,7 @@ async function telaAdmin(aba) {
       const ponto = c => c ? `<span class="sitcor" style="background:${esc(c)}" aria-hidden="true"></span>` : '';
       const draw = () => {
         const esc_ = ss.filter(x => x.escolhida), sitConf = ss.find(x => String(x.id) === String(cf.sitConferido));
-        box().innerHTML = `<section class="adsec"><h3>Pedidos que entram na separação</h3>
+        box().innerHTML = aba === 'avisos' ? `${blocoAlarme()}${blocoAvisos()}` : `<section class="adsec"><h3>Pedidos que entram na separação</h3>
             <p class="note">O WMS puxa do Bling os pedidos nestas situações. Se o pedido sai delas sem ser separado (cancelado, por exemplo), sai da lista.</p>
             ${esc_.length ? `<div class="sitsel">${esc_.map(x => `<span class="sitpill">${ponto(x.cor)}${esc(x.nome)}</span>`).join('')}</div>`
               : `<div class="uaviso">${ic('alerta')}<span>Nenhuma situação escolhida: nenhum pedido entra na separação.</span></div>`}
@@ -8079,29 +8102,6 @@ async function telaAdmin(aba) {
               <label for="pmtok">Token${cf.temPlanilhaMaqToken ? ' (já salvo: preencha só para trocar)' : ''}</label><input id="pmtok" type="password" autocomplete="off" value="${esc(v.pmtok || '')}">
               <button class="btn sec" data-psalva>Salvar planilha das máquinas</button></details>
             <p class="note">Precisa dos escopos "Pedidos de Venda" (com alteração de situação), "Logísticas" e "Notas Fiscais" no app do Bling.</p>
-            </section>
-
-          <section class="adsec"><h3>Avisos</h3>
-            ${(() => { const b = (cf.saude && cf.saude.busca) || { estado: 'ok' }, ult = cf.ultimaBuscaPedidos ? 'Última busca: ' + fdata(cf.ultimaBuscaPedidos) + '.' : 'Ainda não buscou.';
-              // verde só se a busca está rodando de verdade (servidor: saudeIntegracoes)
-              const [cls, icn, tit, sub] = b.estado === 'ok' ? ['ok', 'check', 'Busca automática no Bling a cada 2 minutos', ult]
-                : b.estado === 'parada' ? ['err', 'alerta', 'Busca automática parada', `O agendamento não chama o WMS desde ${fdata(b.desde)}. ${ult} O projeto do Supabase pode ter sido pausado.`]
-                : b.estado === 'falha' ? ['err', 'alerta', 'Busca automática falhando', `Falha desde ${fdata(b.desde)}${b.msg ? ': ' + esc(b.msg) : ''}. ${ult}`]
-                : b.estado === 'nunca' ? ['pend', 'ponto', 'Busca automática ainda não rodou', ult]
-                : ['pend', 'ponto', 'Busca automática desligada', esc(b.motivo || '')];
-              return `<div class="estado ${cls}"><span class="et">${ic(icn)} ${tit}</span><small>${sub} Pedido novo vira notificação nos celulares com o app.</small></div>`; })()}
-            <div class="estado ${cf.fcmProjeto ? 'ok' : 'pend'}"><span class="et">${cf.fcmProjeto ? `${ic('check')} Notificação no celular ligada` : ic('ponto') + ' Notificação no celular desligada'}</span><small>${cf.fcmProjeto ? `${cf.celulares} celular${cf.celulares === 1 ? '' : 'es'} com o app registrado${cf.celulares === 1 ? '' : 's'} · Firebase ${esc(cf.fcmProjeto)}` : 'Configure o Firebase abaixo.'}</small></div>
-            ${cf.fcmProjeto ? '<button class="btn sec" id="fcmteste">Mandar notificação de teste</button>' : ''}
-            <details class="troca"${cf.fcmProjeto && !v.fcmconta ? '' : ' open'}><summary>${cf.fcmProjeto ? 'Trocar a conta do Firebase' : 'Configurar o Firebase'}</summary>
-              <label for="fcmconta">Conta de serviço (conteúdo do arquivo .json)</label>
-              <textarea id="fcmconta" rows="3" autocomplete="off" spellcheck="false" placeholder='{ "type": "service_account", ... }'>${esc(v.fcmconta || '')}</textarea>
-              <p class="note">No Firebase: engrenagem › Configurações do projeto › Contas de serviço › Gerar nova chave privada. Abra o arquivo, copie tudo e cole aqui.</p>
-              <button class="btn sec" id="fcmsalva">Salvar conta de serviço</button>
-              ${cf.fcmProjeto ? '<button class="link perigo" id="fcmdesl">Desligar a notificação no celular</button>' : ''}</details>
-            <div class="adsep"></div>
-            <label for="satraso">Avisar pedido atrasado depois de</label>
-            <div class="comund" style="max-width:220px"><input id="satraso" type="number" inputmode="numeric" min="1" max="240" value="${v.atraso}"><span>horas de expediente</span></div>
-            <p class="note">Conta de quando o pedido entrou na separação (chegou numa das situações marcadas no Bling), não da data da venda, e só no horário de expediente: segunda a sexta das 8h às 19h e sábado das 8h às 13h (domingo não conta). O atrasado aparece numa faixa vermelha no topo da Separação.</p>
             </section>`;
         const salvarSits = async msg => {
           guardar();
@@ -8109,17 +8109,17 @@ async function telaAdmin(aba) {
             cf.atrasoHoras = v.atraso; toast(msg, 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
         };
         // cada escolha grava na hora (antes eram três "Salvar" e a situação escolhida só valia depois de outro botão)
-        ['sdias', 'sdiasand', 'satraso'].forEach(id => { const e = $('#' + id); e.onchange = () => { if (!(+e.value >= 1)) return toast('Use um número a partir de 1', 'bad'); salvarSits('Salvo'); }; });
-        $('#sitesc').onclick = () => escolherSituacoes();
-        $('#sconfb').onclick = () => escolherConferido();
-        $('#cdanfe').onchange = async () => { const ck = $('#cdanfe').checked; guardar();
+        ['sdias', 'sdiasand', 'satraso'].forEach(id => { const e = $('#' + id); if (e) e.onchange = () => { if (!(+e.value >= 1)) return toast('Use um número a partir de 1', 'bad'); salvarSits('Salvo'); }; });
+        { const e = $('#sitesc'); if (e) e.onclick = () => escolherSituacoes(); }
+        { const e = $('#sconfb'); if (e) e.onclick = () => escolherConferido(); }
+        if ($('#cdanfe')) $('#cdanfe').onchange = async () => { const ck = $('#cdanfe').checked; guardar();
           try { const n = await call('salvarConfig', { imprimirDanfe: ck }); cf.imprimirDanfe = n.imprimirDanfe; delete v.cdanfe; toast(ck ? 'DANFE ligada: salvo' : 'DANFE desligada: salvo', 'ok'); draw(); }
           catch (e) { delete v.cdanfe; toast(e.message, 'bad'); draw(); } };
         // planilhas: levam token, então têm o botão delas (dentro de "Ligar/Trocar a planilha")
         document.querySelectorAll('[data-psalva]').forEach(bt => bt.onclick = async () => { guardar(); try { const n = await call('salvarConfig', { planilhaUrl: $('#purl').value, planilhaToken: $('#ptok').value, planilhaMaqUrl: $('#pmurl').value, planilhaMaqToken: $('#pmtok').value });
           Object.assign(cf, { planilhaUrl: n.planilhaUrl, temPlanilhaToken: n.temPlanilhaToken, planilhaMaqUrl: n.planilhaMaqUrl, temPlanilhaMaqToken: n.temPlanilhaMaqToken });
           ['purl', 'ptok', 'pmurl', 'pmtok'].forEach(k => delete v[k]); toast('Planilha salva', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } });
-        $('#fcmsalva').onclick = async () => { const t = $('#fcmconta').value.trim(); if (!t) return toast('Cole o conteúdo do arquivo .json', 'bad');
+        if ($('#fcmsalva')) $('#fcmsalva').onclick = async () => { const t = $('#fcmconta').value.trim(); if (!t) return toast('Cole o conteúdo do arquivo .json', 'bad');
           guardar(); try { Object.assign(cf, await call('salvarConfig', { fcmConta: t })); delete v.fcmconta; toast('Firebase ligado', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); } };
         const ft = $('#fcmteste'); if (ft) ft.onclick = async () => { ft.disabled = true; try { const r = await call('testarNotificacao'); toast(`Notificação mandada para ${r.enviados} celular${r.enviados === 1 ? '' : 'es'}`, 'ok'); } catch (e) { toast(e.message, 'bad'); } ft.disabled = false; };
         const fd = $('#fcmdesl'); if (fd) fd.onclick = async () => { if (!(await confirmar({ titulo: 'Desligar a notificação no celular?', ok: 'Desligar', perigo: true, corpo: '<p class="note" style="margin:0">Os pedidos continuam sendo buscados, mas os celulares param de receber o aviso de pedido novo.</p>' }))) return;
@@ -8148,7 +8148,7 @@ async function telaAdmin(aba) {
         document.querySelectorAll('[data-cgx]').forEach(e => e.onclick = async () => { const g = co[+e.dataset.cgx];
           if (!(await confirmar({ titulo: `Tirar o grupo ${esc(g.nome)}?`, ok: 'Tirar', perigo: true, corpo: `<p class="note" style="margin:0">${g.fams.length ? esc(g.fams.join(', ')) + ' fica' + (g.fams.length > 1 ? 'm' : '') : 'Fica'} sem horário de coleta.</p>` }))) return;
           co.splice(+e.dataset.cgx, 1); salvarCol('Grupo tirado'); });
-        $('#colnovo').onclick = () => { let n = 1; const nomes = new Set(co.map(g => String(g.nome || '').trim().toLowerCase())); while (nomes.has(n > 1 ? `novo grupo ${n}` : 'novo grupo')) n++; // nome único: o aviso é guardado pelo nome
+        if ($('#colnovo')) $('#colnovo').onclick = () => { let n = 1; const nomes = new Set(co.map(g => String(g.nome || '').trim().toLowerCase())); while (nomes.has(n > 1 ? `novo grupo ${n}` : 'novo grupo')) n++; // nome único: o aviso é guardado pelo nome
           co.push({ nome: n > 1 ? `Novo grupo ${n}` : 'Novo grupo', fams: [], horarios: [{ ate: '12:00', sab: false }] }); salvarCol('Grupo novo salvo: escolha as transportadoras e a hora', `[data-cgf="${co.length - 1}"]`); };
         const cp = $('#colpadrao'); if (cp) cp.onclick = async () => {
           if (!(await confirmar({ titulo: 'Voltar aos horários de 04/12/2026?', ok: 'Voltar', corpo: '<p class="note" style="margin:0">Shopee, Mercado Livre, J&amp;T e Loggi 11:00; Correios 10:00 e 14:30; Melhor Envio 10:30 e 16:00; Braspress 13:30 às 14:15; Rodonaves 14:30.</p>' }))) return;
