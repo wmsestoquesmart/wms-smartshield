@@ -171,8 +171,10 @@
   // boxes: [{id, dims:[mm,mm,mm]}]
   // Regra Smart Shield: o pedido inteiro vai numa caixa só. Escolhe a menor (em volume) onde tudo cabe.
   function chooseBox(items, boxes, folga = 0) {
+    // ordem de preferência: `ordem` da caixa (menor primeiro); sem ela, o menor volume. A 44 é baixa (60 mm) e por volume vinha antes
+    // da 22: fica depois dela, para a película de celular ir na 22 e a 44 sobrar para o tablet (07/12/2026).
     const byVol = boxes.slice().sort((a, b) =>
-      a.dims[0]*a.dims[1]*a.dims[2] - b.dims[0]*b.dims[1]*b.dims[2]);
+      (a.ordem ?? a.dims[0]*a.dims[1]*a.dims[2]) - (b.ordem ?? b.dims[0]*b.dims[1]*b.dims[2]));
     for (const b of byVol) {
       const C = boxDims(b, folga);
       const r = packHard(items, C, 40);

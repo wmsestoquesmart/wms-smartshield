@@ -2032,7 +2032,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '07/12/2026 10:46'.startsWith('__') ? 'em teste (sem build)' : '07/12/2026 10:46';
+const VERSAO_TELA = '07/12/2026 14:45'.startsWith('__') ? 'em teste (sem build)' : '07/12/2026 14:45';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -4434,8 +4434,10 @@ function imprimirEtiquetas(enderecos, so, porPos) {
   // boxes: [{id, dims:[mm,mm,mm]}]
   // Regra Smart Shield: o pedido inteiro vai numa caixa só. Escolhe a menor (em volume) onde tudo cabe.
   function chooseBox(items, boxes, folga = 0) {
+    // ordem de preferência: `ordem` da caixa (menor primeiro); sem ela, o menor volume. A 44 é baixa (60 mm) e por volume vinha antes
+    // da 22: fica depois dela, para a película de celular ir na 22 e a 44 sobrar para o tablet (07/12/2026).
     const byVol = boxes.slice().sort((a, b) =>
-      a.dims[0]*a.dims[1]*a.dims[2] - b.dims[0]*b.dims[1]*b.dims[2]);
+      (a.ordem ?? a.dims[0]*a.dims[1]*a.dims[2]) - (b.ordem ?? b.dims[0]*b.dims[1]*b.dims[2]));
     for (const b of byVol) {
       const C = boxDims(b, folga);
       const r = packHard(items, C, 40);
@@ -4485,7 +4487,8 @@ let MEDIDAS = []; try { MEDIDAS = JSON.parse(store.get('wms_medidas') || '[]'); 
 const catalogoMedidas = () => { const m = new Map(CATALOGO.map(c => [String(c.sku).replace(/\s+/g, '').toUpperCase(), c]));
   for (const x of MEDIDAS) m.set(x.sku, { sku: x.sku, name: x.nome || x.sku, dims: [x.c, x.l, x.a], weight: x.peso || 0, wms: true }); return m; };
 async function carregarMedidas() { try { const r = await call('medidas'); MEDIDAS = r.cadastradas; CXMEMO.clear(); store.set('wms_medidas', JSON.stringify(MEDIDAS)); return r; } catch (e) { return null; } } // filme avulso -> { kit: caixa de película, per: filmes por caixa } (tabela da extensão)
-const CAIXAS = [{ id: '11', dims: [205, 150, 70] }, { id: '22', dims: [260, 190, 90] }, { id: '33', dims: [355, 150, 190] }, { id: '44', dims: [335, 210, 60] }, { id: '55', dims: [372, 262, 255] }];
+// ordem = preferência na hora de escolher (07/12/2026): 11, 22, 44, 33, 55. A 44 só entra se não couber na 22 (fica para o tablet)
+const CAIXAS = [{ id: '11', dims: [205, 150, 70], ordem: 1 }, { id: '22', dims: [260, 190, 90], ordem: 2 }, { id: '33', dims: [355, 150, 190], ordem: 4 }, { id: '44', dims: [335, 210, 60], ordem: 3 }, { id: '55', dims: [372, 262, 255], ordem: 5 }];
 const CXMEMO = new Map();
 function caixaDoPedido(vendidos) {
   if (!window.Packer || !vendidos || !vendidos.length) return null;

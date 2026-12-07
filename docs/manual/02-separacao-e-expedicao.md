@@ -99,6 +99,7 @@ O botão da câmera no campo de bipe abre a câmera, e ela **fica aberta de um i
 
 O botão **Caixa X · 3D** aparece em cada pedido na lista da Separação, no lote, no topo do Separar pedido e na conferência na bancada. Ele abre a montagem da caixa em 3D, com a mesma regra de caixas que a extensão do Checkout usava:
 
+- **ordem de preferência das caixas** (07/12/2026): 11, 22, 44, 33, 55. Vai na primeira em que tudo cabe. A 44 é baixa e larga (60 mm de altura) e antes vinha antes da 22 só por ter menos volume; agora só é usada se não couber na 22, o que deixa a 44 para o tablet. No catálogo atual isso trocou 20 de 87 combinações, todas da 44 para a 22 (película de celular), e nenhuma de tablet;
 - a caixa escolhida, com as medidas, e cada produto numa cor (a legenda embaixo diz qual é qual e quantos);
 - dá para girar com o dedo e aproximar com dois dedos;
 - **Montar** mostra item por item, com a frase de onde colocar ("deitada, no fundo da caixa, no canto de trás à esquerda"); a barrinha volta ou avança os passos;

@@ -2,11 +2,11 @@ import DEFAULT_CATALOG from './catalog.json';
 
 // Medidas internas em mm, na ordem [comprimento, largura, altura]. Altura = eixo vertical.
 export const DEFAULT_BOXES = [
-  { id: '11', dims: [205, 150, 70] },
-  { id: '22', dims: [260, 190, 90] },
-  { id: '33', dims: [355, 150, 190] },
-  { id: '44', dims: [335, 210, 60] },
-  { id: '55', dims: [372, 262, 255] },
+  { id: '11', dims: [205, 150, 70], ordem: 1 },
+  { id: '22', dims: [260, 190, 90], ordem: 2 },
+  { id: '33', dims: [355, 150, 190], ordem: 4 },
+  { id: '44', dims: [335, 210, 60], ordem: 3 },
+  { id: '55', dims: [372, 262, 255], ordem: 5 },
 ];
 
 export { DEFAULT_CATALOG };
