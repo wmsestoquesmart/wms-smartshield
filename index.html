@@ -1066,7 +1066,7 @@ header{border-bottom-color:color-mix(in srgb,var(--ink) 8%,transparent)}
 /* máquina de recorte + películas do mesmo cliente: uma caixa só (05/12/2026) */
 .pc-grupo{display:flex;flex-direction:column;gap:10px;padding:12px;border:2px solid var(--acc);border-radius:var(--r-lg);background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .pcg-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--acc);font-weight:700}.pcg-cab svg{width:18px;height:18px;flex:none}.pcg-cab small{color:var(--muted);font-weight:500;font-size:var(--fs-sm)}
-.pc-grupo .pc{margin:0}.pc-grupo .pc .pc-bt{background:var(--card2);color:var(--ink);border:1px solid var(--line2)}.pcg-cab small{flex-basis:100%}.pc-papel{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:var(--fs-sm);font-weight:600;color:var(--acc)}.pc-papel svg{width:15px;height:15px;flex:none}
+.cf-maql{margin:0 auto;display:flex;gap:6px;align-items:center}.cf-maqd .scan{margin:10px 0 8px}.cf-maq .chip{margin-left:auto;flex:none;align-self:flex-start}.pc-grupo .pc{margin:0}.pc-grupo .pc .pc-bt{background:var(--card2);color:var(--ink);border:1px solid var(--line2)}.pcg-cab small{flex-basis:100%}.pc-papel{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:var(--fs-sm);font-weight:600;color:var(--acc)}.pc-papel svg{width:15px;height:15px;flex:none}
 body.com-lateral .sep-largo .pc-lista>.pc-grupo{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));align-items:stretch}body.com-lateral .sep-largo .pc-grupo>.pcg-cab,body.com-lateral .sep-largo .pc-grupo>.pcg-bt{grid-column:1/-1}
 .pc{--faixa:var(--line2);position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 16px 16px 18px;overflow:hidden;cursor:pointer;transition:border-color .15s ease,transform .12s ease}
 .pc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--faixa)}
@@ -2032,7 +2032,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '05/12/2026 11:49'.startsWith('__') ? 'em teste (sem build)' : '05/12/2026 11:49';
+const VERSAO_TELA = '07/12/2026 10:46'.startsWith('__') ? 'em teste (sem build)' : '07/12/2026 10:46';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -5553,7 +5553,7 @@ function acompanharImpressao(f, pedidoId, rod) {
 function olharNotas(ids) { (async () => { for (const id of ids.slice(0, 40)) { try { await call('notaDoPedido', { pedidoId: id }); } catch (e) { /* a conferência olha de novo */ } } })(); }
 async function telaConferir() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
-  if (CONF.id !== P.id) { Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null, mao: null, maoTxt: null, nota: null, autoJunto: false });
+  if (CONF.id !== P.id) { Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null, mao: null, maoTxt: null, nota: null, autoJunto: false, maqDig: null, maqAberto: false });
     // recarregou a página no meio da conferência deste pedido: os bipes já feitos voltam (guardados no aparelho, por 12 h)
     try { const g = JSON.parse(store.get('wms_conf') || 'null'); if (g && g.id === P.id && g.u === S.usuario.id && !P.conferidoEm && Date.now() - (g.t || 0) < 12 * 3600e3 && g.lidos) { CONF.lidos = g.lidos; CONF.brindeOk = !!g.brindeOk; } } catch (e) { /* sem nada guardado */ } }
   // nota do pedido: só avisa (não impede o Concluir). Sem nota ou ainda não autorizada aparece no topo, antes do 1º bipe
@@ -5682,6 +5682,7 @@ async function telaConferir() {
           <span class="cf-cnt"><b>${fmtCx(n)}</b><small>de ${fmtCx(v.qtd)}${v.qtd % 1 ? ' cx' : ''}</small></span></div>`; }).join('')}</div>
       ${tudo ? '' : '<div class="note cf-dica">A caixa de película aceita o código do filme. Produto sem código de barras: toque na bolinha dele.</div>'}</section>
     ${br.maquina ? `<div class="atencao cf-maq">${ic('caixa')}<span><b>Máquina de recorte junto: pedido #${esc(br.maquina.numero)}</b><br>Este cliente comprou a máquina em outro pedido. Ponha a máquina nesta caixa: a nota e a etiqueta de envio que vão sair são as do pedido da máquina${br.maquina.transportadora ? ` (${esc(transpCurta(br.maquina.transportadora, P.cliente) || br.maquina.transportadora)})` : ''}.</span></div>` : ''}
+    ${!br.maquina && !maqJ && !br.marketplace && !P.conferidoEm ? (CONF.maqDig ? `<div class="atencao cf-maq">${ic('caixa')}<span><b>Pedido da máquina: #${esc(CONF.maqDig.numero)}</b>${CONF.maqDig.cliente ? ` · ${esc(nomeCliente(CONF.maqDig.cliente))}` : ''}<br>${esc((CONF.maqDig.itens || []).map(i => `${i.qtd > 1 ? i.qtd + '× ' : ''}${nomeCurto(i.nome || i.codigo)}`).join(', ') || 'sem itens')}. Ponha a máquina nesta caixa: a etiqueta de envio e a DANFE vão sair por este pedido.${CONF.maqDig.ehMaquina ? '' : '<br><b>Atenção:</b> este pedido não tem a máquina de recorte. Confira o número.'}</span><button class="chip" id="cfmaqx">trocar</button></div>`      : CONF.maqAberto ? `<div class="card cf-maqd"><div class="note">${ic('caixa')} A máquina deste cliente foi lançada em outro pedido que o WMS não achou (outro nome ou CPF no Bling)? Digite o número do pedido da máquina: a etiqueta de envio e a DANFE saem por ele.</div><div class="scan"><input id="cfmaqn" inputmode="numeric" placeholder="Número do pedido da máquina" autocomplete="off" enterkeyhint="search"><button id="cfmaqb" aria-label="Procurar o pedido da máquina">${ic('lupa')}</button></div><button class="chip" id="cfmaqc">cancelar</button></div>`      : `<button type="button" class="chip cf-maql" id="cfmaqa">${ic('caixa')} Tem máquina de recorte em outro pedido?</button>`) : ''}
     ${brindeHtml}
     <section class="cf-final">${escolhaBancada(b, 'A etiqueta vai sair na impressora da:')}
       <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'}>${podeFim ? `${ic('check')} Concluir e imprimir na bancada ${b}` : decidir ? 'Responda: vão na mesma caixa?' : !tudo ? `Bipe todos os produtos (faltam ${itens.length - nConf})` : br.carregando ? 'Procurando o brinde na planilha…' : 'Confirme o brinde para concluir'}</button></section>`;
@@ -5748,7 +5749,8 @@ async function telaConferir() {
       if (n && (!TOQUE || volta)) { // no celular, só volta o cursor se ele já estava no número (o redesenho fechava o teclado)
         if (n.value) { n.dataset.semSel = '1'; n.focus({ preventScroll: true }); delete n.dataset.semSel; const f = n.value.length; try { n.setSelectionRange(f, f); } catch (e) {} }
         else n.focus({ preventScroll: true });
-      } else focoAuto($('#cfq'), { preventScroll: true }); }, 60); $('#cfcam').onclick = () => abrirCamera(code => CONF.lido && CONF.lido(code), { continuo: true, dono: 'conf', painel: () => (CONF.painelCam ? CONF.painelCam() : ''), painelClick: a => CONF.painelAcao && CONF.painelAcao(a) }); }
+      } else if (CONF.maqAberto && $('#cfmaqn')) $('#cfmaqn').focus({ preventScroll: true }); // digitando o pedido da máquina: o cursor fica nele
+      else focoAuto($('#cfq'), { preventScroll: true }); }, 60); $('#cfcam').onclick = () => abrirCamera(code => CONF.lido && CONF.lido(code), { continuo: true, dono: 'conf', painel: () => (CONF.painelCam ? CONF.painelCam() : ''), painelClick: a => CONF.painelAcao && CONF.painelAcao(a) }); }
   document.querySelectorAll('[data-banc]').forEach(x => x.onclick = () => { store.set('wms_bancada', x.dataset.banc); focarOpcao({ 'data-banc': x.dataset.banc }, telaConferir()); });
   document.querySelectorAll('[data-mao]').forEach(x => x.onclick = async () => {
     const v = itens.find(y => y.k === x.dataset.mao);
@@ -5811,6 +5813,15 @@ async function telaConferir() {
     if (S.tela === 'conferir' && !CONF.fim && CONF.id === id) telaConferir(); };
   const beo = $('#berrok'); if (beo) beo.onclick = () => { CONF.brindeErroOk = !CONF.brindeErroOk; telaConferir(); };
   const brt = $('#brtenta'); if (brt) brt.onclick = () => { CONF.brinde = null; CONF.brindeErroOk = false; telaConferir(); };
+  // pedido da máquina digitado (07/12/2026): procura no Bling pelo número e mostra o que tem nele antes de concluir
+  const onMaq = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
+  onMaq('cfmaqa', () => { CONF.maqAberto = true; telaConferir(); });
+  onMaq('cfmaqc', () => { CONF.maqAberto = false; telaConferir(); });
+  onMaq('cfmaqx', () => { CONF.maqDig = null; CONF.maqAberto = true; telaConferir(); });
+  const procMaq = async () => { const i = $('#cfmaqn'), n = (i && i.value || '').replace(/\D/g, ''); if (!n) return toast('Digite o número do pedido da máquina.', 'bad'); const id = P.id;
+    try { busy($('#cfmaqb'), true); const r = await call('pedidoMaquina', { numero: n, pedidoId: P.id }); if (CONF.id !== id) return; CONF.maqDig = r; CONF.maqAberto = false; vibrate(40); telaConferir(); }
+    catch (e) { toast(e.message, 'bad'); } finally { const bt = $('#cfmaqb'); if (bt) busy(bt, false); } };
+  onMaq('cfmaqb', procMaq); { const i = $('#cfmaqn'); if (i) i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); procMaq(); } }; }
   $('#cfim').onclick = async () => {
     if (!podeFim || emEspera()) return;
     // uma chamada só ao servidor (situação, etiqueta, DANFE, brinde, planilha): o aviso diz o que está sendo feito, sem inventar passos
@@ -5818,7 +5829,7 @@ async function telaConferir() {
     esperando(`Concluindo ${juntando ? 'os pedidos' : 'o pedido'} no Bling e mandando a impressão para a bancada ${b}…`, 'Não feche esta tela.');
     try { busy($('#app'), true);
       const lidosDe = (pre) => Object.fromEntries(Object.entries(CONF.lidos).filter(([k]) => pre ? k.startsWith(pre + '|') : !k.includes('|')).map(([k, n]) => [pre ? k.slice(pre.length + 1) : k, n]));
-      CONF.fim = await call('finalizarPedido', { pedidoId: P.id, bancada: b, conferidos: lidosDe(''), brinde: temBrinde && CONF.brindeOk ? br.brindes : '',
+      CONF.fim = await call('finalizarPedido', { pedidoId: P.id, bancada: b, conferidos: lidosDe(''), brinde: temBrinde && CONF.brindeOk ? br.brindes : '', maquinaNumero: CONF.maqDig ? CONF.maqDig.numero : '',
         juntos: juntando ? CONF.extras.map(x => ({ pedidoId: x.id, conferidos: lidosDe(x.id) })) : [] });
       SEP.pedido = CONF.fim.pedido; retorno('fim'); }
     catch (e) { fimEspera(); if (!e.mudou) retorno('erro'); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }

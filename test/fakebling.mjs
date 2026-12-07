@@ -106,7 +106,7 @@ export async function fakeFetch(url, opt = {}) {
   if (m === 'get' && path.startsWith('/pedidos/vendas?')) {
     B.ultimaListaPedidos = path; (B.listasPedidos = B.listasPedidos || []).push(path);
     const sits = [...path.matchAll(/idsSituacoes\[\]=(\d+)/g)].map(x => +x[1]), di = (path.match(/dataInicial=([\d-]+)/) || [])[1];
-    return R(200, { data: Object.values(B.pedidos).filter(p => !sits.length || sits.includes(p.situacao.id)).filter(p => !B.respeitarData || !di || !p.data || p.data >= di).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
+    return R(200, { data: Object.values(B.pedidos).filter(p => !sits.length || sits.includes(p.situacao.id)).filter(p => !B.respeitarData || !di || !p.data || p.data >= di).filter(p => !path.includes('numero=') || String(p.numero) === (path.match(/[?&]numero=(\d+)/) || [])[1]).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
   }
   if (m === 'patch' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)\/situacoes\/(\d+)$/))) { if (B.falharSituacao) return R(400, { error: { description: 'Situação inválida para o pedido' } }); const pode = B.transicoes && B.transicoes[mm[1]]; if (pode && !pode.includes(+mm[2])) return R(400, { error: { description: 'A venda não pôde ser atualizada, pois houveram erros de validação.', fields: [{ msg: `Pedido ${mm[1]}: Atendido - Verificado: Não há transições definidas para esta entidade` }] } }); if (B.pedidos[mm[1]]) B.pedidos[mm[1]].situacao = { id: +mm[2] }; return new Response(null, { status: 204 }); }
   if (m === 'get' && path.startsWith('/logisticas/etiquetas')) {

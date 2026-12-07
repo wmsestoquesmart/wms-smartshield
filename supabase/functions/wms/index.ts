@@ -2189,6 +2189,21 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (m) delete m.certo;
     return m;
   }
+  // Pedido da máquina digitado na conferência (07/12/2026): quando a busca pelo cliente não acha (máquina lançada em outro cadastro,
+  // ex.: K M DE LYRA), a pessoa informa o número e a etiqueta e a DANFE saem por ele. Não exige o mesmo cliente nem o item "máquina".
+  async function maquinaPorNumero(numero, pedidoId) {
+    const n = String(numero || '').replace(/\D/g, ''); if (!n) erro('Digite o número do pedido da máquina.');
+    const lst = (await bling('get', `/pedidos/vendas?pagina=1&limite=100&numero=${n}`)).data || [];
+    const x = lst.find(y => String(y.numero) === n); if (!x) erro(`Pedido #${n} não encontrado no Bling.`);
+    if (String(x.id) === String(pedidoId)) erro(`O #${n} é o próprio pedido que está sendo conferido.`);
+    const d2 = (await bling('get', '/pedidos/vendas/' + x.id)).data || {};
+    if (Number(d2.situacao && d2.situacao.id) === 12) erro(`O pedido #${n} está cancelado no Bling.`);
+    const id = String(d2.id || x.id), s = (await q('select conferido_em from separacoes where pedido_id=$1', [id]))[0];
+    if ((s && s.conferido_em) || (await q('select 1 from impressoes where pedido_id=$1 limit 1', [id])).length) erro(`O pedido #${n} já saiu pelo WMS (já foi conferido ou impresso).`);
+    const itens = lista(d2.itens).map(i => ({ codigo: String(i.codigo || ''), nome: String(i.descricao || i.nome || ''), qtd: Number(i.quantidade || 1) }));
+    return { id, numero: String(d2.numero || n), cliente: String((d2.contato && d2.contato.nome) || ''), transportadora: transpMarket(await transporteDe(d2), d2.numeroLoja),
+      itens, ehMaquina: itens.some(itemMaquina) };
+  }
   async function brindeDoPedido(d) {
     const p = (await q('select pedido_id, numero, numero_loja, cliente, transportadora, vendidos from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0]; if (!p) erro('Pedido não encontrado.');
     // a conferência já avisa quando a nota e a etiqueta vão sair pelo pedido da máquina (o Bling fora do ar não trava: só não avisa)
@@ -2315,6 +2330,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
     const juntos = (Array.isArray(d.juntos) ? d.juntos : []).filter(j => j && j.pedidoId && String(j.pedidoId) !== String(d.pedidoId));
     const todos = [{ pedidoId: d.pedidoId, conferidos: d.conferidos }, ...juntos];
+    // pedido da máquina digitado na conferência: confere antes de marcar o pedido como conferido (número errado não conclui)
+    const maqDigitada = d.maquinaNumero ? await maquinaPorNumero(d.maquinaNumero, d.pedidoId) : null;
     const peds = await tx(async qq => {
       await travar(qq, 601);
       const out = [];
@@ -2352,6 +2369,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     }
     // pedido da máquina de recorte: um dos conferidos juntos ou, fora da lista, achado no Bling pelo cliente. A nota e a etiqueta são sempre as dele
     let maq = peds.find(x => soMaquina(x.vendidos)) || null, maqFora = false;
+    if (!maq && maqDigitada && !peds.some(x => String(x.id) === maqDigitada.id)) { maq = maqDigitada; maqFora = true; }
     if (!maq && !ehMarket(p)) { try { maq = await maquinaDoPedido(p, peds.map(x => x.id)); maqFora = !!maq; } catch (e) { /* Bling fora do ar: segue pelo pedido aberto */ } }
     // etiqueta: primeiro a do pedido da máquina; sem ela, a dos outros pedidos da caixa (05/12/2026: na A R PAIVA a etiqueta do Melhor Envio
     // estava na nota dos produtos, não na da máquina). A DANFE continua só a da máquina (escolha do Eduardo).
@@ -4108,7 +4126,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     quantidadeEndereco: ['end', 'separar', 'contagem'], historicoEndereco: ['end'], semEndereco: ['end'], etiquetas: ['end'],
     listarProdutos: ['produtos'], corrigirQuantidade: ['produtos'], historicoContagens: ['contagem', 'aprov'],
     abrirSeparacao: ['separar'], reservarSeparacao: ['separar'], separarLinha: ['separar'], concluirSeparacao: ['separar'], abrirLote: ['separar'], separarLote: ['separar'], faltouNaSeparacao: ['separar'],
-    finalizarPedido: ['separar'], brindeDoPedido: ['separar'], notaDoPedido: ['separar'], reimprimirEtiqueta: ['separar'],
+    finalizarPedido: ['separar'], brindeDoPedido: ['separar'], pedidoMaquina: ['separar'], notaDoPedido: ['separar'], reimprimirEtiqueta: ['separar'],
     impressaoDoPedido: ['separar'], estadoBancadas: ['separar'], moverFila: ['separar'], tirarDaFila: ['separar'], refazerPendencia: ['separar'], resolverPendencia: ['separar'],
     // consultas com dados de pedidos e clientes (03/12/2026): a Bancada (PC que imprime) é de quem separa
     separacao: ['separar'], separados: ['separar'], atrasados: ['separar'], coletaHoje: ['separar'], filaImpressao: ['separar'], arquivoEtiqueta: ['separar'], marcarImpressa: ['separar'],
@@ -4168,6 +4186,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         separarLote: d => separarLote(u, d),
         faltouNaSeparacao: d => faltouNaSeparacao(u, d),
         brindeDoPedido: d => brindeDoPedido(d),
+        pedidoMaquina: d => maquinaPorNumero(d.numero, d.pedidoId),
         notaDoPedido: d => notaDoPedido(d),
         finalizarPedido: d => finalizarPedido(u, d),
         filaImpressao: d => filaImpressao(d),

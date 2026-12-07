@@ -882,8 +882,25 @@ await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo
   assert.deepEqual(imp4.map(x => x.tipo + ':' + x.pedido_id), ['ETIQUETA:729', 'DANFE:730'], 'etiqueta do pedido dos produtos e DANFE da máquina');
   assert.equal(f4.etiqueta, true); assert.ok(!f4.avisos.some(a => /não tem etiqueta|nem o outro/.test(a)), 'sem aviso de etiqueta: o outro pedido tinha');
   B.semEtiqueta = [];
+  // máquina lançada em outro cadastro (K M DE LYRA, 07/12/2026): a busca pelo cliente não acha; a pessoa digita o número na conferência
+  B.pedidos[732] = { id: 732, numero: 1732, numeroLoja: '', data: '2026-11-28', total: 5997, contato: { id: 91, nome: 'Dono da Loja Lyra' }, situacao: { id: 9 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 5, servico: 'SEDEX' }] }, itens: [{ ...maqItem[0], valor: 5997 }] };
+  B.pedidos[731] = { id: 731, numero: 1731, numeroLoja: '', data: '2026-11-28', total: 120, contato: { id: 90, nome: 'Loja Lyra' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 4, servico: 'SEDEX' }] }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  ok(await api('separacao', { atualizar: true }, op.sessao)); await sql`update separacoes set status='SEPARADO' where pedido_id='731'`;
+  assert.equal(ok(await api('brindeDoPedido', { pedidoId: '731' }, op.sessao)).maquina, null, 'outro cadastro: a busca automática não acha');
+  { const r = await api('pedidoMaquina', { numero: '99999', pedidoId: '731' }, op.sessao); assert.ok(!r.ok && /não encontrado/.test(r.erro || r.error || ''), 'número que não existe: avisa'); }
+  { const r = await api('pedidoMaquina', { numero: '1731', pedidoId: '731' }, op.sessao); assert.ok(!r.ok && /próprio pedido/.test(r.erro || r.error || ''), 'o próprio pedido não vale'); }
+  const pm = ok(await api('pedidoMaquina', { numero: '#1732', pedidoId: '731' }, op.sessao));
+  assert.equal(pm.id, '732'); assert.equal(pm.ehMaquina, true); assert.equal(pm.cliente, 'Dono da Loja Lyra');
+  const antes5 = (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m;
+  const f5 = ok(await api('finalizarPedido', { pedidoId: '731', bancada: 1, conferidos: { 'CB-1-CC': 1 }, maquinaNumero: '1732' }, op.sessao));
+  const imp5 = await sql`select pedido_id, tipo from impressoes where id > ${antes5} order by id`;
+  assert.deepEqual(imp5.map(x => x.tipo + ':' + x.pedido_id), ['ETIQUETA:732', 'DANFE:732'], 'etiqueta e DANFE do pedido da máquina digitado');
+  assert.deepEqual(f5.maquina, { numero: '1732', fora: true });
+  { const r = await api('pedidoMaquina', { numero: '1732', pedidoId: '731' }, op.sessao); assert.ok(!r.ok && /já saiu pelo WMS/.test(r.erro || r.error || ''), 'máquina já impressa não é usada de novo'); }
   ok(await api('salvarConfig', { planilhaMaqUrl: '' }, adm.sessao));
-  for (const id of [721, 722, 723, 724, 725, 726, 727, 728, 729, 730]) delete B.pedidos[id];
+  for (const id of [721, 722, 723, 724, 725, 726, 727, 728, 729, 730, 731, 732]) delete B.pedidos[id];
 });
 await t('mesma caixa: só o mesmo cliente de verdade (CPF/CNPJ; sem ele, a cidade), não só o mesmo nome', async () => {
   const ped = (n, contato, cidade) => ({ id: n, numero: n + 1000, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Maria Celulares', ...contato }, situacao: { id: 6 },
