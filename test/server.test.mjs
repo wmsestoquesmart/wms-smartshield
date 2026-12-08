@@ -902,6 +902,13 @@ await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo
   ok(await api('salvarConfig', { planilhaMaqUrl: '' }, adm.sessao));
   for (const id of [721, 722, 723, 724, 725, 726, 727, 728, 729, 730, 731, 732]) delete B.pedidos[id];
 });
+await t('Melhor Envio · Standard é a J&T (pedido do Fabrício, 08/12/2026)', async () => {
+  await sql`insert into separacoes(pedido_id, numero, cliente, status, transportadora, criado_em) values ('JT1','9901','Fabricio Teste','ABERTO','MELHOR ENVIO · Standard', now()) on conflict (pedido_id) do nothing`;
+  const g = ok(await api('gruposTransp', {}, adm.sessao));
+  assert.ok(g.includes('J&T'), 'o grupo J&T aparece'); assert.ok(!g.some(x => /melhor ?envio/i.test(x)), 'e não sobra "Melhor Envio" solto');
+  await sql`delete from separacoes where pedido_id='JT1'`;
+});
+
 await t('mesma caixa: só o mesmo cliente de verdade (CPF/CNPJ; sem ele, a cidade), não só o mesmo nome', async () => {
   const ped = (n, contato, cidade) => ({ id: n, numero: n + 1000, numeroLoja: '', data: '2026-11-20', contato: { nome: 'Maria Celulares', ...contato }, situacao: { id: 6 },
     transporte: { contato: { nome: 'Correios' }, volumes: [{ id: 3, servico: 'PAC' }], ...(cidade ? { etiqueta: { municipio: cidade, uf: 'PR' } } : {}) },

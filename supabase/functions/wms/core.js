@@ -1532,6 +1532,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
       if (/latam|[eé]\s*f[aá]cil/i.test(rest)) return 'Latam'; // só o nome (éFácil é o serviço, não interessa na tela)
       if (/correios|\bpac\b|sedex|mini ?envios?/i.test(rest)) return transpCurta('Correios · ' + rest);
       if (/azul|amanh[aã]|e-?commerce/i.test(rest)) return transpCurta('Azul · ' + rest.replace(/azul( cargo)?( express)?/i, '').trim());
+      if (/\bstandard\b/i.test(rest)) return 'J&T'; // Melhor Envio: o serviço Standard é a J&T (08/12/2026)
       if (/jadlog|package|\.com\b/i.test(rest)) return 'Jadlog · ' + rest.replace(/jadlog/i, '').trim();
       if (/loggi/i.test(rest)) return 'Loggi';
       ps = ['Melhor Envio', ...ps.slice(1)]; }
