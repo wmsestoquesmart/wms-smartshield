@@ -902,6 +902,24 @@ await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo
   ok(await api('salvarConfig', { planilhaMaqUrl: '' }, adm.sessao));
   for (const id of [721, 722, 723, 724, 725, 726, 727, 728, 729, 730, 731, 732]) delete B.pedidos[id];
 });
+await t('Imprimir de novo procura a etiqueta quando a conferência não achou (envio comprado depois, 08/12/2026)', async () => {
+  B.pedidos[741] = { id: 741, numero: 1741, numeroLoja: '', data: '2026-12-08', total: 90, contato: { id: 95, nome: 'Loja Depois' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
+    transporte: { contato: { nome: 'MELHOR ENVIO' }, volumes: [{ id: 7, servico: 'Standard' }] }, itens: [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }] };
+  B.semEtiqueta = [741];
+  ok(await api('separacao', { atualizar: true }, op.sessao)); await sql`update separacoes set status='SEPARADO' where pedido_id='741'`;
+  const f = ok(await api('finalizarPedido', { pedidoId: '741', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.equal(f.etiqueta, false, 'na conferência ainda não tinha etiqueta');
+  B.semEtiqueta = []; // comprou a etiqueta depois
+  const r = ok(await api('reimprimirEtiqueta', { pedidoId: '741', bancada: 2 }, op.sessao));
+  assert.equal(r.etiquetaNova, true);
+  const imp = await sql`select tipo, bancada from impressoes where pedido_id='741' and tipo='ETIQUETA'`;
+  assert.equal(imp.length, 1, 'a etiqueta foi para a fila'); assert.equal(imp[0].bancada, 2);
+  const r2 = ok(await api('reimprimirEtiqueta', { pedidoId: '741', bancada: 1 }, op.sessao));
+  assert.equal(r2.etiquetaNova, false, 'já tem etiqueta: só reimprime');
+  assert.equal((await sql`select count(*)::int n from impressoes where pedido_id='741' and tipo='ETIQUETA'`)[0].n, 1, 'não duplica');
+  delete B.pedidos[741];
+});
+
 await t('Melhor Envio · Standard é a J&T (pedido do Fabrício, 08/12/2026)', async () => {
   await sql`insert into separacoes(pedido_id, numero, cliente, status, transportadora, criado_em) values ('JT1','9901','Fabricio Teste','ABERTO','MELHOR ENVIO · Standard', now()) on conflict (pedido_id) do nothing`;
   const g = ok(await api('gruposTransp', {}, adm.sessao));

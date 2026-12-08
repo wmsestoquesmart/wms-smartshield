@@ -3324,14 +3324,21 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     return { tipo: f.headers.get('content-type') || 'application/pdf', base64: btoa(s), soEtiqueta };
   }
   // manda a etiqueta do pedido (a última) para a bancada escolhida e imprime de novo
-  async function reimprimirEtiqueta(d) {
+  async function reimprimirEtiqueta(u, d) {
     const bancada = [1, 2].includes(Number(d.bancada)) ? Number(d.bancada) : 1;
+    // sem etiqueta na fila (ex.: o envio foi comprado no Melhor Envio depois da conferência, pedido do Fabrício, 08/12/2026): procura de novo
+    const pid = String(d.pedidoId), s0 = (await q('select pedido_id, numero, numero_loja, cliente, transportadora from separacoes where pedido_id=$1', [pid]))[0];
+    let nova = false;
+    if (s0 && !(await q("select 1 from impressoes where pedido_id=$1 and tipo='ETIQUETA' limit 1", [pid])).length) {
+      const x = { id: s0.pedido_id, numero: s0.numero, cliente: s0.cliente, transportadora: transpMarket(s0.transportadora, s0.numero_loja) };
+      if (temEtiquetaEnvio(x)) { try { const r = await etiquetaNaFila([x], bancada, u, async y => { try { return (await danfeGuardada(y.id)) || await danfeDoPedido(y.id); } catch (e) { return null; } }, () => ''); nova = r.etiqueta; } catch (e) { /* segue: reimprime o que já tem */ } }
+    }
     // Shopee e Mercado Livre: só a etiqueta (a DANFE gravada antes da regra não sai de novo)
     const sp = (await q('select transportadora, numero_loja from separacoes where pedido_id=$1', [String(d.pedidoId)]))[0], soEtq = !!sp && semDanfe({ transportadora: transpMarket(sp.transportadora, sp.numero_loja) });
     const r = await q(`update impressoes set bancada=$2, status='PENDENTE', impresso_em=null, tentativas=0, erro='', reservado_em=null, na_fila_em=now()
                        where id in (select max(id) from impressoes where pedido_id=$1 group by tipo) and not ($3 and tipo='DANFE') returning id`, [String(d.pedidoId), bancada, soEtq]);
-    if (!r.length) erro('Este pedido não tem etiqueta do Bling para imprimir. Imprima pelo Bling.');
-    return { ok: true, bancada };
+    if (!r.length && !nova) erro('Este pedido não tem etiqueta do Bling para imprimir. Imprima pelo Bling.');
+    return { ok: true, bancada, etiquetaNova: nova };
   }
   // a bancada avisa quando não conseguiu imprimir: guarda o motivo (aparece na tela Bancada); depois de 3 falhas ela para de tentar
   async function reservarImpressao(d) {
@@ -4193,7 +4200,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
         marcarImpressa: d => marcarImpressa(d),
         falhaImpressao: d => falhaImpressao(d),
         reservarImpressao: d => reservarImpressao(d),
-        reimprimirEtiqueta: d => reimprimirEtiqueta(d),
+        reimprimirEtiqueta: d => reimprimirEtiqueta(u, d),
         impressaoDoPedido: d => impressaoDoPedido(d),
         estadoBancadas: () => estadoBancadas(),
         moverFila: d => moverFila(d),
