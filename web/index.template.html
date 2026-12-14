@@ -1386,7 +1386,7 @@ html.trocando *,html.trocando *::before,html.trocando *::after{transition:none!i
 .sp-ou{font-size:var(--fs-sm);opacity:.75}
 .sp-qtd{background:var(--acc2);border:1px solid var(--acc-line);min-width:92px;align-items:center;text-align:center}
 .sp-qtd b{font:700 var(--fs-hero)/1 var(--font);font-variant-numeric:tabular-nums;color:var(--acc-text)}.sp-qtd span{font-weight:700;font-size:var(--fs-sm);color:var(--acc-text)}.sp-qtd em{font-style:normal;font-size:var(--fs-xs);color:var(--mute);margin-top:2px}
-.sp-prod{display:flex;flex-direction:column;gap:2px}.sp-prod b{font-size:var(--fs-lg)}.sp-prod span{color:var(--mute);font-size:var(--fs-sm)}
+.sp-prod{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line2);border-radius:var(--r-md);padding:10px 14px;background:var(--card2)}.sp-prod small{font:700 var(--fs-xs) var(--font);text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}.sp-prod b{font-size:var(--fs-lg);line-height:1.2}.sp-prod span{color:var(--mute);font-size:var(--fs-sm)}
 .sp-acao .scan{margin:0}
 .sp-aviso{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:var(--r-md);background:var(--warn-bg,color-mix(in srgb,var(--warn) 14%,transparent));font-size:var(--fs-sm)}.sp-aviso svg{width:18px;height:18px;flex:none;color:var(--warn);margin-top:1px}
 .sp-ok{display:flex;align-items:center;gap:8px;color:var(--sucesso);font-size:var(--fs-sm)}.sp-ok svg{width:18px;height:18px}
@@ -4872,7 +4872,7 @@ function telaPedido() {
       <div class="sp-end${eAlvo ? '' : ' semend'}">${eAlvo ? `<small>Endereço</small><b>${esc(eAlvo.dividido ? eAlvo.completo : eAlvo.codigo)}</b>${metaTxt(eAlvo) ? `<em>${esc(metaTxt(eAlvo))}</em>` : ''}${eOutros.length ? `<span class="sp-ou">ou ${eOutros.map(e => esc(e.completo || e.codigo)).join(', ')}</span>` : ''}`
         : `<small>Endereço</small><b class="sem">${foraWms ? 'Fora do WMS' : 'Sem endereço'}</b>`}</div>
       <div class="sp-qtd"><small>Pegar</small><b>${nf(QR)}</b><span>${unC(L, QR)}</span>${L.porCaixa ? `<em>${filmes(L, QR)}</em>` : ''}${L.separado > 0 ? `<em>já pegou ${nf(L.separado)}</em>` : ''}</div></div>
-    <div class="sp-prod"><b>${esc(nomeCurto(L.nome || L.codigo))}</b><span>${esc(L.codigo)}${eAlvo && eAlvo.quantidade !== null && eAlvo.quantidade !== undefined ? ` · ${nf(eAlvo.quantidade)} nesta prateleira` : ''}</span></div>
+    <div class="sp-prod"><small>Produto</small><b>${esc(nomeCurto(L.nome || L.codigo))}</b><span>${esc(L.codigo)}${eAlvo && eAlvo.quantidade !== null && eAlvo.quantidade !== undefined ? ` · ${nf(eAlvo.quantidade)} nesta prateleira` : ''}</span></div>
     ${P.lote ? porTxt(L) : ''}`;
   // bipe errado: o aviso fica dentro do cartão do passo (como na conferência) até o próximo bipe certo ou um toque nele
   const pidSep = P.id || P.numero, erroAqui = L && SEP.erro && SEP.erro.chave === L.chave && SEP.erro.pedido === pidSep ? SEP.erro : null;
