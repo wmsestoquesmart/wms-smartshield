@@ -1393,7 +1393,7 @@ html.trocando *,html.trocando *::before,html.trocando *::after{transition:none!i
 .sp-alvo label{margin:0}.sp-alvo .btn{margin:0}
 .sp-link{background:none;border:0;color:var(--mute);font:600 var(--fs-sm) var(--font);text-decoration:underline;text-underline-offset:3px;padding:8px;min-height:40px;cursor:pointer;align-self:center}
 /* Faltou na prateleira: botão âmbar, marca na lista, "Esperando produto" e a janela "Quantos você pegou?" */
-.btn.sp-faltou{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.btn.sp-faltou{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}.btn.sp-2l b,.btn.sp-2l small{display:block}.btn.sp-2l{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;line-height:1.2;padding-top:10px;padding-bottom:10px}.btn.sp-2l small{font-weight:400;font-size:var(--fs-sm);opacity:.8}
 .sp-ft{display:inline-flex;align-items:center;gap:3px;margin-left:6px;color:var(--warn);font-weight:700;white-space:nowrap}.sp-ft svg{width:13px;height:13px}
 .pc-esp{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:var(--r-sm);color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);font-size:var(--fs-sm);min-width:0}.pc-esp svg{width:15px;height:15px;flex:none}.pc-esp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc-junto{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:var(--r-sm);color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:var(--fs-sm);font-weight:600;min-width:0}.pc-junto svg{width:15px;height:15px;flex:none}
@@ -2032,7 +2032,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '10/12/2026 09:58'.startsWith('__') ? 'em teste (sem build)' : '10/12/2026 09:58';
+const VERSAO_TELA = '14/12/2026 15:05'.startsWith('__') ? 'em teste (sem build)' : '14/12/2026 15:05';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -5224,7 +5224,7 @@ function telaPedido() {
   const pidSep = P.id || P.numero, erroAqui = L && SEP.erro && SEP.erro.chave === L.chave && SEP.erro.pedido === pidSep ? SEP.erro : null;
   const alertaSep = erroAqui ? `<div class="cf-alerta sp-erro" id="sperro" role="alert" aria-live="assertive" title="Tocar para fechar">${ic('alerta')}<span><b>${esc(erroAqui.titulo)}</b><small>${esc(erroAqui.texto)}</small></span></div>` : '';
   const separeiTxt = !L ? '' : `Separei ${L.porCaixa ? un(L, QR) : nf(QR) + ' un'}`;
-  const btFalta = '<button type="button" class="btn sec sp-faltou" id="sfalta">Faltou na prateleira</button>';
+  const btFalta = '<button type="button" class="btn sec sp-faltou sp-2l" id="sfalta"><b>Faltou produto</b><small>Não achei tudo: o pedido fica esperando e o produto vai para a contagem</small></button>';
   // a linha já teve falta registrada: avisa (e, se só sobrou isso, o pedido fica esperando o produto)
   const faltaAviso = !L || !L.falta ? '' : `<div class="sp-aviso">${ic('clock')}<span>Faltou ${L.porCaixa ? un(L, L.falta.faltou) : nf(L.falta.faltou) + ' un'} na prateleira${L.falta.por ? ` (registrado por ${esc(L.falta.por)})` : ''}.
       ${soFaltas ? ' Só falta isso: o pedido fica <b>"Esperando produto"</b> na lista. Se achou, bipe a etiqueta e separe; se não, volte para a lista e, quando o produto chegar, abra o pedido e separe o resto.' : ' Se achou, bipe a etiqueta e separe.'}</span></div>
@@ -5238,7 +5238,7 @@ function telaPedido() {
       ${alertaSep}
       ${SEP.passo === 'endereco' ? `<div class="sp-acao">${leitura.html}</div>${btFalta}` : ''}
       ${SEP.passo === 'semend' ? `<div class="sp-aviso">${ic('alerta')}<span>${esc(L.codigo)} ainda não tem endereço. Pegue onde ele estiver e <b>bipe a etiqueta da prateleira de onde você pegou</b>: ele passa a ficar nela.</span></div>
-          <div class="sp-acao">${leitura.html}</div><button class="btn sec" id="spula">Não está em prateleira</button>${btFalta}` : ''}
+          <div class="sp-acao">${leitura.html}</div><button class="btn sec sp-2l" id="spula"><b>Produto sem endereço</b><small>Peguei o produto fora da prateleira: confirmar sem bipar</small></button>${btFalta}` : ''}
       ${SEP.passo === 'mao' ? `<div class="sp-aviso">${ic('alerta')}<span>Este item não está no WMS (sem cadastro sincronizado). Confira à mão.</span></div><button class="btn" id="smao">Conferi ${un(L, QR)} à mão</button>${btFalta}` : ''}
       ${SEP.passo === 'qtd' ? `${SEP.endereco ? (semEnd ? `<div class="sp-aviso">${ic('map-pin')}<span>Etiqueta <b>${esc(SEP.endereco)}</b>: ao confirmar, ${esc(L.codigo)} <b>passa a ficar nesta prateleira</b>. É a etiqueta de onde você pegou? Se não, toque em "Bipar a etiqueta de novo".</span></div>`
             : `<div class="sp-ok">${ic('check')}<span>Etiqueta <b>${esc(SEP.endereco)}</b> confirmada</span></div>`) : ''}
@@ -5352,7 +5352,7 @@ function telaPedido() {
     const uTxt = n => L.porCaixa ? `${un(L, n)} (${filmes(L, n)})` : `${nf(n)} un`;
     let d = $('#ftdlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ftdlg'; d.setAttribute('aria-labelledby', 'ftt'); document.body.appendChild(d); }
     let peg = 0;
-    d.innerHTML = `<h2 id="ftt">Faltou na prateleira</h2>
+    d.innerHTML = `<h2 id="ftt">Faltou produto</h2>
       <p class="note" style="margin:0">${esc(nomeCurto(L.nome || L.codigo))} · ${esc(L.codigo)}. Faltava pegar <b>${uTxt(QR)}</b>${SEP.endereco ? ` em ${esc(SEP.endereco)}` : ''}.</p>
       ${passo2 ? `<label id="ftl">Quantos você pegou?</label>
         <div class="ft-num"><button type="button" id="ftmenos" aria-label="Menos">${ic('minus')}</button><b id="ftn" role="status" aria-live="polite" aria-labelledby="ftl">0</b><button type="button" id="ftmais" aria-label="Mais" ${maxPeg ? '' : 'disabled'}>${ic('plus')}</button></div>
@@ -5417,7 +5417,7 @@ function telaPedido() {
     return `<div class="cp-l1"><small>${esc(tit)}</small><b class="cp-end">${esc(endTxt)}</b><b class="cp-q">${nf(QR)} ${unC(L, QR)}</b></div>
       <div class="cp-prod">${esc(nomeCurto(L.nome || L.codigo))} · ${esc(L.codigo)}${L.porCaixa ? ' · ' + filmes(L, QR) : ''}${eOutros.length && SEP.passo === 'endereco' ? ` · ou ${eOutros.map(e => esc(e.completo || e.codigo)).join(', ')}` : ''}</div>
       ${SEP.passo === 'qtd' && semEnd && SEP.endereco ? `<div class="cp-av">Ao confirmar, ${esc(L.codigo)} passa a ficar em ${esc(SEP.endereco)}</div>` : ''}
-      <div class="cp-bts">${SEP.passo === 'qtd' ? `<button type="button" class="pri" data-cam="sok">${esc(separeiTxt)}</button>` : ''}${SEP.passo === 'mao' ? '<button type="button" class="pri" data-cam="smao">Conferi à mão</button>' : ''}<button type="button" class="ft" data-cam="sfalta">Faltou</button>${SEP.passo === 'qtd' && SEP.endereco ? '<button type="button" data-cam="svolta">Bipar de novo</button>' : ''}${SEP.passo === 'semend' ? '<button type="button" data-cam="spula">Não está em prateleira</button>' : ''}</div>`;
+      <div class="cp-bts">${SEP.passo === 'qtd' ? `<button type="button" class="pri" data-cam="sok">${esc(separeiTxt)}</button>` : ''}${SEP.passo === 'mao' ? '<button type="button" class="pri" data-cam="smao">Conferi à mão</button>' : ''}<button type="button" class="ft" data-cam="sfalta">Faltou produto</button>${SEP.passo === 'qtd' && SEP.endereco ? '<button type="button" data-cam="svolta">Bipar de novo</button>' : ''}${SEP.passo === 'semend' ? '<button type="button" data-cam="spula">Não está em prateleira</button>' : ''}</div>`;
   };
   SEP.lido = lido; SEP.painelCam = painelCam; // a câmera aberta usa sempre a linha da tela mais nova
   if (CAM.aberta && CAM.dono === 'sep') { if (!L || feito) CAM.fechar(); else CAM.render(); }
@@ -7620,7 +7620,7 @@ async function telaIndic() {
     ${pctP === null ? '' : `<p class="u-frase"><b class="u-pct ${corU(pctP)}">${pctP}<i>%</i></b><span>dos itens separados saíram de uma prateleira<small>${cemU(pctP)}</small></span></p>
     <div class="u-prop" aria-hidden="true">${seTot - se.linhas > 0 ? `<i class="u-wm" style="flex:${seTot - se.linhas}"></i>` : ''}<i class="u-fo" style="flex:${se.linhas}"></i></div>`}
     <div class="u-tiles">
-      <div class="u-t tf"><b>${n(se.linhas)}</b><span>Itens sem prateleira</span><small>confirmados em "Não está em prateleira", sem bipar etiqueta</small></div>
+      <div class="u-t tf"><b>${n(se.linhas)}</b><span>Itens sem prateleira</span><small>confirmados em "Produto sem endereço", sem bipar etiqueta</small></div>
       <div class="u-t ta"><b>${n(se.pedidos)}</b><span>Pedidos com esse caso</span><small>com pelo menos 1 item assim</small></div>
       <div class="u-t ${se.aindaSem ? 'tq' : 'tw'}"><b>${n(se.aindaSem || 0)}</b><span>Continuam sem prateleira</span><small>${se.aindaSem ? 'guarde para a próxima separação ser rápida' : 'todos já foram guardados'}</small></div></div>
     <div class="u-cab2"><h4 class="u-h4">Produtos</h4><div class="ix-leg u-leg"><span><i class="u-sw u-fo"></i>Falta guardar</span><span><i class="u-sw u-wm"></i>Já guardado</span></div></div>
