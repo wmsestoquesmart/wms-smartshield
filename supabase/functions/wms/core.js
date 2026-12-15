@@ -2199,6 +2199,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   const notaUsada = async nid => (await q("select 1 from impressoes where pedido_id=$1 or (tipo='DANFE' and dados->>'nfId'=$2) limit 1", ['N' + nid, String(nid)])).length > 0
     || (await q("select 1 from separacoes where nota->>'maq'=$1 limit 1", [String(nid)])).length > 0;
   const notaSerie = x => String(x || '').replace(/^0+(?=\d)/, '');
+  // As máquinas com nota de antes desta data já foram enviadas (Eduardo, 15/12/2026): a busca automática não olha para elas.
+  // Digitada na conferência, a nota antiga continua valendo. config MAQ_NOTAS_DESDE (AAAA-MM-DD) muda a data.
+  const MAQ_DESDE = '2026-12-15';
   const NOTA_MORTA = [2, 4, 9]; // cancelada, rejeitada, denegada
   const maqDaNota = n => ({ id: 'N' + n.id, nota: true, numero: notaSerie(n.numero), cliente: String((n.contato && n.contato.nome) || ''),
     transportadora: String((n.transporte && n.transporte.transportador && n.transporte.transportador.nome) || '').trim() });
@@ -2206,8 +2209,10 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const doc = docCliente(det), cid = String((det.contato && det.contato.id) || '');
     const dia = n => new Date(Date.parse(base + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), amanha = new Date(agora().getTime() + 864e5).toISOString().slice(0, 10);
     const ate = dia(20) < amanha ? dia(20) : amanha, minhas = new Map();
+    const corte = (await cfgGet('MAQ_NOTAS_DESDE')) || MAQ_DESDE, desde = dia(-3) > corte ? dia(-3) : corte;
+    if (desde > ate) return null;
     for (let pg = 1; pg <= 15; pg++) {
-      const l = (await bling('get', `/nfe?pagina=${pg}&limite=100&tipo=1&dataEmissaoInicial=${encodeURIComponent(dia(-3) + ' 00:00:00')}&dataEmissaoFinal=${encodeURIComponent(ate + ' 23:59:59')}`)).data || [];
+      const l = (await bling('get', `/nfe?pagina=${pg}&limite=100&tipo=1&dataEmissaoInicial=${encodeURIComponent(desde + ' 00:00:00')}&dataEmissaoFinal=${encodeURIComponent(ate + ' 23:59:59')}`)).data || [];
       for (const n of l) { const d = String((n.contato && n.contato.numeroDocumento) || '').replace(/\D/g, '');
         if (!NOTA_MORTA.includes(Number(n.situacao)) && ((doc && d === doc) || (cid && String((n.contato && n.contato.id) || '') === cid))) minhas.set(String(n.id), n); }
       if (l.length < 100) break;

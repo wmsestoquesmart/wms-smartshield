@@ -10,6 +10,7 @@ A nota da máquina é feita direto no Bling (remessa de bens para contrato, um i
 Ao conferir e ao concluir, se o cliente não tem pedido da máquina, o WMS procura a **nota** dela: mesmo CPF/CNPJ (ou mesmo cadastro), só o item "MAQUINA DE RECORTE", emitida de 3 dias antes da venda até hoje (no máximo 20 dias depois), não cancelada e ainda não impressa pelo WMS. Achou: a DANFE que sai é a dela.
 
 - A conferência avisa antes: "Máquina de recorte junto: nota N".
+- Só notas emitidas a partir de 15/12/2026 (pedido do Eduardo no mesmo dia): as de antes são de máquinas já enviadas. Digitada, a nota antiga continua valendo.
 - A pessoa pode recusar ("A máquina não vai nesta caixa"): nota impressa à mão pelo Bling o WMS não tem como saber que já saiu.
 - O Concluir usa exatamente a nota mostrada na conferência, e ela fica marcada como usada no pedido, mesmo sem imprimir (Cidade, nota não autorizada).
 - Nota que pertence a um pedido de venda do cliente não é pega como solta.

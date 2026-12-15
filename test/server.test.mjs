@@ -915,6 +915,10 @@ await t('máquina de recorte sem pedido: acha a nota da máquina do mesmo client
     nota(9112, '011592', cli, { itens: [...maq, { codigo: 'ESP-P', descricao: 'ESPÁTULA', quantidade: 1, valor: 1 }] }),
     nota(9113, '011593', { id: 302, nome: 'Loja da Nota', numeroDocumento: '55237485000100' })];
   ped(751, cli, 'BRASPRESS TRANSPORTES'); await pronto(751);
+  // nota de antes da data de corte: a máquina já foi enviada, não aparece
+  await sql`insert into config(chave, valor) values('MAQ_NOTAS_DESDE', ${dia(0)}) on conflict (chave) do update set valor=excluded.valor`;
+  assert.equal(ok(await api('brindeDoPedido', { pedidoId: '751' }, op.sessao)).maquina, null, 'nota emitida antes do corte não é puxada');
+  await sql`update config set valor=${dia(-1)} where chave='MAQ_NOTAS_DESDE'`;
   assert.deepEqual(ok(await api('brindeDoPedido', { pedidoId: '751' }, op.sessao)).maquina, { id: 'N9113', numero: '11593', transportadora: 'BRASPRESS TRANSPORTES', nota: true, outras: [] }, 'a conferência avisa da nota da máquina');
   let a = await desde();
   const f = ok(await api('finalizarPedido', { pedidoId: '751', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
@@ -972,6 +976,7 @@ await t('máquina de recorte sem pedido: acha a nota da máquina do mesmo client
   ped(754, { id: 305, nome: 'Loja Fora', numeroDocumento: '66' }, 'BRASPRESS TRANSPORTES'); await pronto(754); B.erroNotas = true; a = await desde();
   const f4 = ok(await api('finalizarPedido', { pedidoId: '754', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao)); B.erroNotas = false;
   assert.ok(f4.avisos.some(x => /Não consegui procurar a nota da máquina/.test(x))); assert.deepEqual(await saiu(a), ['DANFE:754']);
+  await sql`delete from config where chave='MAQ_NOTAS_DESDE'`;
   B.notas = []; for (const id of [751, 752, 753, 754, 755, 756, 757]) delete B.pedidos[id];
 });
 await t('Imprimir de novo procura a etiqueta quando a conferência não achou (envio comprado depois, 08/12/2026)', async () => {
