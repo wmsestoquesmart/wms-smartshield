@@ -2670,11 +2670,23 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await q(`delete from separacoes where (status = 'SEPARADO' and coalesce(separado_em, conferido_em, criado_em) < now() - make_interval(days => $1))
                or (saiu_sem_wms and saiu_em < now() - make_interval(days => $1))`, [GUARDA_SEPARADOS]);
   }
+  // O Comprar tem vez própria (15/12/2026): antes só rodava quando a busca dos pedidos era pulada por acaso, e as vendas pararam em 24/11.
+  // A cada 10 min no expediente (4 min fora dele) uma rodada é dele, e sempre com uma busca de pedidos boa entre duas vezes.
+  async function vezDoComprar() {
+    const vez = Date.parse((await cfgGet('RITMO_VEZ')) || '') || 0, ag = agora().getTime();
+    if (vez) {
+      if (ag - vez < (noExpediente(ag) ? 10 : 4) * 60000 - 5000) return false; // 5 s: o agendamento não chega no segundo exato
+      if ((Date.parse((await cfgGet('SEP_SYNC')) || '') || 0) <= vez) return false;
+    }
+    await cfgSet('RITMO_VEZ', agora().toISOString());
+    return !!vez; // 1ª vez: só marca
+  }
   async function cronSeparacao() {
     if (!JSON.parse((await cfgGet('SEP_SITUACOES')) || '[]').length) return { ok: true, pulou: 'situações da separação não escolhidas' };
     // alguém acabou de atualizar (ou o agendamento anterior ainda roda): não repete
     const ult = Date.parse((await cfgGet('SEP_SYNC')) || '') || 0;
     if (agora().getTime() - ult < 60000) return { ok: true, pulou: 'atualizado há menos de 1 min', avisos: await avisarNovos() };
+    if (await vezDoComprar()) return { ok: true, pulou: 'vez do Comprar' };
     let s;
     try { s = await sincronizarPedidos(); } catch (e) { await falhaIntegracao('BUSCA', e.message); throw e; }
     await integracaoOk('BUSCA'); await integracaoOk('BLING'); // buscou no Bling: a conexão está boa
@@ -2703,7 +2715,8 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     const listado = Date.parse((await cfgGet('RITMO_LISTADO')) || '') || 0;
     let pag = Number(await cfgGet('RITMO_PAG')) || 0;
     if (pag || !completo || agora().getTime() - listado > 6 * 3600000) {
-      const desde = completo ? diaMenos(15) : diaMenos(RITMO_JANELA);
+      // 15 dias antes da última lista completa: se a carga ficou parada, não deixa buraco nas vendas
+      const desde = diaMenos(completo ? Math.min(RITMO_JANELA, 15 + Math.max(0, Math.floor((agora().getTime() - listado) / 86400000))) : RITMO_JANELA);
       if (!pag) pag = 1;
       for (let n = 0; n < 4 && tempo(); n++) {
         const lst = (await bling('get', `/pedidos/vendas?pagina=${pag}&limite=100&dataInicial=${desde}&dataFinal=${hoje()}`)).data || [];

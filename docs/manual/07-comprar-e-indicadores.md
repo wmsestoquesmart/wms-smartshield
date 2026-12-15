@@ -6,7 +6,7 @@ Mostra o que precisa ser comprado, lembrando que o fornecedor está na China e a
 
 **De onde vêm os números**
 
-O WMS lê os pedidos de venda do Bling: 12 meses na primeira vez e, depois, a cada 6 horas, os últimos 15 dias para pegar cancelamentos. Pedido cancelado não conta. Caixa de película conta como filmes.
+O WMS lê os pedidos de venda do Bling: 12 meses na primeira vez e, depois, a cada 6 horas, os últimos 15 dias para pegar cancelamentos (se a busca ficar parada, ela volta até onde tinha chegado). Pedido cancelado não conta. Caixa de película conta como filmes.
 
 A saída por dia é a maior entre três médias: a dos últimos 90 dias, a de 12 meses e a do mesmo período do ano passado até a compra chegar (esta só quando há 12 meses completos de histórico).
 

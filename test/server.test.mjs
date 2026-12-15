@@ -1724,6 +1724,20 @@ await t('comprar: 12 meses de vendas (kit vira filmes, cancelado não conta), a 
   assert.ok(Math.abs(cabo4.porDia - resto / 90) < 1e-9, 'pedido cancelado deixa de contar');
   algum.situacao.id = 6; B.compras = [];
   await sql`delete from config where chave like 'COMPRA_%'`;
+  // vez própria no agendamento: roda mesmo quando a busca dos pedidos não é pulada, sem tomar duas vezes seguidas
+  const poe = (k, min) => sql`insert into config(chave, valor) values(${k}, ${new Date(Date.now() - min * 60000).toISOString()}) on conflict (chave) do update set valor=excluded.valor`;
+  const perdido = vivos.find(p => p.id !== algum.id);
+  await sql`delete from vendas where pedido_id=${String(perdido.id)}`;
+  const dataAntes = perdido.data; perdido.data = new Date(Date.now() - 20 * 86400000).toISOString().slice(0, 10);
+  await poe('RITMO_CALC', 1); await poe('RITMO_LISTADO', 21 * 1440); await poe('RITMO_VEZ', 11); await poe('SEP_SYNC', 2);
+  const c1 = await cron();
+  assert.equal(c1.pulou, 'vez do Comprar'); assert.ok(c1.ritmo.listados > 0, JSON.stringify(c1));
+  assert.equal((await sql`select count(*)::int n from vendas where pedido_id=${String(perdido.id)}`)[0].n, 1, 'carga parada há 21 dias: traz também as vendas do buraco');
+  perdido.data = dataAntes;
+  const c2 = await cron(); assert.equal(c2.pulou, undefined, 'na rodada seguinte, a busca dos pedidos'); assert.ok('faltam' in c2);
+  await poe('RITMO_VEZ', 11); await poe('SEP_SYNC', 12);
+  assert.notEqual((await cron()).pulou, 'vez do Comprar', 'sem busca de pedidos desde a última vez: a busca vai primeiro');
+  await sql`delete from config where chave='RITMO_VEZ'`;
   assert.match((await api('vaiAcabar', {}, op.sessao)).erro, /administradores/);
   const pr = ok(await api('ritmoProduto', { produtoId: cabo.id }, op.sessao)); assert.ok(pr.porDia > 0);
   // produto desligado no WMS não aparece na Comprar
