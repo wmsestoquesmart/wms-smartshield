@@ -1,7 +1,7 @@
 # 0018: Com máquina de recorte, a nota e a etiqueta saem sempre pelo pedido da máquina
 
 ## Situação
-Aceita (02/12/2026), pelo Eduardo.
+Aceita (02/12/2026), pelo Eduardo. Completada pela [0026](0026-nota-da-maquina-sem-pedido.md): a máquina normalmente só tem nota, sem pedido.
 
 ## Contexto
 Quem compra a máquina sai com duas notas feitas juntas: a da máquina (R$ 2.500 ou R$ 5.997, um item só, "MAQUINA DE RECORTE") e a das películas e acessórios. O frete está no pedido da máquina.

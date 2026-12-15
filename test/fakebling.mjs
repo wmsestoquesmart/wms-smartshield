@@ -26,7 +26,7 @@ export const B = {
     503: { id: 503, numero: 1003, numeroLoja: '', data: '2026-11-15', contato: { nome: 'Já atendido' }, situacao: { id: 9 }, itens: [] },
   },
 };
-const CHAVE = '35261112345678000199550010000001231000001230';
+export const CHAVE = '35261112345678000199550010000001231000001230';
 const XML_NFE = `<?xml version="1.0" encoding="UTF-8"?><nfeProc><NFe><infNFe Id="NFe${CHAVE}" versao="4.00"><ide><serie>1</serie><nNF>123</nNF><dhEmi>2026-11-18T09:10:00-03:00</dhEmi><tpNF>1</tpNF></ide>
 <emit><CNPJ>12345678000199</CNPJ><xNome>SMART SHIELD COMERCIO LTDA</xNome><enderEmit><xLgr>Rua Exemplo</xLgr><nro>10</nro><xMun>SAO PAULO</xMun><UF>SP</UF></enderEmit><IE>123456789110</IE></emit>
 <dest><CPF>12345678909</CPF><xNome>Loja do Jo&#227;o &amp; Cia</xNome><enderDest><xLgr>Av. Brasil</xLgr><nro>500</nro><xBairro>Centro</xBairro><xMun>CAMPINAS</xMun><UF>SP</UF><CEP>13010000</CEP></enderDest></dest>
@@ -106,7 +106,8 @@ export async function fakeFetch(url, opt = {}) {
   if (m === 'get' && path.startsWith('/pedidos/vendas?')) {
     B.ultimaListaPedidos = path; (B.listasPedidos = B.listasPedidos || []).push(path);
     const sits = [...path.matchAll(/idsSituacoes\[\]=(\d+)/g)].map(x => +x[1]), di = (path.match(/dataInicial=([\d-]+)/) || [])[1];
-    return R(200, { data: Object.values(B.pedidos).filter(p => !sits.length || sits.includes(p.situacao.id)).filter(p => !B.respeitarData || !di || !p.data || p.data >= di).filter(p => !path.includes('numero=') || String(p.numero) === (path.match(/[?&]numero=(\d+)/) || [])[1]).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
+    const cid = B.respeitarContato && (path.match(/idContato=(\d+)/) || [])[1];
+    return R(200, { data: Object.values(B.pedidos).filter(p => !cid || String(p.contato && p.contato.id) === cid).filter(p => !sits.length || sits.includes(p.situacao.id)).filter(p => !B.respeitarData || !di || !p.data || p.data >= di).filter(p => !path.includes('numero=') || String(p.numero) === (path.match(/[?&]numero=(\d+)/) || [])[1]).map(p => ({ id: p.id, numero: p.numero, situacao: p.situacao })) });
   }
   if (m === 'patch' && (mm = path.match(/^\/pedidos\/vendas\/(\d+)\/situacoes\/(\d+)$/))) { if (B.falharSituacao) return R(400, { error: { description: 'Situação inválida para o pedido' } }); const pode = B.transicoes && B.transicoes[mm[1]]; if (pode && !pode.includes(+mm[2])) return R(400, { error: { description: 'A venda não pôde ser atualizada, pois houveram erros de validação.', fields: [{ msg: `Pedido ${mm[1]}: Atendido - Verificado: Não há transições definidas para esta entidade` }] } }); if (B.pedidos[mm[1]]) B.pedidos[mm[1]].situacao = { id: +mm[2] }; return new Response(null, { status: 204 }); }
   if (m === 'get' && path.startsWith('/logisticas/etiquetas')) {
@@ -116,7 +117,15 @@ export async function fakeFetch(url, opt = {}) {
     return R(200, { data: [{ id: +id, link: 'https://etq.example/' + id + '.pdf', observacao: '' }] });
   }
   // nota fiscal do pedido (para a DANFE simplificada): pedido 501 e 504 têm a nota 9001, autorizada
-  if (m === 'get' && (path.startsWith('/nfe/') ) && B.semEscopoNfe) return R(403, { error: { description: 'insufficient_scope' } });
+  if (m === 'get' && path.startsWith('/nfe') && B.semEscopoNfe) return R(403, { error: { description: 'insufficient_scope' } });
+  // notas soltas (a da máquina de recorte não tem pedido): B.notas = [{ id, numero, situacao, dataEmissao, contato, itens, valorNota }]
+  if (m === 'get' && path.startsWith('/nfe?')) {
+    if (B.erroNotas) return R(400, { error: { description: 'notas fora do ar' } });
+    const u = new URLSearchParams(path.slice(5)), pg = Number(u.get('pagina') || 1), lim = Number(u.get('limite') || 100), num = u.get('numero'), de = u.get('dataEmissaoInicial'), ate = u.get('dataEmissaoFinal');
+    const l = (B.notas || []).filter(n => (!num || Number(n.numero) === Number(num)) && (!de || n.dataEmissao >= de) && (!ate || n.dataEmissao <= ate));
+    return R(200, { data: l.slice((pg - 1) * lim, pg * lim).map(({ itens, valorNota, transporte, ...n }) => n) });
+  }
+  if (m === 'get' && (mm = path.match(/^\/nfe\/(\d+)$/)) && (B.notas || []).some(n => n.id === +mm[1])) return R(200, { data: B.notas.find(n => n.id === +mm[1]) });
   if (m === 'get' && path === '/nfe/9002') return R(200, { data: { id: 9002, numero: '000124', situacao: 1, chaveAcesso: '', xml: '' } }); // emitida, ainda não autorizada
   if (m === 'get' && path === '/nfe/9001') return R(200, { data: { id: 9001, numero: '000123', situacao: 5, chaveAcesso: CHAVE, xml: '' } });
   if (m === 'get' && path.startsWith('/nfe/documento/' + CHAVE)) return R(200, { data: [{ nome: 'nfe.xml', conteudo: gzipSync(Buffer.from(XML_NFE)).toString('base64') }] });

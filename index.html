@@ -2032,7 +2032,7 @@ dialog#atualiz:focus,dialog#atualiz:focus-visible{outline:none}
 <script>
 // ============================================================ infraestrutura
 // Ícones em SVG (traço na cor do texto). ic('nome') devolve o <svg>.
-const VERSAO_TELA = '14/12/2026 15:16'.startsWith('__') ? 'em teste (sem build)' : '14/12/2026 15:16';
+const VERSAO_TELA = '15/12/2026 15:06'.startsWith('__') ? 'em teste (sem build)' : '15/12/2026 15:06';
 const ICONES = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
@@ -2179,7 +2179,7 @@ const ENVIO_PEND = new Map();
 const DA_TELA = new Set(['separacao', 'contagemDoDia', 'abrirSeparacao', 'abrirLote', 'vaiAcabar', 'listarProdutos', 'recebimentos', 'abrirRecebimento', 'pendentes', 'errosMov',
   'indicadores', 'separados', 'minhasSaidas', 'historicoContagens', 'ultimosEstoque', 'usuarios', 'produtosAdmin', 'semEndereco', 'etiquetas', 'historicoEndereco']);
 // tempo máximo de espera (ms); as que falam muito com o Bling esperam mais
-const LENTAS = { finalizarPedido: 90000, concluirRecebimento: 90000, sincronizar: 60000, listarProdutos: 60000, vaiAcabar: 60000, liberarSemSaldo: 60000,
+const LENTAS = { finalizarPedido: 90000, brindeDoPedido: 60000, concluirRecebimento: 90000, sincronizar: 60000, listarProdutos: 60000, vaiAcabar: 60000, liberarSemSaldo: 60000,
   separacao: 45000, indicadores: 45000, separados: 45000, decidir: 45000, arquivoEtiqueta: 40000, testarNotificacao: 30000, saldoProduto: 30000,
   refazerPendencia: 90000, tentarDeNovo: 45000 };
 let SAINDO = false;
@@ -5557,7 +5557,7 @@ function acompanharImpressao(f, pedidoId, rod) {
 function olharNotas(ids) { (async () => { for (const id of ids.slice(0, 40)) { try { await call('notaDoPedido', { pedidoId: id }); } catch (e) { /* a conferência olha de novo */ } } })(); }
 async function telaConferir() {
   const P = SEP.pedido; if (!P) return ir('separar', false);
-  if (CONF.id !== P.id) { Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null, mao: null, maoTxt: null, nota: null, autoJunto: false, maqDig: null, maqAberto: false });
+  if (CONF.id !== P.id) { Object.assign(CONF, { id: P.id, lidos: {}, brinde: null, brindeOk: false, brindeErroOk: false, fim: null, junto: null, extras: [], erroBip: null, ultimo: null, mao: null, maoTxt: null, nota: null, autoJunto: false, maqDig: null, maqAberto: false, semMaq: false });
     // recarregou a página no meio da conferência deste pedido: os bipes já feitos voltam (guardados no aparelho, por 12 h)
     try { const g = JSON.parse(store.get('wms_conf') || 'null'); if (g && g.id === P.id && g.u === S.usuario.id && !P.conferidoEm && Date.now() - (g.t || 0) < 12 * 3600e3 && g.lidos) { CONF.lidos = g.lidos; CONF.brindeOk = !!g.brindeOk; } } catch (e) { /* sem nada guardado */ } }
   // nota do pedido: só avisa (não impede o Concluir). Sem nota ou ainda não autorizada aparece no topo, antes do 1º bipe
@@ -5615,8 +5615,8 @@ async function telaConferir() {
         <span class="cf-fim-ic">${ic(bom ? 'check' : 'alerta')}</span>
         <h2 id="cffim">${(f.juntos || []).length ? 'Pedidos conferidos' : 'Pedido conferido'}</h2><div class="cf-fim-num">${nums}</div>
         ${checks || `<div class="cf-fim-imp">${ic('nota')}<span><b>${saiu}</b></span></div>`}
-        ${f.maquina && f.maquina.fora ? `<div class="note cf-maq">A nota e a etiqueta são do <b>pedido da máquina de recorte (#${esc(f.maquina.numero)})</b>, do mesmo cliente. A máquina vai nesta caixa.</div>` : ''}
-        ${(f.juntos || []).length && f.etiqueta ? `<div class="note">Mesma caixa: a etiqueta e a DANFE são do pedido #${esc(f.envio || P.numero)} (o do frete); o outro só vai junto na caixa.</div>` : ''}
+        ${f.maquina && f.maquina.nota ? `<div class="note cf-maq">${f.danfe ? `A DANFE é da <b>nota da máquina de recorte (${esc(f.maquina.numero)})</b>, do mesmo cliente.` : `<b>Máquina de recorte: nota ${esc(f.maquina.numero)}.</b>`} A máquina vai nesta caixa.</div>` : f.maquina && f.maquina.fora ? `<div class="note cf-maq">A nota e a etiqueta são do <b>pedido da máquina de recorte (#${esc(f.maquina.numero)})</b>, do mesmo cliente. A máquina vai nesta caixa.</div>` : ''}
+        ${(f.juntos || []).length && f.etiqueta ? `<div class="note">Mesma caixa: ${f.maquina && f.maquina.nota ? 'a etiqueta é' : 'a etiqueta e a DANFE são'} do pedido #${esc(f.envio || P.numero)} (o do frete); o outro só vai junto na caixa.</div>` : ''}
         ${av.length ? `<div class="atencao">${ic('alerta')}<span>${av.map(esc).join('<br>')}</span></div>` : ''}
         ${f.pendencias ? `<div class="note cf-fim-pend">O que não deu certo ficou em <b>Separação › Conferidos com pendência</b>, para tentar de novo depois.</div>` : ''}
         ${f.etiqueta || f.danfe ? `<div class="pc-bts cf-fim-bts"><button class="btn sec" id="denovo">Imprimir de novo</button><button class="btn sec" id="outrab">Mandar p/ bancada ${f.bancada === 1 ? 2 : 1}</button></div>` : ''}
@@ -5685,8 +5685,8 @@ async function telaConferir() {
           <span class="sp-it-c"><b>${esc(nomeCurto(v.nome || v.codigo))}</b><small>${esc(v.codigo)}${juntando ? ` · pedido #${esc(v.ped || P.numero)}` : ''}</small></span>
           <span class="cf-cnt"><b>${fmtCx(n)}</b><small>de ${fmtCx(v.qtd)}${v.qtd % 1 ? ' cx' : ''}</small></span></div>`; }).join('')}</div>
       ${tudo ? '' : '<div class="note cf-dica">A caixa de película aceita o código do filme. Produto sem código de barras: toque na bolinha dele.</div>'}</section>
-    ${br.maquina ? `<div class="atencao cf-maq">${ic('caixa')}<span><b>Máquina de recorte junto: pedido #${esc(br.maquina.numero)}</b><br>Este cliente comprou a máquina em outro pedido. Ponha a máquina nesta caixa: a nota e a etiqueta de envio que vão sair são as do pedido da máquina${br.maquina.transportadora ? ` (${esc(transpCurta(br.maquina.transportadora, P.cliente) || br.maquina.transportadora)})` : ''}.</span></div>` : ''}
-    ${!br.maquina && !maqJ && !br.marketplace && !P.conferidoEm ? (CONF.maqDig ? `<div class="atencao cf-maq">${ic('caixa')}<span><b>Pedido da máquina: #${esc(CONF.maqDig.numero)}</b>${CONF.maqDig.cliente ? ` · ${esc(nomeCliente(CONF.maqDig.cliente))}` : ''}<br>${esc((CONF.maqDig.itens || []).map(i => `${i.qtd > 1 ? i.qtd + '× ' : ''}${nomeCurto(i.nome || i.codigo)}`).join(', ') || 'sem itens')}. Ponha a máquina nesta caixa: a etiqueta de envio e a DANFE vão sair por este pedido.${CONF.maqDig.ehMaquina ? '' : '<br><b>Atenção:</b> este pedido não tem a máquina de recorte. Confira o número.'}</span><button class="chip" id="cfmaqx">trocar</button></div>`      : CONF.maqAberto ? `<div class="card cf-maqd"><div class="note">${ic('caixa')} A máquina deste cliente foi lançada em outro pedido que o WMS não achou (outro nome ou CPF no Bling)? Digite o número do pedido da máquina: a etiqueta de envio e a DANFE saem por ele.</div><div class="scan"><input id="cfmaqn" inputmode="numeric" placeholder="Número do pedido da máquina" autocomplete="off" enterkeyhint="search"><button id="cfmaqb" aria-label="Procurar o pedido da máquina">${ic('lupa')}</button></div><button class="chip" id="cfmaqc">cancelar</button></div>`      : `<button type="button" class="chip cf-maql" id="cfmaqa">${ic('caixa')} Tem máquina de recorte em outro pedido?</button>`) : ''}
+    ${br.maquina && CONF.semMaq ? `<div class="note cf-maq">${ic('caixa')} Máquina de recorte fora desta caixa: a DANFE sai a deste pedido. <button type="button" class="chip" id="cfmaqv">desfazer</button></div>` : br.maquina && br.maquina.nota ? `<div class="atencao cf-maq">${ic('caixa')}<span><b>Máquina de recorte junto: nota ${esc(br.maquina.numero)}</b><br>Este cliente tem uma nota só da máquina. Ponha a máquina nesta caixa${/^(Cidade|Em mãos)$/.test(P.transportadora || '') ? '' : ': a DANFE que vai sair é a da máquina'}.${(br.maquina.outras || []).length ? `<br><b>Atenção:</b> há mais nota de máquina deste cliente (${br.maquina.outras.map(esc).join(', ')}). Se ela também vai, imprima pelo Bling.` : ''}<br><button type="button" class="chip" id="cfmaqn0" style="margin:10px 0 2px">A máquina não vai nesta caixa</button></span></div>` : br.maquina ? `<div class="atencao cf-maq">${ic('caixa')}<span><b>Máquina de recorte junto: pedido #${esc(br.maquina.numero)}</b><br>Este cliente comprou a máquina em outro pedido. Ponha a máquina nesta caixa: a nota e a etiqueta de envio que vão sair são as do pedido da máquina${br.maquina.transportadora ? ` (${esc(transpCurta(br.maquina.transportadora, P.cliente) || br.maquina.transportadora)})` : ''}.</span></div>` : ''}
+    ${!br.maquina && !maqJ && !br.marketplace && !P.conferidoEm ? (CONF.maqDig ? `<div class="atencao cf-maq">${ic('caixa')}<span><b>${CONF.maqDig.nota ? 'Nota da máquina: ' : 'Pedido da máquina: #'}${esc(CONF.maqDig.numero)}</b>${CONF.maqDig.cliente ? ` · ${esc(nomeCliente(CONF.maqDig.cliente))}` : ''}<br>${esc((CONF.maqDig.itens || []).map(i => `${i.qtd > 1 ? i.qtd + '× ' : ''}${nomeCurto(i.nome || i.codigo)}`).join(', ') || 'sem itens')}. Ponha a máquina nesta caixa: ${CONF.maqDig.nota ? 'a DANFE que vai sair é a desta nota.' : 'a etiqueta de envio e a DANFE vão sair por este pedido.'}${CONF.maqDig.ehMaquina ? '' : '<br><b>Atenção:</b> este pedido não tem a máquina de recorte. Confira o número.'}</span><button class="chip" id="cfmaqx">trocar</button></div>`      : CONF.maqAberto ? `<div class="card cf-maqd"><div class="note">${ic('caixa')} A máquina vai nesta caixa e o WMS não achou a nota dela (outro nome ou CPF no Bling)? Digite o número da nota da máquina: a DANFE sai por ela.</div><div class="scan"><input id="cfmaqn" inputmode="numeric" placeholder="Número da nota da máquina" autocomplete="off" enterkeyhint="search"><button id="cfmaqb" aria-label="Procurar a nota da máquina">${ic('lupa')}</button></div><button class="chip" id="cfmaqc">cancelar</button></div>`      : `<button type="button" class="chip cf-maql" id="cfmaqa">${ic('caixa')} Tem máquina de recorte nesta caixa?</button>`) : ''}
     ${brindeHtml}
     <section class="cf-final">${escolhaBancada(b, 'A etiqueta vai sair na impressora da:')}
       <button class="btn" id="cfim" ${podeFim ? '' : 'disabled'}>${podeFim ? `${ic('check')} Concluir e imprimir na bancada ${b}` : decidir ? 'Responda: vão na mesma caixa?' : !tudo ? `Bipe todos os produtos (faltam ${itens.length - nConf})` : br.carregando ? 'Procurando o brinde na planilha…' : 'Confirme o brinde para concluir'}</button></section>`;
@@ -5819,10 +5819,12 @@ async function telaConferir() {
   const brt = $('#brtenta'); if (brt) brt.onclick = () => { CONF.brinde = null; CONF.brindeErroOk = false; telaConferir(); };
   // pedido da máquina digitado (07/12/2026): procura no Bling pelo número e mostra o que tem nele antes de concluir
   const onMaq = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
+  onMaq('cfmaqn0', () => { CONF.semMaq = true; telaConferir(); });
+  onMaq('cfmaqv', () => { CONF.semMaq = false; telaConferir(); });
   onMaq('cfmaqa', () => { CONF.maqAberto = true; telaConferir(); });
   onMaq('cfmaqc', () => { CONF.maqAberto = false; telaConferir(); });
   onMaq('cfmaqx', () => { CONF.maqDig = null; CONF.maqAberto = true; telaConferir(); });
-  const procMaq = async () => { const i = $('#cfmaqn'), n = (i && i.value || '').replace(/\D/g, ''); if (!n) return toast('Digite o número do pedido da máquina.', 'bad'); const id = P.id;
+  const procMaq = async () => { const i = $('#cfmaqn'), n = (i && i.value || '').replace(/\D/g, ''); if (!n) return toast('Digite o número da nota da máquina.', 'bad'); const id = P.id;
     try { busy($('#cfmaqb'), true); const r = await call('pedidoMaquina', { numero: n, pedidoId: P.id }); if (CONF.id !== id) return; CONF.maqDig = r; CONF.maqAberto = false; vibrate(40); telaConferir(); }
     catch (e) { toast(e.message, 'bad'); } finally { const bt = $('#cfmaqb'); if (bt) busy(bt, false); } };
   onMaq('cfmaqb', procMaq); { const i = $('#cfmaqn'); if (i) i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); procMaq(); } }; }
@@ -5834,6 +5836,7 @@ async function telaConferir() {
     try { busy($('#app'), true);
       const lidosDe = (pre) => Object.fromEntries(Object.entries(CONF.lidos).filter(([k]) => pre ? k.startsWith(pre + '|') : !k.includes('|')).map(([k, n]) => [pre ? k.slice(pre.length + 1) : k, n]));
       CONF.fim = await call('finalizarPedido', { pedidoId: P.id, bancada: b, conferidos: lidosDe(''), brinde: temBrinde && CONF.brindeOk ? br.brindes : '', maquinaNumero: CONF.maqDig ? CONF.maqDig.numero : '',
+        maquinaId: CONF.semMaq ? '' : (CONF.maqDig || br.maquina || {}).id || '', semMaquina: !!CONF.semMaq,
         juntos: juntando ? CONF.extras.map(x => ({ pedidoId: x.id, conferidos: lidosDe(x.id) })) : [] });
       SEP.pedido = CONF.fim.pedido; retorno('fim'); }
     catch (e) { fimEspera(); if (!e.mudou) retorno('erro'); toast(e.message, 'bad'); } finally { fimEspera(); busy($('#app'), false); }

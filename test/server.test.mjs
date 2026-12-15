@@ -17,7 +17,7 @@ const db = {
   tx: fn => sql.begin(t => fn((tt, p = []) => t.unsafe(tt, p))),
 };
 
-import { B, fakeFetch } from './fakebling.mjs';
+import { B, CHAVE, fakeFetch } from './fakebling.mjs';
 // relógio do WMS: normalmente o de verdade; RELOGIO.f troca nos testes que dependem do horário (ex.: aviso só no expediente)
 const RELOGIO = { f: null };
 const wms = criarWms({ db, fetch: fakeFetch, sleep: async () => {}, urlFuncao: 'https://x.supabase.co/functions/v1/wms', loteMs: 1, agora: () => RELOGIO.f ? RELOGIO.f() : new Date() });
@@ -901,6 +901,78 @@ await t('máquina de recorte fora da lista: a nota e a etiqueta saem sempre pelo
   { const r = await api('pedidoMaquina', { numero: '1732', pedidoId: '731' }, op.sessao); assert.ok(!r.ok && /já saiu pelo WMS/.test(r.erro || r.error || ''), 'máquina já impressa não é usada de novo'); }
   ok(await api('salvarConfig', { planilhaMaqUrl: '' }, adm.sessao));
   for (const id of [721, 722, 723, 724, 725, 726, 727, 728, 729, 730, 731, 732]) delete B.pedidos[id];
+});
+await t('máquina de recorte sem pedido: acha a nota da máquina do mesmo cliente e imprime a DANFE dela', async () => {
+  const dia = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), maq = [{ codigo: 'MAQUINAREC', descricao: 'MÁQUINA DE RECORTE', quantidade: 1, valor: 2500 }];
+  const cli = { id: 301, nome: 'Loja da Nota', numeroDocumento: '55.237.485/0001-00' }, cabo = [{ codigo: 'CB-1-CC', descricao: 'CABO', quantidade: 1, produto: { id: 3 } }];
+  const ped = (id, contato, tr) => { B.pedidos[id] = { id, numero: 1000 + id, numeroLoja: '', data: dia(-4), total: 120, contato, situacao: { id: 6 }, notaFiscal: { id: 9001 }, transporte: tr ? { contato: { nome: tr } } : undefined, itens: cabo }; };
+  const nota = (id, numero, contato, x) => ({ id, numero, situacao: 6, chaveAcesso: CHAVE, dataEmissao: dia(-1) + ' 16:40:55', contato, itens: maq, valorNota: 2500, ...x });
+  const pronto = async id => { ok(await api('separacao', { atualizar: true }, op.sessao)); await sql`update separacoes set status='SEPARADO' where pedido_id=${String(id)}`; };
+  const desde = async () => (await sql`select coalesce(max(id),0)::int m from impressoes`)[0].m, saiu = async a => (await sql`select pedido_id, tipo from impressoes where id > ${a} order by id`).map(x => x.tipo + ':' + x.pedido_id);
+  // a nota certa fica na 2ª página (a busca do Bling não filtra por cliente); as outras do cliente não servem
+  B.notas = [...Array.from({ length: 105 }, (_, i) => nota(20000 + i, String(21000 + i), { id: 900, nome: 'Outros', numeroDocumento: '1' })),
+    nota(9110, '011590', { ...cli, id: 999 }, { situacao: 2 }), nota(9111, '011591', cli, { dataEmissao: dia(-9) + ' 10:00:00' }),
+    nota(9112, '011592', cli, { itens: [...maq, { codigo: 'ESP-P', descricao: 'ESPÁTULA', quantidade: 1, valor: 1 }] }),
+    nota(9113, '011593', { id: 302, nome: 'Loja da Nota', numeroDocumento: '55237485000100' })];
+  ped(751, cli, 'BRASPRESS TRANSPORTES'); await pronto(751);
+  assert.deepEqual(ok(await api('brindeDoPedido', { pedidoId: '751' }, op.sessao)).maquina, { id: 'N9113', numero: '11593', transportadora: 'BRASPRESS TRANSPORTES', nota: true, outras: [] }, 'a conferência avisa da nota da máquina');
+  let a = await desde();
+  const f = ok(await api('finalizarPedido', { pedidoId: '751', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.deepEqual(await saiu(a), ['DANFE:N9113'], 'Braspress: só a DANFE, e é a da máquina');
+  assert.deepEqual(f.maquina, { numero: '11593', fora: true, nota: true }); assert.equal(f.soDanfe, true); assert.equal(f.danfe, true);
+  const im = (await sql`select numero, dados from impressoes where pedido_id='N9113'`)[0];
+  assert.equal(im.numero, '1751', 'na bancada aparece o pedido conferido'); assert.equal(im.dados.junto, 'Máquina · Pedido #1751'); assert.equal(im.dados.nfId, 9113);
+  // Imprimir de novo e o acompanhamento pelo número do pedido acham a DANFE da máquina
+  await sql`update impressoes set status='IMPRESSA' where pedido_id='N9113'`;
+  ok(await api('reimprimirEtiqueta', { pedidoId: '751', bancada: 2 }, op.sessao));
+  assert.deepEqual((await sql`select status, bancada from impressoes where pedido_id='N9113'`).map(x => x.status + x.bancada), ['PENDENTE2']);
+  assert.equal(ok(await api('impressaoDoPedido', { pedidoId: '751' }, op.sessao)).itens.length, 1);
+  assert.equal(ok(await api('impressaoDoPedido', { pedidoId: f.envioId }, op.sessao)).itens.length, 1);
+  // outro pedido do mesmo cliente: a nota já saiu, não é usada de novo (nem digitada)
+  ped(752, cli, 'BRASPRESS TRANSPORTES'); await pronto(752);
+  assert.equal(ok(await api('brindeDoPedido', { pedidoId: '752' }, op.sessao)).maquina, null);
+  assert.match((await api('pedidoMaquina', { numero: '11593', pedidoId: '752' }, op.sessao)).erro, /já saiu pelo WMS/);
+  assert.match((await api('pedidoMaquina', { numero: '1753', pedidoId: '752' }, op.sessao)).erro, /não encontrado/);
+  assert.match((await api('pedidoMaquina', { numero: '1003', pedidoId: '752' }, op.sessao)).erro, /não é de nota nem de pedido de máquina/, 'pedido comum com esse número não serve');
+  // tirada da fila: vira pendência no pedido, e "Tentar de novo" imprime a da máquina de novo
+  { const i = (await sql`select id from impressoes where pedido_id='N9113'`)[0].id; ok(await api('tirarDaFila', { id: i }, op.sessao));
+    const pe = (await sql`select pendencias from separacoes where pedido_id='751'`)[0].pendencias.find(x => x.tipo === 'danfe'); assert.ok(pe, 'virou pendência');
+    const b4 = await desde(); assert.equal(ok(await api('refazerPendencia', { pedidoId: '751', id: pe.id }, op.sessao)).resolvido, true); assert.deepEqual(await saiu(b4), ['DANFE:N9113']); }
+  // duas notas de máquina livres: avisa da outra. A pessoa diz que a máquina não vai: sai a DANFE do próprio pedido e a nota continua livre
+  B.notas.push(nota(9115, '011601', cli), nota(9116, '011602', cli));
+  const m2 = ok(await api('brindeDoPedido', { pedidoId: '752' }, op.sessao)).maquina; assert.equal(m2.id, 'N9116'); assert.deepEqual(m2.outras, ['11601']);
+  { const b5 = await desde(); const f2 = ok(await api('finalizarPedido', { pedidoId: '752', bancada: 1, conferidos: { 'CB-1-CC': 1 }, semMaquina: true }, op.sessao));
+    assert.deepEqual(await saiu(b5), ['DANFE:752']); assert.equal(f2.maquina, null); }
+  // Cidade: nada imprime, mas a nota fica usada; a outra, com pedido próprio no Bling, não é pega
+  ped(755, cli, ''); await pronto(755); await sql`update separacoes set transportadora='Cidade' where pedido_id='755'`;
+  { const b6 = await desde(); const f5 = ok(await api('finalizarPedido', { pedidoId: '755', bancada: 1, conferidos: { 'CB-1-CC': 1 }, maquinaId: 'N9116' }, op.sessao));
+    assert.deepEqual(await saiu(b6), []); assert.equal(f5.maquina.numero, '11602'); }
+  ped(756, cli, 'BRASPRESS TRANSPORTES'); await pronto(756);
+  assert.match((await api('finalizarPedido', { pedidoId: '756', bancada: 1, conferidos: { 'CB-1-CC': 1 }, maquinaId: 'N9116' }, op.sessao)).erro, /já saiu com outro pedido/);
+  assert.equal((await sql`select conferido_em from separacoes where pedido_id='756'`)[0].conferido_em, null, 'não concluiu com a nota errada');
+  assert.equal(ok(await api('brindeDoPedido', { pedidoId: '756' }, op.sessao)).maquina.id, 'N9115');
+  B.respeitarContato = true; B.pedidos[757] = { id: 757, numero: 1757, numeroLoja: '', data: dia(-12), total: 2500, contato: cli, situacao: { id: 9 }, notaFiscal: { id: 9115 }, itens: maq };
+  assert.equal(ok(await api('brindeDoPedido', { pedidoId: '756' }, op.sessao)).maquina, null, 'nota que é de um pedido: quem imprime é ele');
+  B.respeitarContato = false;
+  // com etiqueta de envio: a do pedido conferido, com a DANFE da máquina; a nota de outro cadastro é digitada pelo número da nota
+  B.notas.push(nota(9114, '011600', { id: 303, nome: 'Dono da Loja', numeroDocumento: '99' }, { situacao: 1, chaveAcesso: '' }));
+  ped(753, { id: 304, nome: 'Loja CNPJ', numeroDocumento: '77' }, 'Correios'); await pronto(753);
+  assert.equal(ok(await api('brindeDoPedido', { pedidoId: '753' }, op.sessao)).maquina, null, 'outro CNPJ: não acha sozinho');
+  const pm = ok(await api('pedidoMaquina', { numero: '011600', pedidoId: '753' }, op.sessao));
+  assert.equal(pm.nota, true); assert.equal(pm.numero, '11600'); assert.equal(pm.ehMaquina, true); assert.equal(pm.cliente, 'Dono da Loja');
+  a = await desde();
+  const f3 = ok(await api('finalizarPedido', { pedidoId: '753', bancada: 1, conferidos: { 'CB-1-CC': 1 }, maquinaNumero: '11600' }, op.sessao));
+  assert.deepEqual(await saiu(a), ['ETIQUETA:753'], 'nota da máquina ainda não autorizada: a etiqueta sai, a DANFE errada não');
+  assert.ok(f3.avisos.some(x => /Nota da máquina \(11600\): DANFE simplificada: .*não foi autorizada/.test(x)), JSON.stringify(f3.avisos));
+  Object.assign(B.notas.find(n => n.id === 9114), { situacao: 5, chaveAcesso: CHAVE });
+  const pd = (await sql`select pendencias from separacoes where pedido_id='753'`)[0].pendencias.find(x => x.tipo === 'danfe');
+  assert.equal(ok(await api('refazerPendencia', { pedidoId: '753', id: pd.id }, op.sessao)).resolvido, true);
+  assert.deepEqual(await saiu(a), ['ETIQUETA:753', 'DANFE:N9114'], '"Tentar de novo" imprime a DANFE da máquina');
+  // Bling sem responder às notas: conclui, mas avisa que não conseguiu procurar a da máquina
+  ped(754, { id: 305, nome: 'Loja Fora', numeroDocumento: '66' }, 'BRASPRESS TRANSPORTES'); await pronto(754); B.erroNotas = true; a = await desde();
+  const f4 = ok(await api('finalizarPedido', { pedidoId: '754', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao)); B.erroNotas = false;
+  assert.ok(f4.avisos.some(x => /Não consegui procurar a nota da máquina/.test(x))); assert.deepEqual(await saiu(a), ['DANFE:754']);
+  B.notas = []; for (const id of [751, 752, 753, 754, 755, 756, 757]) delete B.pedidos[id];
 });
 await t('Imprimir de novo procura a etiqueta quando a conferência não achou (envio comprado depois, 08/12/2026)', async () => {
   B.pedidos[741] = { id: 741, numero: 1741, numeroLoja: '', data: '2026-12-08', total: 90, contato: { id: 95, nome: 'Loja Depois' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },
