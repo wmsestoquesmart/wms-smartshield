@@ -972,12 +972,27 @@ await t('máquina de recorte sem pedido: acha a nota da máquina do mesmo client
   const pd = (await sql`select pendencias from separacoes where pedido_id='753'`)[0].pendencias.find(x => x.tipo === 'danfe');
   assert.equal(ok(await api('refazerPendencia', { pedidoId: '753', id: pd.id }, op.sessao)).resolvido, true);
   assert.deepEqual(await saiu(a), ['ETIQUETA:753', 'DANFE:N9114'], '"Tentar de novo" imprime a DANFE da máquina');
+  // envio dos Correios feito na nota da máquina, e não no pedido (#11203): a etiqueta vem pela nota, em ZPL, e a DANFE junto
+  B.notas.push(nota(9120, '011638', { id: 306, nome: 'Loja Correios', numeroDocumento: '55' })); B.etqNota = [9120]; B.etq404 = [758, 759];
+  ped(758, { id: 306, nome: 'Loja Correios', numeroDocumento: '55' }, 'Correios'); await pronto(758); a = await desde();
+  const f8 = ok(await api('finalizarPedido', { pedidoId: '758', bancada: 1, conferidos: { 'CB-1-CC': 1 }, maquinaId: 'N9120' }, op.sessao));
+  assert.deepEqual(await saiu(a), ['ETIQUETA:N9120', 'DANFE:N9120']); assert.equal(f8.etiqueta, true); assert.ok(!f8.avisos.some(x => /tiqueta|DANFE/.test(x)), JSON.stringify(f8.avisos));
+  { const e = (await sql`select id, link from impressoes where pedido_id='N9120' and tipo='ETIQUETA'`)[0]; assert.equal(e.link, 'blingnota:9120');
+    const arq = ok(await api('arquivoEtiqueta', { id: e.id }, op.sessao)); assert.equal(arq.tipo, 'text/plain'); assert.match(atob(arq.base64), /^\^XA/); }
+  // sem envio nem na nota nem no pedido: diz isso, sem "404"; feito depois na nota, "Imprimir de novo" acha
+  B.notas.push(nota(9121, '011639', { id: 307, nome: 'Loja Sem Envio', numeroDocumento: '44' }));
+  ped(759, { id: 307, nome: 'Loja Sem Envio', numeroDocumento: '44' }, 'Correios'); await pronto(759); a = await desde();
+  const f9 = ok(await api('finalizarPedido', { pedidoId: '759', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao));
+  assert.deepEqual(await saiu(a), ['DANFE:N9121']); assert.ok(f9.avisos.some(x => /sem envio no Bling/.test(x)) && !f9.avisos.some(x => /404/.test(x)), JSON.stringify(f9.avisos));
+  B.etqNota = [9120, 9121]; a = await desde();
+  ok(await api('reimprimirEtiqueta', { pedidoId: '759', bancada: 1 }, op.sessao)); assert.deepEqual(await saiu(a), ['ETIQUETA:N9121']);
+  B.etqNota = []; B.etq404 = [];
   // Bling sem responder às notas: conclui, mas avisa que não conseguiu procurar a da máquina
   ped(754, { id: 305, nome: 'Loja Fora', numeroDocumento: '66' }, 'BRASPRESS TRANSPORTES'); await pronto(754); B.erroNotas = true; a = await desde();
   const f4 = ok(await api('finalizarPedido', { pedidoId: '754', bancada: 1, conferidos: { 'CB-1-CC': 1 } }, op.sessao)); B.erroNotas = false;
   assert.ok(f4.avisos.some(x => /Não consegui procurar a nota da máquina/.test(x))); assert.deepEqual(await saiu(a), ['DANFE:754']);
   await sql`delete from config where chave='MAQ_NOTAS_DESDE'`;
-  B.notas = []; for (const id of [751, 752, 753, 754, 755, 756, 757]) delete B.pedidos[id];
+  B.notas = []; for (const id of [751, 752, 753, 754, 755, 756, 757, 758, 759]) delete B.pedidos[id];
 });
 await t('Imprimir de novo procura a etiqueta quando a conferência não achou (envio comprado depois, 08/12/2026)', async () => {
   B.pedidos[741] = { id: 741, numero: 1741, numeroLoja: '', data: '2026-12-08', total: 90, contato: { id: 95, nome: 'Loja Depois' }, situacao: { id: 6 }, notaFiscal: { id: 9001 },

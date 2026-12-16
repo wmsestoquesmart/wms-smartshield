@@ -2356,6 +2356,11 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     await cfgSet('SIT_RETENTA', JSON.stringify(tent));
     return ok;
   }
+  // link da etiqueta (ZPL) de um envio feito direto na nota; '' = a nota não tem envio no Bling (404)
+  async function etiquetaDaNota(nid) {
+    try { const r = ((await bling('get', `/logisticas/etiquetas?formato=ZPL&idsVendas[]=${nid}`)).data || [])[0]; return (r && r.link) || ''; }
+    catch (e) { if (/\b404\b/.test(e.message)) return ''; throw e; }
+  }
   // etiqueta de envio: uma só, do primeiro pedido que tiver (Melhor Envio, senão Bling). nfDe(x) = nota do pedido (para o Melhor Envio) ou null
   async function etiquetaNaFila(peds, bancada, u, nfDe, tag) {
     const comMe = !!(await cfgGet('ME_REFRESH'));
@@ -2369,14 +2374,22 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
             etiqueta = true; envio = x; origem = 'Melhor Envio' + (m.servico ? ' · ' + m.servico : ''); continue; } }
         catch (e) { errosEtq.push(tag(x) + 'Melhor Envio: ' + e.message); }
       }
-      if (idNota(x.id)) { semEtq.push(''); continue; } // nota sem pedido: o Bling só dá etiqueta por pedido
+      if (idNota(x.id)) { // envio feito na nota, sem pedido (Correios, #11203, 16/12/2026): o Bling entrega a etiqueta pelo id da nota, só em ZPL
+        try {
+          if (await etiquetaDaNota(idNota(x.id))) { // o link vence em 1 h: a fila guarda a nota e pede um novo ao imprimir
+            await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, 'blingnota:' + idNota(x.id), u.nome]);
+            etiqueta = true; envio = x; origem = 'Bling';
+          } else semEtq.push('');
+        } catch (e) { errosEtq.push(tag(x) + 'Etiqueta: ' + e.message + escopoLog(e.message)); }
+        continue;
+      }
       try {
         const r = ((await bling('get', `/logisticas/etiquetas?formato=PDF&idsVendas[]=${x.id}`)).data || [])[0];
         if (r && r.link) {
           await q('insert into impressoes(bancada,pedido_id,numero,cliente,link,usuario) values($1,$2,$3,$4,$5,$6)', [bancada, x.id, x.numero, x.cliente, r.link, u.nome]);
           etiqueta = true; envio = x; origem = 'Bling'; if (r.observacao) obs.push(tag(x) + 'Bling: ' + r.observacao);
         } else semEtq.push(r && r.observacao ? tag(x) + r.observacao : '');
-      } catch (e) { errosEtq.push(tag(x) + 'Etiqueta: ' + e.message + escopoLog(e.message)); }
+      } catch (e) { if (/\b404\b/.test(e.message)) semEtq.push(tag(x) + 'sem envio no Bling'); else errosEtq.push(tag(x) + 'Etiqueta: ' + e.message + escopoLog(e.message)); } // 404: pedido sem logística
     }
     return { etiqueta, envio, origem, semEtq, errosEtq, obs };
   }
@@ -3400,6 +3413,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     // Mercado Livre e Shopee: o PDF do Bling traz junto a DANFE e a declaração de conteúdo; a bancada imprime só a etiqueta de envio
     const soEtiqueta = semDanfe({ transportadora: transpMarket(r.transportadora, r.numero_loja) });
     let link = r.link;
+    if (link.startsWith('blingnota:')) { link = await etiquetaDaNota(Number(link.slice(10))); if (!link) erro('O Bling não tem mais a etiqueta desta nota. Imprima pelo Bling.'); }
     if (link.startsWith('melhorenvio:')) { // o link do PDF do Melhor Envio vence: pede um novo a cada impressão
       // a resposta pode ser o próprio PDF ou um link para ele
       const rr = await fetch(ME_URL + '/api/v2/me/imprimir/pdf/' + encodeURIComponent(link.slice(12)), { headers: { Authorization: 'Bearer ' + (await meToken()), Accept: 'application/json', 'User-Agent': await meAgente() } });

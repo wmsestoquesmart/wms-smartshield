@@ -167,6 +167,14 @@ async def main():
         await pg.click('#marca'); await expect(pg.locator('#dSep')).to_be_visible()
         await expect(pg.locator('#dMov')).to_contain_text('Cabo USB-C'); await expect(pg.locator('[data-go=estoque]')).to_be_visible()  # Início: últimas entradas
         await pg.reload(); await expect(pg.locator('#dApr')).to_be_visible()
+        # etiqueta dos Correios em ZPL (textos e códigos em comandos): desenha, e um leitor de verdade lê os códigos de volta; comando desconhecido dá erro
+        zpl = '^XA^PW799^LL1120^FO8,8^GB783,1104,2^FS^FT284,224^BXN,5,200,40,40,1,\\5f,1^FH\\^FD' + '0123456789' * 8 + 'AP918 PAC-00.000000^FS^BY3,3,144^FT48,512^BCN,,N,N^FH\\^FD>:AP123456789BR^FS^LRY^FO10,601^GB304,40,40^FS^LRN^FT0,632^A0N,31,30^FB320,1,8,C^FH\\^FDDESTINAT\\B5RIO^FS^BY4,3,144^FT48,959^BCN,,N,N^FH\\^FD>;12345678^FS^XZ'
+        lidos = await pg.evaluate('''async zpl => { const [u] = await etiquetaZplImgs(btoa(zpl)), im = new Image(); im.src = u; await im.decode(); await carregarScript('html5-qrcode.min.js');
+          const d = document.createElement('div'); d.id = 'lz'; document.body.appendChild(d); const out = [];
+          for (const [x, y, w, h] of [[269, 9, 230, 230], [14, 372, 720, 130], [14, 819, 720, 130]]) { const cv = document.createElement('canvas'); cv.width = w * 3; cv.height = h * 3; cv.getContext('2d').drawImage(im, x * 3, y * 3, w * 3, h * 3, 0, 0, w * 3, h * 3);
+            const b = await new Promise(s => cv.toBlob(s)); out.push(await new Html5Qrcode('lz', { formatsToSupport: [5, 6] }).scanFile(new File([b], 'a.png', { type: 'image/png' }), false)); }
+          d.remove(); let er = ''; try { await etiquetaZplImgs(btoa('^XA^FO1,1^BQN,2,5^FDx^FS^XZ')); } catch (e) { er = e.message; } return [...out, er]; }''', zpl)
+        assert lidos[:3] == ['0123456789' * 8 + 'AP918 PAC-00.000000', 'AP123456789BR', '12345678'], lidos; assert 'imprima pelo Bling' in lidos[3], lidos
         print('erros no navegador:', errs)
         assert not errs, errs
         await b.close()

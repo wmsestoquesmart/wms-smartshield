@@ -77,6 +77,7 @@ export async function fakeFetch(url, opt = {}) {
     return R(404, { message: 'rota ' + u.pathname });
   }
   // fora do Bling: arquivo da etiqueta e a planilha PEDIDOS (Apps Script)
+  if (/^https:\/\/etq\.example\/.*\.zpl$/.test(url)) return new Response('^XA^FO10,10^A0N,28,28^FDTESTE^FS^XZ', { status: 200, headers: { 'Content-Type': 'text/plain' } });
   if (url.startsWith('https://etq.example/')) return new Response(new Uint8Array([37, 80, 68, 70]), { status: 200, headers: { 'Content-Type': 'application/pdf' } });
   if (url.startsWith('https://planilha.example/')) {
     const u = new URL(url), nome = u.searchParams.get('nome'), acao = u.searchParams.get('action');
@@ -113,6 +114,8 @@ export async function fakeFetch(url, opt = {}) {
   if (m === 'get' && path.startsWith('/logisticas/etiquetas')) {
     if (B.semEscopoLogistica) return R(403, { error: { description: 'insufficient_scope' } });
     const id = (path.match(/idsVendas\[\]=(\d+)/) || [])[1];
+    if ((B.notas || []).some(n => String(n.id) === id)) return (B.etqNota || []).includes(+id) && path.includes('formato=ZPL') ? R(200, { data: [{ id: +id, link: 'https://etq.example/' + id + '.zpl', observacao: '' }] }) : R(404, { error: { description: 'sem logística' } });
+    if ((B.etq404 || []).includes(+id)) return R(404, { error: { description: 'O recurso requisitado não foi encontrado.' } });
     if ((B.semEtiqueta || []).includes(+id)) return R(200, { data: [] }); // pedido sem frete (ex.: a máquina que vai junto com outro)
     return R(200, { data: [{ id: +id, link: 'https://etq.example/' + id + '.pdf', observacao: '' }] });
   }
