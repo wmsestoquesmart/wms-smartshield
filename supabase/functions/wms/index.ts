@@ -1530,6 +1530,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
     if (cliente) ps = ps.filter(x => n(x) !== n(cliente));
     if (!ps.length) return '';
     // Melhor Envio: o Bling manda "MELHOR ENVIO · <serviço>"; o serviço diz a transportadora (éFácil = Latam; PAC/SEDEX = Correios; e-commerce/Amanhã = Azul; .Package/.Com = Jadlog)
+    if (ps.length === 1 && /^[eé]\s*f[aá]cil$/i.test(ps[0])) return 'Latam'; // o Bling às vezes manda só o serviço, sem 'MELHOR ENVIO ·' (18/12/2026)
     if (/melhor ?envio/i.test(ps[0]) && ps.length > 1) { const rest = ps.slice(1).join(' · ');
       if (/latam|[eé]\s*f[aá]cil/i.test(rest)) return 'Latam'; // só o nome (éFácil é o serviço, não interessa na tela)
       if (/correios|\bpac\b|sedex|mini ?envios?/i.test(rest)) return transpCurta('Correios · ' + rest);
@@ -2291,7 +2292,7 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   // Só o pedido que tem o frete (ex.: o da máquina) imprime: a etiqueta de envio e a DANFE dele. Os outros só vão junto na caixa.
   // Só estas transportadoras têm etiqueta de envio (Correios, Melhor Envio: Azul e Latam, Shopee, Mercado Livre).
   // As outras (Braspress, Rodonaves…) saem só com a DANFE. Sem transportadora no pedido: tenta a etiqueta como antes.
-  const ETIQUETA_TRANSP = /correios|sedex|\bpac\b|mini ?envios?|melhor ?envio|\bazul\b|latam|shopee|mercado ?(livre|envios?)|loggi|\bj\s*&\s*t\b/i; // Loggi e J&T: etiqueta + DANFE
+  const ETIQUETA_TRANSP = /correios|sedex|\bpac\b|mini ?envios?|melhor ?envio|\bazul\b|latam|[eé]\s*f[aá]cil|shopee|mercado ?(livre|envios?)|loggi|\bj\s*&\s*t\b/i; // Loggi e J&T: etiqueta + DANFE
   // Cidade / Em mãos (05/12/2026): nem etiqueta de envio nem DANFE
   const temEtiquetaEnvio = x => !ehLocal(x) && (!String(x.transportadora || '').trim() || ETIQUETA_TRANSP.test(x.transportadora));
   // Shopee e Mercado Livre: só a etiqueta de envio (a DANFE simplificada não é impressa)
