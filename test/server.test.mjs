@@ -3261,5 +3261,65 @@ await t('Melhor Envio: validade do token pessoal; avisa 7 dias antes (Início, I
     await sql`delete from dispositivos where token='TOKEN-CELULAR-ADMIN-abcdefghijkl'`; await sql`delete from config where chave in ('SAUDE_AVISO', 'ME_VALIDADE', 'ME_VENCE_AVISADO', 'ME_FALHA')`;
   }
 });
+await t('erro incerto do Bling (29/12/2026): lançou e respondeu 502, ou a conexão caiu: nada é lançado duas vezes', async () => {
+  const cabo = await idDe('CB-1-CC');
+  // saída do admin: o Bling baixa e responde 502
+  let s0 = B.saldo[3]; B.cairDepois = 'http';
+  const env = { produtoId: cabo, quantidade: 1, motivo: 'Uso interno', _envio: 'incerto-saida-1' };
+  let r = await api('saida', env, adm.sessao);
+  assert.equal(r.ok, false); assert.equal(r.incerto, true); assert.equal(B.saldo[3], s0 - 1, 'o Bling baixou uma vez');
+  r = await api('saida', env, adm.sessao); // a tela repete com o mesmo código (ela guarda o código quando o erro é incerto)
+  assert.equal(r.ok, false); assert.match(r.erro, /já foi tentado/); assert.equal(B.saldo[3], s0 - 1, 'repetir não baixa de novo');
+  let er = ok(await api('errosMov', {}, adm.sessao)).find(x => x.codigo === 'CB-1-CC' && x.tipo === 'SAIDA' && x.incerto);
+  assert.ok(er, 'aparece em Erros para resolver como incerto');
+  assert.match((await api('tentarDeNovo', { id: er.id }, adm.sessao)).erro, /pode ter lançado/);
+  ok(await api('resolverErro', { id: er.id }, adm.sessao));
+  // entrada do admin: a conexão cai depois de o Bling lançar (o texto que o Deno dá)
+  s0 = B.saldo[3]; B.cairDepois = 'rede';
+  r = await api('entrada', { produtoId: cabo, quantidade: 2, motivo: 'Devolução de cliente', _envio: 'incerto-entrada-1' }, adm.sessao);
+  assert.equal(r.incerto, true); assert.match(r.erro, /sem resposta/); assert.equal(B.saldo[3], s0 + 2);
+  er = ok(await api('errosMov', {}, adm.sessao)).find(x => x.codigo === 'CB-1-CC' && x.tipo === 'ENTRADA' && x.incerto); assert.ok(er);
+  ok(await api('resolverErro', { id: er.id }, adm.sessao));
+  // aprovação de contagem: o Bling lança o ajuste e responde 502
+  s0 = B.saldo[3];
+  ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s0 - 2 }, adm.sessao));
+  const c = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'CONTAGEM' && x.codigo === 'CB-1-CC'); assert.ok(c);
+  B.cairDepois = 'http';
+  r = await api('decidir', { id: c.id, aprovar: true }, adm.sessao);
+  assert.equal(r.ok, false); assert.equal(r.incerto, true); assert.equal(B.saldo[3], s0 - 2, 'o ajuste entrou uma vez');
+  assert.match((await api('decidir', { id: c.id, aprovar: true }, adm.sessao)).erro, /já foi decidida/, 'a contagem ficou aprovada: não dá para aprovar de novo');
+  assert.equal(B.saldo[3], s0 - 2);
+  er = ok(await api('errosMov', {}, adm.sessao)).find(x => x.ajuste && x.codigo === 'CB-1-CC');
+  assert.ok(er, 'o ajuste incerto aparece em Erros para resolver'); assert.equal(er.tipo, 'SAIDA'); assert.equal(Number(er.quantidade), 2);
+  ok(await api('resolverErro', { id: er.id }, adm.sessao));
+  // aprovação que o Bling recusa (certo que não lançou): volta a esperar aprovação, sem ajuste gravado
+  s0 = B.saldo[3];
+  ok(await api('registrarContagem', { codigo: 'CB-1-CC', contado: s0 - 1 }, adm.sessao));
+  const c2 = ok(await api('pendentes', {}, adm.sessao)).find(x => x.tipo === 'CONTAGEM' && x.codigo === 'CB-1-CC'); assert.ok(c2);
+  B.falharEstoque = true; r = await api('decidir', { id: c2.id, aprovar: true }, adm.sessao); B.falharEstoque = false;
+  assert.equal(r.ok, false); assert.ok(!r.incerto); assert.equal(B.saldo[3], s0);
+  assert.ok(ok(await api('pendentes', {}, adm.sessao)).some(x => x.id === c2.id), 'a contagem volta a esperar aprovação');
+  assert.equal((await sql`select count(*)::int n from movimentos where tipo='AJUSTE' and codigo='CB-1-CC' and status='LANCANDO'`)[0].n, 0);
+  ok(await api('decidir', { id: c2.id, aprovar: false, obs: 'teste' }, adm.sessao));
+  // brinde: o Bling baixa e responde 502; repetir não baixa de novo
+  ok(await api('salvarBrindes', { lista: [{ texto: 'Plaquinha', codigo: 'PLAQUINHA', quantidade: 1 }] }, adm.sessao));
+  const tok = await cfg('TOKEN_EXTENSAO'), s4 = B.saldo[4]; B.cairDepois = 'http';
+  const qs = '?' + new URLSearchParams({ action: 'brinde', token: tok, pedido: '90001', cliente: 'Cliente Incerto', texto: '1x Plaquinha' });
+  let b = await (await http('GET', qs)).json(); assert.equal(b.ok, false, JSON.stringify(b)); assert.equal(B.saldo[4], s4 - 1);
+  b = await (await http('GET', qs)).json(); assert.equal(b.ok, false); assert.match(b.erro, /pode já ter baixado/); assert.equal(B.saldo[4], s4 - 1, 'repetir não baixa de novo');
+  // recebimento: o item que deu erro incerto não entra de novo sozinho (fica interrompido: Entrou / Não entrou)
+  const nfe = (chave, n, itens) => `<?xml version="1.0"?><nfeProc><NFe><infNFe Id="NFe${chave}" versao="4.00"><ide><nNF>${n}</nNF><serie>1</serie><dhEmi>2026-12-01T10:00:00-03:00</dhEmi><tpNF>1</tpNF></ide>
+    <emit><CNPJ>11222333000144</CNPJ><xNome>FORNECEDOR &amp; CIA</xNome><enderEmit><UF>SP</UF></enderEmit></emit><dest><CNPJ>99888777000166</CNPJ><xNome>SMART</xNome></dest>
+    ${itens.map((x, i) => `<det nItem="${i + 1}"><prod><cProd>${x[0]}</cProd><cEAN>${x[1]}</cEAN><xProd>${x[2]}</xProd><uCom>UN</uCom><qCom>${x[3]}.0000</qCom></prod></det>`).join('')}
+    <total><ICMSTot><vNF>50.00</vNF></ICMSTot></total></infNFe></NFe></nfeProc>`;
+  let rc = ok(await api('novoRecebimento', { xml: nfe('35261211222333000144550010000009011000009011', 901, [['C60', '7898976428323', 'CABO USB C 60W', 2]]) }, adm.sessao));
+  rc = ok(await api('contarRecebimento', { id: rc.id, n: 1, contado: 2 }, adm.sessao));
+  s0 = B.saldo[3]; B.cairDepois = 'http';
+  rc = ok(await api('concluirRecebimento', { id: rc.id }, adm.sessao));
+  assert.equal(B.saldo[3], s0 + 2);
+  rc = ok(await api('concluirRecebimento', { id: rc.id }, adm.sessao));
+  assert.equal(B.saldo[3], s0 + 2, 'repetir não lança o item de novo');
+  assert.equal(rc.itens[0].preso, true, 'o item fica interrompido, esperando "Entrou no Bling" / "Não entrou"');
+});
 console.log('\nTodos os testes passaram. Chamadas ao Bling simulado:', B.calls);
 await sql.end();

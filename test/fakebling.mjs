@@ -157,6 +157,8 @@ export async function fakeFetch(url, opt = {}) {
     const s = B.saldo[b.produto.id] || 0;
     B.saldo[b.produto.id] = b.operacao === 'E' ? s + b.quantidade : s - b.quantidade;
     B.lancamentos.push(b);
+    // lançou, mas a resposta não volta direito (29/12/2026): 'http' = o Bling responde 502; 'rede' = a conexão cai (texto do Deno). Uma vez.
+    if (B.cairDepois) { const c = B.cairDepois; B.cairDepois = null; if (c === 'rede') throw new TypeError('error sending request for url (https://api.bling.com.br/Api/v3/estoques): connection closed before message completed'); return R(502, { error: { description: 'Bad Gateway' } }); }
     if (B.aoLancar) { const f = B.aoLancar; B.aoLancar = null; await f(b); } // uma vez: simula algo que acontece no meio (outro aparelho)
     return R(201, { data: { id: 1000 + B.lancamentos.length } });
   }

@@ -32,3 +32,4 @@ Os registros 0001 a 0012 foram escritos em 23/11/2026, depois das decisões, a p
 | [0024](0024-horarios-de-coleta.md) | Horários de coleta ordenam a Separação | Aceita |
 | [0025](0025-alarme-do-horario-de-coleta.md) | Alarme (celular e tela) 30 e 10 min antes de cada horário de coleta, com som próprio | Aceita |
 | [0026](0026-nota-da-maquina-sem-pedido.md) | A máquina de recorte é achada pela nota, porque ela não tem pedido de venda | Aceita |
+| [0027](0027-lancamento-incerto-nao-repete.md) | Lançamento que pode ter entrado no Bling nunca é repetido sozinho | Aceita |
