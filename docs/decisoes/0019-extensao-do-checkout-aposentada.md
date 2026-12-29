@@ -21,5 +21,5 @@ O que foi feito, de forma conservadora:
 
 ## Consequências
 - Se o PC da expedição ainda tiver a extensão, ela deve ser removida em `chrome://extensions`, para o brinde não ser baixado pelos dois caminhos.
-- Para fechar de vez a porta do token (chamadas sem login), falta um botão "desligar a extensão" no servidor; fica para depois, junto com a sugestão "Token da extensão não pode ser trocado nem desligado" da verificação de 01/12/2026.
+- **Atualização de 29/12/2026:** a porta do token foi fechada. `?action=ping|brinde|separacao` respondem "A extensão do Checkout foi aposentada" mesmo com o token certo, a menos que `config.EXTENSAO_LIGADA` seja `1` (para um PC que ainda use a extensão; só mexe quem tem acesso ao banco). O `?action=cron` não muda. Motivo: com o token (que ficou no PC da expedição) alguém dava baixa de brinde no Bling sem login.
 - A página do manual `09-extensao-do-checkout.md` fica só como registro.

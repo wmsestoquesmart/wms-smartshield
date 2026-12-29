@@ -3865,6 +3865,9 @@ export function criarWms({ db, fetch, sleep = ms => new Promise(r => setTimeout(
   async function apiExterna(p) {
     try {
       if (p.action === 'cron') { if (!p.token || p.token !== (await tokenCron())) return { ok: false, erro: 'Token inválido.' }; return await cron(); }
+      // A extensão do Checkout foi aposentada (decisão 0019): a porta fica fechada, a menos que um admin ligue EXTENSAO_LIGADA=1 em config
+      // (para um PC que ainda use a extensão). Fechada, ninguém baixa brinde nem vê pedido só com o token (29/12/2026).
+      if ((await cfgGet('EXTENSAO_LIGADA')) !== '1') return { ok: false, erro: 'A extensão do Checkout foi aposentada: a conferência é pelo celular.' };
       if (!p.token || p.token !== (await tokenExtensao())) return { ok: false, erro: 'Token inválido.' };
       if (p.action === 'ping') return { ok: true, app: 'wms' };
       if (p.action === 'brinde') return await baixarBrinde(p);

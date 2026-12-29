@@ -250,6 +250,7 @@ await t('quem lançou cancela a saída/entrada que espera aprovação; repetida 
   B.saldo[3] = saldo0; await sql`update movimentos set status='RECUSADO' where status='PENDENTE'`; // volta o Bling simulado como estava (os testes seguintes contam com ele)
 });
 await t('brinde do Checkout: token, mapa, quantidade, idempotente', async () => {
+  await sql`insert into config(chave, valor) values('EXTENSAO_LIGADA', '1') on conflict (chave) do update set valor='1'`; // a porta da extensão (aposentada) fica fechada por padrão
   ok(await api('salvarBrindes', { lista: [{ texto: 'Plaquinha', codigo: 'PLAQUINHA', quantidade: 1 }, { texto: 'Kit carregador', codigo: 'CB-1-CC', quantidade: 1 }] }, adm.sessao));
   assert.equal((await (await http('GET', '?action=brinde&token=errado')).json()).ok, false);
   const tok = await cfg('TOKEN_EXTENSAO'); // criado na 1ª chamada externa (a tela não mostra mais)
@@ -262,6 +263,18 @@ await t('brinde do Checkout: token, mapa, quantidade, idempotente', async () => 
   assert.equal(B.saldo[4], 298); assert.equal(B.saldo[3], 18);
   const q = await wms.interpretarBrinde('Plaquinha x3; Kit carregador 2un');
   assert.deepEqual(q.itens.map(i => i.quantidade), [3, 2]);
+});
+await t('extensão aposentada (29/12/2026): sem EXTENSAO_LIGADA a porta não responde, nem com o token certo', async () => {
+  const tok = await cfg('TOKEN_EXTENSAO'), antes = (await sql`select count(*)::int n from movimentos where tipo='BRINDE'`)[0].n;
+  await sql`delete from config where chave='EXTENSAO_LIGADA'`;
+  try {
+    for (const a of ['ping', 'brinde', 'separacao']) {
+      const r = await (await http('GET', '?' + new URLSearchParams({ action: a, token: tok, pedido: '77001', cliente: 'Fulano', texto: '1x Plaquinha' }))).json();
+      assert.equal(r.ok, false, a); assert.match(r.erro, /aposentada/, a);
+    }
+    assert.equal((await sql`select count(*)::int n from movimentos where tipo='BRINDE'`)[0].n, antes, 'nada foi baixado');
+  } finally { await sql`insert into config(chave, valor) values('EXTENSAO_LIGADA', '1') on conflict (chave) do update set valor='1'`; }
+  assert.equal((await (await http('GET', '?action=ping&token=' + tok)).json()).app, 'wms', 'ligada de novo, responde');
 });
 await t('contagem do dia: só produtos com estoque próprio, nunca kit', async () => {
   const l = ok(await api('contagemDoDia', {}, op.sessao));

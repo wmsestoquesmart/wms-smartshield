@@ -56,6 +56,10 @@ async def main():
         # Contagem e Recebimento não vêm mais no padrão do operador (03/12/2026): o admin liga para o Eduardo contar
         await pg.evaluate("(async () => { const e = (await call('usuarios')).find(u => u.nome === 'Eduardo'); await call('salvarUsuario', { id: e.id, permissoes: ['separar', 'receb', 'saida', 'estoque', 'contagem', 'end', 'produtos'] }); })()")
         await menu(pg, 'separar'); await pg.click('#titcfg'); await expect(pg.locator('#ttl')).to_have_text('Ajustes da Separação'); await shot(pg, '04a_ajustes_separacao')
+        # "Situações que entram": escolher na janela grava na hora (29/12/2026: antes dava erro de JavaScript e não salvava); depois desfaz
+        await pg.click('#sitesc'); await pg.get_by_role('checkbox', name='Em aberto').click(); await pg.get_by_role('button', name='Pronto').click()
+        await expect(pg.locator('#sitesc')).to_contain_text('1 de'); await expect(pg.locator('#toast')).to_contain_text('Situações salvas')
+        await pg.click('#sitesc'); await pg.get_by_role('checkbox', name='Em aberto').click(); await pg.get_by_role('button', name='Pronto').click(); await expect(pg.locator('#sitesc')).to_contain_text('0 de')
         await expect(pg.locator('#coletas')).to_have_count(0); await pg.click('[data-t=avisos]')  # horários de coleta na aba Avisos (05/12/2026)
         # horários de coleta (04/12/2026): mudar a hora salva na hora; "Voltar aos horários de 04/12/2026" desfaz
         await expect(pg.locator('#coletas')).to_contain_text('Horários de coleta'); await expect(pg.locator('[data-cgf="1"]')).to_contain_text('Correios')

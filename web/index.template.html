@@ -2452,11 +2452,17 @@ const passoNav = () => { try { history.pushState({ wms: Date.now() }, ''); HIST_
 // menu, logo ou sair zeram as telas para trás: descarta também os passos do navegador (senão o Voltar ficava preso no Início)
 let PULAR_POP = false;
 function zerarNav() { S.hist = []; if (HIST_NAV > 0) { try { PULAR_POP = true; history.go(-HIST_NAV); } catch (e) { PULAR_POP = false; } HIST_NAV = 0; } }
+// A Bancada vale pelo endereço terminado em #bancada: é ele que faz a página voltar para a Bancada depois de recarregar (a tela se
+// atualiza sozinha a cada publicação). Entrar pelo botão também grava o #bancada; sair da Bancada tira (29/12/2026).
+const hashBancada = (de, para) => { try {
+  if (para === 'bancada' && location.hash !== '#bancada') history.replaceState(history.state, '', location.pathname + location.search + '#bancada');
+  else if (de === 'bancada' && para !== 'bancada' && location.hash === '#bancada') history.replaceState(history.state, '', location.pathname + location.search);
+} catch (e) { /* navegador sem histórico */ } };
 function ir(tela, push = true) { if (push && S.tela !== tela) { S.hist.push(S.tela); passoNav(); }
   if (S.tela === 'separar' && tela !== 'separar') { SEP.busca = ''; SEP.digitouEm = 0; } // a busca não fica escondendo a lista na próxima vez
   if (tela === 'contagem' && S.tela !== 'contagem' && S.tela !== 'contar') HC_FAIXA = null; // a faixa do histórico vale enquanto a pessoa conta os itens; some ao chegar de outra tela
-  S.tela = tela; render(); window.scrollTo(0, 0); }
-function voltarTela() { S.tela = S.hist.pop() || 'home'; render(); }
+  hashBancada(S.tela, tela); S.tela = tela; render(); window.scrollTo(0, 0); }
+function voltarTela() { const para = S.hist.pop() || 'home'; hashBancada(S.tela, para); S.tela = para; render(); }
 $('#back').onclick = () => { if (HIST_NAV > 0) history.back(); else voltarTela(); }; // o popstate abaixo faz a volta
 addEventListener('popstate', () => {
   if (PULAR_POP) { PULAR_POP = false; return; } // foi o zerarNav
@@ -3763,19 +3769,21 @@ async function abrirCamera(onCode, opts = {}) {
   // e não dá para tocar em nada; ao fechar volta para o lugar dela. Se a janela fechar com a câmera aberta, a câmera fecha junto.
   const dlg = janelaAberta(); if (dlg && box.parentElement !== dlg) dlg.appendChild(box);
   box.classList.add('on'); view.innerHTML = '';
-  let done = false, cancelado = false, ult = '', ultT = 0, fbT = 0, ocupado = false, pausaAte = 0;
+  let done = false, cancelado = false, ult = '', ultT = 0, ultVisto = 0, fbT = 0, ocupado = false, pausaAte = 0;
   // aviso na própria câmera: verde = leu e deu certo; vermelho = leu, mas não serve (diz o porquê)
   const aviso = (ok, msg) => { const fb = $('#camfb'); if (!fb || !msg) return; clearTimeout(fbT);
     fb.className = 'cam-fb on ' + (ok ? 'ok' : 'erro'); fb.innerHTML = `${ic(ok ? 'check' : 'alerta')}<span>${esc(msg)}</span>`;
     fbT = setTimeout(() => { fb.className = 'cam-fb'; }, ok ? 1600 : 2600); };
-  // contínuo (conferência, recebimento): lê um atrás do outro sem fechar; o mesmo código só conta de novo depois de 1,5 s
+  // contínuo (conferência, recebimento): lê um atrás do outro sem fechar; o mesmo código só conta de novo depois de sair da imagem
+  // por 1 s (parado na frente da câmera não soma de novo: 29/12/2026)
   // opts.pausa (separação): depois de uma leitura que serviu, espera esse tempo antes de aceitar outra (andando, a câmera
   // pega a etiqueta vizinha); depois de uma errada, 1 s. Com uma janela aberta por cima (ex.: "Faltou"), não lê nada.
   const fim = code => {
     if (done || cancelado) return;
-    if (opts.continuo) { const t = Date.now(); if (code === ult && t - ultT < 1500) return;
+    if (opts.continuo) { const t = Date.now();
+      if (code === ult) { const visto = ultVisto; ultVisto = t; if (opts.pausa ? t - ultT < 1500 : t - visto < 1000) return; }
       if (opts.pausa && (ocupado || t < pausaAte || (janelaAberta() && !janelaAberta().contains(box)))) return;
-      ult = code; ultT = t; vibrate(80); ocupado = true;
+      ult = code; ultT = t; ultVisto = t; vibrate(80); ocupado = true;
       // a tela devolve { ok, msg } (pode ser uma promessa): o resultado aparece em cima da imagem da câmera
       Promise.resolve().then(() => onCode(code)).then(r => { const ok = !(r && r.ok === false); aviso(ok, (r && r.msg) || (r && r.ok === false ? '' : `Lido: ${code}`)); return ok; }, e => { aviso(false, e.message || 'Não deu certo'); return false; })
         .then(ok => { ocupado = false; if (opts.pausa) pausaAte = Date.now() + (ok ? opts.pausa : 1000); });
@@ -5699,7 +5707,9 @@ async function paginasDaEtiqueta(pdf, soEtiqueta) {
 async function etiquetaPdfImgs(base64, soEtiqueta) {
   await carregarScript(PDFJS + 'pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
   const bin = atob(base64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  const pdf = await window.pdfjsLib.getDocument({ data: u8 }).promise, imgs = [];
+  // isEvalSupported:false: PDF malicioso não roda código na página (CVE-2024-4367, pdf.js 3.x); o documento é fechado no fim
+  const tarefa = window.pdfjsLib.getDocument({ data: u8, isEvalSupported: false }), pdf = await tarefa.promise, imgs = [];
+  try {
   for (const n of await paginasDaEtiqueta(pdf, soEtiqueta)) {
     const pg = await pdf.getPage(n), v1 = pg.getViewport({ scale: 1 });
     const cmW = v1.width / 72 * 2.54, cmH = v1.height / 72 * 2.54, grande = Math.max(cmW, cmH) > 16.5 || Math.min(cmW, cmH) > 11.5;
@@ -5719,6 +5729,7 @@ async function etiquetaPdfImgs(base64, soEtiqueta) {
     else { out.width = w; out.height = h; out.getContext('2d').drawImage(cv, x0, y0, w, h, 0, 0, w, h); }
     imgs.push(out.toDataURL('image/png'));
   }
+  } finally { try { tarefa.destroy(); } catch (e) { /* já fechado */ } }
   if (!imgs.length) throw new Error('PDF sem conteúdo');
   return imgs;
 }
@@ -7900,6 +7911,12 @@ async function telaAdmin(aba) {
       // "Trocar…" fica aberto se há algo digitado ali que ainda não foi salvo
       const mexeu = (url, urlSalva, tok) => (url !== undefined && url !== (urlSalva || '')) || !!tok;
       const ponto = c => c ? `<span class="sitcor" style="background:${esc(c)}" aria-hidden="true"></span>` : '';
+      // grava as situações escolhidas e os prazos (fica aqui fora do draw: a janela "Situações que entram" também chama)
+      const salvarSits = async msg => {
+        guardar();
+        try { ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias: v.dias || 3, diasAndamento: v.diasAnd || 15, atrasoHoras: v.atraso || 24 });
+          cf.atrasoHoras = v.atraso; toast(msg, 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
+      };
       const draw = () => {
         const esc_ = ss.filter(x => x.escolhida), sitConf = ss.find(x => String(x.id) === String(cf.sitConferido));
         box().innerHTML = aba === 'avisos' ? `${blocoCol()}${blocoAlarme()}${blocoAvisos()}` : `<section class="adsec"><h3>Pedidos que entram na separação</h3>
@@ -7931,11 +7948,6 @@ async function telaAdmin(aba) {
               <button class="btn sec" data-psalva>Salvar planilha das máquinas</button></details>
             <p class="note">Precisa dos escopos "Pedidos de Venda" (com alteração de situação), "Logísticas" e "Notas Fiscais" no app do Bling.</p>
             </section>`;
-        const salvarSits = async msg => {
-          guardar();
-          try { ss = await call('salvarSituacoes', { ids: ss.filter(x => x.escolhida).map(x => x.id), dias: v.dias || 3, diasAndamento: v.diasAnd || 15, atrasoHoras: v.atraso || 24 });
-            cf.atrasoHoras = v.atraso; toast(msg, 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
-        };
         // cada escolha grava na hora (antes eram três "Salvar" e a situação escolhida só valia depois de outro botão)
         ['sdias', 'sdiasand', 'satraso'].forEach(id => { const e = $('#' + id); if (e) e.onchange = () => { if (!(+e.value >= 1)) return toast('Use um número a partir de 1', 'bad'); salvarSits('Salvo'); }; });
         { const e = $('#sitesc'); if (e) e.onclick = () => escolherSituacoes(); }

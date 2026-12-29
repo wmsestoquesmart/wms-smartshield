@@ -45,7 +45,7 @@ A resposta é `{ok: true, r}` ou `{ok: false, erro}`. `erro: 'SESSAO'` quer dize
 | `brinde` | extensão (`pedido`, `cliente`, `texto`) | da extensão | interpreta o texto (`, ; + / e`, quantidades `2x`, `x2`, `2un`), liga ao SKU pela tabela `brindes` e dá baixa. Idempotente por pedido + cliente + texto |
 | `separacao` | extensão (`pedido`, `pedidoId`) | da extensão | diz se o pedido está SEPARADO, para travar ou liberar a conferência no Checkout |
 
-A extensão foi aposentada em 03/12/2026 ([decisão 0019](../decisoes/0019-extensao-do-checkout-aposentada.md)); `ping`, `brinde` e `separacao` continuam respondendo caso um PC ainda a tenha. `acharPedido` (o antigo "Bipar o pedido") saiu do servidor na mesma data.
+A extensão foi aposentada em 03/12/2026 ([decisão 0019](../decisoes/0019-extensao-do-checkout-aposentada.md)); desde 29/12/2026 `ping`, `brinde` e `separacao` ficam **fechadas** (respondem "A extensão do Checkout foi aposentada", mesmo com o token certo). Para um PC que ainda use a extensão, um admin liga `EXTENSAO_LIGADA=1` na tabela `config`. `acharPedido` (o antigo "Bipar o pedido") saiu do servidor na mesma data.
 
 ## Outros GET
 
